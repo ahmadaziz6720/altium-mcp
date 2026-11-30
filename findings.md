@@ -1681,6 +1681,8 @@ Release `0.7.0-20261115-172812`.
    not pads.
 3. A11, met again: no tool runs the ECO; the parts go onto the board by hand.
 
+Sorted into A25 (1), met again; A101 (2), new; A11 (3), met again.
+
 **2026-11-23: placing about 270 parts on a four-layer board from an offline plan**
 
 Release `0.7.0-20261115-172812`.
@@ -1718,6 +1720,8 @@ Release `0.7.0-20261115-172812`.
    pad with its net in one call, enough to plan the whole placement offline (overlaps
    checked against the boxes of point 4) and send it in three `place_components` calls;
    `check_placement` on all 296 parts after, one call.
+
+Sorted into A95 (1), new; A96 (2), new; A97 (3), new; A98 (4), new; A105 (5), new. Nothing to file (6): held.
 
 **2026-11-23: a second board's project library made from the first's, five schematic sheets built and a hierarchy of eight sheets under a top sheet**
 
@@ -1770,6 +1774,8 @@ Release `0.7.0-20261115-172812`.
    unnamed; `check_schematic` and ERC are silent on it, the netlist comparison against the
    source table found it. A net label of the same name on both sides joins them.
 
+Sorted into A63 (1), a line in (d); A53 (3), met again; A105 (4), new; A62 (5), met again; A47 (6), met again; A51 (7), met again. Before its fix: A56 (2); A60 (8). Not filed (9): a design lesson, a part's pins of one line not joined on the sheet, not the server's.
+
 **2026-11-23: two sheets drawn onto existing sheets, eight library symbols and a footprint**
 
 Release `0.7.0-20261115-172812`.
@@ -1802,6 +1808,8 @@ Release `0.7.0-20261115-172812`.
    Altium was called ("reading .Corner through an IDispatch variable (P) crashes"), right
    both times; a script that reads lines or rectangles declares its loop variable
    `ISch_GraphicalObject` from the start, or reads them with `get_symbol_primitives`.
+
+Sorted into A67 (1), part (d); A60 (2), met again; A63 (3), part (e). Not filed (4): the lint was right both times, the caller's.
 
 **2026-11-25: a transceiver's part number changed on two boards, and an input circuit redrawn on an existing sheet with four new parts and a symbol copied between project libraries**
 
@@ -1848,6 +1856,8 @@ in had kept the older registration.
    respond with its main window titled was enough. Proposed: usage; the message names a
    start-up as one cause.
 
+Sorted into A90 (2), new; A107 (3), new; A65 (4), a line; A69 (4), a line in (d); A106 (5), new. Before its fix: A70 (1).
+
 **2026-11-25: BOM export and distributor parameters on three multi-sheet projects**
 
 Release `0.7.0-20261115-172812`.
@@ -1885,6 +1895,8 @@ Release `0.7.0-20261115-172812`.
    counts and their groups would do. Proposed: local; `summary: true` gives counts by level
    and type, with the full list behind it.
 
+Sorted into A104 (1), new; A91 (2), new; A69 (4), part (e); A108 (5), new. Before its fix: A49 (6). Not filed (3): Altium's own, a BOM run writes its status report.
+
 **2026-11-25 (second): one parameter set on every part of three multi-sheet projects**
 
 Release `0.7.0-20261115-172812`.
@@ -1919,6 +1931,8 @@ Release `0.7.0-20261115-172812`.
    hole at 45, shape at 49, rotation double at 52, in 1e-4 mil). Matched the datasheets.
    Proposed: local; an offline mode of `get_footprint_primitives` that reads the file, or
    a usage line on stopping and restarting the resident.
+
+Sorted into A69 (1, 2), part (e); A108 (3), new; A39 (4), met again; A54 (5), met again; A34 (6), met again; A109 (6), new. Before its fix: A49 (3).
 
 **2026-11-25 (third): two substituted parts given library entries of their own in two projects, the placed parts relinked in place, every part's library checked against its part number**
 
@@ -1960,6 +1974,8 @@ Release `bin\0.7.0-20261115-172812` (build line `0.7.0-ad25-20261115-172812 de06
    with its symbol library and the current footprint's `DatafileLink(0).Location` found five
    parts linked to a PcbLib path that no longer exists, which compile and ERC do not report.
 
+Sorted into A53 (1), part (c); A63 (2), part (e); A64 (3), met again; A69 (4), a line in (d); A90 (5), new. Before its fix: A57 (6); A56 (7).
+
 **2026-11-25 (fourth): a read-only survey of three boards before their placement**
 
 Release `0.7.0-ad25-20261115-172812` (build de0620d5), from a subagent, read-only.
@@ -1980,6 +1996,8 @@ Release `0.7.0-ad25-20261115-172812` (build de0620d5), from a subagent, read-onl
    first focuses the right one, and held on three boards in one project group.
    `get_layout` refuses an area beyond +-100000 mil (`area must lie within +-100000
    mil`), by design.
+
+Sorted into A25 (1), met again; A103 (2), new; A67 (4), part (e). Before its fix: A60 (3).
 
 **2026-11-25 (fifth): setting up an existing board to four layers with mounting holes, then placing connectors on its edges (a placement run)**
 
@@ -2019,6 +2037,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
    by a footprint's real extent needs a script. A `bbox` per component in `get_layout`
    would remove it. Missing tool, new.
 
+Sorted into A25 (1), met again; A101 (3), new; A99 (4), new; A97 (5), new; A98 (6), new. Nothing to file (2): held.
+
 **2026-11-25 (sixth): placing every block of a board in one computed pass (a placement run)**
 
 Release `0.7.0-ad25-20261115-172812`, from a subagent.
@@ -2051,6 +2071,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
    landed within 0.0005 mil of the computed plan, pads read back by a second dump; far
    cheaper than 92 `set_component_position` calls.
 
+Sorted into A97 (1), new; A98 (2), new; A88 (3), new; A105 (4), new; A100 (5), new. Nothing to file (6): held.
+
 **2026-11-25 (seventh): fine-tuning a placed board, eight parts moved (a placement run)**
 
 Release `0.7.0-ad25-20261115-172812`, from a subagent.
@@ -2065,6 +2087,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
 3. Not a fault: `set_component_position` with a rotation landed each part exactly (pads
    read back by `get_layout`), and `check_placement` on all 102 parts answered in one call
    (209 close pairs measured, 0 violations).
+
+Sorted into A88 (1), new; A105 (2), new. Nothing to file (3): held.
 
 **2026-11-25 (eighth): a read-only check of a placed board against placement figures (outline, corners, holes, barrier, repeated blocks)**
 
@@ -2085,6 +2109,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
    distances, block distances and the repeated blocks' offsets outside; `check_placement`
    on all 102 in one call (209 close pairs, 0 violations).
 
+Sorted into A98 (1), new. Nothing to file (2): held.
+
 **2026-11-25 (ninth): two parts of a placed block moved and turned, then the whole board checked (a placement run)**
 
 Release `0.7.0-ad25-20261115-172812`, from a subagent.
@@ -2101,6 +2127,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
    `get_layout(designators, include_pads, out_file)` gave the block's pads with their nets
    to a file for the distance figures in one short result.
 
+Sorted into A97 (1), new; A88 (2), new. Nothing to file (3): held.
+
 **2026-11-25 (tenth): a board setup that could not start, every call refused by the memory guard**
 
 Release `0.7.0-ad25-20261115-172812`, from a subagent.
@@ -2116,6 +2144,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
    is not a reliable signal of which calls reach Altium. Proposed, as A81: the guard lets a
    read of the modified flags through; and the refusal names the safe restart (save, close the
    window, no kill).
+
+Sorted into A81 (1), met again.
 
 **2026-11-25 (eleventh): a four-layer board setup, a footprint made from a borrowed one, and connectors placed on a restarted Altium**
 
@@ -2182,6 +2212,8 @@ Release `0.7.0-ad25-20261115-172812`, from a subagent.
    figures by mistake and could be fixed only by making the footprint again (no tool edits a
    track), so it was left, 3.5 mil each side wider than needed.
 
+Sorted into A106 (1), new; A25 (2), met again; A37 (3), met again; A101 (4), new; A100 (5), new; A64 (6, 9), met again; A63 (7), part (e); A98 (8), new.
+
 **2026-11-30: a four-layer board routed by hand-planned copper, with split grounds, inner power pours and a QFN at 0.5 mm**
 
 Release `0.7.0-ad25-20261115-172812`.
@@ -2232,6 +2264,8 @@ Release `0.7.0-ad25-20261115-172812`.
 8. Lesson, held: `place_copper` with `transform` (`dx`) and `rename_nets` repeated a channel's
    11 tracks seven times and a half-block's 48 tracks and 8 vias once, each in one call,
    exactly where the copies belonged.
+
+Sorted into A89 (1), new; A88 (2), new; A38 (3), met again; A96 (4), new; A105 (5), new; A67 (6), part (f); A110 (7), new; A100 (7), new. Nothing to file (8): held.
 
 **2026-11-30: silkscreen of a dense four-layer board: passive designators hidden, the rest at 40 mil, free texts and a dashed barrier line, vias tented**
 
@@ -2288,6 +2322,8 @@ Release `0.7.0-ad25-20261115-172812`.
     each label set by its edge on the part's side, since a centred label of three characters
     reaches the part on its other side.
 
+Sorted into A99 (1), new; A100 (1, 6), new; A93 (2, 3), new; A92 (4), new; A102 (5), new; A96 (7), new; A105 (8), new; A88 (9), new. Not filed (10): a layout lesson the check caught (`check_silkscreen` named it).
+
 **2026-11-30: fabrication outputs (Gerber, drill, pick and place) for a 4-layer board**
 
 Release `0.7.0-20261115-172812`.
@@ -2312,6 +2348,8 @@ Release `0.7.0-20261115-172812`.
 3. A39, met again: `write_outjob` returned about 10k characters, most of it the Gerber's 55
    plotted layer IDs (every possible mid layer and plane), for a board with four copper layers.
 
+Sorted into A104 (1), new; A91 (2), new; A39 (3), met again.
+
 **2026-11-30: placement of 115 parts on a 4-layer board in one pass**
 
 Release `0.7.0-20261115-172812`.
@@ -2323,6 +2361,8 @@ Release `0.7.0-20261115-172812`.
    placements; a placement computed outside from the first file had exactly the violations
    `check_placement` then gave, none new. Proposed: the box in `get_layout`'s components, and an
    `in_file` on `place_components`. A usage note in the meantime.
+
+Sorted into A98 (1), new; A111 (1), new.
 
 **2026-11-30: a board made smaller and its placement done again**
 
@@ -2343,6 +2383,8 @@ Release `0.7.0-20261115-172812`.
 5. `get_component_pins` on a 100-pin part and a six-pin part returned about 30k characters; no
    filter by net or connected pins.
 
+Sorted into A99 (1), new; A94 (2), new; A25 (3), met again; A105 (5), new. Before its fix: A60 (4).
+
 **2026-11-30: a footprint drawn with an adapted 3D body, and a placed part relinked to it**
 
 Release `0.7.0-20261115-172812`.
@@ -2360,6 +2402,8 @@ Release `0.7.0-20261115-172812`.
 4. `create_footprints_batch` `MODEL3D` took a STEP with no colour in it and reported `models_added` 1, no
    problem; the body shows white in 3D. A STEP with no `COLOUR_RGB` could be named under `problems`. New (small).
 
+Sorted into A64 (1), met again; A63 (2), part (e). Before its fix: A56 (3). Not filed (4): the STEP's own content; Altium draws a body with no colour as it should, and the caller chose the file.
+
 **2026-11-30: a placement of 138 parts audited and 83 of them moved**
 
 Release `0.7.0-20261115-172812`.
@@ -2374,6 +2418,8 @@ Release `0.7.0-20261115-172812`.
    back (81 parts, about 12k characters) where a count and the ones not as asked would do. `get_layout` with
    `include_pads` and `out_file` served the whole audit in one call.
 
+Sorted into A111 (1), new; A103 (2), new; A105 (3), new.
+
 **2026-11-30: the owner's reading of the stale ratsnest after scripted moves**
 
 Release `0.7.0-20261115-172812` (the moves of the entry "a board made smaller", point 2).
@@ -2386,6 +2432,8 @@ Release `0.7.0-20261115-172812` (the moves of the entry "a board made smaller", 
    `set_component_position` and `move_components` move the same way (`pcb_utils.pas`), so likely
    the same; not checked through them. A test for the fix: move a part by the tool, then read the
    connection lines' end points against its pads.
+
+Sorted into A94 (1), new.
 
 **2026-11-30: a footprint copied between two project libraries and a placed part repointed to it**
 
@@ -2412,6 +2460,8 @@ Release `0.7.0-20261115-172812`.
    disk by an earlier session, no tool takes it out of the source library. Deleting the old footprint took a script
    (`RemoveComponent`).
 
+Sorted into A63 (3), met again. Before its fix: A70 (1); A48 (2).
+
 **2026-11-30: a placement of about 300 parts on a four-layer board, moved and checked**
 
 Release `0.7.0-20261115-172812`.
@@ -2431,6 +2481,8 @@ Release `0.7.0-20261115-172812`.
    `MilsToCoord(XC) / 100` with XC an integer above 214748 overflows the 32-bit coordinate without an error: parts
    landed at x 325 and 954, y -2050 where 4620, 5249, 2245 were asked, and the script reported success.
    `MilsToCoord(XC / 100)` is right. Found by reading the positions back, which every batch move needs.
+
+Sorted into A111 (1), new; A97 (2), new; A100 (3), new.
 
 **2026-11-30: silkscreen and design rules of a four-layer board of about 300 parts, before routing**
 
@@ -2471,6 +2523,8 @@ Release `0.7.0-20261115-172812`.
    "Undeclared identifier: InPad" for a scope `InPad('X-MH')`, so whether it takes both pads of one name was not
    read. Proposed: a tool returning the objects a query expression matches (Altium's own query engine). New.
 
+Sorted into A95 (1), new; A92 (1), new; A102 (2), new; A105 (3), new; A99 (4), new; A53 (5), met again; A100 (6), new; A103 (7, 8), new.
+
 **2026-11-30: fabrication outputs of two unrouted four-layer boards for a price quote**
 
 Release `0.7.0-20261115-172812`.
@@ -2483,6 +2537,8 @@ Release `0.7.0-20261115-172812`.
 2. Lesson: an OutJob copied from another project of the same stack, its `OutputDocumentPath` lines changed to the
    board's file, then `add_project_document` and `run_output_jobs`, ran first time on both boards (two calls a
    board), with no `write_outjob`.
+
+Sorted into A105 (1), new; A23 (1), met again. Nothing to file (2): held.
 
 **2026-11-30: BOM comments and an assembly field set on three projects, a footprint copied into two project libraries, BOM and fabrication outputs run again**
 
@@ -2508,6 +2564,8 @@ Release `bin\0.7.0-20261115-172812`.
 5. Lesson: setting `Comment.Text` on placed parts by script, with `SCHM_BeginModify`/`SCHM_EndModify` sent on the
    Comment object, inside one `PreProcess`/`PostProcess` per sheet, then `SaveDoc`, reached the BOM output run right
    after (`run_output_jobs`, no project reopen): every changed comment read in the exported BOM.
+
+Sorted into A81 (1), met again; A63 (2), a line in (c); A64 (3), met again; A88 (4), new; A69 (5), a line in (b).
 
 **2026-11-30: two fabrication panels built from embedded board arrays of three boards, by script, and their Gerbers run**
 
@@ -2549,6 +2607,8 @@ Release `bin\0.7.0-20261115-172812`.
 7. Wasteful: `set_pcb_layer_stackup` returns the requested and the read-back stack in full (9k characters for two
    calls on a 4-layer preset). Bears on A67.
 
+Sorted into A32 (1), part (e); A100 (1, 6), new; A88 (2), new; A39 (7), met again. Not filed (3, 4, 5): Altium's own output for the plot set the OutJob gave, and lessons on embedded boards.
+
 **2026-11-30: two panel boards of embedded boards redrawn at new sizes, two at 90 degrees**
 
 Release `bin\0.7.0-20261115-172812`.
@@ -2578,6 +2638,8 @@ Release `bin\0.7.0-20261115-172812`.
    with a `TInterfaceList` and removed after the iteration) left that board region in place by testing for it;
    removing it with the rest would have removed the board's region of its outline.
 
+Sorted into A25 (1, 3), met again. Not filed (2): a lesson on an embedded board's rotation, no tool involved.
+
 **2026-11-30: two panel boards emptied and redrawn by script, tabs and outline fixed for upload**
 
 Release `bin\0.7.0-20261115-172812`.
@@ -2599,3 +2661,5 @@ Release `bin\0.7.0-20261115-172812`.
 4. Lesson: a `BoardIterator` filtered on `AllObjects` also returns the document's classes (ObjectId 15) and rules
    (16), and `IPCB_Board` has no `IsModified` ("Undeclared identifier: IsModified"); closing a PCB unsaved by script
    works with the server document's `Modified := False` then `Client.CloseDocument`, no dialog.
+
+Sorted into A100 (1, 2, 4), new; A25 (3), met again.

@@ -12,7 +12,18 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A87.** The run
+**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A111.** Sorted
+2026-12-01, the 32 entries of 2026-11-23 to 2026-11-30 (placement, routing, silkscreen,
+library, BOM, fabrication and panel sessions, all on `build-20261115-172812`, older than
+the run of 2026-11-22's builds): A88 to A111, new, for the owner; A25 met again in seven
+entries and wider than its title, its stale region leaving a Gerber outline open; lines or
+parts in A11, A23, A32, A34, A37 to A39, A47, A51, A53, A54, A60, A62 to A65, A67, A69 and
+A81; A48, A49, A56, A57, A60 (a) and A70 met on a build before their fixes. Those that
+report success with a wrong result or lost work: A88 (a scripted save wrote nothing and
+the session's edits were lost), A89 to A94 and A96. No run was in progress, so on the
+owner's word (2026-12-01) the items under `## Open` were put in order of importance: wrong
+results and lost work first, then what blocks or misleads a session, then missing tools by
+how often they were met, then result size, then the update (A84). The run
 of 2026-11-22 is done (2026-11-23): its section, every step ticked and its report the last
 step's lines, moved to `closed_items.md`; its open leftovers filed as A82 to A87. Sorted
 2026-11-23, the fourth entry of 2026-11-23 (the scenario test of group 3's build,
@@ -85,106 +96,34 @@ flow needs that no tool does (2026-11-12). They are features, not faults.
 
 ## Open
 
-### A11 - No tool to update the board from the schematic - OPEN 2026-11-12
+### A88 - No tool saves, closes or reopens a board or a library, and a scripted save once wrote nothing - OPEN 2026-12-01
 
-No Update PCB Document (ECO):
-parts and nets reach a board only through Altium's menu, and so does a schematic change
-made after layout. Local: find a way that works from a script (the process with its
-parameters, or the ECO through the API; A8 found a process call that returned success and
-did nothing), then a tool that returns what was added, changed and removed, and what could
-not be (a footprint not found).
-Probe 2026-11-14 by the run, in AD25, on a project made by the tools (copies of the
-SpiritLevel-SL1 example's libraries, three parts on a sheet, a new board): no script call
-and no process parameter runs the ECO without its dialog. `WorkspaceManager:Compare` with
-`ObjectKind=Project|Action=UpdateOther|Index=1` (the schematic in front) or
-`ObjectKind=Project|Action=UpdateMe` (the board in front, Import Changes; the menus' own
-parameters, read from `advsch.rcs` and `AdvPcb.rcs`) opens the modal Engineering Change
-Order dialog (`TChangeManagementForm`) and `RunProcess` returns once it is closed; with
-nothing to change a `TMessageForm` "Comparator Results (No Differences)" comes instead.
-`Silent`, `NoDialog`, `SilentCompareMode`, `SilentMode` and `Execute` set to True changed
-nothing. `IProject.DM_ExecuteChanges`, `DM_GetDocumentForECO` and
-`IWorkspace.DM_ExecuteChanges` (names in `WorkspaceManager.dll`) are undeclared in
-DelphiScript. The dialog's list is a `TdxTreeList`, not readable from outside. What
-works: its buttons (`TXPBitBtn`) take a posted click, as A21's: Validate Changes or Execute
-Changes, then Report Changes opens a `TReportPreviewForm` whose Export... gives a Save
-dialog (`#32770`, Excel first of eight types; choosing another type by message did not
-take), and the `.XLS` written is Altium's list (Action, Object, Change Document, Status
-with Altium's message, e.g. "Footprint Not Found NO_SUCH_FP", empty when good), the same
-after Validate as after Execute. Executing writes `Project Logs for <project>\<project>
-PCB ECO <date>.LOG` beside the project. A tool on this (`update_pcb_from_schematic`,
-`dry_run` default true, the board read before and after) was written with offline tests
-(17 in `tests/test_eco.py`) and a live test (`tests/test_live_eco.py`, failing before the
-tool: "AttributeError: module 'main' has no attribute 'update_pcb_from_schematic'"), not
-committed. Stopped: Altium then fell into a loop of `TShowException` "COM object that has
-been separated from its underlying RCW cannot be used" (closed about 280 times, back
-within 0.6 s each; Altium left so, not restarted), first met when a new project was made
-while another project the ECO dialog had worked on was still open; the same error had come
-once before at that point and gone.
-Whether the dialog driven by script causes it is not known yet: next, with Altium
-restarted, the live test alone, then whether the ECO done by hand does the same.
-Second try, 2026-11-14, Altium restarted by the owner. Two faults found and fixed in the
-tool: run from the bridge, the process answered a `TMessageForm` "Error" "No top level
-document to compare with" instead of the dialog, because the board focused by
-`DM_OpenAndFocusDocument` does not focus its project (`GetWorkspace.DM_OpenProject(<path>,
-True)` first, then the project compiled, cured it); and the Save dialog's file name box,
-set before the dialog had put its own name in it, was overwritten once (the report not
-written), so Save is now pressed only when the box reads the path back (`WM_GETTEXT`). A
-third: after a validation that met a footprint not found, Altium answers the first board
-then added to a project (`add_project_document` with `create`) with a `TMessageForm`
-"Information" "File Not Open" (one OK), which held that call until the bridge gave up
-(120 s) and stayed open. It came as well with only Validate and Close pressed (no report,
-no export), so it is Altium's own after a validation; a later board did not get it, and a
-real run with no validation before did not cause it. `add_project_document` was given a
-watcher that presses OK on such a message and lists it. With these the live test passed
-3/3 twice in a row in one Altium (dry run, real run read back, no differences, a part
-removed and a net renamed, a footprint not found and the next board's message answered,
-refused calls), and 19 offline tests in `tests/test_eco.py`. Then
-`test_live_project_setup` was started for the tools touched (`other_utils.pas`,
-`add_project_document`); it was stopped by Claude Code for low memory after a first
-failure, and the RCW error form came back on the owner's screen ("COM object that has been
-separated from its underlying RCW cannot be used", "Send and Close", over a schematic
-sheet), the second time after ECO runs, as the first time when new projects were then
-made; Altium needed a restart again.
-Decided 2026-11-14 by the run, not the owner: A11 left Open after two tries, because the
-RCW error came back after the ECO both times and Altium needed a restart each time; its
-code is kept in the stash named below, not committed.
-Stash: "A11 ECO tool, not working (RCW error after ECO)",
-`c15f30f0de547aae02d4999c19f14170b2da3340` (`server/eco.py`, `server/tests/test_eco.py`, `server/tests/test_live_eco.py`, and the
-changes to `server/main.py`, `server/AltiumScript/other_utils.pas`,
-`server/AltiumScript/Altium_API.pas`, `.github/workflows/tests.yml`). Next: whether the
-ECO done by hand (Import Changes, Validate, Execute, Close), then new projects made, brings
-the RCW error too; if it does, it is Altium's, and the tool may go in with a usage note.
-Run 2026-11-22 left this check to the owner (its *For the owner, prepared*): it is done by
-hand at Altium, not by a run's step.
+Sorted out of the entries of 2026-11-25 (sixth), point 3; (seventh), point 1; (ninth), point
+2; 2026-11-30 ("a four-layer board routed", point 2; "silkscreen of a dense four-layer
+board", point 9; "BOM comments", point 4; "two fabrication panels", point 2), build
+`0.7.0-20261115-172812`. A38's and A48's usage asks for a save, close and reopen, and no
+tool does any of the three: every session did it by `run_altium_script`.
 
-### A15 - Parts come from local `.SchLib` and `.PcbLib` files only - OPEN 2026-11-12
+Work lost once: a script `Client.GetDocumentByPath(<board>)`, `DoFileSave('PCB')`,
+`Client.CloseDocument`, `Client.OpenDocument` returned "saved, closed, reopened;
+modified=False" with no error, but the file's time on disk was unchanged: nothing was
+written, and the close dropped every edit of the session (about 400 tracks, 250 vias, 8
+pours, 9 rules, 3 net classes). Rebuilt in about 15 `place_copper` calls. The sandbox's
+`SaveDoc(<path>)` did write (the file's time changed at once), in that session and four
+others, boards and libraries alike (`create_footprints_batch` leaves its library modified).
 
-`build_schematic` and
-`edit_schematic`'s `place_component` need a `.SchLib` path (`.IntLib` is not supported); a
-`.DbLib` can be searched only through `dev/db_search.py`, not a tool; nothing searches
-Altium's Manufacturer Part Search, a content vault or a supplier's catalogue (LCSC and
-others), so no supplier part number is filled in. A missing part is drawn from its
-datasheet with the symbol and footprint tools, unchecked against a vendor's model. Local:
-`.IntLib` parts in `build_schematic`, the DbLib search as a tool, a supplier lookup that
-fills the part number parameters, and an import of a vendor's downloaded symbol and
-footprint worth a look.
-Split 2026-11-15 by the run: `.IntLib` parts in `build_schematic` and `place_component`
-and the DbLib search as a tool are done, as A40 (A15 (a)) in Waiting. What stays Open here
-is A15 (b): the supplier lookup that fills the part number parameters (Altium's
-Manufacturer Part Search, a content vault, a supplier's catalogue such as LCSC's) and the
-import of a vendor's downloaded symbol and footprint. Not in the run of 2026-11-14 by its
-plan: an outside service and its terms are the owner's call.
+A board that cannot be saved: after two scripts died between `PCBServer.PreProcess` and
+`PostProcess` (A100 (i)), `SaveDoc` and `IServerDocument.DoFileSave` raised Altium's "A
+command is currently active and save cannot be completed at this time. Do you want to save
+copy of current document?", answered by the tool; the board stayed modified while
+`run_altium_script` returned success with "modified=True" in its own text. Another board,
+opened fresh, saved. Workaround: `Modified` set False, closed, opened again, drawn again.
 
-### A23 - `get_unrouted_connections` read by net names no pad - OPEN 2026-11-14
+Lesson: read the file's time after a save and before any close.
 
-With `nets` only, the
-connections come with `from_pad` and `to_pad` null even where an end is a pad's centre;
-the same connection read with `designators` names both ends. As the description says
-(pads are named with `designators`), but a caller reading by net needs a second call to
-know the pads. Local: name a pad whenever an end lies on one, whatever the group was given
-by; or, the smaller change, a line in the description. Usage until then: read with the
-net's `designators` to get the pads. (2026-11-14, fourth entry, 4.) Not in the run of
-2026-11-14's later groups (not in their files): for the next run.
+Proposed by the entries: a `save_document` (or an op on an existing tool) that saves, checks
+the file was written, and optionally closes and reopens; it reports a document it could not
+save. Not decided.
 
 ### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-11-14
 
@@ -202,551 +141,97 @@ the board saved and reopened by the tool), or the call refused or flagged on a b
 saved. Usage until then: save, close and reopen a new board before setting its shape is
 relied on. (2026-11-14, fifth entry, 2.) For the next run.
 
-### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
-
-`ForegroundGuard`
-keeps nothing when `GetForegroundWindow` is 0 at the start, so for that whole call Altium
-is never sent back: in the scenario test of `build-20261114-225815` it took the foreground
-in the middle of a `run_altium_script` (its recovery's `-REditScript:Stop`) and kept it 4
-minutes, and every call after found Altium in front and left it there, by design. The 0
-came from the server's own path: a probe launch refused by a busy Altium raised its
-"Information" box, the guard gave the foreground back, then the box was closed and the
-foreground fell to no window (15 s, 15 s, 31 s). Also, a `run_altium_script` that closes one
-project and opens another left Altium in front about 3.4 s, 2.75 s of it with no foreground
-event (only a 20 ms poll saw it); the same open without the close, 7 ms. Local: keep the
-last window that was not Altium's (from the previous call) when the start reads 0, give it
-back once more after a box the server closes, and a poll beside the events while a call
-runs; a live test for each. (2026-11-14, sixth entry, 2 and 3.) For the next run.
-Met again in the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2 (a)
-and 3): the resident bridge's start kept Altium's main window in front about 1.5 s, and a
-`run_altium_script` closing one project and opening another 2.9 s (the closing script
-1.6 s), each with no foreground event, seen by the poll only.
-
-### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
-
-A24's rule (a message
-with choices is left open and named, a call made while one is open is not run) does not
-reach `run_altium_script`: (a) a script's own `MessageDlg` with Yes and No is closed after
-6 s with `WM_CLOSE`, the script gets 2 (Cancel, not one of its buttons), and the call
-reports `success` true, only `dialogs_dismissed` 1 and a picture saying so; (b) a call
-made while such a message is open is launched anyway and closes it the same way, the
-earlier script running on with that answer, while the call itself reports "Altium never
-started the script: a script of ours was stuck and has been stopped", `recovered` true.
-Also (c), with a timeout shorter than a message's wait it returned after about 55 s "The
-debugger has been stopped, so it is no longer running", `executor_wedged` true, the message
-not named, while the script still waited on it and ran to its end once it was closed. Local:
-`run_altium_script` follows A24's watch and refusal (and A29's tool), and says a script
-waits on a message when it does. (2026-11-14, sixth entry, 5 and 6.) For the next run.
-Met again, unchanged, in the scenario test of `build-20261115-114630` (2026-11-15, first
-entry, 4): (c) as above, about 55 s, six busy boxes raised by its probes, the message left
-open. Also (d) (same entry, 6): `answer_altium_message` on the message such a script left
-open gave `outcome` "no_command_waiting", its note guessing a script of the user's own; it
-was this server's, its call already ended with "no result", and the script's own answer
-is read by no one. The note could say so when the window is a `run_altium_script`'s.
-
-### A33 - An OK-only message open before a bridge call is neither pressed nor named - OPEN 2026-11-14
-
-The
-check before the launch lets a lone OK through (leaving it to the watch), Altium refuses
-the launch as busy (a modal "Information" `TMessageForm` over the message), and the watch
-never runs, as it starts only once the command has started: `get_board_summary` ended after
-46 s with "Altium did not start the command (not executed). A script of ours was stuck in
-Altium's debugger…", two boxes left open. A click posted to the message did nothing while
-the busy box was over it; the busy box first, then the message, closed both. Local: before
-the launch, press a lone OK (the topmost box first) and say so, or refuse naming it, as for
-a message with choices; a live test with an OK message left open by a script. (2026-11-14,
-sixth entry, 7.) For the next run.
-
-### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
-
-From A30's work
-and the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2, 3 and 5).
-(a) Moved to Waiting (2026-11-15, the run): the resident's tag hashed from the text after
-the CRLF step; it is item A35 there.
-(b) Calls the resident served still brought Altium in front briefly, each given back by
-A22's guard: the first `get_board_summary` after the start, 25 ms (the same call again:
-never; a guess, the board brought to view the first time a tool uses it), and after
-`answer_altium_message` pressed a button, the resident form then the main window, about
-10 ms (closing the modal hands activation to Altium's next window, the form first).
-(c) `answer_altium_message`'s picture of a `MessageDlg` cuts its buttons at the bottom.
-(d) `run_altium_script` is not served by the resident, each call still a launch (its
-description still says `RunScriptFile`); A30 did not say whether that is meant: to
-decide, with A31 and A32.
-(e) A resident project of an earlier build (another tag, no live form) stays listed in
-Altium's Projects panel (2026-11-15, second entry, 1): closing a resident could close its
-project too. Local. For the next run.
-(e) met again (2026-11-15, third entry, 8): two resident script projects of different tags
-open in one Altium.
-(f) No tool stops the resident bridge on purpose, so the owner can use Altium (a library
-search, a vendor's library loader) between sessions. Sorted 2026-11-22 out of five entries
-on build `0.7.0-20261115-172812`: 2026-11-19, sixth entry, point 1; seventh, point 7;
-eighth, point 6; ninth, point 1; 2026-11-20, point 7. Each time the session wrote the `stop`
-file by hand into `resident\<tag>\`, as the README describes for a resident of another
-build; an `EnumWindows` search for a window titled `altium-mcp resident` found none 3 s
-later. The `stop` file stays in the folder, and the next call started the resident again
-without a problem. Local: a `stop_resident` tool (or a `get_server_status` option) that
-closes it and reports it gone, or at least a line in `get_server_status`'s description
-saying how. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`), for (f) only: no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, (e): at
-the start of its scenario test the Projects panel held two `MCPResident.PrjScr`, this
-build's and an earlier tag's.
-Met again 2026-11-23 (findings 2026-11-23, second entry, point 6), build
-`0.7.0-20261123-031122`, a small point beside (e): after the test's projects were closed by
-script, the focus was left on the resident's own `MCPResident.PrjScr` (Free Documents at
-the start, the resident not yet started), which a call without `project_path` would take.
-Seen in a workspace read, no tool called so.
-
-(f) written 2026-11-23 in `docs/recipes.md`, marked *No script*: the `stop` file in each
-resident's folder, as the sessions did by hand and as `test_live_resident`'s
-`stop_all_residents` does. Not run today.
-Decided 2026-11-23 by the run, not the owner: (f) written as that file step, not as a
-DelphiScript, because no session ran a script for it and the step needs none. A34 stays
-Open for its other parts; what is left of (f) is the scenario test of that step.
-
-Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A34 (f): the stop file closed the form within about 7 s and the next call started it again.
-
-### A36 - A board open under its short (8.3) path is opened a second time - OPEN 2026-11-15
-
-A tool given a
-`board_path` in the short form (`C:\Users\ABCDEF~1\...`) while that board is open under it
-opens the file again: `long_path` turns the path into its long form and `FocusBoardByPath`
-then does not find the open document by it, so the call works on a second copy while the
-first keeps its own state. Met by the run while building A13 (2026-11-15); A13's live test
-opens its copies by the long path, as `test_live_project_setup` does. Local: compare
-documents by one form of the path (both made long, or Altium's own name read back), and a
-live test that opens a board by its short path and then calls a tool with that path. For
-the next run.
-
-### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - OPEN 2026-11-15
-
-The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
-coppers' thickness (1.4 to 1.378 mil); the call then reported `changed` 15: the existing
-core became the top prepreg (type, material, height 60 to 7.874 mil, constant 4.8 to 4.4)
-and the new layers' values were set. A dry run that understates what the call does to an
-existing layer. Local: `would_change` lists every value the call will write, the kept
-dielectrics' included, and the new layers' values under `would_add`; an offline test on that
-plan. (2026-11-15, second entry, 3.) For the next run.
-
-### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - OPEN 2026-11-15
-
-`create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
-adding at 1 and removing and adding again (A14); `get_pcb_rules`, the iterator's `Priority`
-and `FindDominantRuleForObject` all give the order asked, but the batch DRC in the same
-session checks by the order the rules were added, the last added winning: a via ring rule
-put at 2 by the preset gave 14 violations where the rule at 1 dominates every via, 0 after a
-save, close and reopen; a rule then made at the lowest priority gave 17 violations of it.
-Reported success with a wrong result for any check run before a reopen. Local: find the
-Altium call that refreshes the rule order (or what the rules editor does on OK), else the
-tool saves, closes and reopens the board, or refuses `priority` other than 1 and says so;
-a live test with a DRC after the move that fails today. Usage until then: save, close and
-reopen the board after setting a priority or a preset, before `run_drc`. (2026-11-15,
-second entry, 5.) For the next run.
-
-### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
-
-Every
-`write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
-Gerber's 55 plotted layers one by one (the preset plots every copper layer), an edit of two
-settings the same 10k; `set_pcb_layer_stackup` returns `requested` and `stack` both, 3 to 5k
-for a 2- or 4-layer board. Local: a summary (plotted layers as "every copper layer" plus the
-others by name; the stack only where it differs from what was asked) with the full read
-behind a flag. (2026-11-15, second entry, 7.) For the next run.
-
-### A42 - `edit_schematic` that applies nothing leaves the sheet modified - OPEN 2026-11-15
-
-With only a
-`place_component` whose symbol is not in the `.IntLib` (`applied` 0, `saved` false) the sheet
-was left marked modified, nothing on it changed. Also seen: a part placed from a `.SchLib` is
-saved with library name, library path and target file name `*` and no Design Item ID, where
-an `.IntLib` part (A40) is linked to its library, so the two ways differ. Local: the sheet's
-flag put back when no operation applied; the `.SchLib` link worth a probe (what Altium's own
-placement from a `.SchLib` stores). (2026-11-15, third entry, 6.) For the next run.
-
-### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - OPEN 2026-11-15
-
-With 20 matches
-and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
-every reply repeats the `tables` list (about 0.3k characters), and a search of 20 matches is
-8k. Local: fetch one row more to tell; the tables list once, or only when asked. (2026-11-15,
-third entry, 7.) For the next run.
-
-### A44 - A live test leaves a temporary `Parts.SchLib` open in Altium - OPEN 2026-11-15
-
-After the release's
-live tests a `Parts.SchLib` from a live test's temporary folder was still in Free Documents.
-Local: find the test (those that build a `.SchLib`) and close the library in its tear-down,
-so a scenario test starts from a clean Altium. (2026-11-15, third entry, 8.) For the next
-run.
-Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, in
-kind: at the start of its scenario test the project in focus, not a test project, held three
-`PCBn.PcbDoc` with no path, unsaved: a live test made boards while that project had focus.
-A live test leaves boards behind as well as a library.
-
-### A47 - No tool sets a sheet's size, title block or document parameters - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
-5. `build_schematic` makes the sheet in Altium's default size; the size (`SheetStyle`) and
-the document parameters (Title, DocumentNumber, Revision) went through `run_altium_script`,
-one call per sheet (9 in one session). A lesson met on the way: names and values read from
-one `TStringList` (`Names`, `ValueFromIndex`) failed with "Could not convert variant of type
-(OleStr) into type (Double)"; two lists by index worked.
-
-Proposed: local; `sheet_style` and `parameters` on `build_schematic`, and an
-`edit_schematic` op for an existing sheet. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls (`SheetStyle`, the parameters by an iterator, two lists by index). Missing: the
-script that sets a style and the parameters, run and read back from the saved sheet.
-`test_live_compile_refresh` has a script setting `UseCustomSheet` and `CustomX/Y` to 2000,
-not taken as a recipe: it sets no style and no parameter, saves nothing, and its check
-(over 100 objects out of bounds) passes whatever unit the 2000 is in.
-
-### A51 - `build_schematic`'s net labels take no justification - OPEN 2026-11-22
-
-Sorted out of the entry of 2026-11-18 (second), point 8: every sheet's labels went in a
-second call through `edit_schematic`'s `add_net_label`.
-
-Proposed: local; a `justification` key on `net_labels`. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written 2026-11-23 in `docs/recipes.md`, marked *No script*, still Open: the way the record
-proved is a tool call (`edit_schematic`'s `add_net_label` with `justification`), and the
-decision asks for a script. Missing: such a script, proved, or a decision that the tool
-call is enough to close it as usage.
-
-### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
-point 3. No tool removes a document from a project or deletes its file: a sheet rebuilt from
-scratch needed `run_altium_script` (`DM_RemoveSourceDocument`, `DeleteFile`) 3 times, and a
-removal by script once left two `[DocumentN]` sections for one sheet (A26's line of
-2026-11-18). `build_schematic` refuses an existing path; the workaround held: every object
-removed by script (title block parameters and notes kept), then the sheet placed again by one
-`edit_schematic` call of 209 operations.
-
-Proposed: local; `build_schematic` with `replace: true` on a sheet of the project, keeping
-its sheet style and parameters, and a remove in `add_project_document`. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the one removal script
-proved, `remove_by_script` of `test_live_compile_refresh` with its
-`SCHM_PrimitiveRegistration` (A48 b): the last no-ERC marker or part of a sheet, one per
-call. Missing, each with only its calls in the record: a script that clears a whole sheet
-keeping its parameters and notes (the workaround that held), and one that takes a sheet out
-of its project and deletes its file (`DM_RemoveSourceDocument`, `DeleteFile`; a removal by
-script once left two `[DocumentN]` sections, A26).
-
-Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A52: the no-ERC marker removed, the next compile dropping it.
-
-### A53 - `run_altium_script`'s lint refuses scripts that run - OPEN 2026-11-22
-
-(a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
-with its own `var` block is refused ("'X' is not declared"), the lint reading only the
-leading block (declared globally, Altium itself refuses `procedure`: "Unknown identifier").
-Workaround: every variable in the leading block, the procedure inlined.
-(b) 2026-11-19 (fourteenth), point 2: a script opening several sheets in turn, its groups
-balanced at run time, refused with "1 PreProcess but 2 PostProcess call(s)": the lint
-counts calls in the text. `skip_lint=True` ran it, no group left open.
-A9 (closed) was another declaration fault of the same lint.
-
-Proposed: local; each procedure's `var` block read; for (b), refused only when the text has
-fewer `PostProcess` than `PreProcess`; offline tests for both. Not decided.
-
-### A54 - No tool returns the compiled netlist - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-18 (second), point 12, and 2026-11-19 (first), point 3:
-checking a drawn schematic against its source table needed the nets with pin number and
-name, done in each session by `run_altium_script` (`DM_Compile`, `DM_DocumentFlattened`,
-`DM_Nets`, `DM_Pins`) saved to a file.
-
-Proposed: local; a read of the flattened netlist (net, designator, pin number, pin name), to
-a file when large. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls. Missing: the script that walks `DM_Nets` and `DM_Pins` (pin number and name, saved
-to a file), with how it brings a stale compile up to date first: a script's own
-`DM_Compile` reads stale after a script's edit (A48). `test_live_multipart`'s compile
-script lists designators only.
-
-### A59 - No tool places sheet symbols, ports, harness connectors or signal harnesses - OPEN 2026-11-22
-
-2026-11-19 (second), point 1, and (fourteenth), point 3: making a schematic hierarchical
-(sheet symbols with entries, ports, harness connectors with entries, signal harnesses) went
-wholly through `run_altium_script`, a data file per sheet read by one interpreter script (8
-connectors, 14 harnesses, 14 ports, 9 sheet symbols in one session; 146 lines for three
-sheets in another). `edit_schematic` has no op for any of them.
-2026-11-19 (second), point 3: a signal harness from `SchObjectFactory(eSignalHarness,
-eCreate_Default)` gets the smallest width; between two sheet entries the compile gave 7
-fatal "Missing Harness Type on Signal Harness", every entry carrying every harness's
-members; `LineWidth := eMedium` cured it there (but see A48 (c)). The scripts reported
-success. API notes from the same entry, point 2: `ISch_HarnessConnector` has no `Side`
-property; `Mirror` after registration sets the side, and the type label then needs
-`IsMirrored := False`, `Justification := 0` and its `Location` set again.
-
-Proposed: local; `edit_schematic` ops (or a tool) for these objects, the harness width set as
-Altium's default. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls and API notes (the interpreter scripts and their data files are not in it). Missing:
-one script per object (sheet symbol with entries, port, harness connector with entries,
-signal harness with `LineWidth := eMedium`), each run and its compile read after the
-project was reopened (A48 c).
-
-### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
-
-(a) `zoom_to` is for PCB only, and a sheet is captured at its current zoom, the bottom of an
-A3 sheet cut: 2026-11-19 (second), point 6 (`Sch:ZoomFit` by script fitted it, `Sch:Zoom`
-with `Action=Document` did not); (thirteenth), point 4 (`Client.SendMessage('SCH:Zoom',
-'Action=Document', ...)` fitted it); (fourteenth), point 7; (fifteenth), point 5;
-2026-11-20, point 3 (for parts: `Action=Selected` left the view where it was).
-(b) 2026-11-19 (ninth), point 5: `view_type "pcb"` captured the project's `.PcbDoc` while a
-`.PcbLib` was focused: no way to look at a library footprint.
-
-Proposed: local; `fit` and `zoom_to` designators for `sch`, and a view of a `.PcbLib`
-footprint by name. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): (a) taken, a `sch` capture fitted to the sheet, no new argument (the run's plan: by default). (b) not in that run.
-
-(a) BUILT 2026-11-23, proof: the scenario test. Cause, two: the capture kept the sheet's
-zoom, and the capture itself was cut. Altium is system DPI aware (120 DPI, the main
-monitor's); on a 96 DPI monitor its window is drawn at 125% and scaled down by Windows,
-while `get_screenshot` measured the window per monitor and copied that many pixels: the
-top-left 80% of the window, its bottom and right cut at any zoom. Probed on an A3 sheet:
-`Client.SendMessage('SCH:Zoom', 'Action=Document', ...)`, `RunProcess('Sch:Zoom')` with
-`Action=Document` and `RunProcess('Sch:ZoomFit')` all fitted the view alike, and the capture
-still lost the sheet's bottom quarter; the whole window copied, the fitted sheet was whole.
-That fits the sessions that found a fit by script did not help.
-Fix: `TakeViewScreenshot` (`other_utils.pas`) fits a sheet in front (kind `SCH`) with
-`Client.SendMessage('SCH:Zoom', 'Action=Document', 255, Client.CurrentView)` before the
-capture; `get_screenshot` sends no designators for `sch` and answers `zoom_to` there with
-`warnings: ["zoom_to is for PCB only; the sheet was fitted whole"]`; the capture measures
-the window in its own DPI context (`GetWindowDpiAwarenessContext`), the size its pixels are
-drawn at (2418 x 1308 here, was 1934 x 1046). No new tool or argument; the description and
-the README's entry say the sheet is fitted whole. The tool listing 159,770 to 159,813
-characters (+0.03%).
-Decided 2026-11-23 by the run, not the owner:
-- the capture measured in the window's own DPI context as well, not the fit alone, because with the fit alone the sheet stayed cut on this display and the result would not be true;
-- the image returned at the size Altium draws it, not scaled to the monitor's, because it is the smaller change and keeps Altium's own pixels;
-- the fit only for a sheet, not for a library in front, because the server refuses a `sch` capture of a library (A61's case).
-Test before (`tests/test_live_screenshot_fit.py`, new: an example sheet copied, set to A3,
-zoomed in twice by `SCH:Zoom` `Action=ZoomIn`; the whole sheet read from the image as its
-black border closed on four sides in A3's proportion), 2 of 2 failed:
-`test_a_sheet_zoomed_in_is_captured_whole`: "AssertionError: unexpectedly None : the
-1934x1046 capture shows no closed sheet border: the sheet is cut";
-`test_zoom_to_on_a_sheet_is_answered_with_a_warning`: no `warnings` in the result. After:
-2/2, twice; `test_live_unrouted` 4/4 (the PCB capture, its view read from the image);
-offline 608/608. (a) fixed in the commit that writes this paragraph. A60 stays Open for (b),
-out of the run.
-
-(a) built in build `0.7.0-20261123-140004` (tag `build-20261123-140004`), commit `4eef324`.
-
-Held 2026-11-23: the scenario test of build 0.7.0-20261123-140004 (findings 2026-11-23, the group 3 entry, point 6): (a) held: a sheet zoomed in three times by `SCH:Zoom` `Action=ZoomIn`, then `get_screenshot(view_type="sch", zoom_to=[<a part>])`, gave the whole A4 sheet, its border and title block, in a 2418 x 1308 image of the whole window, the panels on the right not cut, and `warnings: ["zoom_to is for PCB only; the sheet was fitted whole"]`. A60 stays Open for (b).
-
-### A61 - `edit_schematic` leaves Altium's focus or selection changed - OPEN 2026-11-22
-
-2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
-library; the next `get_screenshot(view_type="sch")` was refused ("Altium has a SCHLIB
-document focused"), twice, each time one script of `Client.ShowDocument` on the sheet first.
-Reported success. Near A26. 2026-11-19 (fifteenth), point 4: after `move_component` the last
-part moved stayed selected, its handles in the next screenshot; harmless.
-
-Proposed: local; the edit puts the sheet back in front and clears its selection. Not
-decided.
-
-Met again 2026-11-23 (findings 2026-11-23, the group 2 entry, point 6), build
-0.7.0-20261123-103915: the same in `build_schematic`. After a build the focused project is
-Free Documents, and the symbol library the build used, already open, is left in front,
-where another project's board was before; a tool called without `project_path` next reads
-Free Documents (`get_project_info` did). Not reported in the result. Local: the document
-that was in front shown again at the end.
-
-Decided 2026-11-23 by the run, not the owner: into A61, not a step of this run, because A61
-is out of this run by the owner's choice of three groups and the point is the same fault in
-another tool.
-
-### A62 - No tool changes a project option - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
-project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
-`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
-`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
-file Altium writes is LF only; an edit that adds a CR leaves it mixed.
-
-Proposed: local; a tool setting project options by key, closing and reopening the project
-itself. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
-(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
-around it. Missing: a proved script that saves and closes the project without losing
-unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
-scripts discard changes), and a run showing that the reopened project has the option.
-
-### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
-
-Met in seven sessions, all done by `run_altium_script`, build `0.7.0-20261115-172812`:
-(a) an `.IntLib`'s sources extracted (`IntegratedLibraryManager.ExtractSources(path)`):
-2026-11-19 (fifth), point 4; or its footprint read without Altium (its `PCBLib/0.pcblib`
-stream, zlib, inflates to a whole `.PcbLib`): (ninth), point 2.
-(b) a symbol copied between `.SchLib`s: `ISch_Component.Replicate` copies the parameters,
-Comment, Designator and footprint model but none of its lines and pins; the script succeeded
-and the copy was saved with 0 primitives, seen only in the inventory. Its children
-replicated one by one held: (fifth), point 2; (seventh), point 6.
-(c) a footprint copied between `.PcbLib`s with its embedded 3D body: held with
-`CreatePCBLibComp`, `RegisterComponent` and each primitive `Replicate`d, moved by minus the
-source's `Board.XOrigin`/`YOrigin`: (fifth), point 3; (seventh), point 5; (eighth), point 3;
-(ninth), point 3. But in (twelfth), point 3 such a copy showed its primitives before the
-save and none after, both runs reporting success; `create_footprints_batch` from the
-source's dump, the STEP taken out of the source's embedded models, made it right.
-(d) a symbol or footprint deleted (`RemoveSchComponent`, `RemoveComponent`, then `SaveDoc`):
-(eighth), point 3; (tenth), point 5; (twelfth), point 2.
-Bears on A15 (b) (a vendor's part imported) and A28 (a library made); neither covers these.
-
-Proposed: local; tools to extract an `.IntLib`, copy a symbol or footprint (3D body
-included) between libraries and delete one, and `get_footprint_primitives` taking an
-`.IntLib` path. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: none of (a) to (d) has a script a session proved in the
-record, only calls. Missing: (a) a run of `ExtractSources` with its folder read back, (b)
-the script copying a symbol and its children, (c) the footprint copy, with why it was lost
-at the save in one of five sessions, (d) the two removals, each saved and read back, with
-what notice a library's removal needs (A48 b's was proved on sheets only).
-
-### A64 - No tool edits an existing footprint's primitives, pads or 3D body - OPEN 2026-11-22
-
-`create_footprints_batch` `EDITFOOTPRINT` takes only `MODEL3D`. Met:
-(a) 2026-11-19 (ninth), point 4, failed silently: a track added to an existing footprint by
-`Comp.AddPCBObject(T)` (with or without `PCBM_BoardRegisteration` to the component) was
-counted in the same script, saved, and gone from the file; four runs lost. Held:
-`Board.AddPCBObject(T)` on the library's board after `SetBoardToComponentByName`, offset by
-the board's origin.
-(b) a body's rotation and offset: (seventh), point 4 (`IPCB_Model.GetState` returned 3 in
-every var parameter through late binding; `RotateAroundXY` held); (tenth), point 6
-(`Model.SetState`, `Body.SetState_FromModel`, `MoveByXY`, held; a pad's `Mode` and
-`TopShape` set, held).
-(c) reading it back: `get_footprint_primitives` reads the placement from the saved file
-only, and on a footprint just made with `MODEL3D` gives the rotations and z offset as null,
-"not in the saved library file", whether they were applied not seen ((twelfth), point 4). A
-STEP's up axis had to be read outside Altium ((seventh), point 6).
-
-Proposed: local; `EDITFOOTPRINT` records to add, move and delete primitives, set a pad's
-stack and a body's rotation and offset; `bodies_3d` read live, with the body's extent. Not
-decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only
-calls, and (a)'s wrong way reports success. Missing: the script adding a primitive through
-`Board.AddPCBObject` after `SetBoardToComponentByName`, and the one setting a body's
-rotation and offset and a pad's stack, each read back from the saved file.
-
-### A65 - The symbol tools cannot set colours, Comment, parameters or text positions, nor move a pin - OPEN 2026-11-22
-
-2026-11-19 (tenth), point 1: `create_symbols_batch`'s GRAPHIC `rectangle` takes no line or
-fill colour, and no record places the Designator or Comment (`ISch_Rectangle.Color` and
-`AreaColor`, `Designator.Location`, `Comment.Location` by script, held). (thirteenth), point
-2: `EDITSYMBOL` leaves pins and graphics alone; a pin moved and the body resized by script
-(`MoveByXY`, the rectangle's `Corner`), held. 2026-11-20, point 2: `create_schematic_symbol`
-cannot set the Comment or add a parameter: the symbols came out with Comment `*`, no
-designator prefix and no part number.
-
-Proposed: local; a colour on the rectangle and polygon records,
-`DESIGNATOR|x|y|justification` and `COMMENT` with x|y, `MOVEPIN|<number>|x|y` and a rectangle
-resize in `EDITSYMBOL`; `comment` and `parameters` on `create_schematic_symbol`. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only
-properties and calls. Missing: the scripts setting a rectangle's colours and the text
-positions, the Comment, and a pin's move with the body's corner, each saved and read back
-from the library; a parameter added to a library symbol was never done by script (the
-description says never to register objects into a library).
-
-### A67 - Tool descriptions leave out what a caller needs - OPEN 2026-11-22
-
-(a) `get_component_data` reads the board only ("No component data found" for schematic
-designators), which its description does not say: 2026-11-19 (third), point 4; (tenth),
-point 3. The schematic reads are `get_project_components` and `get_schematic_data`.
-(b) `edit_schematic` `add_power_port` shows the net name by default; on a sheet whose ports
-hide it the new port read differently and was redone with `show_net_name: false` (2026-11-19
-(eighth), point 2).
-(c) `run_altium_script`'s notes: objects kept in a `TStringList` with `AddObject` cannot be
-called back (`Undeclared identifier: I_ObjectAddress`); keep `IDispatch` variables (same
-entry, point 4).
-
-Proposed: usage; a line in each of the three descriptions. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: in `docs/recipes.md`, (c) by A52's proved script,
-which keeps the object in an `IDispatch` variable; (a) and (b) marked *No script*, the tool
-calls the sessions used. Missing for (a) and (b): nothing a script can prove; a decision
-that the notes are enough to close them as usage. The description's own line on lists is
-A75's.
-
-### A68 - `edit_schematic` `delete_at` removes every object at the point - OPEN 2026-11-22
-
-Sorted out of the entry of 2026-11-19 (third), point 7: with `kind: no_erc` at points
-holding two markers it removed both (34 to 22 for six points), while its description says
-it removes "the object located there"; reported 6 applied.
-
-Proposed: local; one object per op, or the count removed in the result. Not decided.
-
-### A69 - `edit_schematic` has no op for notes, a part's Comment, a block moved or a part swapped in place - OPEN 2026-11-22
-
-Each done by `run_altium_script` or many ops:
-(a) a free text note added or changed: 2026-11-19 (eighth), point 3; (thirteenth), point 3,
-where notes had to be kept through a rebuild for want of one; (fifteenth), point 3.
-`delete_at` kind `note` held.
-(b) a placed part's Comment (`Comp.Comment.Text`): (third), point 9; a parameter removed
-(`Remove_Parameter`): (eighth), point 3.
-(c) a block of a sheet moved with its wires: (fifteenth), point 2: `move_component` moves the
-part only; one `edit_schematic` of 51 operations (23 `delete_at`, 3 `move_component`, 25
-adds) did it, the netlist unchanged.
-(d) placed parts moved onto another library symbol, keeping their place and text: (eighth),
-point 5, 21 parts by setting `LibReference`, `DesignItemId`, `SourceLibraryName`,
-`LibraryPath` and `ComponentDescription`, held; (tenth), point 2: `delete_component`,
-`place_component` and `move_text` in one call serve a swap, a swap op still missing.
-
-Proposed: local; ops for a note (add and edit), a part's Comment, a parameter removed,
-`move_component` with `drag: true` or a `move_region`, and a swap. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: (d) in `docs/recipes.md`, marked *No script*, the
-swap by one `edit_schematic` call that held. Missing, with no script a session proved in
-the record: (a) a note added or changed, (b) the Comment set and a parameter removed, (c) a
-block moved (done by 51 ops only), (d) the swap in place by `LibReference` and the fields
-beside it.
-
-### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
-
-2026-11-19 (thirteenth), point 1: a sheet reported clean while a placed symbol's own pin
-names crossed (a top pin's vertical name over the left pins' names, three bottom pins' names
-over the right side's). (fifteenth), point 1: two power ports overlapping (a ground port 300
-mil above a rail port at the same x, twice); `text_overlap` takes a port's text against
-wires, pins, parts and other text, but not a port's graphic against another's text.
-
-Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
-others, the library symbol named as the fix), and each power port's box (symbol and shown
-name) against the other ports and part bodies. Not decided.
-
-### A73 - The tool listing weighs about 41k tokens - OPEN 2026-11-22
-
-The tools' names, descriptions and schemas, as `main.mcp.list_tools()` gives them, were 80 tools and 164,529 characters at `f120b3f` (about 41k tokens). Whether Claude Code sends it in every turn or defers it to tool search was not measured. Written 2026-11-22 by the owner's choice (the opening answer of `## Run 2026-11-22`), for a later run, not that one: measure what a session is sent, then trim the descriptions (examples and repeated advice first) where it is sent.
+Met again 2026-11-23 to 2026-11-30, build `0.7.0-20261115-172812`, in seven entries, and wider
+than the title: not only on a board just made (findings 2026-11-23, "setting up an existing
+empty board", point 1; 2026-11-25 (fourth), point 1; (fifth), point 1; (eleventh), point 2;
+2026-11-30, "a board made smaller", point 3; "two panel boards of embedded boards redrawn",
+points 1 and 3; "two panel boards emptied", point 3). On saved boards never reshaped, and on
+a board made by `add_project_document(create=True)` then saved, closed, reopened and Altium
+restarted, `set_board_shape` reported the outline and box asked while the board's own region
+(Multi Layer, kind board cutout, the "Default Layer Stack Region") kept Altium's default
+152.4 x 101.6 mm at (25.4, 25.4) mm, drawn as a dashed box over the board. The usage above
+(save, close and reopen first) did not help. The worst effect: the Gerber profile (`.GM`)
+drew the outline's four sides and then a diagonal to the stale region's first point in place
+of the closing side, so the outline sent to a fabricator was open. Workaround, held each
+time: the region found by a `BoardIterator` on `eRegionObject`, its contour set to the
+outline with `SetOutlineContour` (or its vertices) between `PCBM_BeginModify` and
+`PCBM_EndModify`, then `UpdateBoardOutline`; `Board.BoardOutline` is another object and has
+no `MainContour`. That region is also the fifth free Multi Layer object `get_board_summary`
+counted beside four pads with no read naming it, and a script emptying a board of its
+regions removes it with the rest (keep the region whose box equals `Board.BoardOutline`'s).
+Also asked: an option to carry the corner mounting holes along.
+
+Proposed by the entries: the tool sets that region's contour to the new shape, or checks it
+against the outline and reports it.
+
+### A89 - `route_connections` routes on layers it was not given - OPEN 2026-12-01
+
+Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 1), build
+`0.7.0-20261115-172812`. `route_connections` with `layers: ["Top Layer"]`, `width_mils: 10`,
+`dry_run: true`, 18 nets of a resistor array at a 0.5 mm QFN: `success: true`, 20 routed, 6
+failed ("no path keeps the clearance"), and the routed ones used `Mid Layer 2` and `Bottom
+Layer` tracks with 12 vias. Two vias stood 4 mil from the centre of an 0603 pad of the same
+net, inside it; the tracks carried 0.5 to 2.5 mil stubs at each pad (a grid snap), which
+`check_routing` would count as right angles. Not used; the nets were planned by hand.
+Reported success with a wrong result.
+
+Proposed: local; the layer limit kept, or the call refused when it cannot be; no via inside
+a pad; no stub. Not decided.
+
+### A90 - `get_screenshot` of a sheet returns another document than the one it names - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-25, point 2, and 2026-11-25 (third), point 5, build
+`0.7.0-20261115-172812`, older than A60 (a)'s fix (`build-20261123-140004`), which does not
+bring a sheet to the front. `get_screenshot(view_type='sch')` returned the schematic library
+editor (once) or another project's sheet (once), twice each, while the result said
+`captured_kind` `SCH`, `captured_document` the sheet asked for, `foreground_confirmed` true.
+Before each, a script had shown the sheet (`WorkspaceManager:OpenObject`, or
+`Client.ShowDocument` and `Sch:Zoom` `Action=Document`), and
+`Client.CurrentView.OwnerDocument.FileName` named it, yet in one case the sheet had no tab
+in Altium's window. Reported success with a picture of another document; the sheets were
+checked by `check_schematic` instead.
+
+Proposed: local; the capture reads the document from the window it copied and refuses, or
+shows the sheet visibly, when they differ. Not decided; whether the new build still does it
+not known.
+
+### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-25 ("BOM export", point 2) and 2026-11-30 ("fabrication
+outputs (Gerber", point 2), build `0.7.0-20261115-172812`. An OutJob edited on disk to drop
+outputs: with only their `OutputEnabledN_OutputMedium1` lines removed, `get_outjob_settings`
+read them with `connected_containers` `[]`, yet the next `run_output_jobs`
+(`outjob_reloaded` false, the file not yet open in Altium before `add_project_document`)
+wrote them anyway: the Gerbers, drill files and pick and place into the BOM's folder, and in
+the other session a BOM. With the outputs removed whole, or `OutputEnabledN=0` set as well,
+the run (`outjob_reloaded` true) wrote only what was asked. Which change mattered, the
+enable flag or the reload, is not separated. Reported success with outputs the file did not
+ask for; the result lists containers only (`output_verified: false` for GeneratedFiles).
+
+Usage until looked at: after editing an OutJob on disk, check the output folder's files, not
+the result.
+
+Proposed: local; probe which, and make `get_outjob_settings`' "connected" the rule Altium
+applies. Not decided.
+
+### A92 - `run_drc` checks designators where they were before `set_designator_positions` until the board is reopened - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 4;
+"silkscreen and design rules of a four-layer board", point 1), build
+`0.7.0-20261115-172812`. Two `run_drc` calls on an unchanged board: first 286 violations,
+185 of them Silk To Solder Mask on designators hidden a few calls before by
+`set_designator_positions` with `visible: false`; then, with a `rules` filter, 101 and none
+on hidden designators. In the other session three designators moved earlier by
+`set_designator_positions` were measured from their old place (a text at (1948, 20) mil
+reported 8.2 mil from a pad at (2060, 415)), while `check_silkscreen` in the same minute
+gave 0 on all 86. After a save, close and reopen the DRC matched. Reported success. Near A38
+(state reaching `run_drc` only after a reopen), but no rule changed here: the text
+rectangles are stale.
+
+Usage: save, close and reopen before a DRC after designator moves.
+
+Proposed: local; find what refreshes a text's rectangle after the move (as A38 for rules).
+Not decided.
 
 ### A48 - The project compile reads stale sheets after a script's edit - OPEN 2026-11-23
 
@@ -1023,20 +508,220 @@ the sheet, close it and open it again) cured both, so for a part too: the caveat
 the next compile. The refresh for edits held again (a footprint and a sheet size set with
 no notice, the modified flags still 0).
 
-### A76 - Component revision warnings come and go between compiles, and `total` with them - OPEN 2026-11-23
+### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - OPEN 2026-11-15
 
-Sorted out of the second entry of 2026-11-23, point 5, the scenario test of build
-`0.7.0-20261123-031122`: Altium's component revision warnings ("Can't perform revision
-status validation: Failed to connect to server") come and go between compiles, so
-`get_erc_violations`' `total` differs between two compiles of the same sheets. In 2 of 12
-compiles all four were absent: `total` 235, then 239 for the same sheets after the project
-was reopened; on another copy 1, where 5 was expected. Reported success. Cause not looked
-for.
+`create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
+adding at 1 and removing and adding again (A14); `get_pcb_rules`, the iterator's `Priority`
+and `FindDominantRuleForObject` all give the order asked, but the batch DRC in the same
+session checks by the order the rules were added, the last added winning: a via ring rule
+put at 2 by the preset gave 14 violations where the rule at 1 dominates every via, 0 after a
+save, close and reopen; a rule then made at the lowest priority gave 17 violations of it.
+Reported success with a wrong result for any check run before a reopen. Local: find the
+Altium call that refreshes the rule order (or what the rules editor does on OK), else the
+tool saves, closes and reopens the board, or refuses `priority` other than 1 and says so;
+a live test with a DRC after the move that fails today. Usage until then: save, close and
+reopen the board after setting a priority or a preset, before `run_drc`. (2026-11-15,
+second entry, 5.) For the next run.
 
-Usage: compare two compiles by `errors` and their groups, not by `total`.
+Met again 2026-11-30 (findings 2026-11-30, "a four-layer board routed", point 3), build
+`0.7.0-20261115-172812`, and the usage held: three class width rules made at priority 1, the
+`All` width rule fallen to 4; `run_drc` gave 156 width violations of the `All` rule on 30
+and 100 mil tracks, 0 after a save, close and reopen. Its stale designators are A92.
 
-Decided 2026-11-23 by the run, not the owner: not taken into this run, because its cause is
-unknown and looks to be Altium's, not a small fix in group 1's files.
+### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - OPEN 2026-12-01
+
+Sorted out of the entry of 2026-11-30 ("silkscreen of a dense four-layer board", points 2
+and 3), build `0.7.0-20261115-172812`. Vias closed by a `create_pcb_rule`
+`solder_mask_expansion` rule (scope `IsVia`, `expansion_mils: -30`, dominant on each via by
+`FindDominantRuleForObject`): `check_silkscreen`, `view_silkscreen`,
+`get_designator_options` and `set_designator_positions` (its verify), with `refresh: true`,
+still reported "over 1 open via" and "3.0 mil from via (needs 10.1)" and steered the options
+around vias, though Altium's own Silk To Solder Mask rule (scope `IsPad`) does not check
+vias and its DRC gave 0. Reported as problems that are not. The rule kind takes
+`expansion_mils` only, not tented top and bottom; a negative expansion stood in (the via's
+own tenting setters are ignored from a script, A100 (h)).
+
+Proposed: local; each via's mask read from its dominant rule and tented vias left out; a
+`tented` value on the rule. Not decided.
+
+### A94 - The ratsnest stays at parts' old places after a move by script - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-30 ("a board made smaller", point 2; "the owner's
+reading of the stale ratsnest", point 1), build `0.7.0-20261115-172812`. 73 parts moved by
+`run_altium_script` (`MoveToXY` between `PCBM_BeginModify` and `PCBM_EndModify`): the
+ratsnest lines on screen stayed at many parts' old places, also after
+`get_unrouted_connections`, `Net.Rebuild`, `ConnectivelyInValidate` on every net with
+`ConnectivelyValidateNets`, and a full redraw. The owner: the lines stay broken until a part
+is nudged by hand in the PCB editor, which brings that part's lines up to date.
+`set_component_position` and `move_components` move the same way (`pcb_utils.pas`), so
+likely the same; not checked through them. Closing and reopening not tried.
+
+Proposed: local; find what an interactive move does that the script does not. A test: move a
+part by the tool, then read the connection lines' end points against its pads. Not decided.
+
+### A64 - No tool edits an existing footprint's primitives, pads or 3D body - OPEN 2026-11-22
+
+`create_footprints_batch` `EDITFOOTPRINT` takes only `MODEL3D`. Met:
+(a) 2026-11-19 (ninth), point 4, failed silently: a track added to an existing footprint by
+`Comp.AddPCBObject(T)` (with or without `PCBM_BoardRegisteration` to the component) was
+counted in the same script, saved, and gone from the file; four runs lost. Held:
+`Board.AddPCBObject(T)` on the library's board after `SetBoardToComponentByName`, offset by
+the board's origin.
+(b) a body's rotation and offset: (seventh), point 4 (`IPCB_Model.GetState` returned 3 in
+every var parameter through late binding; `RotateAroundXY` held); (tenth), point 6
+(`Model.SetState`, `Body.SetState_FromModel`, `MoveByXY`, held; a pad's `Mode` and
+`TopShape` set, held).
+(c) reading it back: `get_footprint_primitives` reads the placement from the saved file
+only, and on a footprint just made with `MODEL3D` gives the rotations and z offset as null,
+"not in the saved library file", whether they were applied not seen ((twelfth), point 4). A
+STEP's up axis had to be read outside Altium ((seventh), point 6).
+
+Proposed: local; `EDITFOOTPRINT` records to add, move and delete primitives, set a pad's
+stack and a body's rotation and offset; `bodies_3d` read live, with the body's extent. Not
+decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only
+calls, and (a)'s wrong way reports success. Missing: the script adding a primitive through
+`Board.AddPCBObject` after `SetBoardToComponentByName`, and the one setting a body's
+rotation and offset and a pad's stack, each read back from the saved file.
+
+(c) met again 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`, in four entries, each
+after the library was saved by `SaveDoc` (findings 2026-11-25 (third), point 3; (eleventh),
+point 6; 2026-11-30, "a footprint drawn with an adapted 3D body", point 1; "BOM comments",
+point 3): `bodies_3d` gave `model_file` as the full path the STEP was read from and
+`placement` "not in the saved library file", rotations and z offset null, though the saved
+file holds the body (`MODEL.NAME` the bare file name, `MODEL.3D.ROTX` and the others, read
+with `olefile`). So the save is not what the read waits for: the lookup seems keyed on the
+name it reports, the full path. The extents it gave were right.
+
+Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 9): a courtyard drawn from
+another footprint's figures could be fixed only by making the footprint again, so it was
+left 3.5 mil wider each side.
+
+### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
+
+Met in seven sessions, all done by `run_altium_script`, build `0.7.0-20261115-172812`:
+(a) an `.IntLib`'s sources extracted (`IntegratedLibraryManager.ExtractSources(path)`):
+2026-11-19 (fifth), point 4; or its footprint read without Altium (its `PCBLib/0.pcblib`
+stream, zlib, inflates to a whole `.PcbLib`): (ninth), point 2.
+(b) a symbol copied between `.SchLib`s: `ISch_Component.Replicate` copies the parameters,
+Comment, Designator and footprint model but none of its lines and pins; the script succeeded
+and the copy was saved with 0 primitives, seen only in the inventory. Its children
+replicated one by one held: (fifth), point 2; (seventh), point 6.
+(c) a footprint copied between `.PcbLib`s with its embedded 3D body: held with
+`CreatePCBLibComp`, `RegisterComponent` and each primitive `Replicate`d, moved by minus the
+source's `Board.XOrigin`/`YOrigin`: (fifth), point 3; (seventh), point 5; (eighth), point 3;
+(ninth), point 3. But in (twelfth), point 3 such a copy showed its primitives before the
+save and none after, both runs reporting success; `create_footprints_batch` from the
+source's dump, the STEP taken out of the source's embedded models, made it right.
+(d) a symbol or footprint deleted (`RemoveSchComponent`, `RemoveComponent`, then `SaveDoc`):
+(eighth), point 3; (tenth), point 5; (twelfth), point 2.
+Bears on A15 (b) (a vendor's part imported) and A28 (a library made); neither covers these.
+
+Proposed: local; tools to extract an `.IntLib`, copy a symbol or footprint (3D body
+included) between libraries and delete one, and `get_footprint_primitives` taking an
+`.IntLib` path. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: none of (a) to (d) has a script a session proved in the
+record, only calls. Missing: (a) a run of `ExtractSources` with its folder read back, (b)
+the script copying a symbol and its children, (c) the footprint copy, with why it was lost
+at the save in one of five sessions, (d) the two removals, each saved and read back, with
+what notice a library's removal needs (A48 b's was proved on sheets only).
+
+(c) met again 2026-11-23 to 2026-11-30, build `0.7.0-20261115-172812`: a footprint copied by
+`get_footprint_primitives`, a spec written off its dump and `create_footprints_batch` with
+the STEP (findings 2026-11-23, "two sheets drawn", point 3; 2026-11-25 (third), point 2;
+2026-11-30, "a footprint copied between two project libraries", point 3); the saved body
+read back equal to the source's. A dump fed back as it reads would carry a wrong text:
+`get_footprint_primitives` gave a designator text as `"'.Designator'"`, quotes included, and
+`rotation` 360, written by hand as `.Designator`, 0 (2026-11-30, "BOM comments", point 2).
+Reported success.
+
+(d) proved 2026-11-23 (findings 2026-11-23, "a second board's project library", point 1):
+ten symbols removed by `RemoveSchComponent` and five footprints by `RemoveComponent`, each
+in a bounded `for` with a fresh iterator per pass finding the next name in a drop list, the
+footprint library made current with `Client.OpenDocument('PCBLIB', path)` and
+`Client.ShowDocument` and checked by `PCBServer.GetCurrentPCBLibrary.Board.FileName` before
+any removal, then `SaveDoc`; the listing after showed what was kept and the files shrank.
+`DatafileLink(0).Location` set on each kept symbol, held. Not done: a read-back from disk in
+a later session. A footprint removed by `RemoveComponent` in two more sessions (2026-11-23,
+"two sheets drawn", point 3; 2026-11-30, "a footprint copied", point 3).
+
+(e) A footprint's embedded 3D model taken out as a STEP file, which no tool does and
+`MODEL3D` needs on disk: five sessions, each outside Altium with `olefile` (findings
+2026-11-23, "two sheets drawn", point 3; 2026-11-25 (third), point 2; (eleventh), point 7;
+2026-11-30, "a footprint drawn with an adapted 3D body", point 2; "a footprint copied",
+point 3), build `0.7.0-20261115-172812`. The stream `Library/Models/<n>`, zlib-compressed;
+`Library/Models/Data` holds length-prefixed records naming each model (`NAME=`) and its
+rotations. A trap met twice: the names do not index the streams by counting (one record is
+not a file name), and two names one letter apart belonged to two footprints, so the first
+model taken was another part's, found only by its extent. Match a model by its record's own
+index or its size. Proposed by the entries: a read that writes a footprint's model to a
+file. Not decided.
+
+### A96 - `run_drc` leaves its report folder when Altium holds the `.html`, and later puts it back as the user's - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 2) and 2026-11-30
+("a four-layer board routed", point 4; "silkscreen of a dense four-layer board", point 7),
+build `0.7.0-20261115-172812`, which has A5's fix (closed, `build-20261114-163431`). The
+first call made the output folder ("Project Outputs for <project>") and answered `"deleted":
+false`, `delete_error` "[WinError 32] The process cannot access the file ... Design Rule
+Check - <board>.html" (Altium had the report open); folder and `.html` were left. A later
+call reported `"deleted": true, "restored": true`: it put back the first call's leftover as
+if it were an earlier report of the user's. Reported success each time; removed by hand.
+
+Proposed by the entries: close the report document before deleting it, or retry, and say in
+the result that the folder the call made is left. Not decided.
+
+### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - OPEN 2026-11-15
+
+The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
+coppers' thickness (1.4 to 1.378 mil); the call then reported `changed` 15: the existing
+core became the top prepreg (type, material, height 60 to 7.874 mil, constant 4.8 to 4.4)
+and the new layers' values were set. A dry run that understates what the call does to an
+existing layer. Local: `would_change` lists every value the call will write, the kept
+dielectrics' included, and the new layers' values under `would_add`; an offline test on that
+plan. (2026-11-15, second entry, 3.) For the next run.
+
+Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 3), build
+`0.7.0-20261115-172812`: a dry run asking a 2-layer board for a 4-layer stack with explicit
+layers gave `would_add` and an empty `would_change`; the real call reported `changed` 18.
+
+### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
+
+2026-11-19 (thirteenth), point 1: a sheet reported clean while a placed symbol's own pin
+names crossed (a top pin's vertical name over the left pins' names, three bottom pins' names
+over the right side's). (fifteenth), point 1: two power ports overlapping (a ground port 300
+mil above a rail port at the same x, twice); `text_overlap` takes a port's text against
+wires, pins, parts and other text, but not a port's graphic against another's text.
+
+Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
+others, the library symbol named as the fix), and each power port's box (symbol and shown
+name) against the other ports and part bodies. Not decided.
+
+### A68 - `edit_schematic` `delete_at` removes every object at the point - OPEN 2026-11-22
+
+Sorted out of the entry of 2026-11-19 (third), point 7: with `kind: no_erc` at points
+holding two markers it removed both (34 to 22 for six points), while its description says
+it removes "the object located there"; reported 6 applied.
+
+Proposed: local; one object per op, or the count removed in the result. Not decided.
+
+### A36 - A board open under its short (8.3) path is opened a second time - OPEN 2026-11-15
+
+A tool given a
+`board_path` in the short form (`C:\Users\ABCDEF~1\...`) while that board is open under it
+opens the file again: `long_path` turns the path into its long form and `FocusBoardByPath`
+then does not find the open document by it, so the call works on a second copy while the
+first keeps its own state. Met by the run while building A13 (2026-11-15); A13's live test
+opens its copies by the long path, as `test_live_project_setup` does. Local: compare
+documents by one form of the path (both made long, or Altium's own name read back), and a
+live test that opens a board by its short path and then calls a tool with that path. For
+the next run.
 
 ### A79 - A footprint linked by name keeps the case it was typed in, not the library's - OPEN 2026-11-23
 
@@ -1068,6 +753,57 @@ the target. Not decided.
 
 Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
 
+### A42 - `edit_schematic` that applies nothing leaves the sheet modified - OPEN 2026-11-15
+
+With only a
+`place_component` whose symbol is not in the `.IntLib` (`applied` 0, `saved` false) the sheet
+was left marked modified, nothing on it changed. Also seen: a part placed from a `.SchLib` is
+saved with library name, library path and target file name `*` and no Design Item ID, where
+an `.IntLib` part (A40) is linked to its library, so the two ways differ. Local: the sheet's
+flag put back when no operation applied; the `.SchLib` link worth a probe (what Altium's own
+placement from a `.SchLib` stores). (2026-11-15, third entry, 6.) For the next run.
+
+### A82 - `check_schematic` does not report a part that lacks its body lock flag - OPEN 2026-11-23
+
+From Run 2026-11-22, the part of A71 its plan left out (`closed_items.md`, A71): a placed
+part whose children lack the flag that locks its body (`IsNotAccesible=T` in the saved file)
+passes `check_schematic` unreported. A71's toggle fixed the tools' own placements, not
+sheets drawn before it or by other means. The flag is not readable from DelphiScript
+("Undeclared identifier: IsNotAccesible"), only from the saved file.
+
+Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
+toggle named as the fix. Not decided.
+
+### A76 - Component revision warnings come and go between compiles, and `total` with them - OPEN 2026-11-23
+
+Sorted out of the second entry of 2026-11-23, point 5, the scenario test of build
+`0.7.0-20261123-031122`: Altium's component revision warnings ("Can't perform revision
+status validation: Failed to connect to server") come and go between compiles, so
+`get_erc_violations`' `total` differs between two compiles of the same sheets. In 2 of 12
+compiles all four were absent: `total` 235, then 239 for the same sheets after the project
+was reopened; on another copy 1, where 5 was expected. Reported success. Cause not looked
+for.
+
+Usage: compare two compiles by `errors` and their groups, not by `total`.
+
+Decided 2026-11-23 by the run, not the owner: not taken into this run, because its cause is
+unknown and looks to be Altium's, not a small fix in group 1's files.
+
+### A23 - `get_unrouted_connections` read by net names no pad - OPEN 2026-11-14
+
+With `nets` only, the
+connections come with `from_pad` and `to_pad` null even where an end is a pad's centre;
+the same connection read with `designators` names both ends. As the description says
+(pads are named with `designators`), but a caller reading by net needs a second call to
+know the pads. Local: name a pad whenever an end lies on one, whatever the group was given
+by; or, the smaller change, a line in the description. Usage until then: read with the
+net's `designators` to get the pads. (2026-11-14, fourth entry, 4.) Not in the run of
+2026-11-14's later groups (not in their files): for the next run.
+
+Met again 2026-11-30 (findings 2026-11-30, "fabrication outputs of two unrouted", point 1),
+build `0.7.0-20261115-172812`: a whole-board read, with neither `designators` nor `nets`,
+gave `from_pad` and `to_pad` null at both ends too.
+
 ### A81 - The memory guard refuses a read of the unsaved flags, so a restart cannot be checked first - OPEN 2026-11-23
 
 Sorted out of the group 3 entry of 2026-11-23, point 10, the scenario test of build
@@ -1088,35 +824,231 @@ or its refusal says how to check what is unsaved without Altium. Not decided.
 
 Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
 
-### A82 - `check_schematic` does not report a part that lacks its body lock flag - OPEN 2026-11-23
+Met again 2026-11-25 and 2026-11-30, build `0.7.0-20261115-172812`: (findings 2026-11-25
+(tenth), point 1) `get_layout` answered while `get_board_summary`, `get_pcb_layer_stackup`,
+`get_project_info` and `run_altium_script` (a script that only sets a string) were refused,
+so the guard does not cover every tool and its refusal is no sure sign of which calls reach
+Altium; the session's attempt to close Altium's main window was refused by the permission
+check and its job did not start. (2026-11-30, "BOM comments", point 1) the refusal came at a
+session's third call on an Altium that had only run a working day of the owner's, not a live
+run, so the usage line above does not cover it; the owner saved, closed and restarted it.
 
-From Run 2026-11-22, the part of A71 its plan left out (`closed_items.md`, A71): a placed
-part whose children lack the flag that locks its body (`IsNotAccesible=T` in the saved file)
-passes `check_schematic` unreported. A71's toggle fixed the tools' own placements, not
-sheets drawn before it or by other means. The flag is not readable from DelphiScript
-("Undeclared identifier: IsNotAccesible"), only from the saved file.
+### A106 - While Altium starts, calls answer "not responding" and `get_server_status` cannot tell - OPEN 2026-12-01
 
-Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
-toggle named as the fix. Not decided.
+Sorted out of the entries of 2026-11-25, point 5, and 2026-11-25 (eleventh), point 1, build
+`0.7.0-20261115-172812`. Altium started from `X2.EXE` stays "not responding" for 40 s to two
+minutes while it loads its projects; `run_altium_script` and `get_layout` answer "Not run:
+Altium is not responding. A script or a long command is still running in it ...". Meanwhile
+`get_server_status` says `"server": "Running"`, `altium_found` true, `last_call` "alive", so
+a session cannot tell whether Altium would answer. Waiting for the process to respond with
+its main window titled was enough.
 
-### A83 - `get_project_components` returns too much - OPEN 2026-11-23
+Proposed by the entries: the message names a start-up as one cause, and `get_server_status`
+gives a `responding` field from a probe. Not decided.
 
-From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
-point 1): `get_project_components` gave 63k characters of results in one session (7
-calls). A57's fix took the library reads only; the run left this one out.
+### A99 - A script that changes objects inside the `BoardIterator` that finds them runs without end - OPEN 2026-12-01
 
-Proposed: local; a smaller result by default, by the owner's token rule (the intro). Not
-decided.
+Sorted out of the entries of 2026-11-25 (fifth), point 4; 2026-11-30 ("silkscreen of a dense
+four-layer board", point 1; "a board made smaller", point 1; "silkscreen and design rules",
+point 4), build `0.7.0-20261115-172812`: four sessions. A modify (`BeginModify`, a property
+or `MoveToXY`, `EndModify`) re-inserts the object and the iterator meets it again: 2000
+passes over the same two pads; 275,148 iterations on 251 vias until the loop guard (110 s);
+100,685 moves of 20 texts, thrown off the board, until the guard; 3000 passes, 30k
+characters returned. Success reported where the script's own bound stopped it. The loop
+guard worked as described. Workaround, held each time: collect the targets first (a
+`TInterfaceList`), destroy the iterator, then change them.
 
-### A84 - `ad25` is behind `upstream/main` - OPEN 2026-11-23
+Proposed by the entries: a line in `run_altium_script`'s description, or a lint warning on a
+modify inside a `BoardIterator` loop. Not decided.
 
-From Run 2026-11-22 (its *For the owner, prepared*): `ad25` was 116 commits behind
-`upstream/main` on 2026-11-22. Upstream has its own foreground guard (#100) beside A22's,
-and new tools such as `dismiss_dialog` and `list_open_documents`, which grow the tool
-listing (A73).
+### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
-Local: the update as `CLAUDE.md` says (rebase, the offline tests, a release). The owner's
-call, in a session of its own, not a run's step.
+Sorted out of nine entries of 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`, each
+a script that failed or misled once:
+(a) the locale: `FloatToStr` writes a decimal comma (`11566,496`) and
+`StrToFloat('-130.73')` raises EConvertError; integers in internal units or hundredths serve
+(2026-11-25 (sixth), point 5; 2026-11-30, "a four-layer board routed", point 7; "about 300
+parts", point 3 (a); "two fabrication panels", point 6).
+(b) `MilsToCoord(XC) / 100` with XC an integer above 214748 overflows the 32-bit coordinate
+with no error: parts landed at x 325 where 4620 was asked, the script reporting success;
+`MilsToCoord(XC / 100)` is right ("about 300 parts", point 3 (b)).
+(c) an `array[0..3] of Double` in `var` fails to compile ("; expected at Line:214, Char:14",
+`location` line 4, char 6: the first the wrapper's line, the second the caller's, the tool
+not saying which) (2026-11-25 (eleventh), point 5).
+(d) a variable named `Near` fails ("Error in declaration block") ("two panel boards
+emptied", point 2).
+(e) after `run_drc`, `PCBServer.GetCurrentPCBBoard` is nil (the report has the focus):
+"Undeclared identifier: BoardIterator_Create"; `GetPCBBoardByPath` serves. This file's intro
+says it; the description does not ("silkscreen of a dense four-layer board", point 6;
+"silkscreen and design rules", point 6).
+(f) a `BoardIterator` on `AllObjects` also returns classes (ObjectId 15) and rules (16);
+`IPCB_Board` has no `IsModified`; a PCB closes unsaved with the server document's `Modified
+:= False` then `Client.CloseDocument` ("two panel boards emptied", point 4).
+(g) a zero-length track (`X1 = X2`, `Y1 = Y2`) added by script never reaches the board, the
+script reporting its count; a full-circle arc stands in ("two panel boards emptied", point
+1).
+(h) a via's `IsTenting`, `IsTenting_Top`, `IsTenting_Bottom` set by script read back False
+at once ("silkscreen of a dense four-layer board", point 1).
+(i) `SolderMaskExpansionMode := eMaskExpansionMode_Manual` on a pad not yet added stops the
+script with an access violation in `ScriptingSystem.DLL`, twice ("two fabrication panels",
+point 1; the wait after it is A32 (e), the board left unsaveable A88).
+
+Proposed: usage; the ones a caller cannot guess, (a), (b), (e) and (g) first, as lines in
+the description or `docs/recipes.md`; (c) the compile error giving the caller's line only.
+Not decided.
+
+### A53 - `run_altium_script`'s lint refuses scripts that run - OPEN 2026-11-22
+
+(a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
+with its own `var` block is refused ("'X' is not declared"), the lint reading only the
+leading block (declared globally, Altium itself refuses `procedure`: "Unknown identifier").
+Workaround: every variable in the leading block, the procedure inlined.
+(b) 2026-11-19 (fourteenth), point 2: a script opening several sheets in turn, its groups
+balanced at run time, refused with "1 PreProcess but 2 PostProcess call(s)": the lint
+counts calls in the text. `skip_lint=True` ran it, no group left open.
+A9 (closed) was another declaration fault of the same lint.
+
+Proposed: local; each procedure's `var` block read; for (b), refused only when the text has
+fewer `PostProcess` than `PreProcess`; offline tests for both. Not decided.
+
+(c) 2026-11-25 (findings 2026-11-25 (third), point 1), build `0.7.0-20261115-172812`: a
+script whose first line is a `{ ... }` comment, its `var` block after it, was refused with
+"'Ws' is not declared" for every variable of that block; the comment moved inside `begin`
+ran. The lint looks for the leading block only at the very top. Reported as a refusal,
+nothing run.
+
+Met again, same build: (b) a script writing into eight sheets in turn, one
+`PreProcess`/`PostProcess` pair per sheet at run time, refused with "1 PreProcess but 2
+PostProcess call(s)", run with `skip_lint=True` (findings 2026-11-23, "a second board's
+project library", point 3); (a) a nested `procedure` refused ("'Tx' is not declared"), then
+by Altium ("Unknown identifier: procedure") once its variables were global (2026-11-30,
+"silkscreen and design rules", point 5).
+
+### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
+
+A24's rule (a message
+with choices is left open and named, a call made while one is open is not run) does not
+reach `run_altium_script`: (a) a script's own `MessageDlg` with Yes and No is closed after
+6 s with `WM_CLOSE`, the script gets 2 (Cancel, not one of its buttons), and the call
+reports `success` true, only `dialogs_dismissed` 1 and a picture saying so; (b) a call
+made while such a message is open is launched anyway and closes it the same way, the
+earlier script running on with that answer, while the call itself reports "Altium never
+started the script: a script of ours was stuck and has been stopped", `recovered` true.
+Also (c), with a timeout shorter than a message's wait it returned after about 55 s "The
+debugger has been stopped, so it is no longer running", `executor_wedged` true, the message
+not named, while the script still waited on it and ran to its end once it was closed. Local:
+`run_altium_script` follows A24's watch and refusal (and A29's tool), and says a script
+waits on a message when it does. (2026-11-14, sixth entry, 5 and 6.) For the next run.
+Met again, unchanged, in the scenario test of `build-20261115-114630` (2026-11-15, first
+entry, 4): (c) as above, about 55 s, six busy boxes raised by its probes, the message left
+open. Also (d) (same entry, 6): `answer_altium_message` on the message such a script left
+open gave `outcome` "no_command_waiting", its note guessing a script of the user's own; it
+was this server's, its call already ended with "no result", and the script's own answer
+is read by no one. The note could say so when the window is a `run_altium_script`'s.
+
+(e) 2026-11-30 (findings 2026-11-30, "two fabrication panels", point 1), build
+`0.7.0-20261115-172812`: a script stopped by Altium's "Access violation ... in module
+'ScriptingSystem.DLL'" dialog (A100 (i)), twice; the tool answered the dialog within seconds
+but returned only at its 120 s timeout ("no result after 120 s"), the step log naming the
+last `SandboxLog`. Not reported as success.
+
+### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
+
+`ForegroundGuard`
+keeps nothing when `GetForegroundWindow` is 0 at the start, so for that whole call Altium
+is never sent back: in the scenario test of `build-20261114-225815` it took the foreground
+in the middle of a `run_altium_script` (its recovery's `-REditScript:Stop`) and kept it 4
+minutes, and every call after found Altium in front and left it there, by design. The 0
+came from the server's own path: a probe launch refused by a busy Altium raised its
+"Information" box, the guard gave the foreground back, then the box was closed and the
+foreground fell to no window (15 s, 15 s, 31 s). Also, a `run_altium_script` that closes one
+project and opens another left Altium in front about 3.4 s, 2.75 s of it with no foreground
+event (only a 20 ms poll saw it); the same open without the close, 7 ms. Local: keep the
+last window that was not Altium's (from the previous call) when the start reads 0, give it
+back once more after a box the server closes, and a poll beside the events while a call
+runs; a live test for each. (2026-11-14, sixth entry, 2 and 3.) For the next run.
+Met again in the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2 (a)
+and 3): the resident bridge's start kept Altium's main window in front about 1.5 s, and a
+`run_altium_script` closing one project and opening another 2.9 s (the closing script
+1.6 s), each with no foreground event, seen by the poll only.
+
+### A33 - An OK-only message open before a bridge call is neither pressed nor named - OPEN 2026-11-14
+
+The
+check before the launch lets a lone OK through (leaving it to the watch), Altium refuses
+the launch as busy (a modal "Information" `TMessageForm` over the message), and the watch
+never runs, as it starts only once the command has started: `get_board_summary` ended after
+46 s with "Altium did not start the command (not executed). A script of ours was stuck in
+Altium's debugger…", two boxes left open. A click posted to the message did nothing while
+the busy box was over it; the busy box first, then the message, closed both. Local: before
+the launch, press a lone OK (the topmost box first) and say so, or refuse naming it, as for
+a message with choices; a live test with an OK message left open by a script. (2026-11-14,
+sixth entry, 7.) For the next run.
+
+### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
+
+From A30's work
+and the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2, 3 and 5).
+(a) Moved to Waiting (2026-11-15, the run): the resident's tag hashed from the text after
+the CRLF step; it is item A35 there.
+(b) Calls the resident served still brought Altium in front briefly, each given back by
+A22's guard: the first `get_board_summary` after the start, 25 ms (the same call again:
+never; a guess, the board brought to view the first time a tool uses it), and after
+`answer_altium_message` pressed a button, the resident form then the main window, about
+10 ms (closing the modal hands activation to Altium's next window, the form first).
+(c) `answer_altium_message`'s picture of a `MessageDlg` cuts its buttons at the bottom.
+(d) `run_altium_script` is not served by the resident, each call still a launch (its
+description still says `RunScriptFile`); A30 did not say whether that is meant: to
+decide, with A31 and A32.
+(e) A resident project of an earlier build (another tag, no live form) stays listed in
+Altium's Projects panel (2026-11-15, second entry, 1): closing a resident could close its
+project too. Local. For the next run.
+(e) met again (2026-11-15, third entry, 8): two resident script projects of different tags
+open in one Altium.
+(f) No tool stops the resident bridge on purpose, so the owner can use Altium (a library
+search, a vendor's library loader) between sessions. Sorted 2026-11-22 out of five entries
+on build `0.7.0-20261115-172812`: 2026-11-19, sixth entry, point 1; seventh, point 7;
+eighth, point 6; ninth, point 1; 2026-11-20, point 7. Each time the session wrote the `stop`
+file by hand into `resident\<tag>\`, as the README describes for a resident of another
+build; an `EnumWindows` search for a window titled `altium-mcp resident` found none 3 s
+later. The `stop` file stays in the folder, and the next call started the resident again
+without a problem. Local: a `stop_resident` tool (or a `get_server_status` option) that
+closes it and reports it gone, or at least a line in `get_server_status`'s description
+saying how. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`), for (f) only: no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, (e): at
+the start of its scenario test the Projects panel held two `MCPResident.PrjScr`, this
+build's and an earlier tag's.
+Met again 2026-11-23 (findings 2026-11-23, second entry, point 6), build
+`0.7.0-20261123-031122`, a small point beside (e): after the test's projects were closed by
+script, the focus was left on the resident's own `MCPResident.PrjScr` (Free Documents at
+the start, the resident not yet started), which a call without `project_path` would take.
+Seen in a workspace read, no tool called so.
+
+(f) written 2026-11-23 in `docs/recipes.md`, marked *No script*: the `stop` file in each
+resident's folder, as the sessions did by hand and as `test_live_resident`'s
+`stop_all_residents` does. Not run today.
+Decided 2026-11-23 by the run, not the owner: (f) written as that file step, not as a
+DelphiScript, because no session ran a script for it and the step needs none. A34 stays
+Open for its other parts; what is left of (f) is the scenario test of that step.
+
+Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A34 (f): the stop file closed the form within about 7 s and the next call started it again.
+
+(f) met again 2026-11-25 (findings 2026-11-25 (second), point 6), build
+`0.7.0-20261115-172812`: the resident stopped by its `stop` file so a library could be read
+without Altium (A109); the window gone in about 3 s; the file left in place was deleted by
+hand before the next call, which then ran normally.
+
+### A86 - Every tool drops an argument it does not have, without a word - OPEN 2026-11-23
+
+From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
+a tool does not have is dropped silently (the mcp package's argument model), so a misspelt
+argument reads as success; A58's test before got its false success so. Only `spec_file`
+refuses a name it does not know.
+
+Proposed: upstream, the code is upstream's; an unknown argument refused, if the package
+allows it without a new argument. Not decided.
 
 ### A85 - Small points of `build_schematic` seen by A45 and A46 - OPEN 2026-11-23
 
@@ -1130,15 +1062,17 @@ over all of a symbol's parts, not the part placed.
 
 Proposed: local; each confirmed by a test first. Not decided.
 
-### A86 - Every tool drops an argument it does not have, without a word - OPEN 2026-11-23
+### A44 - A live test leaves a temporary `Parts.SchLib` open in Altium - OPEN 2026-11-15
 
-From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
-a tool does not have is dropped silently (the mcp package's argument model), so a misspelt
-argument reads as success; A58's test before got its false success so. Only `spec_file`
-refuses a name it does not know.
-
-Proposed: upstream, the code is upstream's; an unknown argument refused, if the package
-allows it without a new argument. Not decided.
+After the release's
+live tests a `Parts.SchLib` from a live test's temporary folder was still in Free Documents.
+Local: find the test (those that build a `.SchLib`) and close the library in its tear-down,
+so a scenario test starts from a clean Altium. (2026-11-15, third entry, 8.) For the next
+run.
+Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, in
+kind: at the start of its scenario test the project in focus, not a test project, held three
+`PCBn.PcbDoc` with no path, unsaved: a live test made boards while that project had focus.
+A live test leaves boards behind as well as a library.
 
 ### A87 - Offline tests that reach the real server's folders and Altium's windows - OPEN 2026-11-23
 
@@ -1152,6 +1086,698 @@ then ran the list with a scratch exchange and data folder. Nine tests of the off
 
 Proposed: local; the offline tests given a scratch exchange and data folder by default, and
 those that touch processes or windows marked apart. Not decided.
+
+### A98 - No read gives a placed part's box against its origin - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 4), 2026-11-25
+(fifth), point 6; (sixth), point 2; (eighth), point 1; (eleventh), point 8; 2026-11-30
+("placement of 115 parts", point 1), build `0.7.0-20261115-172812`: met in six sessions,
+each placement run. `get_component_data` gives `width` and `height` only, `get_layout`'s
+components x, y and rotation, `get_component_primitives` no coordinates; connectors, module
+sockets and SOT-223 are far off-centre, so edge placement, corner and hole clearance were
+estimated, worked out from `check_placement`'s overlap figures, or read by eye from
+`get_footprint_primitives` (four calls of 3 to 8 KB, the rotation worked by hand). Done by
+one `run_altium_script` for all parts: the variable typed `IPCB_Component` and
+`BoundingRectangleNoNameComment` read into a `TCoordRect` (the lint lets the typed form
+through and refuses the same read through an `IDispatch` variable, A53); `BoundingRectangle`
+includes the designator (a 463 mil body read 485 mil wide). A placement computed outside
+from that dump had exactly the violations `check_placement` then gave.
+
+Proposed by the entries: the box `[x1, y1, x2, y2]` from the origin at the placed rotation
+(the one `check_placement` uses, or the courtyard) in `get_layout`'s components or
+`get_component_data`. Not decided.
+
+### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 3), 2026-11-25
+(fifth), point 5; (sixth), point 1; (ninth), point 1; 2026-11-30 ("a placement of about 300
+parts", point 2), build `0.7.0-20261115-172812`.
+(a) Pairs whose own `distance_mils` is over the clearance asked are listed as violations
+(`bounding_box_overlap`): 14 of 25 at 35 to 174 mil for 6 asked; 17 at 37 to 44; 31 of 31 at
+7.1 to 174 on 300 parts, `violation_count` counting them all, 30k characters over 7 calls,
+the real ones found only by reading every entry. A footprint's box reaches far past its pads
+for a text on a mechanical layer (a designator special string 229 mil off the origin on
+Mechanical 13, a "+" text). Correct by the description, but the clearance asked does not
+decide.
+(b) Nothing says which object made a box's far edge or which layers the two nearest
+primitives are on: the clearance counts the Mechanical 15 courtyard (two terminals at 1.35
+mil whose silkscreen is 18 mil apart).
+(c) No whole-board form: with no designators and nothing selected it answers "No components
+to check", so a whole board takes `get_all_designators` and the names sent back.
+
+Proposed by the entries: only pairs under the clearance as violations, box overlaps as a
+count or behind an option, the layer and kind of the object at each box's edge; an empty
+list or `all: true` for every part. Not decided.
+
+### A95 - `run_drc` cannot check placement or silkscreen on an unrouted board - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 1) and 2026-11-30
+("silkscreen and design rules of a four-layer board", point 1), build
+`0.7.0-20261115-172812`. On a placed, unrouted board the Un-Routed Net violations fill
+Altium's 500 limit first (`complete: false`, said plainly), so the Clearance, Component
+Clearance and silk rules never come out, with or without `rules` (`listed_by_rule: {}`,
+`matching_count: 0`; or 3 of an unknown number). As the description says (the whole check
+runs), but the tool cannot check placement or silk before routing. Workaround:
+`check_placement` and `check_silkscreen`, and a script for free silk (A102).
+
+Proposed by the entries: an option to leave rule kinds out of the run, or to raise Altium's
+limit for the call. Not decided.
+
+### A101 - No tool places a free pad or lists a board's free objects - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
+2026-11-25 (fifth), point 3; (eleventh), point 4, build `0.7.0-20261115-172812`: every
+mounting hole went through `run_altium_script`; `place_copper` takes tracks, arcs, vias,
+fills, regions and pours, not pads. Held: `PCBServer.PCBObjectFactory(ePadObject,
+eNoDimension, eCreate_Default)`, `Plated := False`, `HoleSize`, the three `*Shape` and
+`*XSize`/`*YSize`, `Board.AddPCBObject`, `PCBM_BoardRegisteration`; read back by
+`get_layout(include_pads)`. Nothing lists the free objects either: `get_board_summary`'s
+free Multi Layer count was the only check (A25's region among them).
+
+Proposed: a pad record in `place_copper`, or a recipe. Not decided.
+
+### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-30 ("placement of 115 parts", point 1; "a placement of
+138 parts", point 1; "a placement of about 300 parts", point 1), build
+`0.7.0-20261115-172812`.
+(a) `designator_text: {"visible": false}` alone was refused, "placements[31] designator_text
+needs x", the whole batch of 81 with it, sent again whole; the description lists `visible`
+as a key of its own, and `set_designator_positions` takes it alone. Nothing placed, and said
+so.
+(b) The list goes only inline, so 115 parts are sent in the call and all come back (A105
+(a)); two sessions moved 92 and 337 parts by a script reading a file instead, one not
+finding `place_components` at all (it looked at `move_components` and
+`set_component_position`).
+
+Proposed by the entries: `visible` alone taken, and an `in_file`. Not decided.
+
+### A69 - `edit_schematic` has no op for notes, a part's Comment, a block moved or a part swapped in place - OPEN 2026-11-22
+
+Each done by `run_altium_script` or many ops:
+(a) a free text note added or changed: 2026-11-19 (eighth), point 3; (thirteenth), point 3,
+where notes had to be kept through a rebuild for want of one; (fifteenth), point 3.
+`delete_at` kind `note` held.
+(b) a placed part's Comment (`Comp.Comment.Text`): (third), point 9; a parameter removed
+(`Remove_Parameter`): (eighth), point 3.
+(c) a block of a sheet moved with its wires: (fifteenth), point 2: `move_component` moves the
+part only; one `edit_schematic` of 51 operations (23 `delete_at`, 3 `move_component`, 25
+adds) did it, the netlist unchanged.
+(d) placed parts moved onto another library symbol, keeping their place and text: (eighth),
+point 5, 21 parts by setting `LibReference`, `DesignItemId`, `SourceLibraryName`,
+`LibraryPath` and `ComponentDescription`, held; (tenth), point 2: `delete_component`,
+`place_component` and `move_text` in one call serve a swap, a swap op still missing.
+
+Proposed: local; ops for a note (add and edit), a part's Comment, a parameter removed,
+`move_component` with `drag: true` or a `move_region`, and a swap. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: (d) in `docs/recipes.md`, marked *No script*, the
+swap by one `edit_schematic` call that held. Missing, with no script a session proved in
+the record: (a) a note added or changed, (b) the Comment set and a parameter removed, (c) a
+block moved (done by 51 ops only), (d) the swap in place by `LibReference` and the fields
+beside it.
+
+(b) a script proved 2026-11-30 (findings 2026-11-30, "BOM comments", point 5), build
+`0.7.0-20261115-172812`: `Comment.Text` set on placed parts with `SCHM_BeginModify` /
+`SCHM_EndModify` sent on the Comment object, inside one `PreProcess`/`PostProcess` per
+sheet, then `SaveDoc`, reached the BOM output run right after, no project reopen.
+
+(d) proved again 2026-11-25, same build (findings 2026-11-25, point 4; (third), point 4): a
+placed part moved onto another symbol and footprint keeping its `UniqueId` (so an Update PCB
+changes it in place), by `LibReference`, `DesignItemId`, `SourceLibraryName`, `LibraryPath`,
+`ComponentDescription`, then the current `PCBLIB` implementation's `ModelName`,
+`ClearAllDatafileLinks` and `AddDataFileLink(name, path, 'PCBLIB')`, between
+`SCHM_BeginModify` and `SCHM_EndModify`; five parts, compile and netlist unchanged, the
+saved file read back. The instance's body graphic does not follow the library: a round
+rectangle was replaced by an `ISch_Rectangle`.
+
+(e) A placed part's parameters set, added or removed over a whole project: findings
+2026-11-25 ("BOM export", point 4; (second), points 1 and 2), same build. Four, then seven
+hidden parameters on 540 parts over 18 sheets, ten other names and 2801 old copies removed,
+by one script run per project: parameters found by an iterator on the component, changed
+between the component's `SCHM_BeginModify` / `SCHM_EndModify`; new ones from
+`SchObjectFactory(eParameter)` with `IsHidden`, `AddSchObject` and
+`SCHM_PrimitiveRegistration`; one removed by `Comp.RemoveSchObject(Par)` and
+`SCHM_PrimitiveRegistration` sent to the component's address, one per pass of a bounded
+loop; each sheet in `PreProcess` / `PostProcess`, then `SaveDoc`; values by
+`TStringList.LoadFromFile` and `Values[designator]`. Proved: every part read back, the BOM
+output, the compiled netlist byte-identical and the ERC unchanged; A48's stale compile not
+met. A lesson: a component's parameters iterate in the order added, but `Comment` always
+last, so a set in a fixed order is made by removing the old copies and adding all anew.
+Proposed by the entries: an `edit_schematic` op `set_parameters` {designator: {name:
+value}}, hidden by default, over every sheet of a project. Not decided.
+
+### A102 - No tool places or checks free silkscreen text and lines - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 5;
+"silkscreen and design rules", point 2), build `0.7.0-20261115-172812`. A board name,
+connector and terminal labels, polarity and pin-1 marks, a dashed barrier line (32 texts and
+38 tracks; 43 texts and 6 lines) went through `run_altium_script` (`eTextObject`,
+`UseTTFonts := False`, Size, Width, XLocation and YLocation at the text's lower left);
+`check_silkscreen` covers designators only. Checked by script: for each free overlay object
+a spatial iterator over its box, `Board.FindDominantRuleForObjectPair` for
+`eRule_SilkToSilkClearance` and `eRule_SilkToSolderMaskClearance`, then `Rule.ActualCheck`;
+it found 8 real clashes. A stroke-font character advances about 0.95 x its height.
+
+Proposed by the entries: a tool for free silk text and lines with a dry run against the silk
+rules, and `check_silkscreen` taking free silk. Not decided.
+
+### A103 - No tool lists or makes net classes, differential pairs or rooms, nor reads what a scope matches - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-25 (fourth), point 2; 2026-11-30 ("a placement of 138
+parts", point 2; "silkscreen and design rules", points 7 and 8), build
+`0.7.0-20261115-172812`.
+(a) Nothing lists a board's net classes (`get_pcb_rules` gives the rules and one class's
+members), so a plan that must know them left it unread.
+(b) No tool makes differential pair objects, which `create_pcb_rule`'s `differential_pair`
+scope needs when the schematic has none; made by script (`eDifferentialPairObject`, Name,
+PositiveNet and NegativeNet set to the `IPCB_Net`s, `AddPCBObject`, registered).
+(c) No tool lists or removes a room: one an Update PCB made put every part of its sheet in
+violation; removed by script (the rule object of kind 22, `RemovePCBObject`).
+(d) No way to see what a scope matches: `IPCB_Rule.Scope1Includes(P)` stops with "Undeclared
+identifier: InPad".
+
+Proposed by the entries: the classes in a read, and a read of the objects a query expression
+matches. Not decided.
+
+### A104 - `write_outjob` writes every output of its preset, with a BOM column fixed by name - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-25 ("BOM export", point 1) and 2026-11-30 ("fabrication
+outputs (Gerber", point 1), build `0.7.0-20261115-172812`. A new file comes only from a
+preset, and the one preset (`fab_jlcpcb`) writes Gerber, NC Drill, Pick Place and a BOM, all
+connected: a BOM-only OutJob, or a fab OutJob without a BOM (a project keeping its BOM
+elsewhere), took a hand edit of the file. The preset's `LCSC Part #` column is not the
+parameter the project carries (`LCSC`), so every row was empty, though the description says
+a parameter's name gives its column. Reported success. The hand edit then met A91.
+
+Proposed by the entries: an `outputs` list (which of the preset's to write), and the column
+named from the project's parameters. Not decided.
+
+### A65 - The symbol tools cannot set colours, Comment, parameters or text positions, nor move a pin - OPEN 2026-11-22
+
+2026-11-19 (tenth), point 1: `create_symbols_batch`'s GRAPHIC `rectangle` takes no line or
+fill colour, and no record places the Designator or Comment (`ISch_Rectangle.Color` and
+`AreaColor`, `Designator.Location`, `Comment.Location` by script, held). (thirteenth), point
+2: `EDITSYMBOL` leaves pins and graphics alone; a pin moved and the body resized by script
+(`MoveByXY`, the rectangle's `Corner`), held. 2026-11-20, point 2: `create_schematic_symbol`
+cannot set the Comment or add a parameter: the symbols came out with Comment `*`, no
+designator prefix and no part number.
+
+Proposed: local; a colour on the rectangle and polygon records,
+`DESIGNATOR|x|y|justification` and `COMMENT` with x|y, `MOVEPIN|<number>|x|y` and a rectangle
+resize in `EDITSYMBOL`; `comment` and `parameters` on `create_schematic_symbol`. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only
+properties and calls. Missing: the scripts setting a rectangle's colours and the text
+positions, the Comment, and a pin's move with the body's corner, each saved and read back
+from the library; a parameter added to a library symbol was never done by script (the
+description says never to register objects into a library).
+
+Scripts proved 2026-11-25 (findings 2026-11-25, point 4), build `0.7.0-20261115-172812`,
+saved and read back: in a `.SchLib`, a symbol's `Comment.Text`, `ComponentDescription`,
+`Designator.Text`, and its rectangle's `Color`, `AreaColor`, `IsSolid`, `LineWidth` set on
+the component found by `SchLibIterator_Create`, then `SaveDoc`; `get_symbol_primitives` read
+the new comment and description back.
+
+### A67 - Tool descriptions leave out what a caller needs - OPEN 2026-11-22
+
+(a) `get_component_data` reads the board only ("No component data found" for schematic
+designators), which its description does not say: 2026-11-19 (third), point 4; (tenth),
+point 3. The schematic reads are `get_project_components` and `get_schematic_data`.
+(b) `edit_schematic` `add_power_port` shows the net name by default; on a sheet whose ports
+hide it the new port read differently and was redone with `show_net_name: false` (2026-11-19
+(eighth), point 2).
+(c) `run_altium_script`'s notes: objects kept in a `TStringList` with `AddObject` cannot be
+called back (`Undeclared identifier: I_ObjectAddress`); keep `IDispatch` variables (same
+entry, point 4).
+
+Proposed: usage; a line in each of the three descriptions. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: in `docs/recipes.md`, (c) by A52's proved script,
+which keeps the object in an `IDispatch` variable; (a) and (b) marked *No script*, the tool
+calls the sessions used. Missing for (a) and (b): nothing a script can prove; a decision
+that the notes are enough to close them as usage. The description's own line on lists is
+A75's.
+
+(d) 2026-11-23 (findings 2026-11-23, "two sheets drawn onto existing sheets", point 1),
+build `0.7.0-20261115-172812`: `edit_schematic`'s `place_component` and `move_component` do
+not say in which order `rotation` and `mirror` apply, nor `build_schematic`'s `orientation`
+and `mirror`. Altium rotates first, then mirrors in x: a three-pin part at `rotation` 90
+with `mirror` true had the pins a layout expected below its origin land above it (a pin at
+symbol (400, 300) ends at (300, 400), not (-300, -400)). Reported success; `check_schematic`
+found it as 8 dangling wire ends and 8 wires through bodies; fixed by `rotation` 270.
+Proposed: the sentence in both descriptions; `edit_schematic` returns no pin offsets to
+check before the sheet check.
+(e) 2026-11-25 (findings 2026-11-25 (fourth), point 4): the tools with no `board_path`
+(`get_board_summary`, `get_pcb_rules`, `get_pcb_layer_stackup`, `get_all_designators`,
+`check_placement`, `get_screenshot`) act on the focused board; a cheap
+`get_layout(area=[0,0,10,10], board_path=...)` first focuses the right one, held on three
+boards of one project group.
+(f) 2026-11-30 (findings 2026-11-30, "a four-layer board routed", point 6):
+`delete_pcb_objects` with `area` matches only objects whose extent, width included, lies in
+the area (a 15 mil track's centreline enclosed by 5 mil matched 0); a line saying the width
+counts.
+
+### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
+
+(a) `zoom_to` is for PCB only, and a sheet is captured at its current zoom, the bottom of an
+A3 sheet cut: 2026-11-19 (second), point 6 (`Sch:ZoomFit` by script fitted it, `Sch:Zoom`
+with `Action=Document` did not); (thirteenth), point 4 (`Client.SendMessage('SCH:Zoom',
+'Action=Document', ...)` fitted it); (fourteenth), point 7; (fifteenth), point 5;
+2026-11-20, point 3 (for parts: `Action=Selected` left the view where it was).
+(b) 2026-11-19 (ninth), point 5: `view_type "pcb"` captured the project's `.PcbDoc` while a
+`.PcbLib` was focused: no way to look at a library footprint.
+
+Proposed: local; `fit` and `zoom_to` designators for `sch`, and a view of a `.PcbLib`
+footprint by name. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): (a) taken, a `sch` capture fitted to the sheet, no new argument (the run's plan: by default). (b) not in that run.
+
+(a) BUILT 2026-11-23, proof: the scenario test. Cause, two: the capture kept the sheet's
+zoom, and the capture itself was cut. Altium is system DPI aware (120 DPI, the main
+monitor's); on a 96 DPI monitor its window is drawn at 125% and scaled down by Windows,
+while `get_screenshot` measured the window per monitor and copied that many pixels: the
+top-left 80% of the window, its bottom and right cut at any zoom. Probed on an A3 sheet:
+`Client.SendMessage('SCH:Zoom', 'Action=Document', ...)`, `RunProcess('Sch:Zoom')` with
+`Action=Document` and `RunProcess('Sch:ZoomFit')` all fitted the view alike, and the capture
+still lost the sheet's bottom quarter; the whole window copied, the fitted sheet was whole.
+That fits the sessions that found a fit by script did not help.
+Fix: `TakeViewScreenshot` (`other_utils.pas`) fits a sheet in front (kind `SCH`) with
+`Client.SendMessage('SCH:Zoom', 'Action=Document', 255, Client.CurrentView)` before the
+capture; `get_screenshot` sends no designators for `sch` and answers `zoom_to` there with
+`warnings: ["zoom_to is for PCB only; the sheet was fitted whole"]`; the capture measures
+the window in its own DPI context (`GetWindowDpiAwarenessContext`), the size its pixels are
+drawn at (2418 x 1308 here, was 1934 x 1046). No new tool or argument; the description and
+the README's entry say the sheet is fitted whole. The tool listing 159,770 to 159,813
+characters (+0.03%).
+Decided 2026-11-23 by the run, not the owner:
+- the capture measured in the window's own DPI context as well, not the fit alone, because with the fit alone the sheet stayed cut on this display and the result would not be true;
+- the image returned at the size Altium draws it, not scaled to the monitor's, because it is the smaller change and keeps Altium's own pixels;
+- the fit only for a sheet, not for a library in front, because the server refuses a `sch` capture of a library (A61's case).
+Test before (`tests/test_live_screenshot_fit.py`, new: an example sheet copied, set to A3,
+zoomed in twice by `SCH:Zoom` `Action=ZoomIn`; the whole sheet read from the image as its
+black border closed on four sides in A3's proportion), 2 of 2 failed:
+`test_a_sheet_zoomed_in_is_captured_whole`: "AssertionError: unexpectedly None : the
+1934x1046 capture shows no closed sheet border: the sheet is cut";
+`test_zoom_to_on_a_sheet_is_answered_with_a_warning`: no `warnings` in the result. After:
+2/2, twice; `test_live_unrouted` 4/4 (the PCB capture, its view read from the image);
+offline 608/608. (a) fixed in the commit that writes this paragraph. A60 stays Open for (b),
+out of the run.
+
+(a) built in build `0.7.0-20261123-140004` (tag `build-20261123-140004`), commit `4eef324`.
+
+Held 2026-11-23: the scenario test of build 0.7.0-20261123-140004 (findings 2026-11-23, the group 3 entry, point 6): (a) held: a sheet zoomed in three times by `SCH:Zoom` `Action=ZoomIn`, then `get_screenshot(view_type="sch", zoom_to=[<a part>])`, gave the whole A4 sheet, its border and title block, in a 2418 x 1308 image of the whole window, the panels on the right not cut, and `warnings: ["zoom_to is for PCB only; the sheet was fitted whole"]`. A60 stays Open for (b).
+
+(b) met again 2026-11-23 (findings 2026-11-23, "two sheets drawn onto existing sheets",
+point 2), build `0.7.0-20261115-172812`: `get_screenshot(view_type='pcb')` with a footprint
+library in front answered "Failed to focus the correct document type: No PCB document found
+in any open project"; the new body's size was read from its STEP file instead.
+
+### A61 - `edit_schematic` leaves Altium's focus or selection changed - OPEN 2026-11-22
+
+2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
+library; the next `get_screenshot(view_type="sch")` was refused ("Altium has a SCHLIB
+document focused"), twice, each time one script of `Client.ShowDocument` on the sheet first.
+Reported success. Near A26. 2026-11-19 (fifteenth), point 4: after `move_component` the last
+part moved stayed selected, its handles in the next screenshot; harmless.
+
+Proposed: local; the edit puts the sheet back in front and clears its selection. Not
+decided.
+
+Met again 2026-11-23 (findings 2026-11-23, the group 2 entry, point 6), build
+0.7.0-20261123-103915: the same in `build_schematic`. After a build the focused project is
+Free Documents, and the symbol library the build used, already open, is left in front,
+where another project's board was before; a tool called without `project_path` next reads
+Free Documents (`get_project_info` did). Not reported in the result. Local: the document
+that was in front shown again at the end.
+
+Decided 2026-11-23 by the run, not the owner: into A61, not a step of this run, because A61
+is out of this run by the owner's choice of three groups and the point is the same fault in
+another tool.
+
+### A62 - No tool changes a project option - OPEN 2026-11-22
+
+Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
+project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
+`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
+`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
+file Altium writes is LF only; an edit that adds a CR leaves it mixed.
+
+Proposed: local; a tool setting project options by key, closing and reopening the project
+itself. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
+(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
+around it. Missing: a proved script that saves and closes the project without losing
+unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
+scripts discard changes), and a run showing that the reopened project has the option.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
+build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
+of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
+'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
+project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
+reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
+its label only. Whether that close keeps unsaved work is still not shown.
+
+### A47 - No tool sets a sheet's size, title block or document parameters - OPEN 2026-11-22
+
+Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
+5. `build_schematic` makes the sheet in Altium's default size; the size (`SheetStyle`) and
+the document parameters (Title, DocumentNumber, Revision) went through `run_altium_script`,
+one call per sheet (9 in one session). A lesson met on the way: names and values read from
+one `TStringList` (`Names`, `ValueFromIndex`) failed with "Could not convert variant of type
+(OleStr) into type (Double)"; two lists by index worked.
+
+Proposed: local; `sheet_style` and `parameters` on `build_schematic`, and an
+`edit_schematic` op for an existing sheet. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only the
+calls (`SheetStyle`, the parameters by an iterator, two lists by index). Missing: the
+script that sets a style and the parameters, run and read back from the saved sheet.
+`test_live_compile_refresh` has a script setting `UseCustomSheet` and `CustomX/Y` to 2000,
+not taken as a recipe: it sets no style and no parameter, saves nothing, and its check
+(over 100 objects out of bounds) passes whatever unit the 2000 is in.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 6),
+build `0.7.0-20261115-172812`: A3, title block on and the title-block parameters of eight
+sheets by `run_altium_script` (`SheetStyle`, `TitleBlockOn`, document parameters).
+
+### A51 - `build_schematic`'s net labels take no justification - OPEN 2026-11-22
+
+Sorted out of the entry of 2026-11-18 (second), point 8: every sheet's labels went in a
+second call through `edit_schematic`'s `add_net_label`.
+
+Proposed: local; a `justification` key on `net_labels`. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written 2026-11-23 in `docs/recipes.md`, marked *No script*, still Open: the way the record
+proved is a tool call (`edit_schematic`'s `add_net_label` with `justification`), and the
+decision asks for a script. Missing: such a script, proved, or a decision that the tool
+call is enough to close it as usage.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 7),
+build `0.7.0-20261115-172812`: two labels placed by `build_schematic` at a wire's right free
+end hung off it; `check_schematic` flagged them (label_justification), fixed by `delete_at`
+and `add_net_label` with `justification` 2.
+
+### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - OPEN 2026-11-22
+
+Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
+point 3. No tool removes a document from a project or deletes its file: a sheet rebuilt from
+scratch needed `run_altium_script` (`DM_RemoveSourceDocument`, `DeleteFile`) 3 times, and a
+removal by script once left two `[DocumentN]` sections for one sheet (A26's line of
+2026-11-18). `build_schematic` refuses an existing path; the workaround held: every object
+removed by script (title block parameters and notes kept), then the sheet placed again by one
+`edit_schematic` call of 209 operations.
+
+Proposed: local; `build_schematic` with `replace: true` on a sheet of the project, keeping
+its sheet style and parameters, and a remove in `add_project_document`. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: `docs/recipes.md` has the one removal script
+proved, `remove_by_script` of `test_live_compile_refresh` with its
+`SCHM_PrimitiveRegistration` (A48 b): the last no-ERC marker or part of a sheet, one per
+call. Missing, each with only its calls in the record: a script that clears a whole sheet
+keeping its parameters and notes (the workaround that held), and one that takes a sheet out
+of its project and deletes its file (`DM_RemoveSourceDocument`, `DeleteFile`; a removal by
+script once left two `[DocumentN]` sections, A26).
+
+Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A52: the no-ERC marker removed, the next compile dropping it.
+
+### A54 - No tool returns the compiled netlist - OPEN 2026-11-22
+
+Sorted out of the entries of 2026-11-18 (second), point 12, and 2026-11-19 (first), point 3:
+checking a drawn schematic against its source table needed the nets with pin number and
+name, done in each session by `run_altium_script` (`DM_Compile`, `DM_DocumentFlattened`,
+`DM_Nets`, `DM_Pins`) saved to a file.
+
+Proposed: local; a read of the flattened netlist (net, designator, pin number, pin name), to
+a file when large. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only the
+calls. Missing: the script that walks `DM_Nets` and `DM_Pins` (pin number and name, saved
+to a file), with how it brings a stale compile up to date first: a script's own
+`DM_Compile` reads stale after a script's edit (A48). `test_live_multipart`'s compile
+script lists designators only.
+
+Met again 2026-11-25 (findings 2026-11-25 (second), point 5), build `0.7.0-20261115-172812`:
+the compiled netlist read by the usual `DM_Nets` / `DM_Pins` script for a before and after
+compare of three projects in one run.
+
+### A59 - No tool places sheet symbols, ports, harness connectors or signal harnesses - OPEN 2026-11-22
+
+2026-11-19 (second), point 1, and (fourteenth), point 3: making a schematic hierarchical
+(sheet symbols with entries, ports, harness connectors with entries, signal harnesses) went
+wholly through `run_altium_script`, a data file per sheet read by one interpreter script (8
+connectors, 14 harnesses, 14 ports, 9 sheet symbols in one session; 146 lines for three
+sheets in another). `edit_schematic` has no op for any of them.
+2026-11-19 (second), point 3: a signal harness from `SchObjectFactory(eSignalHarness,
+eCreate_Default)` gets the smallest width; between two sheet entries the compile gave 7
+fatal "Missing Harness Type on Signal Harness", every entry carrying every harness's
+members; `LineWidth := eMedium` cured it there (but see A48 (c)). The scripts reported
+success. API notes from the same entry, point 2: `ISch_HarnessConnector` has no `Side`
+property; `Mirror` after registration sets the side, and the type label then needs
+`IsMirrored := False`, `Justification := 0` and its `Location` set again.
+
+Proposed: local; `edit_schematic` ops (or a tool) for these objects, the harness width set as
+Altium's default. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only the
+calls and API notes (the interpreter scripts and their data files are not in it). Missing:
+one script per object (sheet symbol with entries, port, harness connector with entries,
+signal harness with `LineWidth := eMedium`), each run and its compile read after the
+project was reopened (A48 c).
+
+### A107 - No read gives a placed part's parameters, description or symbol - OPEN 2026-12-01
+
+Sorted out of the entry of 2026-11-25, point 3, build `0.7.0-20261115-172812`, A67 (a)
+beside it. `get_schematic_data` gives a placed part's position and only `Designator_Prefix`
+and `Comment`, not its other parameters (manufacturer part number, a distributor code),
+description, symbol name or footprint link; `get_component_data` reads the board. Four
+scripts in one session to read them.
+
+Proposed: local; `get_schematic_data` lists every parameter, the description, the symbol and
+library, and the footprint models with their library path. Not decided.
+
+### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
+
+Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 7), build
+`0.7.0-20261115-172812`. The session dumped every pad by script (designator, pin, net,
+centre, size, rotation, layer, shape) and checked its planned tracks, vias and fills offline
+against them and each other: 0 clearance, short or angle violations in the DRC afterwards
+for about 650 objects.
+
+Proposed by the entry: `place_copper`'s `dry_run` reports clearance against the board's
+copper by its rules. Not decided.
+
+### A109 - A library's footprints cannot be read while the owner uses Altium - OPEN 2026-12-01
+
+Sorted out of the entry of 2026-11-25 (second), point 6, build `0.7.0-20261115-172812`.
+Every read goes through the bridge, so with Altium in the owner's use the resident was
+stopped by its `stop` file (A34 (f)) and the pads read from the `.PcbLib` on disk with
+`olefile`: the footprint's `Data` stream, pad records (type 2, six length-prefixed blocks;
+designator in block 0; in block 4 x, y at offset 13, top size at 21, hole at 45, shape at
+49, rotation double at 52, in 1e-4 mil), matched against the datasheets.
+`server/pcblib_file.py` already reads `.PcbLib` files for A56 and A66.
+
+Proposed by the entry: an offline mode of `get_footprint_primitives` that reads the file.
+Not decided.
+
+### A11 - No tool to update the board from the schematic - OPEN 2026-11-12
+
+No Update PCB Document (ECO):
+parts and nets reach a board only through Altium's menu, and so does a schematic change
+made after layout. Local: find a way that works from a script (the process with its
+parameters, or the ECO through the API; A8 found a process call that returned success and
+did nothing), then a tool that returns what was added, changed and removed, and what could
+not be (a footprint not found).
+Probe 2026-11-14 by the run, in AD25, on a project made by the tools (copies of the
+SpiritLevel-SL1 example's libraries, three parts on a sheet, a new board): no script call
+and no process parameter runs the ECO without its dialog. `WorkspaceManager:Compare` with
+`ObjectKind=Project|Action=UpdateOther|Index=1` (the schematic in front) or
+`ObjectKind=Project|Action=UpdateMe` (the board in front, Import Changes; the menus' own
+parameters, read from `advsch.rcs` and `AdvPcb.rcs`) opens the modal Engineering Change
+Order dialog (`TChangeManagementForm`) and `RunProcess` returns once it is closed; with
+nothing to change a `TMessageForm` "Comparator Results (No Differences)" comes instead.
+`Silent`, `NoDialog`, `SilentCompareMode`, `SilentMode` and `Execute` set to True changed
+nothing. `IProject.DM_ExecuteChanges`, `DM_GetDocumentForECO` and
+`IWorkspace.DM_ExecuteChanges` (names in `WorkspaceManager.dll`) are undeclared in
+DelphiScript. The dialog's list is a `TdxTreeList`, not readable from outside. What
+works: its buttons (`TXPBitBtn`) take a posted click, as A21's: Validate Changes or Execute
+Changes, then Report Changes opens a `TReportPreviewForm` whose Export... gives a Save
+dialog (`#32770`, Excel first of eight types; choosing another type by message did not
+take), and the `.XLS` written is Altium's list (Action, Object, Change Document, Status
+with Altium's message, e.g. "Footprint Not Found NO_SUCH_FP", empty when good), the same
+after Validate as after Execute. Executing writes `Project Logs for <project>\<project>
+PCB ECO <date>.LOG` beside the project. A tool on this (`update_pcb_from_schematic`,
+`dry_run` default true, the board read before and after) was written with offline tests
+(17 in `tests/test_eco.py`) and a live test (`tests/test_live_eco.py`, failing before the
+tool: "AttributeError: module 'main' has no attribute 'update_pcb_from_schematic'"), not
+committed. Stopped: Altium then fell into a loop of `TShowException` "COM object that has
+been separated from its underlying RCW cannot be used" (closed about 280 times, back
+within 0.6 s each; Altium left so, not restarted), first met when a new project was made
+while another project the ECO dialog had worked on was still open; the same error had come
+once before at that point and gone.
+Whether the dialog driven by script causes it is not known yet: next, with Altium
+restarted, the live test alone, then whether the ECO done by hand does the same.
+Second try, 2026-11-14, Altium restarted by the owner. Two faults found and fixed in the
+tool: run from the bridge, the process answered a `TMessageForm` "Error" "No top level
+document to compare with" instead of the dialog, because the board focused by
+`DM_OpenAndFocusDocument` does not focus its project (`GetWorkspace.DM_OpenProject(<path>,
+True)` first, then the project compiled, cured it); and the Save dialog's file name box,
+set before the dialog had put its own name in it, was overwritten once (the report not
+written), so Save is now pressed only when the box reads the path back (`WM_GETTEXT`). A
+third: after a validation that met a footprint not found, Altium answers the first board
+then added to a project (`add_project_document` with `create`) with a `TMessageForm`
+"Information" "File Not Open" (one OK), which held that call until the bridge gave up
+(120 s) and stayed open. It came as well with only Validate and Close pressed (no report,
+no export), so it is Altium's own after a validation; a later board did not get it, and a
+real run with no validation before did not cause it. `add_project_document` was given a
+watcher that presses OK on such a message and lists it. With these the live test passed
+3/3 twice in a row in one Altium (dry run, real run read back, no differences, a part
+removed and a net renamed, a footprint not found and the next board's message answered,
+refused calls), and 19 offline tests in `tests/test_eco.py`. Then
+`test_live_project_setup` was started for the tools touched (`other_utils.pas`,
+`add_project_document`); it was stopped by Claude Code for low memory after a first
+failure, and the RCW error form came back on the owner's screen ("COM object that has been
+separated from its underlying RCW cannot be used", "Send and Close", over a schematic
+sheet), the second time after ECO runs, as the first time when new projects were then
+made; Altium needed a restart again.
+Decided 2026-11-14 by the run, not the owner: A11 left Open after two tries, because the
+RCW error came back after the ECO both times and Altium needed a restart each time; its
+code is kept in the stash named below, not committed.
+Stash: "A11 ECO tool, not working (RCW error after ECO)",
+`c15f30f0de547aae02d4999c19f14170b2da3340` (`server/eco.py`, `server/tests/test_eco.py`, `server/tests/test_live_eco.py`, and the
+changes to `server/main.py`, `server/AltiumScript/other_utils.pas`,
+`server/AltiumScript/Altium_API.pas`, `.github/workflows/tests.yml`). Next: whether the
+ECO done by hand (Import Changes, Validate, Execute, Close), then new projects made, brings
+the RCW error too; if it does, it is Altium's, and the tool may go in with a usage note.
+Run 2026-11-22 left this check to the owner (its *For the owner, prepared*): it is done by
+hand at Altium, not by a run's step.
+
+Met again 2026-11-23 (findings 2026-11-23, "setting up an existing empty board", point 3),
+build `0.7.0-20261115-172812`: the parts put onto the board by hand.
+
+### A15 - Parts come from local `.SchLib` and `.PcbLib` files only - OPEN 2026-11-12
+
+`build_schematic` and
+`edit_schematic`'s `place_component` need a `.SchLib` path (`.IntLib` is not supported); a
+`.DbLib` can be searched only through `dev/db_search.py`, not a tool; nothing searches
+Altium's Manufacturer Part Search, a content vault or a supplier's catalogue (LCSC and
+others), so no supplier part number is filled in. A missing part is drawn from its
+datasheet with the symbol and footprint tools, unchecked against a vendor's model. Local:
+`.IntLib` parts in `build_schematic`, the DbLib search as a tool, a supplier lookup that
+fills the part number parameters, and an import of a vendor's downloaded symbol and
+footprint worth a look.
+Split 2026-11-15 by the run: `.IntLib` parts in `build_schematic` and `place_component`
+and the DbLib search as a tool are done, as A40 (A15 (a)) in Waiting. What stays Open here
+is A15 (b): the supplier lookup that fills the part number parameters (Altium's
+Manufacturer Part Search, a content vault, a supplier's catalogue such as LCSC's) and the
+import of a vendor's downloaded symbol and footprint. Not in the run of 2026-11-14 by its
+plan: an outside service and its terms are the owner's call.
+
+### A105 - Results that return far more than a caller reads - OPEN 2026-12-01
+
+Sorted out of eleven entries of 2026-11-23 to 2026-11-30, build `0.7.0-20261115-172812`, by
+the owner's token rule (the intro):
+(a) `place_components` returns every placed part with x, y, rotation, layer and locked,
+repeating the request: about 45k characters for three calls of 90 parts; 12k for 81
+(2026-11-23, "placing about 270 parts", point 5; 2026-11-30, "a placement of 138 parts",
+point 3). A count and the parts not placed as asked would do.
+(b) `get_component_pins`: 20k tokens for ten parts, 12k for 13, about 30k characters for a
+100-pin part and a six-pin one, 28k again (2026-11-25 (sixth), point 4; (seventh), point 2;
+2026-11-30, "a board made smaller", point 5; "a placement of 138 parts", point 3), where
+`get_layout(include_pads, out_file)` gave every pad of a board for one short result. An
+`out_file`, a compact form (pin, net, x, y) or a filter by net.
+(c) `run_drc`: 76k characters for 100 violations (about 750 each), 54k and 93k, cut by the
+client; 87k of a session's 260k (2026-11-30, "a four-layer board routed", point 5;
+"silkscreen of a dense four-layer board", point 8). A summary by rule and by the kinds of
+the two primitives would have answered.
+(d) `run_altium_script` returns every `SandboxLog` line in `steps`: 297 lines, about 7k
+characters (2026-11-23, "a second board's project library", point 4).
+(e) `auto_place_silkscreen` and `check_silkscreen` list every hidden designator by name,
+twice: 214 names, about 2k characters a call (2026-11-30, "silkscreen and design rules",
+point 3).
+(f) `get_unrouted_connections` with `max_connections: 5` still lists every net in `by_net`,
+about 8k characters for "is the board routed" (2026-11-30, "fabrication outputs of two
+unrouted", point 1).
+
+Proposed: local; a count or summary by default where the entries name one, each the smaller
+change. Not decided.
+
+### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
+
+Every
+`write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
+Gerber's 55 plotted layers one by one (the preset plots every copper layer), an edit of two
+settings the same 10k; `set_pcb_layer_stackup` returns `requested` and `stack` both, 3 to 5k
+for a 2- or 4-layer board. Local: a summary (plotted layers as "every copper layer" plus the
+others by name; the stack only where it differs from what was asked) with the full read
+behind a flag. (2026-11-15, second entry, 7.) For the next run.
+
+Met again 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`: `write_outjob` changing
+only the BOM columns returned about 3.4k characters a file, three files (findings 2026-11-25
+(second), point 4); a new fab OutJob about 10k, most of it the Gerber's 55 plotted layer IDs
+for a board of four copper layers (2026-11-30, "fabrication outputs (Gerber", point 3);
+`set_pcb_layer_stackup` 9k for two calls on a 4-layer preset (2026-11-30, "two fabrication
+panels", point 7).
+
+### A83 - `get_project_components` returns too much - OPEN 2026-11-23
+
+From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
+point 1): `get_project_components` gave 63k characters of results in one session (7
+calls). A57's fix took the library reads only; the run left this one out.
+
+Proposed: local; a smaller result by default, by the owner's token rule (the intro). Not
+decided.
+
+### A108 - `run_altium_script` takes the script's body only, not a file - OPEN 2026-12-01
+
+Sorted out of the entries of 2026-11-25 ("BOM export", point 5, and (second), point 3),
+build `0.7.0-20261115-172812`: the same 110- and 120-line bodies sent three times each (dry
+run, one sheet, all), about 2.5k tokens each, changed in two or three strings.
+
+Proposed by the entries: a `script_path` with `defines` to substitute. Not decided; a new
+argument, by the owner's token rule.
+
+### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - OPEN 2026-11-15
+
+With 20 matches
+and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
+every reply repeats the `tables` list (about 0.3k characters), and a search of 20 matches is
+8k. Local: fetch one row more to tell; the tables list once, or only when asked. (2026-11-15,
+third entry, 7.) For the next run.
+
+### A73 - The tool listing weighs about 41k tokens - OPEN 2026-11-22
+
+The tools' names, descriptions and schemas, as `main.mcp.list_tools()` gives them, were 80 tools and 164,529 characters at `f120b3f` (about 41k tokens). Whether Claude Code sends it in every turn or defers it to tool search was not measured. Written 2026-11-22 by the owner's choice (the opening answer of `## Run 2026-11-22`), for a later run, not that one: measure what a session is sent, then trim the descriptions (examples and repeated advice first) where it is sent.
+
+### A84 - `ad25` is behind `upstream/main` - OPEN 2026-11-23
+
+From Run 2026-11-22 (its *For the owner, prepared*): `ad25` was 116 commits behind
+`upstream/main` on 2026-11-22. Upstream has its own foreground guard (#100) beside A22's,
+and new tools such as `dismiss_dialog` and `list_open_documents`, which grow the tool
+listing (A73).
+
+Local: the update as `CLAUDE.md` says (rebase, the offline tests, a release). The owner's
+call, in a session of its own, not a run's step.
 
 ## Waiting
 

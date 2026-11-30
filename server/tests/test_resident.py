@@ -207,6 +207,7 @@ class HandOverTest(unittest.TestCase):
                                        altium_exe_path="X2.EXE")
         self.bridge.resident = resident.Resident(self.tmp)
         self.bridge._resident_failures = 0
+        self.bridge._leave_altium_in_front = False
         self.bridge.last_route = None
         self.launches = []
 
@@ -221,6 +222,7 @@ class HandOverTest(unittest.TestCase):
                         mock.patch.object(main.AltiumBridge, "_wait_for_start", staticmethod(started)),
                         mock.patch.object(main.altium_messages, "find", return_value=[]),
                         mock.patch.object(main, "_dismiss_altium_dialogs", return_value=[]),
+                        mock.patch.object(main, "_guard_foreground", return_value=None),
                         mock.patch.object(main, "RESIDENT_TAKE_TIMEOUT", 0.3),
                         mock.patch.object(main, "START_TIMEOUT", 0.3)]
         for p in self.patches:

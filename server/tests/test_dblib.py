@@ -1,214 +1,209 @@
-"""Offline tests of the DbLib search (A15): reading a .DbLib's tables and
-part-number field, the SQL it sends (a SELECT only, names and terms
-quoted), and the summary of a found part. One test searches a real database,
-a CSV file read through the Access database engine's text driver, and is
-skipped where that engine is not installed (as on CI)."""
+"""Unit tests for dblib (pure Python, no Altium needed).
+
+Run from server/:  python -m unittest tests.test_dblib -v
+"""
 import os
-import shutil
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import dblib  # noqa: E402
+import sch_edit  # noqa: E402
 
 DBLIB = """[OutputDatabaseLinkFile]
 Version=1.1
-
 [DatabaseLinks]
-ConnectionString={conn}
-AddMode=3
-RemoveMode=1
-
+ConnectionString=Provider=Microsoft.ACE.OLEDB.12.0;Data Source=x.xlsx
+LibraryDatabasePath=Lib.xlsx
+DatabasePathRelative=1
 [Table1]
-SchemaName=
-TableName=parts#csv
+TableName=Resistor$
 Enabled=True
-UserWhere=0
-UserWhereText=[Part Number] = '{{Part Number}}'
-
 [Table2]
-SchemaName=
-TableName=raw#csv
+TableName=README$
 Enabled=False
-Key=Part Number
-
-[Table3]
-SchemaName=
-TableName=other
-Enabled=True
-Key=[Code]
+[FieldMap1]
+Options=FieldName=Resistor$.PartNr|TableNameOnly=Resistor$|FieldNameOnly=PartNr|FieldType=0|ParameterName=PartNr|VisibleOnAdd=False
+[FieldMap2]
+Options=FieldName=Resistor$.Library Ref|TableNameOnly=Resistor$|FieldNameOnly=Library Ref|FieldType=1|ParameterName=[Library Ref]|VisibleOnAdd=False
+[FieldMap3]
+Options=FieldName=Resistor$.Library Path|TableNameOnly=Resistor$|FieldNameOnly=Library Path|FieldType=1|ParameterName=[Library Path]|VisibleOnAdd=False
+[FieldMap4]
+Options=FieldName=Resistor$.Footprint Ref|TableNameOnly=Resistor$|FieldNameOnly=Footprint Ref|FieldType=1|ParameterName=[Footprint Ref]|VisibleOnAdd=False
+[FieldMap5]
+Options=FieldName=Resistor$.Description|TableNameOnly=Resistor$|FieldNameOnly=Description|FieldType=1|ParameterName=[Description]|VisibleOnAdd=False
+[FieldMap6]
+Options=FieldName=Resistor$.Value|TableNameOnly=Resistor$|FieldNameOnly=Value|FieldType=1|ParameterName=Value|VisibleOnAdd=True
 """
 
-
-def ace_installed():
-    if os.name != "nt":
-        return False
-    import winreg
-    try:
-        winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "Microsoft.ACE.OLEDB.12.0").Close()
-        return True
-    except OSError:
-        return False
+M = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+HEAD = ["PartNr", "Description", "Value", "Tolerance", "Library Ref", "Library Path", "Footprint Ref", "Mouser"]
+ROW = ["R-1K", "Resistor 1k", "1k", None, "RES", "Resistor/R.SchLib", "R0603", ""]
 
 
-class ReadDbLibTest(unittest.TestCase):
-    def test_tables_and_their_keys(self):
-        text = DBLIB.format(conn="Provider=X").replace("\n", "\r\n")
-        self.assertEqual(dblib.table_info(text), [
-            {"name": "parts#csv", "enabled": True, "key": "Part Number"},
-            {"name": "raw#csv", "enabled": False, "key": "Part Number"},
-            {"name": "other", "enabled": True, "key": "Code"},
-        ])
-
-    def test_part_key_is_the_one_most_tables_use(self):
-        tables = dblib.table_info(DBLIB.format(conn="x"))
-        self.assertEqual(dblib.part_key(tables), "Part Number")
-        self.assertEqual(dblib.part_key([{"name": "t", "enabled": True, "key": ""}]), "")
-
-    def test_relative_data_source_is_resolved_against_the_dblib(self):
-        tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        (tmp / "db").mkdir()
-        (tmp / "db" / "parts.mdb").write_bytes(b"")
-        conn = dblib.connection_string("ConnectionString=Provider=P;Data Source=db\\parts.mdb;Mode=Read\n", tmp)
-        self.assertEqual(conn, f"Provider=P;Data Source={(tmp / 'db' / 'parts.mdb').resolve()};Mode=Read")
-        # absolute, or not there: as written
-        absolute = "ConnectionString=Provider=P;Data Source=C:\\x\\y.mdb\n"
-        self.assertEqual(dblib.connection_string(absolute, tmp), "Provider=P;Data Source=C:\\x\\y.mdb")
-        self.assertEqual(dblib.connection_string("ConnectionString=Provider=P;Data Source=none.mdb\n", tmp),
-                         "Provider=P;Data Source=none.mdb")
-        with self.assertRaises(dblib.DbLibError):
-            dblib.connection_string("[Table1]\n", tmp)
+def _xlsx(path, replace=None, sheet="Resistor"):
+    row_values = [(replace or {}).get(v, v) for v in ROW]
+    strings = HEAD + [v for v in row_values if v]
+    cells = []
+    for r, values in ((1, HEAD), (2, row_values)):
+        row = []
+        for i, v in enumerate(values):
+            ref = f"{chr(65 + i)}{r}"
+            if v is None:     # Tolerance: 0.005 shown as a percentage
+                row.append(f'<c r="{ref}" s="1"><v>0.005</v></c>')
+            elif v:
+                row.append(f'<c r="{ref}" t="s"><v>{strings.index(v)}</v></c>')
+        cells.append(f'<row r="{r}">{"".join(row)}</row>')
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("xl/workbook.xml", f'<workbook {M} {R}><sheets><sheet name="{sheet}" r:id="rId1"/>'
+                                      f'</sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels",
+                   '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+        z.writestr("xl/sharedStrings.xml", f'<sst {M}>' + "".join(f"<si><t>{s}</t></si>" for s in strings) + "</sst>")
+        z.writestr("xl/styles.xml", f'<styleSheet {M}><cellXfs><xf numFmtId="0"/><xf numFmtId="10"/></cellXfs>'
+                                    '</styleSheet>')
+        z.writestr("xl/worksheets/sheet1.xml", f'<worksheet {M}><sheetData>{"".join(cells)}</sheetData></worksheet>')
 
 
-class SqlTest(unittest.TestCase):
-    def test_only_a_select_is_sent(self):
-        for sql in ("DELETE FROM t", "UPDATE t SET a=1", "SELECT * FROM t; DROP TABLE t", "  drop table t"):
-            with self.assertRaises(dblib.DbLibError, msg=sql):
-                dblib.run_select("Provider=X", sql)
-
-    def test_names_and_terms_are_quoted(self):
-        self.assertEqual(dblib.quote_name("a]b"), "[a]]b]")
-        self.assertEqual(dblib.quote_text("O'Brien"), "'O''Brien'")
-        self.assertEqual(dblib.like_pattern("10%_[x]'"), "'%10[%][_][[]x]''%'")
-
-    def test_search_sql_takes_the_searched_columns(self):
-        cols = ["Part Number", "Description", "Value", "Library Ref", "Manufacturer Part Number", "Height"]
-        sql = dblib.search_sql("parts", cols, "Part Number", "10k", 5)
-        self.assertTrue(sql.startswith("SELECT TOP 5 * FROM [parts] WHERE "), sql)
-        for col in ("Part Number", "Description", "Value", "Manufacturer Part Number"):
-            self.assertIn(f"[{col}] LIKE '%10k%'", sql)
-        self.assertNotIn("[Library Ref]", sql)
-        self.assertNotIn("[Height]", sql)
-        self.assertEqual(dblib.search_sql("t", ["Height", "Width"], "", "x", 5), "")
-
-    def test_summary_names_what_the_part_is(self):
-        row = {"Part Number": "RES-1", "Description": "Resistor", "Value": "10k", "Library Ref": "RES",
-               "Library Path": "R.SchLib", "Footprint Ref": "R0603", "Footprint Path": "R.PcbLib",
-               "Manufacturer Part Number": "RC0603", "Height": "0.5", "Comment": ""}
-        self.assertEqual(dblib.summary(row, "Part Number"), {
-            "part_number": "RES-1", "description": "Resistor", "value": "10k",
-            "manufacturer_part_number": "RC0603", "library_ref": "RES", "library_path": "R.SchLib",
-            "footprint_ref": "R0603", "footprint_path": "R.PcbLib"})
-
-    def test_the_dblib_field_mappings_name_the_symbol_and_footprint(self):
-        text = ("Options=FieldNameOnly=Sym|TableNameOnly=Parts|ParameterName=[Library Ref]|Visible=0\n"
-                "Options=FieldNameOnly=Fp|TableNameOnly=Parts|ParameterName=[Footprint Ref]\n"
-                "Options=FieldNameOnly=Fp|TableNameOnly=Other|ParameterName=[Footprint Path]\n"
-                "Options=FieldNameOnly=Tolerance|TableNameOnly=Parts|ParameterName=Tolerance\n"
-                "Options=FieldNameOnly=Internal|TableNameOnly=Parts|ParameterName=\n")
-        roles = dblib.field_roles(text, "parts")
-        self.assertEqual(roles, {"sym": "library_ref", "fp": "footprint_ref"})
-        row = {"PN": "R-1", "Sym": "RES", "Fp": "R0402", "Footprint Ref": "unused", "Tolerance": "1%"}
-        self.assertEqual(dblib.summary(row, "PN", roles), {"part_number": "R-1", "library_ref": "RES",
-                                                            "footprint_ref": "R0402"})
-
-
-class SearchArgumentsTest(unittest.TestCase):
+class DbLibTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.dir = tempfile.mkdtemp()
+        self.lib = os.path.join(self.dir, "Lib.DbLib")
+        with open(self.lib, "w") as f:
+            f.write(DBLIB)
+        _xlsx(os.path.join(self.dir, "Lib.xlsx"))
+        os.makedirs(os.path.join(self.dir, "Resistor"))
+        open(os.path.join(self.dir, "Resistor", "R.SchLib"), "w").close()
 
-    def test_refuses_what_is_not_a_dblib(self):
-        other = self.tmp / "parts.SchLib"
-        other.write_text("x")
-        for path in (other, self.tmp / "missing.DbLib"):
-            with self.assertRaises(dblib.DbLibError):
-                dblib.search(path, term="x")
+    def test_read_dblib(self):
+        lib = dblib.read_dblib(self.lib)
+        self.assertEqual(lib["tables"], ["Resistor$"])
+        self.assertEqual(lib["database"], os.path.join(self.dir, "Lib.xlsx"))
+        self.assertTrue(lib["fields"]["Resistor$"][0]["key"])
 
-    def test_unknown_table_and_no_tables(self):
-        lib = self.tmp / "Parts.DbLib"
-        lib.write_text(DBLIB.format(conn="Provider=X"))
-        with self.assertRaises(dblib.DbLibError) as e:
-            dblib.search(lib, term="x", table="nope")
-        self.assertIn("parts#csv", str(e.exception))
-        # no term nor part number: the tables, without a query
-        out = dblib.search(lib)
-        self.assertEqual([t["name"] for t in out["tables"]], ["parts#csv", "raw#csv", "other"])
-        self.assertEqual(out["part_number_field"], "Part Number")
-        lib.write_text("[DatabaseLinks]\nConnectionString=Provider=X\n")
-        with self.assertRaises(dblib.DbLibError):
-            dblib.search(lib)
+    def test_place_operation(self):
+        with mock.patch.object(dblib, "decimal_separator", return_value=","):
+            op = dblib.place_operation({"op": "place_component", "dblib": self.lib, "part_number": "R-1K",
+                                        "designator": "R9", "x": 100, "y": 200})
+        self.assertEqual((op["symbol"], op["db_table"], op["db_key"]), ("RES", "Resistor$", "R-1K"))
+        self.assertEqual(op["library"], os.path.join(self.dir, "Resistor", "R.SchLib"))
+        self.assertEqual(op["db_description"], "Resistor 1k")
+        self.assertEqual(op["db_footprints"], ["R0603"])
+        self.assertEqual(op["comment"], "R-1K")
+        params = {n: (v, vis) for n, v, vis in op["db_parameters"]}
+        self.assertEqual(params["Value"], ("1k", True))
+        self.assertEqual(params["Tolerance"], ("0,5%", False))   # percent format, decimal comma
+        self.assertEqual(params["Mouser"], ("", False))
+        self.assertNotIn("Library Ref", params)                  # Altium's own fields are not parameters
+        self.assertNotIn("dblib", op)
+        lines, error = sch_edit.encode_operations([op])
+        self.assertEqual(error, "")
+        f = lines[0].split("|")
+        # field 9 is the part (1 = A), the DbLib link follows it
+        self.assertEqual(f[9:16], ["1", "DB", "Lib.DbLib", "Resistor$", "R-1K", "Resistor 1k", str(len(params))])
+        self.assertEqual(f[-2:], ["1", "R0603"])
 
+    def test_errors(self):
+        with self.assertRaisesRegex(dblib.DbLibError, "not a key"):
+            dblib.place_operation({"dblib": self.lib, "part_number": "R-2K"})
+        with self.assertRaisesRegex(dblib.DbLibError, "no enabled table"):
+            dblib.place_operation({"dblib": self.lib, "part_number": "R-1K", "table": "Capacitor"})
+        with self.assertRaisesRegex(dblib.DbLibError, "not found"):
+            dblib.read_dblib(os.path.join(self.dir, "none.DbLib"))
 
-@unittest.skipUnless(ace_installed(), "needs the Access database engine (Microsoft.ACE.OLEDB.12.0)")
-class SearchDatabaseTest(unittest.TestCase):
-    """A DbLib on CSV files: parts#csv enabled, raw#csv not."""
+    def _write_lib(self, text):
+        with open(self.lib, "w") as f:
+            f.write(text)
 
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        (self.tmp / "db").mkdir()
-        header = "Part Number,Description,Value,Library Ref,Footprint Ref\r\n"
-        (self.tmp / "db" / "parts.csv").write_text(
-            header + "RES-0001,Resistor 10k 0603 1%,10k,RES,R0603\r\n"
-                     "CAP-0001,Capacitor 100n_X7R 50V,100n,CAP,C0603\r\n"
-                     "CAP-0002,Capacitor 10u 0805,10u,CAP,C0805\r\n", encoding="ascii")
-        (self.tmp / "db" / "raw.csv").write_text(header + "RAW-0001,Raw resistor 10k,10k,RES,R0402\r\n",
-                                                 encoding="ascii")
-        (self.tmp / "db" / "other.csv").write_text("Code,Height\r\nX1,1\r\n", encoding="ascii")
-        conn = 'Provider=Microsoft.ACE.OLEDB.12.0;Data Source=db;Extended Properties="text;HDR=Yes;FMT=Delimited"'
-        self.lib = self.tmp / "Parts.DbLib"
-        self.lib.write_text(DBLIB.format(conn=conn).replace("TableName=other", "TableName=other#csv"))
+    def _params(self):
+        op = dblib.place_operation({"dblib": self.lib, "part_number": "R-1K", "designator": "R9", "x": 0, "y": 0})
+        return {n: (v, vis) for n, v, vis in op["db_parameters"]}
 
-    def test_term_in_the_enabled_tables(self):
-        out = dblib.search(self.lib, term="10k")
-        self.assertEqual(out["searched_tables"], ["parts#csv"], out)
-        self.assertEqual(out["tables_without_searchable_columns"], ["other#csv"])
-        self.assertEqual(out["matches"], [{"table": "parts#csv", "part_number": "RES-0001",
-                                           "description": "Resistor 10k 0603 1%", "value": "10k",
-                                           "library_ref": "RES", "footprint_ref": "R0603"}])
-        out = dblib.search(self.lib, term="10k", all_tables=True)
-        self.assertEqual([m["part_number"] for m in out["matches"]], ["RES-0001", "RAW-0001"])
-        # a wildcard in the term is taken literally
-        self.assertEqual(dblib.search(self.lib, term="100n_X7R")["match_count"], 1)
-        self.assertEqual(dblib.search(self.lib, term="10_k")["match_count"], 0)
+    def test_add_mode(self):
+        # Value: do not add; Mouser (unmapped, blank): the library's "add only if not blank"
+        self._write_lib(DBLIB.replace("ParameterName=Value|VisibleOnAdd=True",
+                                      "ParameterName=Value|VisibleOnAdd=True|AddMode=1")
+                        .replace("DatabasePathRelative=1", "DatabasePathRelative=1\nAddMode=3"))
+        params = self._params()
+        self.assertNotIn("Value", params)
+        self.assertNotIn("Mouser", params)
+        self.assertIn("Tolerance", params)
+        self.assertIn("PartNr", params)
 
-    def test_max_rows_says_when_reached(self):
-        out = dblib.search(self.lib, term="Capacitor", max_rows=1)
-        self.assertEqual(out["match_count"], 1)
-        self.assertIn("max_rows", out["note"])
-        self.assertNotIn("note", dblib.search(self.lib, term="Capacitor", max_rows=5))
+    def test_add_mode_field_overrides_default(self):
+        self._write_lib(DBLIB.replace("FieldType=0|ParameterName=PartNr|VisibleOnAdd=False",
+                                      "FieldType=0|ParameterName=PartNr|VisibleOnAdd=False|AddMode=2")
+                        .replace("DatabasePathRelative=1", "DatabasePathRelative=1\nAddMode=1"))
+        self.assertEqual(list(self._params()), ["PartNr"])
 
-    def test_part_number(self):
-        out = dblib.search(self.lib, part_number="CAP-0002")
-        self.assertEqual(out["part"], {"table": "parts#csv", "fields": {
-            "Part Number": "CAP-0002", "Description": "Capacitor 10u 0805", "Value": "10u",
-            "Library Ref": "CAP", "Footprint Ref": "C0805"}})
-        # the tables the DbLib does not enable after the others
-        self.assertEqual(dblib.search(self.lib, part_number="RAW-0001")["part"]["table"], "raw#csv")
-        out = dblib.search(self.lib, part_number="NONE")
-        self.assertIsNone(out["part"])
-        self.assertIn("NONE", out["note"])
+    def test_cell_with_a_pipe_is_named(self):
+        _xlsx(os.path.join(self.dir, "Lib.xlsx"), {"Resistor 1k": "Resistor | 1k"})
+        with self.assertRaisesRegex(dblib.DbLibError, r"cell B2 \(column 'Description'\)"):
+            self._params()
 
-    def test_a_query_that_fails_says_why(self):
-        self.lib.write_text(self.lib.read_text().replace("TableName=parts#csv", "TableName=gone#csv"))
-        with self.assertRaises(dblib.DbLibError) as e:
-            dblib.search(self.lib, term="10k")
-        self.assertIn("gone", str(e.exception))
+    def test_broken_files(self):
+        self._write_lib("AddMode=1 before any section\n[DatabaseLinks]\n")
+        with self.assertRaisesRegex(dblib.DbLibError, "cannot read"):
+            dblib.read_dblib(self.lib)
+        with zipfile.ZipFile(os.path.join(self.dir, "Bad.xlsx"), "w") as z:
+            z.writestr("xl/workbook.xml", "<workbook")
+        with self.assertRaisesRegex(dblib.DbLibError, "cannot read sheet"):
+            dblib.read_xlsx_sheet(os.path.join(self.dir, "Bad.xlsx"), "Resistor")
+
+    def test_shared_string_index_past_the_end(self):
+        bad = os.path.join(self.dir, "Bad.xlsx")
+        with zipfile.ZipFile(bad, "w") as z:
+            z.writestr("xl/workbook.xml", f'<workbook {M} {R}><sheets><sheet name="Resistor" r:id="rId1"/>'
+                                          f'</sheets></workbook>')
+            z.writestr("xl/_rels/workbook.xml.rels",
+                       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                       '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+            z.writestr("xl/sharedStrings.xml", f'<sst {M}><si><t>PartNr</t></si></sst>')
+            z.writestr("xl/worksheets/sheet1.xml", f'<worksheet {M}><sheetData><row r="1">'
+                                                   f'<c r="A1" t="s"><v>7</v></c></row></sheetData></worksheet>')
+        with self.assertRaisesRegex(dblib.DbLibError, "cannot read sheet 'Resistor'.*IndexError"):
+            dblib.read_xlsx_sheet(bad, "Resistor")
+
+    def test_sheet_names(self):
+        self.assertEqual(dblib.sheet_name("Resistor$"), "Resistor")
+        self.assertEqual(dblib.sheet_name("'My Sheet$'"), "My Sheet")
+        self.assertEqual(dblib.sheet_name("'Bob''s Parts$'"), "Bob's Parts")
+        _xlsx(os.path.join(self.dir, "Lib.xlsx"), sheet="My Resistors")
+        self._write_lib(DBLIB.replace("Resistor$", "'My Resistors$'"))
+        op = dblib.place_operation({"dblib": self.lib, "part_number": "R-1K", "table": "My Resistors",
+                                    "designator": "R9", "x": 0, "y": 0})
+        self.assertEqual(op["db_table"], "'My Resistors$'")
+        self.assertEqual(op["db_footprints"], ["R0603"])
+
+    def test_field_maps_match_the_table_however_it_is_quoted(self):
+        # The [Table] name and the field maps' TableNameOnly spelled differently
+        _xlsx(os.path.join(self.dir, "Lib.xlsx"), sheet="My Resistors")
+        for table, maps in (("'My Resistors$'", "My Resistors$"), ("My Resistors$", "'My Resistors$'"),
+                            ("'My Resistors$'", "My Resistors")):
+            with self.subTest(table=table, maps=maps):
+                self._write_lib(DBLIB.replace("TableName=Resistor$", f"TableName={table}")
+                                .replace("Resistor$", maps))
+                lib = dblib.read_dblib(self.lib)
+                self.assertEqual([m["field"] for m in dblib.field_maps(lib, table)][:2], ["PartNr", "Library Ref"])
+                self.assertEqual(self._params()["Value"], ("1k", True))   # VisibleOnAdd from the map
+
+    def test_sub_directories_only_when_asked(self):
+        os.makedirs(os.path.join(self.dir, "deep", "er"))
+        open(os.path.join(self.dir, "deep", "er", "X.SchLib"), "w").close()
+        lib = dblib.read_dblib(self.lib)
+        self.assertIsNone(dblib._find_file(lib, "X.SchLib"))
+        lib["search_subdirectories"] = True
+        self.assertEqual(dblib._find_file(lib, "X.SchLib"), os.path.join(self.dir, "deep", "er", "X.SchLib"))
+        with mock.patch.object(dblib, "SEARCH_MAX_DEPTH", 2):
+            self.assertIsNone(dblib._find_file(lib, "X.SchLib"))
+        with mock.patch.object(dblib, "SEARCH_MAX_DIRS", 2):
+            self.assertIsNone(dblib._find_file(lib, "X.SchLib"))
 
 
 if __name__ == "__main__":

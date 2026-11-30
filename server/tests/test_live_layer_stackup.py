@@ -95,6 +95,9 @@ class LiveLayerStackupTest(unittest.TestCase):
         self.assertEqual(out["dielectric_layers"], 3)
         self.assertAlmostEqual(out["total_thickness_mils"], 16.2, places=3)
         self.assertAlmostEqual(out["total_thickness_mm"], 16.2 * 0.0254, places=5)
+        # the two masks left out; one stack, not rigid-flex (upstream's #113)
+        self.assertAlmostEqual(out["thickness_without_soldermask_mils"], 15.4, places=3)
+        self.assertEqual(out["substack_count"], 1)
 
     @unittest.skipUnless(MINI_PC.exists(), f"Altium's example board is not at {MINI_PC}")
     def test_16_layer_example(self):
@@ -126,6 +129,7 @@ class LiveLayerStackupTest(unittest.TestCase):
         self.assertAlmostEqual(out["total_thickness_mils"], sum(_thicknesses(layers)), places=3)
         # 2 x 1.7717 + 14 x 0.6693 copper, 6 x 3.937 + 9 x 4.7244 dielectric, 2 x 0.3937 mask
         self.assertAlmostEqual(out["total_thickness_mils"], 79.843, places=2)
+        self.assertAlmostEqual(out["thickness_without_soldermask_mils"], 79.843 - 2 * 0.3937, places=2)
 
 
 if __name__ == "__main__":

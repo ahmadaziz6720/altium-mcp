@@ -94,7 +94,7 @@ ResultText := IntToStr(N);""").strip())
 def _red_share(board):
     """The share of the board view drawn in the top layer's pure red: most of
     the WiFi board in 2D, none of it in 3D."""
-    shot = asyncio.run(main.get_screenshot(None, "pcb", None))
+    shot = asyncio.run(main.get_screenshot(None, view_type="pcb"))
     for item in shot if isinstance(shot, list) else [shot]:
         data = getattr(item, "data", None)
         if data is not None:

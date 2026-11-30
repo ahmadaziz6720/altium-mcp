@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "altium-mcp",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Altium Designer integration server providing PCB and schematic design automation tools through MCP",
   "author": {
     "name": "Stephen Thompson"
@@ -36,6 +36,22 @@
       "description": "Turn Altium's BOM and pick and place into an assembly service's files (JLCPCB: BOM and CPL columns, mm, rotation corrections from a table the owner fills) and zip the Gerbers and drill files; no Altium needed"
     },
     {
+      "name": "list_open_documents",
+      "description": "List the documents open in Altium: path, kind, unsaved changes, and which one is in front"
+    },
+    {
+      "name": "reload_document",
+      "description": "Close an open document and open it again from disk; refused with unsaved changes unless discard_changes"
+    },
+    {
+      "name": "create_outjob",
+      "description": "Create an .OutJob file, empty or from a template OutJob, and optionally add it to a project"
+    },
+    {
+      "name": "edit_outjob",
+      "description": "Add, change or remove an OutJob's containers, and copy, remove, rename, enable or move its outputs or change one output setting"
+    },
+    {
       "name": "get_project_info",
       "description": "Get the focused project's parameters, documents with unsaved-changes state, sheet count and variants"
     },
@@ -46,6 +62,14 @@
     {
       "name": "get_erc_violations",
       "description": "Compile a project (the focused one, or one by path) in memory and count its ERC/compiler violations by level and type, the first few of each, those Altium suppresses counted apart, the full list in a file"
+    },
+    {
+      "name": "preview_eco",
+      "description": "Show what Update PCB would change (components, nets, classes, rooms) between the compiled project and its board, without running it"
+    },
+    {
+      "name": "compare_netlist",
+      "description": "Compile a project and compare its netlist with a saved snapshot: nets and pins added, removed, renamed or moved"
     },
     {
       "name": "get_board_summary",
@@ -100,8 +124,20 @@
       "description": "Check saved schematic sheets for drafting problems: pin taps, label placement, text overlaps, dangling wires, slanted wires, pins off the grid"
     },
     {
+      "name": "check_hierarchy",
+      "description": "Check that sheet entries match the ports of their child sheets, harness types and harness definitions agree, and every signal harness has a type"
+    },
+    {
       "name": "edit_schematic",
       "description": "Change an existing schematic sheet as one undo step: move, place or delete parts, set parameters, move text, add wires, labels, power ports and junctions; takes its arguments inline or from a JSON file"
+    },
+    {
+      "name": "get_schematic_pins",
+      "description": "List a schematic sheet's pins live from Altium: connection point, number, name and electrical type"
+    },
+    {
+      "name": "render_sheet",
+      "description": "Draw a schematic sheet or part of it as a picture, read from the saved .SchDoc file"
     },
     {
       "name": "get_symbol_placement_rules",
@@ -129,7 +165,7 @@
     },
     {
       "name": "get_pcb_layer_stackup",
-      "description": "Get the detailed layer stackup information from the current Altium PCB including copper thickness, dielectric materials, constants, and heights"
+      "description": "Get the layer stackup of the current Altium PCB: copper layers, the dielectric below each, solder mask, and the board thickness with and without solder mask"
     },
     {
       "name": "set_pcb_layer_visibility",
@@ -146,6 +182,10 @@
     {
       "name": "run_drc",
       "description": "Run the design rule check on a PCB and list the violations with measured values, optionally filtered by rule, net or area"
+    },
+    {
+      "name": "check_objects_drc",
+      "description": "Run the board's design rules on chosen PCB objects only, without a batch DRC"
     },
     {
       "name": "get_selected_components_coordinates",
@@ -182,6 +222,10 @@
     {
       "name": "route_track",
       "description": "Add a track through waypoints with every segment exactly 0, 45 or 90 degrees"
+    },
+    {
+      "name": "route_path",
+      "description": "Route a net through waypoints at 0/45/90 degrees, changing layer with vias, in one undo step and checked against the rules"
     },
     {
       "name": "place_vias",
@@ -230,6 +274,30 @@
     {
       "name": "get_pour_report",
       "description": "Report what each polygon pour poured: pieces, islands, slivers, and pours with no net or no copper"
+    },
+    {
+      "name": "objects_in_area",
+      "description": "List the PCB objects in a box with their layer, net, owner, geometry and a ref for the other geometry tools"
+    },
+    {
+      "name": "clearance",
+      "description": "Measure the edge-to-edge gap between two PCB objects and check the clearance rule that applies"
+    },
+    {
+      "name": "drag_copper",
+      "description": "Move a via or a track segment and keep it connected: attached track ends stretch and vias move along"
+    },
+    {
+      "name": "render_pcb",
+      "description": "Draw a PCB area as a picture from its objects, without touching Altium's view"
+    },
+    {
+      "name": "query_objects",
+      "description": "Find PCB objects with Altium's query language (as the PCB Filter panel and rule scopes use it), with sizes given in a unit and an optional area"
+    },
+    {
+      "name": "which_rule",
+      "description": "Give the design rule the DRC applies to a PCB object or a pair of objects, and whether they pass it"
     },
     {
       "name": "layout_duplicator",
@@ -285,15 +353,63 @@
     },
     {
       "name": "get_screenshot",
-      "description": "Take a screenshot of the Altium window"
+      "description": "Take a screenshot of one named thing in Altium: the window, a document, a dialog, a panel or a screen region"
+    },
+    {
+      "name": "get_altium_windows",
+      "description": "List Altium's own dialogs and floating panels, which can lie over a board in a screenshot or keep Altium waiting"
+    },
+    {
+      "name": "dismiss_dialog",
+      "description": "Close an open Altium dialog by its hwnd or title, as its close box does; never presses a button"
     },
     {
       "name": "run_altium_script",
       "description": "Run a DelphiScript snippet in an isolated sandbox and get a step-by-step log, its result, and the statement that failed"
     },
     {
+      "name": "rollback_altium_script",
+      "description": "Undo a run_altium_script run by restoring the documents it copied before the run, refusing files changed on disk since and documents with unsaved changes"
+    },
+    {
       "name": "ensure_altium_script_skill",
       "description": "Check whether the altium-script skill (Altium DelphiScript API reference) is installed, and install it on request"
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new, empty PCB project (.PrjPcb) at a full path and open it in Altium, with Altium's default settings"
+    },
+    {
+      "name": "add_project_document",
+      "description": "Add an existing document to a project, or make a new, empty .SchDoc or .PcbDoc there first, and save the project"
+    },
+    {
+      "name": "set_board_shape",
+      "description": "Set a board's shape from an outline in mils or mm, or from a closed shape of tracks and arcs on a mechanical layer, read back from Altium"
+    },
+    {
+      "name": "set_pcb_layer_stackup",
+      "description": "Set a board's layer stack (copper and dielectric layers, top to bottom), from get_pcb_layer_stackup's form or a preset, with a dry run"
+    },
+    {
+      "name": "create_pcb_rules_preset",
+      "description": "Set a fabricator's minimum design rules at once from a data file naming its source page and date"
+    },
+    {
+      "name": "get_installed_libraries",
+      "description": "List the libraries installed in Altium, each with its path, kind and whether the file is there"
+    },
+    {
+      "name": "search_dblib",
+      "description": "Search the component database behind a .DbLib by a term or look up one part number, read-only"
+    },
+    {
+      "name": "make_pcblib_from_board",
+      "description": "Make a .PcbLib of a board's footprints, all or the patterns named, with Altium's Make PCB Library, and save it"
+    },
+    {
+      "name": "answer_altium_message",
+      "description": "Answer a message Altium is showing with one of its buttons and read back what the command that waited on it answered; with no button, list the open messages"
     },
     {
       "name": "get_server_status",

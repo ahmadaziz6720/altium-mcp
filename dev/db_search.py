@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 
-import dblib as _dblib  # noqa: E402
+import dblib_search as _dblib  # noqa: E402
 
 DBLIB_ENV = "ALTIUM_DBLIB"
 part_key = _dblib.part_key

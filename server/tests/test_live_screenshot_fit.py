@@ -91,7 +91,7 @@ class LiveScreenshotFitTest(unittest.TestCase):
                "Client.SendMessage('SCH:Zoom', 'Action=ZoomIn', 255, Client.CurrentView);")
 
     def capture(self, zoom_to=None):
-        shot = asyncio.run(main.get_screenshot(None, "sch", zoom_to))
+        shot = asyncio.run(main.get_screenshot(None, view_type="sch", zoom_to=zoom_to))
         self.assertIsInstance(shot, list, shot)
         meta = json.loads(shot[0])
         self.assertEqual(meta.get("captured_document"), self.sheet.name, meta)

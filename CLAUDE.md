@@ -42,8 +42,8 @@ fork: the owner opens it from the compare link
   the first commit on it. These four files, `.claude/backlog.json` and
   `.claude/git-workflow.json` never go upstream. Upstream's `.gitignore` ignores `*.json`,
   so the two configs are added with `git add -f`.
-- Update: `git fetch upstream`, `git rebase upstream/main` on `ad25`, run the offline tests
-  (below), then release.
+- Update: `git fetch upstream`, `git merge upstream/main` on `ad25` (a plain push, no force
+  push), run the offline tests (below), then release.
 
 ## Tests
 
@@ -105,9 +105,10 @@ clone, so an edit here never reaches a running session.
    ahmadaziz6720/altium-mcp --notes-file <file>`).
 
 **Rollback**: register the `start_server.py` of an earlier release folder again; its tag
-names the commit. Keep the release folders. **A rebase onto upstream** (above) leaves the
-old tags off `ad25`'s history. They stay on the remote as the record of what was released,
-and the release pages with them.
+names the commit. Keep the release folders. **The old rebases onto
+upstream** (the update was a rebase until 2026-12-01, *Update* above) left the old tags off
+`ad25`'s history. They stay on the remote as the record of what was released, and the
+release pages with them.
 
 ## Findings, and the entries other sessions leave here
 

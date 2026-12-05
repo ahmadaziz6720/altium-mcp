@@ -605,11 +605,13 @@ stand where these do not change them):
   minutes, 61 calls: offline 888/888, live 24 of 26 modules, two failing as before the merge
   (A84). Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in
   both projects, tag pushed, release page with no files. Step 6, the short check, is the
-  scenario test's opening. The listing: 100 tools, 211,618 characters.
+  scenario test's opening. The listing: 100 tools, 211,618 characters. Committed in `3501c42`.
 - [ ] Group 1: scenario test (session id: `34399e0c-04c0-4021-ad5c-2c1ae1529778`), its outcome sorted
   1592 MB free, Altium up since the restart (1158 MB, responding). Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-114339.ps1`, its output and errors beside it.
-- [ ] A73: measured
+- [x] A73: measured
+  One Sonnet subagent beside group 1's scenario test, no Altium: 52,660 tokens, 1 minute, 11
+  calls. Deferred: 3,993 tokens a turn for the names, about 2k per tool loaded.
 - [ ] A88: committed
 - [ ] A25: committed
 - [ ] A92: committed
@@ -2803,6 +2805,8 @@ third entry, 7.) For the next run.
 The tools' names, descriptions and schemas, as `main.mcp.list_tools()` gives them, were 80 tools and 164,529 characters at `f120b3f` (about 41k tokens). Whether Claude Code sends it in every turn or defers it to tool search was not measured. Written 2026-11-22 by the owner's choice (the opening answer of `## Run 2026-11-22`), for a later run, not that one: measure what a session is sent, then trim the descriptions (examples and repeated advice first) where it is sent.
 
 Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): the measure taken into that run after the update (what a session is sent, deferred or whole); the trim stays for a later run.
+
+Measured 2026-12-05 (Run 2026-12-01), release `0.8.0-20261205-114339` (100 tools, 211,618 characters of names, descriptions and schemas, about 53k tokens if sent whole): `claude -p "Balas: ok" --output-format json`, no tool called, once as registered and once with `--strict-mcp-config` and an empty `--mcp-config`, one turn each. Registered: input 2 + cache creation 20,302 + cache read 14,930 = 35,234 tokens. No server: 2 + 9,189 + 22,050 = 31,241 tokens. Difference 3,993 tokens, the cache split differing with what was cached, so the sums are what compares. **Deferred, not sent whole**: 3,993 tokens is the 100 tool names, not 53k. A session that ran the scenario test of the release (transcript read, not printed): its first request was 2 + 20,746 + 14,805 = 35,553 tokens, the same size as the bare prompt above; it called `ToolSearch` once (23 assistant messages in all), one `select:` query naming 10 `mcp__altium-mcp__` tools, the reply holding 10 `tool_reference` blocks, then called the tools. So what a session pays is about 4k tokens a turn for the names, plus the descriptions and schemas of the tools it loads, in the turn it loads them (about 2k tokens each on average, 53k / 100 by characters; a load of ten is about 5k). For the trim, a later run's: shortening descriptions does not lower the 4k a turn (names only) and lowers only the load of a tool a session uses, so it is worth less than A73 assumed; a session that loads many tools (a design session) pays most. Not measured: the characters per tool, to find the largest descriptions before cutting. Item stays Open.
 
 ### A112 - `run_altium_script` leaves Altium wedged with no dialog named, and its recovery fails - OPEN 2026-12-05
 

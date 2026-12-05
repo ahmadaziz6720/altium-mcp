@@ -757,7 +757,7 @@ stand where these do not change them):
   added, not run, the scenario test its proof. `reload_document` +34 characters. Taken
   before A38 and A113, decided 2026-12-05 by the run, not the owner, because it needs no
   Altium and the check held it.
-- [ ] Group 3: tests and release (build: )
+- [x] Group 3: tests and release (build: `0.8.0-20261205-194401`, `5465a99`)
   Blocked 2026-12-05 18:40, the restart of Altium before the live pass: WM_CLOSE raised
   "Confirm Save Locally for (7) Modified Documents": two test boards with no path (`PCB1`,
   `PCB2`) and five of the owner's design documents (three boards, a footprint library,
@@ -773,7 +773,26 @@ stand where these do not change them):
   By 18:47 those five went (`f683a9a` to `7ad5e77`); every step left needs Altium. The
   live pass is not run on the Altium as it stands either: the live tests that make a new
   board join it to the focused project, here the owner's (A26, A34). The run stops here.
-- [ ] Group 3: scenario test (session id: ), its outcome sorted
+  Went on 2026-12-05 19:05 in a new session: Altium (the same process) held no modified
+  document and no project, only its home page and the resident script projects (read by
+  script); restarted by the main session at 19:06 (WM_CLOSE, no dialog, no project open
+  so nothing to hash). Tests by one Sonnet subagent, 83,161 tokens, 37 minutes, 67 calls,
+  Altium 767 to 1674 MB: offline 946/946; live 26 of 28 modules as before (screenshot_fit
+  0/2, windows 8/9). Two more, not in group 3's code: `test_live_drc` 13/14 (an outputs
+  folder case, passes alone; written into A96 for group 4) and `test_live_multipart` 8/9
+  (its focus guard refused with a resident script project focused, as in group 1's pass).
+  Decided 2026-12-05 by the run, not the owner: released anyway, because neither touches
+  the rules code and both are written where they are taken. Release steps 1 to 5 by the
+  main session: pushed, copied, venv built, registered in both projects, tag pushed,
+  release page with no files. The listing: +145 characters (+0.07%). Waiting items given
+  their commit and this build.
+- [ ] Group 3: scenario test (session id: `b97cdc4f-518e-4936-8dbf-6d12c6fbe72f`), its outcome sorted
+  Altium not restarted: its close after the live pass raised "Unsaved Changes" for the
+  server's own resident script project (`MCPResident.PrjScr`), Cancel pressed; 1571 MB
+  free, Altium 834 MB, responding, so it runs on as it is (decided 2026-12-05 by the run,
+  not the owner, because memory met the 1.5 GB and the grant's Save None covers test
+  boards with no path, not that project). Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-194401.ps1` (`-Resume` for a resume).
 - [ ] A94: committed
 - [ ] A89: committed
 - [ ] A93: committed
@@ -1117,6 +1136,12 @@ Met again 2026-12-05 (findings 2026-12-05, second entry, point 4), the scenario 
 `0.8.0-20261205-162656`, nothing new: after one `run_drc` on a board its report's `.html`
 stayed open in Altium (`list_open_documents`, kind `PICKATASK`) when the file was gone;
 closed by script. Still for group 4.
+
+Met 2026-12-05 in group 3's live pass on `5465a99`, the run's own: `test_live_drc`'s
+`LiveDrcProjectTest.test_an_existing_outputs_folder_and_report_stay` failed in the full pass
+("the check did not leave the folder as found": the report's `.html` still in the outputs
+folder, an extra `.PCBDwf`, the test's own `other.txt` gone) and passed run alone, so it
+depends on what ran before. For group 4's subagent to reproduce first.
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 
@@ -2814,7 +2839,7 @@ unsaved changes. Save it first, ' + 'or pass discard_changes=true to drop them.'
 of them new; offline 905/905. The live tests were not run (Altium in use by another
 session).
 
-Fixed in the commit that moves it here.
+Fixed in `944ceb7`, released in `build-20261205-194401`.
 
 ### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - BUILT 2026-12-05, proof: the scenario test
 
@@ -2886,7 +2911,7 @@ Test after: it passes, with the via rule at 2 at 0, then a rule at the lowest pr
 then a new rule at 1 taking every failing via. `test_live_create_pcb_rule` and
 `test_live_pcb_rules` 5/5, `test_live_drc` 14/14, offline 905/905.
 
-Fixed in the commit that moves it here.
+Fixed in `fde31b4`, released in `build-20261205-194401`.
 
 ### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - BUILT 2026-12-05, proof: the scenario test
 
@@ -2984,7 +3009,7 @@ only, as the board has no VCC net and the new warning on it is true. Offline 908
 of them new (`CreateRuleToolTest` in `test_fab_presets`, whose fake bridge now takes the
 query watcher).
 
-Fixed in the commit that moves it here.
+Fixed in `680da75`, released in `build-20261205-194401`.
 
 ### A48 - The project compile reads stale sheets after a script's edit - BUILT 2026-12-05, proof: the scenario test
 
@@ -3299,7 +3324,7 @@ Test after: `tests.test_sandbox` 112/112; the whole list of `tests.yml` 919/919.
 only, nothing run in Altium: the scenario test shows a removal without the notice warned and
 one with it not.
 
-Fixed in the commit that moves it here.
+Fixed in `f683a9a`, released in `build-20261205-194401`.
 
 ### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - BUILT 2026-12-05, proof: the scenario test
 
@@ -3348,7 +3373,7 @@ was left out, changed to the new rule, and one added for a layer removed); the w
 of the 4-layer preset on a 2-layer board listing the core's four values, and the call's
 `changed` matching the count of values listed.
 
-Fixed in the commit that moves it here.
+Fixed in `c1492b1`, released in `build-20261205-194401`.
 
 ### A99 - A script that changes objects inside the `BoardIterator` that finds them runs without end - BUILT 2026-12-05, proof: the scenario test
 
@@ -3414,7 +3439,7 @@ collect-first with none.
 A known limit: a `while` whose body is one statement holding `if ... else` is read as ending
 at the `else`, so a modify after it in that body is not warned.
 
-Fixed in the commit that moves it here.
+Fixed in `333475b`, released in `build-20261205-194401`.
 
 ### A53 - `run_altium_script`'s lint refuses scripts that run - BUILT 2026-12-05, proof: the scenario test
 
@@ -3501,4 +3526,4 @@ script with one `PreProcess` and a `PostProcess` in each of two branches and che
 runs with the one warning, and that a script with a `PreProcess` and no `PostProcess` is
 still refused.
 
-Fixed in the commit that moves it here.
+Fixed in `ad34870`, released in `build-20261205-194401`.

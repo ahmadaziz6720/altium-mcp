@@ -238,6 +238,17 @@ def view_type_refusal(children: Sequence[Win], focused: str) -> Optional[str]:
             f"{name} into the main window, and try again.")
 
 
+def focus_not_restored(refusal: str, focused: str, now: Optional[str], error: Optional[str] = None) -> str:
+    """The refusal of view_type_refusal when the focus, moved by bringing the
+    main window up, could not be put back on `focused` (A129): it says where
+    it is now. `now` is Altium's focused document, or the main window's when
+    Altium could not be asked."""
+    name = _file_name(focused)
+    where = _file_name(now) if now else "another document"
+    why = f" ({error})" if error else ""
+    return f"{refusal} Altium's focus moved to {where} and could not be put back on {name}{why}."
+
+
 def focus_params(t: Target, zoom_to, open_if_closed: bool) -> Dict:
     """The focus_document request for a document target. The path goes the way
     Altium writes it: as written, an open document may not be recognised, and

@@ -143,6 +143,14 @@ class PickTest(unittest.TestCase):
         self.assertIn("shows Parts.SchLib;", st.view_type_refusal(lib, "Sheet.SchDoc"))
         self.assertIn("shows no document;", st.view_type_refusal(CHILDREN[2:], "Sheet.SchDoc"))
 
+    def test_focus_not_restored(self):
+        # The focus could not be put back after a refusal: it says where it is (A129)
+        why = st.focus_not_restored("Nothing was captured: x.", r"C:\x\Other.SchDoc", r"C:\x\PD_Mon.SchDoc")
+        self.assertTrue(why.startswith("Nothing was captured: x. "), why)
+        self.assertIn("focus moved to PD_Mon.SchDoc and could not be put back on Other.SchDoc.", why)
+        why = st.focus_not_restored("R.", r"C:\x\Other.SchDoc", None, "timed out")
+        self.assertIn("moved to another document and could not be put back on Other.SchDoc (timed out).", why)
+
     def test_is_blank(self):
         from PIL import Image
         self.assertTrue(st.is_blank(Image.new("RGB", (20, 10), (0, 0, 0))))

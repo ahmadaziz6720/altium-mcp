@@ -8062,10 +8062,14 @@ async def _view_type_screenshot(view_type: str, zoom_to: list = None):
                             return refusal
                         # The window copied must show the document Altium
                         # names, or the picture is of another one (A90)
-                        refusal = screenshot_target.view_type_refusal(
-                            _visible_children(hwnd), focused_document)
+                        children = _visible_children(hwnd)
+                        refusal = screenshot_target.view_type_refusal(children, focused_document)
                         if refusal:
-                            return {"success": False, "error": refusal}
+                            # Bringing the main window up focused its
+                            # document: put back below (A129)
+                            views = screenshot_target.document_views(children)
+                            return {"success": False, "error": refusal, "restore_focus": True,
+                                    "main_document": screenshot_target.view_document(views[0].text) if views else None}
                     finally:
                         # Not when the user has already moved on by themselves
                         if previous_pid not in (0, altium_pid) and altium_is_foreground():
@@ -8119,6 +8123,22 @@ async def _view_type_screenshot(view_type: str, zoom_to: list = None):
 
         if not result.get("success", False):
             error_msg = result.get("error", "Unknown error")
+            focused_path = focus_info.get("focused_path") or ""
+            if result.get("restore_focus") and focused_path:
+                # Altium's focus goes back on the document it had before the
+                # capture brought the main window up, or the refusal says
+                # where it is (A129)
+                back = await altium_bridge.execute_command(
+                    "focus_document", {"path": focused_path, "close_path": "", "open_if_closed": "false"})
+                now = back.get("result", {}) if back.get("success", False) else {}
+                now = (now.get("focused_document") or "") if isinstance(now, dict) else ""
+                if not back.get("success", False):
+                    error_msg = screenshot_target.focus_not_restored(
+                        error_msg, focused_path, result.get("main_document"), back.get("error", "unknown error"))
+                elif now.lower() != focused_path.lower():
+                    error_msg = screenshot_target.focus_not_restored(error_msg, focused_path, now)
+                # That command brought Altium up again
+                await asyncio.to_thread(_return_foreground, previous_window)
             logger.error(f"Screenshot error: {error_msg}")
             return json.dumps({"success": False, "error": error_msg})
 

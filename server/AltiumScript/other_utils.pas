@@ -871,6 +871,7 @@ var
     ZoomedCount    : Integer;
     FocusedKind    : String;
     FocusedName    : String;
+    FocusedPath    : String;
 
     // For screenshot thread
     ThreadStarted  : Boolean;
@@ -907,10 +908,12 @@ begin
     // capture would otherwise silently show the wrong editor.
     FocusedKind := '';
     FocusedName := '';
+    FocusedPath := '';
     if (Client.CurrentView <> nil) and (Client.CurrentView.OwnerDocument <> nil) then
     begin
         FocusedKind := Client.CurrentView.OwnerDocument.Kind;
-        FocusedName := ExtractFileName(Client.CurrentView.OwnerDocument.FileName);
+        FocusedPath := Client.CurrentView.OwnerDocument.FileName;
+        FocusedName := ExtractFileName(FocusedPath);
     end;
 
     // A sheet is captured whole: fitted first, as View > Fit Document does
@@ -926,6 +929,8 @@ begin
         AddJSONProperty(ResultProps, 'view_type', ViewType);
         AddJSONProperty(ResultProps, 'focused_kind', FocusedKind);
         AddJSONProperty(ResultProps, 'focused_document', FocusedName);
+        // The server puts the focus back on it after a refusal (A129)
+        AddJSONProperty(ResultProps, 'focused_path', FocusedPath);
         AddJSONProperty(ResultProps, 'class_filter', ClassName);
         AddJSONBoolean(ResultProps, 'window_found', WindowFound);
         AddJSONInteger(ResultProps, 'zoomed_component_count', ZoomedCount);

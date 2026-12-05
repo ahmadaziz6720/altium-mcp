@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A129, A130.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130.** Sorted
 2026-12-06, the second entry of 2026-12-06 (the scenario test of group 5's build,
 `build-20261206-041220`): A90, A91, A127, A128 and A48 held and closed; A64 (c) and A63 (c)
 held, both items open for their other parts; A129, new (A90's refused capture leaves the
@@ -1043,7 +1043,11 @@ stand where these do not change them):
   front or sheets with no component. An empty read now names the focused project, its
   sheets and how many were open. New live test 2/2, offline 996/996 (a new module); no
   description change. A120 in `bd8743c`.
-- [ ] A129: committed
+- [x] A129: committed
+  One default-model subagent, 105,718 tokens, 8 minutes, 45 calls. Cause: bringing the main
+  window up focused its sheet. After A90's refusal the server now refocuses the document
+  Altium's script reported, or the refusal says where the focus moved. Live module 2/2
+  twice, offline 997/997; no description change. A67 (g) in `076aad8`.
 - [ ] Group 6: tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its outcome sorted
 - [x] A37: committed
@@ -2889,22 +2893,6 @@ Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
 `0.8.0-20261205-201347`: a differential pair object still listed as `"object 18"` in
 `query_objects`' `by_kind`.
 
-### A129 - `get_screenshot`'s refusal of a `view_type` capture leaves Altium's focus moved, unsaid - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (second, the scenario test of build
-`0.8.0-20261206-041220`), point 2, on A90's fix. With a sheet focused in Altium's second
-editor window and another shown in the main window, `get_screenshot(view_type="sch")`
-refused as A90's fix makes it ("Nothing was captured"), but after the refusal the main
-window's sheet was focused (read by script before and after), twice out of two. A following
-`target="document:..."` capture of the main window's sheet then reported `switched_document`
-false and `restored_document` null: true for the state it met, not for the state the user
-left. Reported failure, with nothing about the focus.
-
-Proposed: the refusal puts the focus back where it found it, or says it moved.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 6, test first, because it is
-small and in A90's own refusal path.
-
 ### A130 - `create_footprints_batch` takes a `VIA` record its description does not list - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (second, the scenario test of build
@@ -3310,3 +3298,45 @@ bring-to-front leaves it focused as it does a sheet of the main window.
 Decided 2026-12-06 by the run, not the owner: the op's error names the document in front
 though a way was found, because a case not met here may still fail and the old message named
 nothing; the main window's other documents are not listed, the smaller change.
+
+### A129 - `get_screenshot`'s refusal of a `view_type` capture leaves Altium's focus moved, unsaid - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 (second, the scenario test of build
+`0.8.0-20261206-041220`), point 2, on A90's fix. With a sheet focused in Altium's second
+editor window and another shown in the main window, `get_screenshot(view_type="sch")`
+refused as A90's fix makes it ("Nothing was captured"), but after the refusal the main
+window's sheet was focused (read by script before and after), twice out of two. A following
+`target="document:..."` capture of the main window's sheet then reported `switched_document`
+false and `restored_document` null: true for the state it met, not for the state the user
+left. Reported failure, with nothing about the focus.
+
+Proposed: the refusal puts the focus back where it found it, or says it moved.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 6, test first, because it is
+small and in A90's own refusal path.
+
+Cause: the capture brings Altium's main window to the front to copy it, and Altium then
+focuses the document that window shows; Altium's script had left the focus on the sheet of
+the second window (its `focused_document` in the refusal). Fix: the script's answer to
+`take_view_screenshot` adds the focused document's path (`focused_path`, not in the tool's
+result), and after A90's refusal the server runs `focus_document` on it and gives the
+foreground back. Where Altium's focus is then not on it, or the call fails, the refusal ends
+"Altium's focus moved to <document> and could not be put back on <name>"
+(`screenshot_target.focus_not_restored`). No new argument or key; no description changed.
+Only A90's refusal puts it back: the other refusals of the old form (a window over Altium's
+frame) are left as they are.
+
+Test before: `tests/test_live_screenshot_view_document.py`, a new
+`test_b_a_refusal_leaves_the_focus_where_it_was` (A90's set-up: the second editor window,
+its sheet focused; the focused document read by script before and after): 1 of 1 failed:
+"after the refusal Altium has ...MainWin.SchDoc focused, not SecondWin.SchDoc as before the
+call". After: the module 2/2 OK, twice; screenshot_fit 0 of 2 (the A3 sheet's border measured
+1.12, not 1.41), as on every build since the update (A84). Offline: 997 OK,
+`tests.test_screenshot_target` one test more.
+
+Fixed in the commit that moves it here.
+
+Decided 2026-12-06 by the run, not the owner: the focus goes back on the document Altium's
+script reported focused (after its own focusing for the view_type), not one read before the
+call, because the script focuses a document of the asked kind by design and that is the
+state the refusal names; no extra call on every capture, the smaller change.

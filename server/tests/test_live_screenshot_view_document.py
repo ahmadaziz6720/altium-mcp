@@ -164,6 +164,28 @@ class LiveScreenshotViewDocumentTest(unittest.TestCase):
                          f"the {width}x{height} picture is of the editor window showing {shows}, "
                          f"the result names {meta.get('captured_document')}: {meta}")
 
+    def test_b_a_refusal_leaves_the_focus_where_it_was(self):
+        # A129: the capture brings the main window up, and Altium then had
+        # the main window's sheet focused, unsaid
+        script(f"Obj1 := Client.GetDocumentByPath('{self.other_sheet}');\nClient.ShowDocument(Obj1);")
+        self.assertEqual(Path(focused_document()).name, self.other_sheet.name, "the set-up did not hold")
+
+        out = asyncio.run(main.get_screenshot(None, view_type="sch"))
+        self.assertNotIsInstance(out, list, "captured, not refused: the set-up no longer splits the sheets")
+        out = json.loads(out)
+        self.assertFalse(out.get("success"), out)
+        after = focused_document()
+        self.assertEqual(Path(after).name, self.other_sheet.name,
+                         f"after the refusal Altium has {after} focused, not {self.other_sheet.name} "
+                         f"as before the call: {out}")
+        self.assertEqual(shown_document(altium_forms()[self.main_window][0]), self.main_sheet.name)
+
+
+def focused_document():
+    """The document Altium has focused, read by script: its path, '' for none."""
+    return script("if (Client.CurrentView <> nil) and (Client.CurrentView.OwnerDocument <> nil) then\n"
+                  "    ResultText := Client.CurrentView.OwnerDocument.FileName;").strip()
+
 
 if __name__ == "__main__":
     unittest.main()

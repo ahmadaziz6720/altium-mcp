@@ -1580,7 +1580,8 @@ var
     x, y, width, height, rotation : String;
     left, right, top, bottom : String;
     i : Integer;
-    SchematicCount, ComponentCount : Integer;
+    SchematicCount, ComponentCount, OpenCount : Integer;
+    ReadProps   : TStringList;
 begin
     Result := '';
 
@@ -1595,15 +1596,21 @@ begin
 
     // Create array for components
     ComponentsArray := TStringList.Create;
-    
+
     try
-        // Count the number of schematic documents
+        // Count the schematic documents, and how many of them are open
+        // before the loop below opens each one
         SchematicCount := 0;
+        OpenCount := 0;
         For i := 0 to Project.DM_LogicalDocumentCount - 1 Do
         Begin
             Doc := Project.DM_LogicalDocuments(i);
             If Doc.DM_DocumentKind = 'SCH' Then
+            Begin
                 SchematicCount := SchematicCount + 1;
+                If Client.GetDocumentByPath(Doc.DM_FullPath) <> Nil Then
+                    OpenCount := OpenCount + 1;
+            End;
         End;
 
         // Process each schematic document
@@ -1714,6 +1721,23 @@ begin
             End;
         End;
         
+        // No component at all: say what was read, as an object where the
+        // result is otherwise an array, so the empty answer can be told
+        // from "no such designators" (A67 (g))
+        if ComponentCount = 0 then
+        begin
+            ReadProps := TStringList.Create;
+            try
+                AddJSONProperty(ReadProps, 'project_path', Project.DM_ProjectFullPath);
+                AddJSONInteger(ReadProps, 'schematic_sheets', SchematicCount);
+                AddJSONInteger(ReadProps, 'sheets_open', OpenCount);
+                Result := BuildJSONObject(ReadProps, 0);
+            finally
+                ReadProps.Free;
+            end;
+            Exit;
+        end;
+
         // Build the final JSON array
         OutputLines := TStringList.Create;
         try

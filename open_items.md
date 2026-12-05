@@ -1037,7 +1037,12 @@ stand where these do not change them):
   minimized one fails, the item's message. `edit_schematic` now restores that window
   before an `.IntLib` placement, and the error names the document in front. New live test
   1/1, offline 991/991; no description change. A116 in `6b7dd54`.
-- [ ] A67 (g): committed
+- [x] A67 (g): committed
+  One Sonnet subagent, 137,487 tokens, 10 minutes, 79 calls. The plan's case (sheets
+  closed) not reproduced: the call opens them; the bare message came with a library in
+  front or sheets with no component. An empty read now names the focused project, its
+  sheets and how many were open. New live test 2/2, offline 996/996 (a new module); no
+  description change. A120 in `bd8743c`.
 - [ ] A129: committed
 - [ ] Group 6: tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its outcome sorted
@@ -2160,6 +2165,47 @@ point 1), build `0.7.0-20261115-172812`. Worked around by reading the sheet file
 in the plan, not the owner (Run 2026-12-01, group 6): the message says the project it read
 and whether its sheets were open, and that they must be open or the project focused; no new
 argument.
+
+(g) BUILT 2026-12-06, proof: the scenario test (Run 2026-12-01, group 6). Fixed in the commit
+that writes this paragraph.
+Cause: `get_schematic_data` reads the sheets of the focused project (`GetSchematicData`,
+`schematic_utils.pas`), and the focus step before it (`EnsureDocumentFocused`) is satisfied by
+any schematic document in front, a `.SchLib` included; with a library in front the focused
+project is "Free Documents", which has no sheet, the script returned an empty array and the
+tool turned it into a bare "No schematic data found". The plan's scenario, a project compiled
+by `get_erc_violations(project_path)` with its sheets closed, then the call, did not fail:
+the compiled project is the focused one, the call opens its sheets itself and returned the
+sheet's parts (a figure of the plan that disagrees with Altium: Altium wins). The entry's
+first case, a library in front, did, and a project whose sheets hold no component answered
+the same bare text.
+Fix: when no component is found `GetSchematicData` returns an object (`project_path`,
+`schematic_sheets`, `sheets_open`, the open count taken before the loop opens each sheet),
+not the empty array, and `get_schematic_data` makes the message from it
+(`no_schematic_data_message`, `server/main.py`): "No schematic data found: the focused
+project is <project>, with <n> schematic sheets, <m> of them open, and none gave a component"
+(or "with 0 schematic sheets: a library or a document outside a project in front is such a
+project"), then "The sheets read are the focused project's (opened by the call when closed):
+focus the project, or open one of its sheets, and call again." A result with components, and
+a script that returns the empty array, answer as before. No new tool or argument; the tool's
+description unchanged.
+Decided 2026-12-06 by the run, not the owner: the message says the sheets read are the focused
+project's and are opened by the call when closed, not that they "must be open", because the
+code opens them (read in Altium: a compiled project's closed sheets were read) and only the
+focus decides; the open count is the one at the read, which the focus step may already have
+made (a project with no schematic in front: its first sheet is opened to focus it, so a
+project of one sheet reads "1 of them open"), because that is what the read saw. Upstream's
+interactive `test_altium_script.test_02_get_schematic_data` expects a list from the script;
+it gets one whenever there is a component, an object only in the empty case.
+Test before (`tests/test_live_schematic_data_message.py`, new, Altium 25: a copy of an example
+sheet and library, a project compiled by `get_erc_violations`, state read by script), 2 of 2
+failed: with a library in front, `AssertionError: 'Free Documents' not found in 'No schematic
+data found' : the message does not name the project it read (Free Documents): No schematic
+data found`; a project of one sheet with no component (a top sheet of sheet symbols), the same
+bare message for its project path. After: 2/2, twice; the library case then shows the advice
+holds (the project's sheet shown, its project focused, the designator read);
+`tests.test_schematic_data_message` (new, bridge faked, 5 tests, added to `tests.yml`) 5/5;
+offline 996/996. Nothing of Altium's left open by the tests. A67 stays Open for its other
+parts.
 
 (h) `query_objects` gives a via's box with its mask expansion (a 24 mil via, bounds 32 mil
 across) where `objects_in_area` gives its size, 24; neither description says which (findings

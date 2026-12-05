@@ -1598,6 +1598,25 @@ async def create_schematic_symbol(ctx: Context, symbol_name: str, description: s
     logger.info(f"Symbol {symbol_name} created successfully with {len(pins)} pins")
     return json.dumps(result, indent=2)
 
+def no_schematic_data_message(read) -> str:
+    """The error for a get_schematic_data that found no component at all. `read`
+    is what the script says it read: the focused project's path, its count of
+    schematic sheets and how many were open before the call (A67 (g))."""
+    if not isinstance(read, dict) or "project_path" not in read:
+        return "No schematic data found"
+    sheets = int(read.get("schematic_sheets") or 0)
+    opened = int(read.get("sheets_open") or 0)
+    text = f"No schematic data found: the focused project is {read['project_path']}, "
+    if sheets:
+        text += (f"with {sheets} schematic sheet{'s' if sheets != 1 else ''}, {opened} of them open, "
+                 "and none gave a component. ")
+    else:
+        text += ("with 0 schematic sheets: a library or a document outside a project in front is "
+                 "such a project. ")
+    return text + ("The sheets read are the focused project's (opened by the call when closed): "
+                   "focus the project, or open one of its sheets, and call again.")
+
+
 @_tool(read_only=True)
 async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
     """
@@ -1626,17 +1645,18 @@ async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
     # Get the schematic data
     schematic_data = response.get("result", [])
     
-    if not schematic_data:
-        logger.info("No schematic data found")
-        return json.dumps({"error": "No schematic data found"})
-    
+    if isinstance(schematic_data, dict) or not schematic_data:
+        message = no_schematic_data_message(schematic_data)
+        logger.info(message)
+        return json.dumps({"error": message})
+
     try:
         # Parse the data if it's a string
         if isinstance(schematic_data, str):
             schematic_list = json.loads(schematic_data)
         else:
             schematic_list = schematic_data
-        
+
         # Filter components by designator
         components = []
         missing_designators = []

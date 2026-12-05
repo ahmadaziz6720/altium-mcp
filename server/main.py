@@ -5473,8 +5473,8 @@ async def set_designator_positions(ctx: Context, placements: list, dry_run: bool
     default keeps a readable current rotation), height and stroke_width
     (mils), visible (show/hide - hide only mounting holes and fiducials;
     designators with no room go in a label block, see
-    get_label_block_options). A placement with only visible (or only
-    rotation/height) keeps the current centre.
+    get_label_block_options). A placement with only visible changes
+    nothing else; only rotation/height keeps the current centre.
 
     dry_run=True changes nothing: every placement is checked against silk,
     mask openings, the board edge, other designators where they are now and
@@ -5530,6 +5530,10 @@ async def set_designator_positions(ctx: Context, placements: list, dry_run: bool
         size = f"{height:g}" if p.get("height") is not None else ""
         width = f"{stroke:g}" if p.get("height") is not None or p.get("stroke_width") is not None else ""
         vis = "" if visible is None else ("1" if visible else "0")
+        if silkscreen.only_visibility(p):
+            # Altium leaves the text where and as it is (A123)
+            entries.append(f"{des}||||||{vis}")
+            continue
         entries.append(f"{des}|{cx:.3f}|{cy:.3f}|{rot:g}|{size}|{width}|{vis}")
     if errors:
         return json.dumps({"success": False, "error": "; ".join(errors)})

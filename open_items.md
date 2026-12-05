@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125, A126.** Sorted
 2026-12-05, the fifth entry of 2026-12-05 (the scenario test of group 3 again (2)'s build,
 `build-20261205-201347`): A113 held and closed; A126, new, its refusals' wording, taken
 into group 4; A34, A96 and A125 met again. Sorted 2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
@@ -867,13 +867,17 @@ stand where these do not change them):
   `create_pcb_rule` +62 characters. Its "Decided": a rule's tenting read too, not proven
   live (a script cannot tent a rule). A89 in `47be2df`.
 - [x] A96: committed
-  One Sonnet subagent, 176,938 tokens, 23 minutes, 107 calls (seven idle wait loops of its
+  One Sonnet subagent, 179,381 tokens, 24 minutes, 116 calls (seven idle wait loops of its
   own stopped after). Cause: the report's page left open in Altium as a `file:///`
   document, and a folder left was later taken for the user's. A new bridge command closes
   it, the delete retried 6 s, a leftover marked in memory. `test_live_drc` 17/17,
   `test_live_create_pcb_rule` 9/9, offline 961/961; no description change. The live pass's
   failing case not reproduced (written into the item). A93 in `73854dd`.
-- [ ] A123: committed
+- [x] A123: committed
+  One default-model subagent, 95,306 tokens, 5 minutes, 41 calls. Cause: the readable
+  rotation default applied to a placement with only `visible`; such a placement now sends
+  only the visibility. New live test 1/1, `test_live_silk_vias` 5/5, offline 962/962;
+  `set_designator_positions` +17 characters. A96 in `a52e01c`.
 - [ ] A126: committed
 - [ ] Group 4: tests and release (build: )
 - [ ] Group 4: scenario test (session id: ), its outcome sorted
@@ -2710,23 +2714,6 @@ via no fabricator can make went in silently.
 Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
 whichever way the values came. Not decided.
 
-### A123 - `set_designator_positions` with only `visible` turns a bottom designator's rotation back to 0 - OPEN 2026-12-05
-
-Seen once in A92's probe (Run 2026-12-01, group 2), on `ad25` after the update, on a copy
-of Altium's WiFi example board: a bottom-side designator placed by
-`set_designator_positions` with `rotation: 90` (and x, y on another part's pad), read back
-by script at rotation 90; then the same tool with only `{"designator": ..., "visible":
-false}` hid it, and its rotation read 0 by script after, its box turned with it. The
-description says a placement with only `visible` keeps the current centre, and the default
-"keeps a readable current rotation" (0 or 270 on the bottom), which is the likely cause: 90
-is not readable there, so a hide re-rotates. Reported success. A top designator at 90 kept
-its rotation through the same hide.
-
-Proposed: local; a placement with only `visible` changes nothing but the visibility.
-
-Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
-test first, because it is small and in the silk tool's files.
-
 ### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
@@ -3606,5 +3593,57 @@ full live pass on the build tells.
 Test after: `tests.test_live_drc` 17/17 (229 s), `tests.test_live_create_pcb_rule` 9/9
 (`run_drc` is called there), offline `tests.test_drc` 35/35 (6 new, `HeldReportTest`), the
 whole list of `tests.yml` 961/961. Altium holds no report document after them.
+
+Fixed in the commit that moves it here.
+
+### A123 - `set_designator_positions` with only `visible` turns a bottom designator's rotation back to 0 - BUILT 2026-12-05, proof: the scenario test
+
+Seen once in A92's probe (Run 2026-12-01, group 2), on `ad25` after the update, on a copy
+of Altium's WiFi example board: a bottom-side designator placed by
+`set_designator_positions` with `rotation: 90` (and x, y on another part's pad), read back
+by script at rotation 90; then the same tool with only `{"designator": ..., "visible":
+false}` hid it, and its rotation read 0 by script after, its box turned with it. The
+description says a placement with only `visible` keeps the current centre, and the default
+"keeps a readable current rotation" (0 or 270 on the bottom), which is the likely cause: 90
+is not readable there, so a hide re-rotates. Reported success. A top designator at 90 kept
+its rotation through the same hide.
+
+Proposed: local; a placement with only `visible` changes nothing but the visibility.
+
+Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
+test first, because it is small and in the silk tool's files.
+
+The cause, confirmed 2026-12-05: in Python. `silkscreen.resolve_placement` applied the
+default rotation to every placement without one, the current rotation when readable on the
+part's side (0/90 top, 0/270 bottom), else 0; a bottom designator at 90 hidden with only
+`visible` was sent to Altium at 0, and at the box centre of the snapshot. The `.pas`
+(`PlaceDesignatorsFromList`) already leaves the rotation and the place alone when their
+fields are empty.
+
+Fixed 2026-12-05: `silkscreen.only_visibility(spec)` is true when a placement gives
+`visible` and none of x, y, side, gap, offset, rotation, height, stroke_width.
+`resolve_placement` then keeps the current rotation as it is (the dry run's box stays where
+it is), and `set_designator_positions` sends Altium the entry with only the designator and
+the visibility, so Altium neither turns nor moves the text. The description's sentence now
+reads "A placement with only visible changes nothing else; only rotation/height keeps the
+current centre." (+17 characters). No `.pas` change.
+
+Decided 2026-12-05 by the run, not the owner: a placement with the designator alone (no
+`visible` either) keeps today's readable default, because the item names only `visible` and
+it is the smaller change. The `.pas` still sets the name's autoposition to manual on such a
+placement, as on every placement, because the text then stays where it is (the test reads
+its place unchanged) and leaving it is the smaller change.
+
+Test before: `tests.test_live_designator_visibility` (new; a copy of the WiFi example board,
+its first visible bottom designator turned to 90 by the tool, then hidden and shown by the
+tool with only `visible`, its rotation, visibility and box centre read by script), 1 test,
+FAILED: "0.0 != 90 : a placement with only visible turned the bottom designator from 90 to
+0". A new offline test, `test_silkscreen.ResolveTests.test_only_visible_keeps_rotation_and_place`
+(a bottom part at 90), failed on the old code (no `only_visibility`).
+
+Test after: `tests.test_live_designator_visibility` 1/1 (hidden and shown again, 90 kept,
+the centre within 1 mil), `tests.test_live_silk_vias` 5/5 (calls
+`set_designator_positions`), offline `tests.test_silkscreen` 31/31, the whole list of
+`tests.yml` 962/962. The test closes its board unsaved.
 
 Fixed in the commit that moves it here.

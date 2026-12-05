@@ -255,6 +255,24 @@ class ResolveTests(unittest.TestCase):
         _, rot, _, _ = ss.resolve_placement(b, {"designator": "R1", "side": "below"})
         self.assertEqual(rot, 0)
 
+    def test_only_visible_keeps_rotation_and_place(self):
+        # A123: a bottom designator at 90 (not a readable 0/270 there), hidden
+        # with only visible, was turned back to 0
+        b = ss.Board(board_text(*resistor("R1", 1000, 1000, side="B", text_rot=90)))
+        c = b.components["R1"]
+        spec = {"designator": "R1", "visible": False}
+        self.assertTrue(ss.only_visibility(spec))
+        rect, rot, _, _ = ss.resolve_placement(b, spec)
+        self.assertEqual(rot, 90, "a placement with only visible turned the designator")
+        for got, want in zip(rect, c.text_box):
+            self.assertAlmostEqual(got, want)
+        # Anything else given: a placement, the readable default applies
+        for extra in ({"height": 20}, {"side": "below"}, {"x": 900, "y": 900}, {"rotation": 270}):
+            self.assertFalse(ss.only_visibility(dict(spec, **extra)), extra)
+        _, rot, _, _ = ss.resolve_placement(b, dict(spec, side="below"))
+        self.assertEqual(rot, 0)
+        self.assertFalse(ss.only_visibility({"designator": "R1"}))
+
     def test_bad_side(self):
         b = ss.Board(board_text(*resistor("R1", 1000, 1000)))
         with self.assertRaises(ValueError):

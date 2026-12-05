@@ -987,6 +987,14 @@ def evaluate(board, proposals, options=None, geometry=True, hiding=()):
     return result
 
 
+PLACEMENT_KEYS = ("x", "y", "side", "gap", "offset", "rotation", "height", "stroke_width")
+
+
+def only_visibility(spec):
+    """A placement that gives visible and nothing else: it changes only that."""
+    return spec.get("visible") is not None and all(spec.get(k) is None for k in PLACEMENT_KEYS)
+
+
 def resolve_placement(board, spec):
     """Turn a placement request into (rect, rotation, height, stroke).
 
@@ -994,10 +1002,12 @@ def resolve_placement(board, spec):
     "left", "right", "inside") with optional gap (mils from the part's pads
     and silk; default just clear of them) and offset (slide along the side,
     +x or +y). rotation/height/stroke_width optional; neither x/y nor side
-    keeps the current centre."""
+    keeps the current centre. Only visible keeps the rotation as it is."""
     comp = board.components[spec["designator"]]
     rot = spec.get("rotation")
-    if rot is None:
+    if rot is None and only_visibility(spec):
+        rot = comp.text_rotation
+    elif rot is None:
         cur = round(comp.text_rotation) % 360
         rot = cur if cur in READABLE_ROTATIONS.get(comp.side, (0,)) else 0
     rot = float(rot) % 360

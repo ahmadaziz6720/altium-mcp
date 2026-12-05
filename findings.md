@@ -3430,3 +3430,46 @@ Release: `bin\0.8.0-20261205-194401` (build `0.8.0-ad25-20261205-194401 5465a99`
    call for nothing); the range is known before.
 
 Sorted into A113 (3, 4, 6), back to Open; A125 (5), new. Held: A38 (1), A124 (2).
+
+**2026-12-05: scenario test of a release refusing a rule scope Altium cannot compile every time, not only the first (A113 again (2)), on a small 2-layer board**
+Release: `bin\0.8.0-20261205-201347` (build `0.8.0-ad25-20261205-201347 1c1def6`).
+
+1. A113 held this time. On a clean board, `create_pcb_rule` with `InPad('X')` three times in a
+   row, `(HoleSize > 2mm)` twice and `IsFreePrimitive` twice: every call refused with "No rule
+   was made: " and Altium's message, the board left unmodified (`list_open_documents`). After a
+   good ring rule (`IsVia`, "17 of 485") was made, `replace=true` on it with `InPad('X')` twice
+   and with `(HoleSize > 2mm)` once: refused each time, the rule kept with `IsVia` (read by
+   script). A scope first compiled by `query_objects` (`InPad('Q')`, refused) and then given to
+   `create_pcb_rule`: refused. A clearance with a good scope1 and `InPad('X')` as scope2:
+   refused. `InPad('Z')` twice later in the session, with seven new rules on the board: refused
+   both. `query_objects("InPad('X')")` twice and `which_rule(object_a="InPad('X')")` twice:
+   refused each time. Afterwards the board held 38 + the 7 rules made, no temporary query rule,
+   and good scopes still worked: one net "11 of 485" (= `query_objects` 11), a misspelt net
+   "0 of 485" with the warning, `(IsVia) Or (Not IsVia)` "485 of 485" with the warning, a
+   two-scope clearance `{"scope1": "11 of 485", "scope2": "0 of 485"}` with a warning naming
+   scope2, a differential pair's `InDifferentialPairClass('All Differential Pairs')` "23 of
+   486", `'All'` "0 of 486" with the warning, all as in build `194401`. A batch DRC ran with
+   those rules (`ran` true).
+2. A113's point 6 held: a priority out of range, or a name already taken, is refused before the
+   scope is looked at. With the scope `InPad('X')`, `priority=99` gave "priority 99 is out of
+   range: 1 (the highest) to 4 for this kind, which has 3 other rule(s)" and an existing name
+   without `replace` "A rule named ... already exists (...). Pass replace=true ...", not the
+   scope's error. With `replace=true` and `priority=9` the range counts the other rules less the
+   one replaced (1 to 3 with 2 others), right.
+3. Minor: a size with a unit in a rule scope is refused by `create_pcb_rule` ("`)` expected")
+   while `query_objects` takes the same text and converts it (`(HoleSize > 2mm)` runs as
+   `(HoleSize > 78.740157)`, 0 matched). The refusal is right, as the rule would store the text
+   as given, but the two tools read one expression two ways and the refusal does not say why.
+   Proposed: the refusal says a scope takes a bare number in the engine's unit (mil here), or
+   `create_pcb_rule` converts as `query_objects` does and stores the converted text.
+4. Minor: a two-scope rule's refusal does not say which scope failed: the clearance with a bad
+   scope2 gave the same message as a bad scope1 would.
+5. Minor: the message's position refers to the server's own query text, not the scope given:
+   `InPad('X')` at the scope's first character is reported "Line:2, Char:50" (49 in build
+   `194401`, moved by this build's fresh text), `(HoleSize > 2mm)` "Char:55". Of no use to the
+   caller as it stands; drop it, or map it back to the scope.
+6. Minor: `priority=-1` is refused with "priority is a whole number: ...", which -1 is; the
+   message lacks the "No rule was made: " the other refusals carry.
+7. Met again: A34, two resident script projects open at the start and the focus on one of them,
+   no design project open; A96, the DRC report tab left open after `run_drc`; A125, a
+   differential pair object still listed as `"object 18"` in `query_objects`' `by_kind`.

@@ -599,8 +599,16 @@ stand where these do not change them):
   eight not met, A2 as it stands. For group 2: `reload_document` reports success and keeps
   an open project's sheet edits (A88). For group 8: upstream's lint already passes A53 (a)
   and (c), so (c)'s planned test will not fail; (b) still refused.
-- [ ] Group 1: tests and release (build: )
-- [ ] Group 1: scenario test (session id: ), its outcome sorted
+- [x] Group 1: tests and release (build: `0.8.0-20261205-114339`, `50dff30`)
+  R1 committed in `50dff30`. Altium restarted by the main session (WM_CLOSE, no dialog; the
+  four open projects' 228 files unchanged). Tests by one Sonnet subagent, 91,466 tokens, 35
+  minutes, 61 calls: offline 888/888, live 24 of 26 modules, two failing as before the merge
+  (A84). Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in
+  both projects, tag pushed, release page with no files. Step 6, the short check, is the
+  scenario test's opening. The listing: 100 tools, 211,618 characters.
+- [ ] Group 1: scenario test (session id: `34399e0c-04c0-4021-ad5c-2c1ae1529778`), its outcome sorted
+  1592 MB free, Altium up since the restart (1158 MB, responding). Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-114339.ps1`, its output and errors beside it.
 - [ ] A73: measured
 - [ ] A88: committed
 - [ ] A25: committed
@@ -3100,6 +3108,15 @@ run: its 7 tests wait for a person's Enter and act on the focused document.
 the 8, run on an untouched `ad25`, refused the same way); with a free document in front 9 of 9 pass. `test_live_symbol_footprint`
 (11) and the project tests of `test_live_project_setup` (5) were run that way too, the rest
 with no change; six modules that overlapped in the first pass were run again alone.
+
+Group 1's pass, 2026-12-05, on `50dff30` after a restart of Altium: offline 888/888; the
+16-layer example passes alone (Altium 1.3 to 2.1 GB); live, 24 of 26 modules pass (A48
+(b)'s 2 expected failures aside); `test_live_screenshot_fit` fails 2 of 2 (the capture shows
+no closed sheet border) and `test_live_windows`' sandbox foreground test 1 of 9 (296 to 320
+ms, limit 50), each failing the same way on the commit before the merge: not the merge's,
+not settled. Listing: 100 tools, 211,618 characters (+32% on 159,813). Released in
+`build-20261205-114339` (`0.8.0-20261205-114339`, commit `50dff30`), registered in both
+projects that register `altium-mcp`.
 
 The tool listing, by the measure of Run 2026-11-22: 80 tools, 159,813 characters before;
 100 tools, 211,618 after (+51,805, +32%), against about 200k in the plan. Upstream alone is

@@ -484,6 +484,22 @@ ResultText := S;""")
     return regions
 
 
+def board_outline(board, points):
+    """Altium's board outline as the rest of Altium sees it in the session,
+    read by script, not through the tool and without invalidating it first
+    (as auto_place_silkscreen reads it): (BoardOutline.AreaSize in mm²,
+    [BoardOutline.PointInPolygon at each (x, y) mm from the board origin])."""
+    body = ["var B : IPCB_Board; O : IPCB_BoardOutline; S : String;",
+            f"B := PCBServer.GetPCBBoardByPath('{board}');", "O := B.BoardOutline;",
+            "S := FloatToStr(O.AreaSize / 100000000.0);"]
+    for x, y in points:
+        body.append(f"S := S + '|' + BoolToStr(O.PointInPolygon(B.XOrigin + {round(x / 0.0254 * 10000)}, "
+                    f"B.YOrigin + {round(y / 0.0254 * 10000)}), True);")
+    body.append("ResultText := S;")
+    out = script("\n".join(body)).strip().split("|")
+    return float(out[0].replace(",", ".")) * 0.0254 ** 2, [v == "True" for v in out[1:]]
+
+
 def polygon_area_mm2(pts):
     n = len(pts)
     return abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))) / 2
@@ -503,14 +519,37 @@ def inside_polygon(x, y, pts):
 CORNER_MM = [[5, 0], [50, 0], [50, 40], [0, 40],
              {"x": 0, "y": 5, "arc_center": [5, 5], "clockwise": False}]
 CORNER_AREA = 2000 - 25 * (1 - math.pi / 4)
+# The same area with its upper right corner rounded, the arc mid-way round
+# the outline, then that shape moved 10 mm: the shapes after which Altium's
+# BoardOutline read a stale polygon in the session (A25, 2026-12-05)
+ARC_MID_MM = [[0, 0], [50, 0], {"x": 50, "y": 35, "arc_center": [45, 35]}, [45, 40], [0, 40]]
+ARC_MID_MOVED_MM = [[10, 10], [60, 10], {"x": 60, "y": 45, "arc_center": [55, 45]}, [55, 50], [10, 50]]
+# Each shape asked, its area in mm², points inside and outside it in mm
+SHAPES = [
+    (ARC_MID_MM, CORNER_AREA, [(25, 20), (1, 1), (35, 30), (47, 37)], [(49.5, 39.5), (60, 20), (25, -5), (-5, 20)]),
+    (ARC_MID_MOVED_MM, CORNER_AREA, [(35, 30), (11, 11), (58.5, 48.5)],
+     [(59.9, 49.9), (5, 5), (62, 5), (9, 30), (55, 8)]),
+    ([[10, 10], [40, 10], [40, 30], [10, 30]], 600, [(25, 20), (11, 11)], [(5, 5), (45, 20), (25, 35)]),
+]
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)
 class LiveBoardRegionTest(_Temp):
     """A25: Altium keeps the board's own region (Multi Layer, board cutout,
     the Default Layer Stack Region) on its default 152.4 x 101.6 mm or on the
-    old outline; set_board_shape sets it to the new one. Read back from
-    Altium by script, never from the tool's result."""
+    old outline; set_board_shape sets it to the new one. And Board.BoardOutline
+    read a stale polygon in the session after the call (its AreaSize and
+    PointInPolygon), until a save and reload. Read back from Altium by
+    script, never from the tool's result."""
+
+    def check_outline(self, board, area, in_points, out_points):
+        got, inside_flags = board_outline(board, list(in_points) + list(out_points))
+        self.assertAlmostEqual(got, area, delta=area * 0.0005,
+                               msg="Altium's BoardOutline.AreaSize in the session after set_board_shape")
+        for (x, y), flag in zip(in_points, inside_flags):
+            self.assertTrue(flag, f"BoardOutline.PointInPolygon: ({x}, {y}) mm is inside the board")
+        for (x, y), flag in zip(out_points, inside_flags[len(in_points):]):
+            self.assertFalse(flag, f"BoardOutline.PointInPolygon: ({x}, {y}) mm is outside the board")
 
     def check_region(self, board, area, in_points, out_points):
         regions = board_regions(board)
@@ -530,12 +569,22 @@ class LiveBoardRegionTest(_Temp):
         out = tool(main.set_board_shape(None, outline=CORNER_MM, unit="mm", board_path=board))
         self.assertTrue(out.get("success"), out)
         self.check_region(board, CORNER_AREA, [(25, 20), (45, 35)], [(60, 20), (1, 1)])
+        self.check_outline(board, CORNER_AREA, [(25, 20), (45, 35)], [(60, 20), (1, 1)])
         self.assertAlmostEqual(out["region"]["area"], CORNER_AREA, delta=CORNER_AREA * 0.0005)
         # Again, on a board the region now follows: a 30 x 20 mm rectangle away from the origin
         out = tool(main.set_board_shape(None, outline=[[10, 10], [40, 10], [40, 30], [10, 30]], unit="mm",
                                         board_path=board))
         self.assertTrue(out.get("success"), out)
         self.check_region(board, 600, [(25, 20), (11, 11)], [(5, 5), (45, 20), (25, 35)])
+        self.check_outline(board, 600, [(25, 20), (11, 11)], [(5, 5), (45, 20), (25, 35)])
+
+    def reshape_in_turn(self, board):
+        # The shapes one after another, the outline and the region read after each
+        for shape, area, in_points, out_points in SHAPES:
+            out = tool(main.set_board_shape(None, outline=shape, unit="mm", board_path=board))
+            self.assertTrue(out.get("success"), out)
+            self.check_region(board, area, in_points, out_points)
+            self.check_outline(board, area, in_points, out_points)
 
     @unittest.skipUnless(WIFI.exists(), f"Altium's example board is not at {WIFI}")
     def test_a_saved_board(self):
@@ -544,6 +593,35 @@ class LiveBoardRegionTest(_Temp):
         open_board(board)
         self.assertEqual(len(board_regions(board)), 1, "the example board has one board region of its own")
         self.reshape_twice(board)
+        self.reshape_in_turn(board)
+
+    def test_a_board_just_made(self):
+        # Made by the tools and never saved, as the scenario of 2026-11-14 had it
+        prj = self.tmp / "Fresh.PrjPcb"
+        self.assertTrue(tool(main.create_project(None, str(prj)))["success"])
+        board = str(self.tmp / "Fresh.PcbDoc")
+        self.assertTrue(tool(main.add_project_document(None, str(prj), board, create=True))["success"])
+        self.reshape_in_turn(board)
+
+    def test_a_shape_from_a_mechanical_layer_after_a_reshape(self):
+        prj = self.tmp / "Mech.PrjPcb"
+        self.assertTrue(tool(main.create_project(None, str(prj)))["success"])
+        board = str(self.tmp / "Mech.PcbDoc")
+        self.assertTrue(tool(main.add_project_document(None, str(prj), board, create=True))["success"])
+        for shape in (ARC_MID_MM, ARC_MID_MOVED_MM):
+            out = tool(main.set_board_shape(None, outline=shape, unit="mm", board_path=board))
+            self.assertTrue(out.get("success"), out)
+        # A 30 x 20 mm rectangle beside it on Mechanical 1, in mils
+        mm = 1 / 0.0254
+        x1, y1, x2, y2 = (round(v * mm) for v in (70, 10, 100, 30))
+        draw(board, "eMechanical1", [("T", x1, y1, x2, y1), ("T", x2, y1, x2, y2), ("T", x2, y2, x1, y2),
+                                     ("T", x1, y2, x1, y1)])
+        out = tool(main.set_board_shape(None, mechanical_layer="Mechanical 1", unit="mm", board_path=board))
+        self.assertTrue(out.get("success"), out)
+        area = (x2 - x1) * (y2 - y1) * 0.0254 ** 2
+        inside_pts, outside_pts = [(85, 20), (71, 11)], [(35, 30), (60, 20), (101, 20)]
+        self.check_region(board, area, inside_pts, outside_pts)
+        self.check_outline(board, area, inside_pts, outside_pts)
 
     def test_a_board_just_made_then_saved(self):
         prj = self.tmp / "Region.PrjPcb"

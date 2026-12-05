@@ -409,6 +409,39 @@ class SetBoardShapeTest(unittest.TestCase):
         out, _ = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": bare})
         self.assertFalse(out["success"])
 
+    def test_altiums_outline_area_is_read_back(self):
+        """A25: outline_area is the area Altium gives its board outline, not
+        the one asked for."""
+        def reply(params):
+            out = region_reply()(params)["result"]
+            return {"success": True, "result": out + "\nOA|1999999.5"}
+        out, _ = run(main.set_board_shape(None, outline=[[0, 0], [2000, 0], [2000, 1000], [0, 1000]]),
+                     {"set_board_outline": reply})
+        self.assertTrue(out["success"], out)
+        self.assertEqual(out["region"]["outline_area"], 1999999.5)
+
+    def test_a_stale_outline_in_the_session_fails_the_call(self):
+        """A25: Altium's outline read a mix of the old and the new shape in
+        the session (AreaSize 1486.63 mm² for 1994.63) while its vertices
+        and the region were right."""
+        def stale(params):
+            out = region_reply()(params)["result"]
+            return {"success": True, "result": out + "\nOA|2304281,3"}   # 1486.63 mm², a decimal comma
+        shape = [[0, 0], [50, 0], {"x": 50, "y": 35, "arc_center": [45, 35]}, [45, 40], [0, 40]]
+        out, _ = run(main.set_board_shape(None, outline=shape, unit="mm"), {"set_board_outline": stale})
+        self.assertFalse(out["success"])
+        self.assertIn("BoardOutline.AreaSize", out["error"])
+        self.assertIn("1486.63", out["error"])
+        self.assertIn("reload_document(save=true)", out["error"])
+        self.assertEqual(out["region"]["outline_area"], 1486.63)
+        self.assertEqual(out["vertex_count"], 5, "the vertices themselves were right")
+        # And on a board with no region of its own
+        def stale_alone(params):
+            return {"success": True, "result": echo_outline(params)["result"] + "\nOA|2304281.3"}
+        out, _ = run(main.set_board_shape(None, outline=shape, unit="mm"), {"set_board_outline": stale_alone})
+        self.assertFalse(out["success"])
+        self.assertEqual(out["region"], {"found": False})
+
     def test_a_board_without_a_region_is_not_failed(self):
         out, _ = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": echo_outline})
         self.assertTrue(out["success"], out)

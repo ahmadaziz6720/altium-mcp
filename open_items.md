@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A124.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A124.** Sorted
 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
 `build-20261205-162656`): A88 and A115 held and closed; A25 back to Open, its region set
 but `Board.BoardOutline` still wrong in the session, taken again into the run as group 2
@@ -710,7 +710,11 @@ stand where these do not change them):
   decided: A88 and A115 held and closed; A25 back to Open, its title's symptom
   (`Board.BoardOutline` in the session) failing, taken again below; A124, new, into group
   3; A96 and A121 met again. The release page's scenario line replaced.
-- [ ] A25 again (2): committed
+- [x] A25 again (2): committed
+  One default-model subagent, 214,157 tokens, 18 minutes, 91 calls. Cause: the outline's
+  `PointCount` set before its new segments; set again after them. `outline_area` now
+  Altium's `AreaSize`, a mismatch fails the call. Live `test_live_project_setup` 14/14,
+  offline 902/902; `set_board_shape` +68 characters. The sort in `5f71af0`.
 - [ ] Group 2 again (2): tests and release (build: )
 - [ ] Group 2 again (2): scenario test (session id: ), its outcome sorted
 - [ ] A38: committed
@@ -3051,7 +3055,71 @@ result says it saved (one short field).
 Decided 2026-12-05 by the run, not the owner: taken into group 3 of the run, test first
 (offline where it can), because it is small and in the files of A88's fix.
 
-### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-12-05
+## Waiting
+
+### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
+
+It returns the Altium exe and the
+script path only, so a result cannot be tied to the code that ran. Until fixed, the release
+folder in `script_path` names the stamp, and its `BUILD.txt` the commit (`CLAUDE.md`,
+*Release and run*). Local: add the `manifest.json` version and the content of `BUILD.txt`
+when present; upstream PR for the version part.
+Fixed in `e2ecb5c`: the status adds `version` and `build` (the `BUILD.txt` line, `null` in a
+checkout); offline tests in `test_build_info.py`. Released in `build-20261112-101037`.
+Scenario test of that build held (2026-11-12, 1): `version` 0.7.0, `build` equal to the
+release folder's `BUILD.txt`, `script_path` in the same folder. Waits for the upstream PR
+for the version part.
+
+### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: the upstream PR, not sent yet
+
+On a 2-layer
+board with a 60 mil FR-4 core and a 0.4 mil solder mask on each side it returns
+`total_layers` 2, `total_thickness_mils` 2.8 (the two coppers only) and "No Dielectric",
+height 0, on both copper layers. The script walks `Board.ElectricalLayerIterator` and reads
+`LayerObject.Dielectric` of each copper layer, which is empty on AD25; a walk of
+`Board.LayerStack_V7` with `First/Next(eLayerClass_Dielectric)` lists all three (core
+h=60 mil, er=4.8, FR-4; masks h=0.4 mil, er=3.5). Local: list the stack in order from
+`LayerStack_V7`, the dielectric layers as entries of their own, and sum the thickness from
+them; upstream PR, the code is upstream's. (2026-11-12, 2.)
+Fixed in `975fe36`: `layers` is the stack top to bottom from `LayerStack_V7`
+(`eLayerClass_Physical`), copper and dielectric entries told apart by `material_type`,
+overlays and pastes left out; `total_thickness_mils` sums both, `total_layers` still counts
+copper, `dielectric_layers` added. A dielectric with no type set reads `eNoDielectric` on
+AD25 and is given as "Dielectric". Live test `tests/test_live_layer_stackup.py`
+(`ALTIUM_LIVE=1`): a new board (16.2 mil) and a copy of the 16-layer Mini PC example
+(cores and prepregs in turn, 79.84 mil); 2/2 pass in AD25, 2/2 fail on the old script.
+Released in `build-20261112-120520`. Scenario test of that build held (2026-11-12, third
+entry, 1): mask 0.4 / copper 1.4 / core 60 (FR-4, er 4.8) / copper 1.4 / mask 0.4,
+`total_thickness_mils` 63.6, `dielectric_layers` 3, as a `LayerStack_V7` walk gives.
+Waits for the upstream PR.
+
+Run 2026-11-22: following upstream PR #113 was offered in its opening question and not
+taken; it stays the owner's choice.
+
+Run 2026-12-01: upstream merged its own fix of this fault (#113) before that run; closing A2 as fixed upstream was offered in its opening question and not taken. The update's merge keeps upstream's code where `ad25`'s live test passes on it, and says so here.
+
+The merge of 2026-12-01 (A84) keeps `ad25`'s read for the dielectrics, with upstream's `substack_count` and `thickness_without_soldermask_mils` added, because upstream's code failed `ad25`'s live test `test_new_board` (it gives the copper layers only). The 16-layer example of that test was not run on the merged code: memory (A84).
+
+Checked 2026-12-05 after the update (R1), code: the merged `pcb_utils.pas` (merge `7031abe`)
+walks `Board.LayerStack_V7`, `ad25`'s read, and adds upstream's `substack_count` and
+`thickness_without_soldermask_mils`, as the line above says. A2 stays as it stands.
+
+### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
+
+9.3k characters for 38 rules, the scope
+given in `descriptor` and again in `filter1`/`filter2`. Local: one of the two, and upstream
+PR. (2026-11-12, 6.)
+Fixed in `c011483`: `descriptor` is given as `constraint`, the scope cut from its end
+(kept whole when it does not end in the filters), and `filter2` is left out of a unary
+rule (`IPCB_Rule.IsUnary`; AD25 reports the Fanout rules binary). Offline tests in
+`test_pcb_rules.py`; live test `tests/test_live_pcb_rules.py` (a new board's default
+rules): 1/1 pass in AD25, fails on the old script. Released in `build-20261112-120520`.
+Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the scope once,
+`filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
+9 %): what is left is mostly the key names and indentation repeated on every rule.
+Waits for the upstream PR.
+
+### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - BUILT 2026-12-05, proof: the scenario test
 
 On a board made by `add_project_document(create=True)` (origin at absolute 0, 0) the call
 returned the outline and box asked, `get_board_summary` agreed and the board was drawn
@@ -3160,66 +3228,44 @@ save the caller did not ask; the live test reads `BoardOutline.AreaSize` and
 `PointInPolygon` too; because the result must be true and a silent save writes the user's
 file.
 
-## Waiting
+Cause (2026-12-05, again): `SetBoardOutline` set the outline's `PointCount` before its new
+segments; setting the count rebuilds the polygon that `AreaSize` and `PointInPolygon` read,
+from the segments there then, and the segments set after it do not, so it stayed a mix of
+the old and the new shape until a save and reload. It hangs on the shape before: on a board
+just made (Altium's default outline) a 50 x 40 mm shape with its 5 mm arc mid-way round
+(the upper right corner) read 1486.63 mm²; that shape moved 10 mm, 2194.63; moved back,
+1794.63; the same shape twice, right; the old live test's shapes (the arc the last vertex,
+then a rectangle) passed the first reshape and read 650 for 600 on the second. Probed in
+AD25 on that stale outline: `BoardOutline.Invalidate`, `Rebuild`, `Validate`,
+`GraphicallyInvalidate`, a `PCBM_BoardRegisteration` message, a `PCBM_BeginModify` and
+`PCBM_EndModify` pair with `UpdateBoardOutline`, and each segment set again to itself
+changed nothing; `PointCount` set again to its own value between `PCBM_BeginModify` and
+`PCBM_EndModify` healed it. Altium's board shape processes (`PCB:RedefineBoardShape`,
+`PCB:PlaceBoardOutline`) are interactive and were not tried.
 
-### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
+Fix: `SetBoardOutline` sets `PointCount` again after the segments, in the same modify, and
+reads `AreaSize` back. `set_board_shape` gives it as `region.outline_area` (Altium's; it
+was the asked shape's), and an area unlike the shape's (0.05 %) fails the call, naming
+`reload_document(save=true)` as what heals it; it never saves. The tool description grew
+by 68 characters.
 
-It returns the Altium exe and the
-script path only, so a result cannot be tied to the code that ran. Until fixed, the release
-folder in `script_path` names the stamp, and its `BUILD.txt` the commit (`CLAUDE.md`,
-*Release and run*). Local: add the `manifest.json` version and the content of `BUILD.txt`
-when present; upstream PR for the version part.
-Fixed in `e2ecb5c`: the status adds `version` and `build` (the `BUILD.txt` line, `null` in a
-checkout); offline tests in `test_build_info.py`. Released in `build-20261112-101037`.
-Scenario test of that build held (2026-11-12, 1): `version` 0.7.0, `build` equal to the
-release folder's `BUILD.txt`, `script_path` in the same folder. Waits for the upstream PR
-for the version part.
+Decided 2026-12-05 by the run, not the owner: with the refresh found, the tool still reads
+`AreaSize` back and fails the call on a mismatch, because the scenario's mechanical-layer
+case (300 mm² for 600) was not reproduced (a shape from a mechanical layer after two
+reshapes read 599.76 on the old code too: Altium's figure wins over the plan's) and a case
+not met must not report success; `outline_area` becomes Altium's, because a field of that
+name echoing the asked area hid the fault.
 
-### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: the upstream PR, not sent yet
+Test before (`LiveBoardRegionTest`, `server/tests/test_live_project_setup.py`,
+`BoardOutline.AreaSize` and `PointInPolygon` read by script after each call, not
+invalidated first): `test_a_board_just_made` failed, `AssertionError: 1486.6303633418688 !=
+1994.6349540849362 within 0.9973174770424681 delta (508.0045907430674 difference) :
+Altium's BoardOutline.AreaSize in the session after set_board_shape`; `test_a_saved_board`
+and `test_a_board_just_made_then_saved` failed, `649.999990799999 != 600 within 0.3 delta`;
+`test_a_shape_from_a_mechanical_layer_after_a_reshape` passed (not reproduced, kept as a
+guard). After: `test_live_project_setup.py` 14/14 in AD25, two of them new (a board just
+made and never saved, three shapes in turn; a shape from a mechanical layer after two
+reshapes), each region check now with the outline's area and points; the old script fails
+`test_a_board_just_made` again. Offline 902/902, two new (`test_project_setup.py`).
 
-On a 2-layer
-board with a 60 mil FR-4 core and a 0.4 mil solder mask on each side it returns
-`total_layers` 2, `total_thickness_mils` 2.8 (the two coppers only) and "No Dielectric",
-height 0, on both copper layers. The script walks `Board.ElectricalLayerIterator` and reads
-`LayerObject.Dielectric` of each copper layer, which is empty on AD25; a walk of
-`Board.LayerStack_V7` with `First/Next(eLayerClass_Dielectric)` lists all three (core
-h=60 mil, er=4.8, FR-4; masks h=0.4 mil, er=3.5). Local: list the stack in order from
-`LayerStack_V7`, the dielectric layers as entries of their own, and sum the thickness from
-them; upstream PR, the code is upstream's. (2026-11-12, 2.)
-Fixed in `975fe36`: `layers` is the stack top to bottom from `LayerStack_V7`
-(`eLayerClass_Physical`), copper and dielectric entries told apart by `material_type`,
-overlays and pastes left out; `total_thickness_mils` sums both, `total_layers` still counts
-copper, `dielectric_layers` added. A dielectric with no type set reads `eNoDielectric` on
-AD25 and is given as "Dielectric". Live test `tests/test_live_layer_stackup.py`
-(`ALTIUM_LIVE=1`): a new board (16.2 mil) and a copy of the 16-layer Mini PC example
-(cores and prepregs in turn, 79.84 mil); 2/2 pass in AD25, 2/2 fail on the old script.
-Released in `build-20261112-120520`. Scenario test of that build held (2026-11-12, third
-entry, 1): mask 0.4 / copper 1.4 / core 60 (FR-4, er 4.8) / copper 1.4 / mask 0.4,
-`total_thickness_mils` 63.6, `dielectric_layers` 3, as a `LayerStack_V7` walk gives.
-Waits for the upstream PR.
-
-Run 2026-11-22: following upstream PR #113 was offered in its opening question and not
-taken; it stays the owner's choice.
-
-Run 2026-12-01: upstream merged its own fix of this fault (#113) before that run; closing A2 as fixed upstream was offered in its opening question and not taken. The update's merge keeps upstream's code where `ad25`'s live test passes on it, and says so here.
-
-The merge of 2026-12-01 (A84) keeps `ad25`'s read for the dielectrics, with upstream's `substack_count` and `thickness_without_soldermask_mils` added, because upstream's code failed `ad25`'s live test `test_new_board` (it gives the copper layers only). The 16-layer example of that test was not run on the merged code: memory (A84).
-
-Checked 2026-12-05 after the update (R1), code: the merged `pcb_utils.pas` (merge `7031abe`)
-walks `Board.LayerStack_V7`, `ad25`'s read, and adds upstream's `substack_count` and
-`thickness_without_soldermask_mils`, as the line above says. A2 stays as it stands.
-
-### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
-
-9.3k characters for 38 rules, the scope
-given in `descriptor` and again in `filter1`/`filter2`. Local: one of the two, and upstream
-PR. (2026-11-12, 6.)
-Fixed in `c011483`: `descriptor` is given as `constraint`, the scope cut from its end
-(kept whole when it does not end in the filters), and `filter2` is left out of a unary
-rule (`IPCB_Rule.IsUnary`; AD25 reports the Fanout rules binary). Offline tests in
-`test_pcb_rules.py`; live test `tests/test_live_pcb_rules.py` (a new board's default
-rules): 1/1 pass in AD25, fails on the old script. Released in `build-20261112-120520`.
-Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the scope once,
-`filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
-9 %): what is left is mostly the key names and indentation repeated on every rule.
-Waits for the upstream PR.
+Fixed in the commit that moves it here.

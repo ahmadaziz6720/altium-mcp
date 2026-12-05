@@ -916,8 +916,9 @@ end;
 // The focused board's outline as set_board_shape reads it back: one line per
 // vertex, 'L|x|y' or 'A|x|y|cx|cy|r|a1|a2' (internal units from the board
 // origin, angles in thousandths of a degree, as LayoutPolySegment gives them),
-// then 'B|x1|y1|x2|y2', its bounding box, and 'M|1' or 'M|0', whether the
-// board document has unsaved changes
+// then 'B|x1|y1|x2|y2', its bounding box, 'OA|<area in square mils>', the
+// area Altium gives the outline (AreaSize, the polygon PointInPolygon reads
+// too), and 'M|1' or 'M|0', whether the board document has unsaved changes
 function BoardOutlineLines(Board: IPCB_Board): String;
 var
     Outline : IPCB_BoardOutline;
@@ -933,6 +934,7 @@ begin
                   IntToStr(Outline.BoundingRectangle.Bottom - Board.YOrigin) + '|' +
                   IntToStr(Outline.BoundingRectangle.Right - Board.XOrigin) + '|' +
                   IntToStr(Outline.BoundingRectangle.Top - Board.YOrigin));
+        Lines.Add('OA|' + FloatToStr(Outline.AreaSize / 100000000.0));
         if DocumentModified(Client.GetDocumentByPath(Board.FileName)) then
             Lines.Add('M|1')
         else
@@ -1068,6 +1070,11 @@ begin
                     Outline.Segments[N] := LayoutSegment(Board, 'S|' + Trim(Recs[I]));
                     N := N + 1;
                 end;
+            // Setting the count rebuilds the polygon AreaSize and PointInPolygon
+            // read, from the segments there then: set above, before the new
+            // segments, it left them on a mix of the old and new shape in the
+            // session until a save and reload (A25)
+            Outline.PointCount := N;
             PCBServer.SendMessageToRobots(Outline.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
         finally
             PCBServer.PostProcess;

@@ -118,8 +118,13 @@ def check_region(points, altium_area, vertices) -> Tuple[float, float, bool]:
     outline's within REGION_AREA_TOLERANCE), square mils."""
     want = outline_area(vertices)
     got = abs(polygon_area(points)) if len(points) >= 3 else 0.0
-    slack = max(REGION_AREA_TOLERANCE * want, REGION_AREA_SLACK_MILS2)
-    return got, want, abs(got - want) <= slack and abs(altium_area - want) <= slack
+    return got, want, same_area(got, want) and same_area(altium_area, want)
+
+
+def same_area(area, want) -> bool:
+    """Whether an area Altium holds is the outline's (want), square mils,
+    within REGION_AREA_TOLERANCE."""
+    return abs(area - want) <= max(REGION_AREA_TOLERANCE * want, REGION_AREA_SLACK_MILS2)
 
 
 def polygon_area(pts) -> float:

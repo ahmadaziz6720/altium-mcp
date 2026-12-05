@@ -9999,7 +9999,8 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
     shape (its open ends are given).
 
     The board's own region (Multi Layer, board cutout) is set to the shape
-    too and read back: an area unlike the outline's fails the call.
+    too; it and Altium's outline are read back: an area unlike the shape's
+    fails the call.
 
     Args:
         outline (list): The vertices, as above.
@@ -10013,7 +10014,8 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
         str: JSON with board, unit, outline (the board's outline read back
              from Altium, in the form given above), vertex_count,
              bounding_box (x1, y1, x2, y2, width, height, from Altium),
-             region (area, outline_area; found false when there is none),
+             region (area, outline_area as Altium holds the outline; found
+             false when there is none),
              board_modified, and with mechanical_layer from_layer (layer,
              pieces used, other_closed_shapes as boxes, not_closed).
     """
@@ -10096,6 +10098,14 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
         result["success"] = False
         result["error"] = "Altium's board outline differs from the one asked for"
         result["asked"] = asked
+    # The outline's area as Altium holds it in this session (AreaSize, the
+    # polygon PointInPolygon reads too): it lagged the shape until a save and
+    # reload when set before its segments (A25)
+    want_area = project_setup.outline_area(verts)
+    try:
+        outline_area = float(recs["OA"][0].split("|", 1)[1].replace(",", "."))
+    except (KeyError, IndexError, ValueError):
+        outline_area = None
     # The board's own region (A25) must be the outline too: Altium leaves it
     # on the old one, and a pour, a DRC check or the Gerber profile reads it
     if recs.get("RN", ["RN|0"])[0] != "RN|1":
@@ -10107,13 +10117,20 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
         except (KeyError, IndexError, ValueError):
             altium_area = 0.0
         got, want, same = project_setup.check_region(points, altium_area, verts)
-        area = {"area": round(got / factor ** 2, 3), "outline_area": round(want / factor ** 2, 3)}
+        area = {"area": round(got / factor ** 2, 3),
+                "outline_area": round((want if outline_area is None else outline_area) / factor ** 2, 3)}
         result["region"] = area
         if not same and result["success"]:
             result["success"] = False
             result["error"] = (f"the board's own region does not follow the outline: it encloses {area['area']} "
                                f"{unit}² (Altium gives it {round(altium_area / factor ** 2, 3)}), the outline "
-                               f"{area['outline_area']} {unit}²")
+                               f"{round(want / factor ** 2, 3)} {unit}²")
+    if outline_area is not None and not project_setup.same_area(outline_area, want_area) and result["success"]:
+        result["success"] = False
+        result["error"] = (f"Altium's board outline encloses {round(outline_area / factor ** 2, 3)} {unit}² in this "
+                           f"session (BoardOutline.AreaSize, what PointInPolygon reads), the shape "
+                           f"{round(want_area / factor ** 2, 3)} {unit}²; reload_document(save=true) on the board "
+                           "heals it")
     return json.dumps(result, indent=2)
 
 

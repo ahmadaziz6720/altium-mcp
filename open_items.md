@@ -464,6 +464,8 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     0. Test first: a footprint made by `create_footprints_batch` with `MODEL3D`, saved by
     `SaveDoc`; placement null and the quoted text today. Files: `server/pcblib_file.py`,
     `server/main.py`, tests.
+  - A127, taken in from the group's live pass (2026-12-06): the A64 (c) live test's
+    `MODEL3D` line without x|y stopped Altium behind a dialog, and that test is A64 (c)'s proof.
 - **Group 6, schematic placement** (`server/main.py` `edit_schematic` and
   `get_schematic_data`, the schematic `.pas`): A116, A120, A67 (g). Cost: three subagents
   (two probes), a release, a scenario test.
@@ -974,6 +976,14 @@ stand where these do not change them):
   run, not the owner, because it needs no Altium. Cause: a body's full path compared with
   the file's bare `MODEL.NAME`. Offline 978/978 (8 new, on a copy of an Altium example
   library); a live test written, unrun, for group 5's live pass. No description change.
+- [x] A127: committed
+  One default-model subagent, 128,320 tokens, 12 minutes, 57 calls, Altium restarted by the
+  main session first (656 files unchanged). Cause: an empty optional x|y reached
+  `StrToFloat`; and on an Altium with no PCB server yet, `PreProcess` ran before FPLIB
+  opened the library. Live `test_live_footprint_body_placement` 3/3 (A64 (c)'s proof so
+  far), `build_footprint` 5/5, `library_reads` 7/7, offline 985/985; no description
+  change. Met on the way: a MODEL3D layer name Altium does not know put the body on no
+  layer, lost at the save with `models_added` 1: A128, below. A91 in `4eba811`.
 - [ ] Group 5: tests and release (build: )
 - [ ] Group 5: scenario test (session id: ), its outcome sorted
 - [ ] A116: committed
@@ -1123,6 +1133,9 @@ example's embedded models) and saved by `SaveDoc`, the saved file read for the p
 and `bodies_3d` compared with it; it runs in group 5's live pass. The offline test is (c)'s
 proof so far. Not done: a STEP's up axis ((seventh), point 6). Fixed in the commit that
 writes this paragraph. A64 stays Open for (a), (b) and (d).
+Run live 2026-12-06 (group 5, after A127): 3/3; the saved file held `RESC3116X06M.step`,
+embedded, rotations 90, 0, 270 and z offset 10 as given, and `bodies_3d` the same, its
+`placement` "saved library file", on "Mechanical Layer 13", `model_x`, `model_y` 0, 0.
 
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
@@ -1215,6 +1228,8 @@ and read back; whether Altium keeps the quotes and the 360 as given is that test
 in group 5's live pass. The copy between libraries itself (with its loss at a save in one of
 five sessions) is not done. Fixed in the commit that writes this paragraph. A63 stays Open
 for (a), (b), (d), (e) and the rest of (c).
+Run live 2026-12-06 (group 5, after A127): 1/1, a `TEXT` given as `'.Designator'` at 360,
+saved, read back by `get_footprint_primitives` as `.Designator` at 0, as the batch takes it.
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 
@@ -3518,3 +3533,58 @@ what the run wrote", and "'Gerber' unexpectedly found in {'Gerber', 'BOM_PartTyp
 Drill', 'Pick Place'} : edit_outjob took the Gerber output out of the container". After: 4/4;
 `test_live_outjob_writer` 1/1; offline 985/985 (4 new). Fixed in the commit that moves it
 here.
+
+### A127 - `create_footprints_batch` stops Altium behind a dialog for two minutes on a `MODEL3D` line without x|y - BUILT 2026-12-06, proof: the scenario test
+
+Met 2026-12-06 in group 5's live pass of Run 2026-12-01 (the run's own):
+`test_live_footprint_body_placement` (written for A64 (c) and A63 (c), never run before)
+errored in `setUpClass`: "the footprint was not made: create_footprints_batch: No response
+from Altium after 127 s ... command started but did not finish", and before the timeout
+Altium showed an Error dialog "EConvertError: '' is not a valid floating point value". It
+failed alone too. The test's `MODEL3D` line gives fields 3 to 6 (rotations, z offset) and
+not x|y, which the description marks optional (`[|<x>|<y>[|<embed 1/0>]]`).
+
+Cause: `CreateFootprintsBatch` (`server/AltiumScript/pcb_utils.pas`) read fields 7 and 8
+with `SafeStrToFloat` (`json_utils.pas`), a bare `StrToFloat` after the decimal separator,
+and `StrToFloat('')` raises EConvertError, which Altium shows as a dialog that stops the
+script although the line is inside `try`/`except`. A second fault on the same path, met
+when this fix was first run on an Altium just restarted: `PCBServer` is nil until a PCB
+document is opened (probed: `PCBServer = nil` true), and the batch called
+`PCBServer.PreProcess` before its `FPLIB` line opened the library, so Altium showed
+"Undeclared identifier: PreProcess" and the call waited out its two minutes the same way.
+
+Fix: `OptionalStrToFloat(S, Default)` beside `SafeStrToFloat` in `json_utils.pas`, empty
+giving the default; x|y read through it with 0, the body at the footprint origin, for
+`FOOTPRINT` and `EDITFOOTPRINT` alike (the description calls them the offset from the
+footprint origin, and a new body starts there). Before `PreProcess`, a nil `PCBServer` with
+a first line `FPLIB` of a file that exists opens that library; still nil, the call ends
+"ERROR: No PCB library document is open - nothing was created". The other optional fields
+were checked: the embed field is compared as text, a pad's corner, mode, paste and mask
+fields and a text's justification are tested for empty before use; a `MODEL3D`'s fields 3
+to 6 and a non-simple pad's mid and bottom sizes are required by the description and still
+reach `StrToFloat` when left empty. No new tool or argument; the description unchanged.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 5, test first, because it is
+small, in the group's files, and A64 (c)'s live test needs it.
+Decided 2026-12-06 by the run, not the owner: a new `OptionalStrToFloat` for the optional
+fields, not `SafeStrToFloat` itself taking '' as 0, because its other callers' values are
+required (a pad's, track's, arc's, fill's, via's and text's coordinates and sizes, a
+region's vertex pair, the x, y, rotation and clearance a request gives in `Altium_API.pas`)
+and an empty one read as 0 would make a wrong object and report success; the nil
+`PCBServer` fixed here too, because it stopped the same test the same way and the `FPLIB`
+line the description allows names the library to open.
+Decided 2026-12-06 by the run, not the owner: the test's layer changed from "Mechanical 13"
+to "Mechanical Layer 13", Altium's name (`Layer2String`, and what `get_footprint_primitives`
+gives), not the server, because the test's name was wrong. Met on the way, not fixed: a
+`MODEL3D` layer `String2Layer` does not know (as "Mechanical 13") puts the body on no layer
+(read by script: `Layer` 0), counted in `models_added` with no problem, and the body is gone
+from the footprint at the next switch and from the saved file, the call reporting success.
+
+Test before: the live pass's run above (`setUpClass` error, 0 tests ran, 127 s). After the
+field fix, on Altium just restarted: the same error after 125 s, the dialog "Undeclared
+identifier: PreProc..." (answered OK by the server, its script stopped). After both fixes:
+the footprint made, 1 of 3 (the text's test passed; both body tests found no body, in the
+saved file and in `bodies_3d`: the layer above). After the test's layer: 3/3, the body test
+also reading `model_x`, `model_y` 0, 0; `test_live_footprint_body_placement`,
+`test_live_build_footprint` and `test_live_library_reads` 15/15; offline 985/985. Fixed in
+the commit that moves it here.

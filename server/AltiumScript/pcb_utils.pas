@@ -161,6 +161,19 @@ begin
     try
         Lines.LoadFromFile(SpecFilePath);
 
+        // Altium just started has no PCB server until a PCB document is
+        // opened: PCBServer is nil and PreProcess stops the script behind a
+        // dialog (A127). The FPLIB line's library is opened first.
+        if (PCBServer = nil) and (Lines.Count > 0) then
+            if (UpperCase(Trim(GetFieldFromPipeString(Lines[0], 0))) = 'FPLIB') then
+                if FileExists(Trim(GetFieldFromPipeString(Lines[0], 1))) then
+                    ServerDoc := OpenLibraryDocument('PcbLib', Trim(GetFieldFromPipeString(Lines[0], 1)));
+        if (PCBServer = nil) then
+        begin
+            Result := 'ERROR: No PCB library document is open - nothing was created';
+            Exit;
+        end;
+
         // One undo step for the whole batch; this is also what marks the
         // library as modified (the user saves it)
         PCBServer.PreProcess;
@@ -272,8 +285,10 @@ begin
                             Body.Model := Model;
                             Body.SetState_FromModel;
                             Body.Layer := String2Layer(Trim(GetFieldFromPipeString(Line, 2)));
-                            Body.MoveByXY(OX + MilsToCoord(SafeStrToFloat(Trim(GetFieldFromPipeString(Line, 7)))),
-                                          OY + MilsToCoord(SafeStrToFloat(Trim(GetFieldFromPipeString(Line, 8)))));
+                            // x|y are optional: omitted, the body sits at the
+                            // footprint origin (A127)
+                            Body.MoveByXY(OX + MilsToCoord(OptionalStrToFloat(GetFieldFromPipeString(Line, 7), 0)),
+                                          OY + MilsToCoord(OptionalStrToFloat(GetFieldFromPipeString(Line, 8), 0)));
                             // Added to the footprint itself, a body for the
                             // shown footprint is lost when another is shown
                             if Shown then

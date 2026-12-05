@@ -73,7 +73,10 @@ class LiveFootprintBodyPlacementTest(unittest.TestCase):
                 "PAD|1|-60|0|0|Top Layer|0|0|0|0|0|40|50|2",
                 "PAD|2|60|0|0|Top Layer|0|0|0|0|0|40|50|2",
                 "TEXT|0|60|40|6|360|Top Overlay|0|0|'.Designator'",
-                f"MODEL3D|{cls.step}|Mechanical 13|{rx}|{ry}|{rz}|{dz}",
+                # x|y left out (A127); the layer by Altium's name for it, as
+                # get_footprint_primitives gives it ("Mechanical 13" is no
+                # layer to String2Layer, and a body on none is lost at the save)
+                f"MODEL3D|{cls.step}|Mechanical Layer 13|{rx}|{ry}|{rz}|{dz}",
             ]) + "\n", encoding="utf-8")
             out = tool(main.create_footprints_batch(None, str(spec)))
             if out.get("created") != 1:
@@ -111,6 +114,8 @@ class LiveFootprintBodyPlacementTest(unittest.TestCase):
         self.assertEqual(len(got["bodies_3d"]), 1, got["bodies_3d"])
         body = got["bodies_3d"][0]
         self.assertEqual(body.get("placement"), "saved library file", body)
+        # x|y left out of the MODEL3D line: the model at the footprint origin
+        self.assertEqual((body.get("model_x"), body.get("model_y")), (0, 0), body)
         saved = self.saved_body()
         for key in ("rotation_x", "rotation_y", "rotation_z", "model_z_offset"):
             self.assertEqual(body[key], saved[key], key)

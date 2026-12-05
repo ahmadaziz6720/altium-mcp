@@ -153,6 +153,17 @@ begin
     Result := StrToFloat(S);
 end;
 
+// An optional field: empty gives Default. StrToFloat('') raises EConvertError,
+// which Altium shows as a dialog that stops the script even inside try/except
+// (A127), so an empty field must never reach it.
+function OptionalStrToFloat(S: String; Default: Double): Double;
+begin
+    if (Trim(S) = '') then
+        Result := Default
+    else
+        Result := SafeStrToFloat(S);
+end;
+
 // Helper function to add a simple property to a JSON object
 procedure AddJSONProperty(List: TStringList; Name: String; Value: String; IsString: Boolean = True);
 begin

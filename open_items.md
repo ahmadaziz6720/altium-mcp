@@ -611,7 +611,19 @@ stand where these do not change them):
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-114339.ps1`, its output and errors beside it.
   Started 11:46 as pid 20164. Its watcher (`watch.py`) was ended by Claude Code for low
   memory at 11:53, the check itself still running and writing (1058 MB free); not started
-  again, as Claude Code's notice says, until the owner asks.
+  again, as Claude Code's notice says, until the owner asks: wrong, the run stood two hours
+  for nothing (the owner, 2026-12-05); a watcher ended is started again unasked.
+  The check ended 11:58, EXIT 0; its entry committed in `d42885d`. To sort, by a fresh
+  subagent, decided by the main session: A84 held (closed, `Held 2026-12-05`, point 1, every
+  closed item's regression and the twenty tools); point 2 (`render_pcb` paints a non-copper
+  board region over all, success) and point 4 (`route_path` takes a ringless via from the
+  rule, success) new Open items for the owner; point 3 (`get_altium_windows` lists the
+  resident form as a dialog) into A112 for group 8, its recovery to skip that form; point 5
+  into A88 for group 2 (`rollback_altium_script(discard_unsaved)` restores an open project's
+  sheet, a lead for the reload); point 6 into A96 for group 4 (the report's `PICKATASK`
+  document left open); point 7 into A32 (the `dismiss_dialog` workaround held); point 8 into
+  A61; point 9's sizes and `ResultText` lesson by `backlog:sort`'s rules. Then the release
+  page's "Scenario test: not run yet" replaced (step 7), and group 2 starts.
 - [x] A73: measured
   One Sonnet subagent beside group 1's scenario test, no Altium: 52,660 tokens, 1 minute, 11
   calls. Deferred: 3,993 tokens a turn for the names, about 2k per tool loaded.

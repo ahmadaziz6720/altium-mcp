@@ -233,6 +233,122 @@ class CreateRuleToolTest(unittest.TestCase):
                          ("W", "true", 7))
 
 
+def run_watched(coro_fn, replies, **kwargs):
+    """run, each reply a (response, dialogs) pair: the script error dialogs
+    Altium raises while that command runs, read by the real _run_query."""
+    import pcb_query
+    calls, dialogs = [], []
+
+    async def fake(command, params, **options):
+        calls.append((command, params))
+        reply, raised = replies[len(calls) - 1]
+        dialogs[:] = raised
+        if options.get("watcher") is not None:
+            await options["watcher"](asyncio.Event())
+        return reply(params) if callable(reply) else reply
+
+    async def watch_errors(errors, abort):
+        errors.extend(dialogs)
+
+    with mock.patch.object(main.altium_bridge, "execute_command", fake), \
+            mock.patch.object(pcb_query, "watch_errors", watch_errors):
+        out = json.loads(asyncio.run(coro_fn(None, **kwargs)))
+    return out, calls
+
+
+STOPPED = {"success": False, "aborted": True, "error": "stopped"}
+RESTORED = {"success": True, "result": {"success": True, "restored": True}}
+UNDECLARED = ["Undeclared identifier: InPad at Line:2, Char:49."]
+
+
+class RuleRefusalTest(unittest.TestCase):
+    """A126: a refusal names the scope that failed, without the position in
+    the server's own query text; a size with a unit in a scope is refused
+    before Altium is asked to compile it; a priority below 0 is refused
+    saying the range."""
+
+    def test_bad_scope2_named(self):
+        out, calls = run_watched(main.create_pcb_rule, [(STOPPED, UNDECLARED), (RESTORED, []), (counted(100, 12), [])],
+                                 rule_type="clearance", name="C", values={"gap_mils": 8}, scope1="IsVia",
+                                 scope2="InPad('X')", priority=2)
+        self.assertFalse(out["success"])
+        self.assertEqual(out["error"], "No rule was made: Altium could not evaluate scope2 InPad('X'): "
+                                       "Undeclared identifier: InPad.")
+        self.assertEqual([c[0] for c in calls], ["count_rule_scopes", "query_restore", "count_rule_scopes"],
+                         "scope1 counted alone tells which scope failed; create_pcb_rule is not sent")
+        self.assertEqual((calls[2][1]["scope1"], calls[2][1]["scope2"]), ("IsVia", ""))
+
+    def test_bad_scope1_named(self):
+        out, calls = run_watched(main.create_pcb_rule, [(STOPPED, UNDECLARED), (RESTORED, []), (STOPPED, UNDECLARED),
+                                                        (RESTORED, [])],
+                                 rule_type="clearance", name="C", values={"gap_mils": 8}, scope1="InPad('X')",
+                                 scope2="IsVia", priority=2)
+        self.assertEqual(out["error"], "No rule was made: Altium could not evaluate scope1 InPad('X'): "
+                                       "Undeclared identifier: InPad.")
+        self.assertNotIn("create_pcb_rule", [c[0] for c in calls])
+
+    def test_one_scope_to_ask_needs_no_second_count(self):
+        # A one-scope kind, and a two-scope one whose other scope is All
+        out, calls = run_watched(main.create_pcb_rule, [(counted(), [") expected at Line:2, Char:55."])],
+                                 rule_type="width", name="W", values={"min_mils": 5, "max_mils": 50,
+                                                                      "preferred_mils": 10}, scope1="IsVia And (")
+        self.assertEqual(out["error"], "No rule was made: Altium could not read scope1 IsVia And (: ) expected.")
+        self.assertEqual(len(calls), 1)
+        out, calls = run_watched(main.create_pcb_rule, [(STOPPED, UNDECLARED), (RESTORED, [])],
+                                 rule_type="clearance", name="C", values={"gap_mils": 8}, scope2="InPad('X')",
+                                 priority=2)
+        self.assertIn("could not evaluate scope2 InPad('X')", out["error"])
+        self.assertEqual([c[0] for c in calls], ["count_rule_scopes", "query_restore"])
+
+    def test_scripts_own_refusal_named(self):
+        refused = {"success": True, "result": "ERROR: Altium could not evaluate the scope InPad('X'): boom"}
+        out, _ = run_watched(main.create_pcb_rule, [(refused, [])], rule_type="width", name="W",
+                             values={"min_mils": 5, "max_mils": 50, "preferred_mils": 10}, scope1="InPad('X')")
+        self.assertEqual(out["error"], "No rule was made: Altium could not evaluate scope1 InPad('X'): boom")
+
+    def test_size_with_a_unit_refused_naming_the_unit_to_write(self):
+        engine = {"success": True, "result": {"success": True, "engine_unit": "mil", "matched": 0}}
+        out, calls = run_watched(main.create_pcb_rule, [(engine, [])], rule_type="clearance", name="C",
+                                 values={"gap_mils": 8}, scope1="IsVia", scope2="(HoleSize > 2mm)", priority=2)
+        self.assertFalse(out["success"])
+        self.assertTrue(out["error"].startswith("No rule was made: scope2 (HoleSize > 2mm) holds a size with a "
+                                                "unit (2mm)"), out["error"])
+        self.assertIn("bare number", out["error"])
+        self.assertIn("mil on this board: (HoleSize > 78.740157)", out["error"])
+        self.assertIn("stored as given", out["error"])
+        self.assertEqual([c[0] for c in calls], ["query_objects"], "neither counted nor made")
+        # The unit unknown: the message says where to read it
+        out, _ = run_watched(main.create_pcb_rule, [({"success": False, "error": "No PCB document is focused"}, [])],
+                             rule_type="hole_size", name="H", values={"min_mils": 5, "max_mils": 50},
+                             scope1="(HoleSize > 0.5 mm)")
+        self.assertIn("scope1 (HoleSize > 0.5 mm) holds a size with a unit (0.5 mm)", out["error"])
+        self.assertIn("engine_unit", out["error"])
+
+    def test_size_in_quoted_text_is_no_unit(self):
+        out, calls = run_watched(main.create_pcb_rule, [(counted(100, 3), []), (made, [])], rule_type="width",
+                                 name="W", values={"min_mils": 5, "max_mils": 50, "preferred_mils": 10},
+                                 scope1="InComponent('C 2.2mm')")
+        self.assertTrue(out["success"], out)
+        self.assertEqual([c[0] for c in calls], ["count_rule_scopes", "create_pcb_rule"])
+
+    def test_priority_below_zero_says_the_range(self):
+        out, calls = run(main.create_pcb_rule, [], rule_type="clearance", name="C", values={"gap_mils": 8},
+                         priority=-1)
+        self.assertEqual(out["error"], "No rule was made: priority -1 is out of range: 1 (the highest) to one more "
+                                       "than the kind's other rules, or 0 (or none) for 1")
+        self.assertEqual(calls, [])
+        for bad in (True, 1.5, "2"):
+            out, _ = run(main.create_pcb_rule, [], rule_type="clearance", name="C", values={"gap_mils": 8},
+                         priority=bad)
+            self.assertTrue(out["error"].startswith("No rule was made: priority is a whole number"), out["error"])
+
+    def test_every_refusal_before_altium_says_no_rule_was_made(self):
+        out, _ = run(main.create_pcb_rule, [], rule_type="clearance", name=" ", values={"gap_mils": 8})
+        self.assertTrue(out["error"].startswith("No rule was made: "), out["error"])
+        out, _ = run(main.create_pcb_rule, [], rule_type="clearance", name="C", values={})
+        self.assertTrue(out["error"].startswith("No rule was made: "), out["error"])
+
+
 class PresetToolTest(unittest.TestCase):
     RULES = {"success": True, "result": [board_rule("Clearance", "clearance", 1),
                                          board_rule("HoleToHoleClearance", "hole_to_hole", 1),

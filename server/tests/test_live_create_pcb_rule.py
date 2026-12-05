@@ -565,6 +565,36 @@ class LiveRuleScopeTest(unittest.TestCase):
         self.assertIn("already exists", out.get("error", ""), out)
         self.assertEqual(rules_on(self.board), before)
 
+    def test_refusal_names_the_scope(self):
+        # A126: a refusal says which scope failed, without the position in the
+        # server's own query text; a size with a unit is refused saying what to
+        # write, and what it says to write is taken
+        before = rules_on(self.board)
+        for scope1, scope2, label, bad in (("IsVia", "InPad('Y')", "scope2", "InPad('Y')"),
+                                           ("InPad('Y')", "IsVia", "scope1", "InPad('Y')"),
+                                           ("IsVia", "IsPad And (", "scope2", "IsPad And (")):
+            out = tool(main.create_pcb_rule(None, "clearance", "A126_Bad", {"gap_mils": 8}, scope1=scope1,
+                                            scope2=scope2, board_path=self.board, priority=2))
+            self.assertFalse(out.get("success"), out)
+            error = out.get("error", "")
+            self.assertTrue(error.startswith("No rule was made: "), error)
+            self.assertIn(f"{label} {bad}", error)
+            self.assertNotRegex(error, r"Line:\s*\d|Char:\s*\d", "the position is in the server's text")
+            self.assertEqual(rules_on(self.board), before, f"{scope1} / {scope2}: nothing left on the board")
+        out = tool(main.create_pcb_rule(None, "clearance", "A126_Unit", {"gap_mils": 8}, scope1="IsVia",
+                                        scope2="(HoleSize > 0.1mm)", board_path=self.board, priority=2))
+        self.assertFalse(out.get("success"), out)
+        error = out.get("error", "")
+        self.assertIn("scope2 (HoleSize > 0.1mm) holds a size with a unit (0.1mm)", error)
+        self.assertEqual(rules_on(self.board), before, "the unit: nothing left on the board")
+        written = re.search(r"\b(mil|mm) on this board: (\(HoleSize > [\d.]+\))", error)
+        self.assertIsNotNone(written, error)
+        out = tool(main.create_pcb_rule(None, "clearance", "A126_Unit", {"gap_mils": 8}, scope1="IsVia",
+                                        scope2=written.group(2), board_path=self.board, priority=2))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(rules_on(self.board)["A126_Unit"]["scope2"], written.group(2), "stored as written")
+        self.assertGreater(matches(out["scope_matches"]["scope2"])[0], 0, f"{written.group(2)} takes the vias in")
+
     def test_description_pair_example_matches_the_pair(self):
         example = re.search(r"InDifferentialPairClass\('[^']*'\)", main.create_pcb_rule.__doc__).group(0)
         out = tool(main.create_pcb_rule(None, "differential_pair", "A113_Pair", PAIR, scope1=example,

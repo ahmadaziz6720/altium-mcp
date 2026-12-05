@@ -8432,6 +8432,60 @@ def _scope_matches(rule_type: str, scope1: str, scope2: str, counts: dict) -> Tu
     return (found["scope1"] if len(found) == 1 else found), " ".join(warnings)
 
 
+_SCOPE_REFUSED = re.compile(r"Altium could not (evaluate|read) the (?:expression|scope)")
+
+
+async def _refused_scope(asked: list, error: str, query: dict) -> str:
+    """count_rule_scopes' refusal, naming the scope Altium refused (scope1
+    or scope2) and without the Line:n, Char:m of its message, a position in
+    the server's own query text, not in the scope given (A126). Altium's
+    dialog does not say which scope it was about: with two asked about, the
+    one not All, else scope1 is counted alone. Other refusals (a name taken,
+    a priority out of range) are returned as they are."""
+    error = re.sub(r"^ERROR:\s*", "", error)
+    found = _SCOPE_REFUSED.match(error)
+    if not found:
+        return error
+    label, scope = asked[0]
+    named = [a for a in asked if error.startswith(f"Altium could not evaluate the scope {a[1]}: ")]
+    if named:
+        label, scope = named[0]
+    elif len(asked) == 2 and asked[0][1].strip().lower() == "all":
+        label, scope = asked[1]
+    elif len(asked) == 2 and asked[1][1].strip().lower() != "all":
+        alone, alone_error = await _run_query("count_rule_scopes", {**query, "scope2": ""})
+        if alone is not None:
+            label, scope = asked[1]
+        else:
+            return await _refused_scope(asked[:1], alone_error, query)
+    said = error[found.end():]
+    if said.startswith(f" {scope}: "):
+        said = said[len(scope) + 1:]
+    said = re.sub(r"\s*at Line:\s*\d+,\s*Char:\s*\d+", "", said)
+    return f"Altium could not {found.group(1)} {label} {scope}{said}"
+
+
+async def _unit_in_scope(label: str, scope: str, board_path: str) -> str:
+    """The refusal of a scope holding a size with a unit, which Altium cannot
+    compile (") expected") and create_pcb_rule stores as given, never
+    converted: what to write instead, in the unit the query engine reads on
+    the board (A126). '' for a scope without one."""
+    import pcb_query
+
+    in_mm, in_mil, values = pcb_query.with_units(scope)
+    if not values:
+        return ""
+    head = (f"{label} {scope} holds a size with a unit ({', '.join(values)}), which a rule scope "
+            f"cannot take: a scope takes a bare number, which Altium reads in its query engine's unit for "
+            f"the board. The scope is stored as given, not converted, so ")
+    result, _ = await _run_query("query_objects", {"expr_mm": "IsVia", "expr_mil": "IsVia", "limit": 0,
+                                                   "area": "", "board_path": board_path})
+    unit = (result or {}).get("engine_unit")
+    if unit in ("mm", "mil"):
+        return head + f"write it in {unit} on this board: {in_mm if unit == 'mm' else in_mil}"
+    return head + "write the number bare, in the unit query_objects gives as engine_unit on this board"
+
+
 async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, scope2: str, comment: str,
                        replace: bool, board_path: str, priority: int, count_scopes: bool = True) -> dict:
     """create_pcb_rule's work, its result as a dict: checked, sent, read back.
@@ -8440,23 +8494,33 @@ async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, sco
     priority out of range is refused before the count."""
     import pcb_rules
 
+    refused = "No rule was made: "
     encoded, error = pcb_rules.encode_values(rule_type, values)
     if error:
-        return {"success": False, "error": error}
+        return {"success": False, "error": refused + error}
     if not str(name).strip():
-        return {"success": False, "error": "name is empty"}
-    if isinstance(priority, bool) or not isinstance(priority, int) or priority < 0:
-        return {"success": False, "error": "priority is a whole number: 1 is the highest of its kind, "
-                                           "0 or none leaves the rule at 1"}
+        return {"success": False, "error": refused + "name is empty"}
+    if isinstance(priority, bool) or not isinstance(priority, int):
+        return {"success": False, "error": refused + "priority is a whole number: 1 is the highest of its kind, "
+                                                     "0 or none leaves the rule at 1"}
+    if priority < 0:
+        return {"success": False, "error": refused + f"priority {priority} is out of range: 1 (the highest) to "
+                                                     f"one more than the kind's other rules, or 0 (or none) for 1"}
     scope1, scope2 = scope1 or "All", scope2 or "All"
+    asked = [("scope1", scope1)] + ([("scope2", scope2)] if rule_type in pcb_rules.BINARY_KINDS else [])
     counts = None
     if count_scopes:
-        counts, error = await _run_query("count_rule_scopes", {
-            "scope1": scope1, "scope2": scope2 if rule_type in pcb_rules.BINARY_KINDS else "",
-            "rule_kind": rule_type, "rule_name": name.strip(), "replace": "true" if replace else "false",
-            "priority": priority, "board_path": board_path})
+        # A size with a unit is a syntax error to Altium (A126)
+        for label, scope in asked:
+            error = await _unit_in_scope(label, scope, board_path)
+            if error:
+                return {"success": False, "error": refused + error}
+        query = {"scope1": scope1, "scope2": scope2 if len(asked) == 2 else "", "rule_kind": rule_type,
+                 "rule_name": name.strip(), "replace": "true" if replace else "false", "priority": priority,
+                 "board_path": board_path}
+        counts, error = await _run_query("count_rule_scopes", query)
         if counts is None:
-            return {"success": False, "error": f"No rule was made: {error}"}
+            return {"success": False, "error": refused + await _refused_scope(asked, error, query)}
     logger.info(f"Creating {rule_type} rule {name}")
     response = await altium_bridge.execute_command("create_pcb_rule", {
         "rule_kind": rule_type, "rule_name": name.strip(), "scope1": scope1,

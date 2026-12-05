@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125, A126.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
 2026-12-05, the fifth entry of 2026-12-05 (the scenario test of group 3 again (2)'s build,
 `build-20261205-201347`): A113 held and closed; A126, new, its refusals' wording, taken
 into group 4; A34, A96 and A125 met again. Sorted 2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
@@ -878,7 +878,14 @@ stand where these do not change them):
   rotation default applied to a placement with only `visible`; such a placement now sends
   only the visibility. New live test 1/1, `test_live_silk_vias` 5/5, offline 962/962;
   `set_designator_positions` +17 characters. A96 in `a52e01c`.
-- [ ] A126: committed
+- [x] A126: committed
+  One default-model subagent, 167,831 tokens, 12 minutes, 61 calls. New offline class 8/8,
+  offline 970/970, live `LiveRuleScopeTest` 6/6; `LiveCreatePcbRuleTest` and
+  `LiveRulePriorityDrcTest` cut short by the memory limit (Altium at 3.7 GB), left to
+  group 4's live pass. No description change. Its "Decided": the unit named is the one the
+  board's query engine reads (mm or mil, the code against the plan's "mil"); scope1 counted
+  alone once more after a two-scope refusal; "No rule was made: " leads every refusal made
+  before Altium is asked. A123 in `b33d3c7`.
 - [ ] Group 4: tests and release (build: )
 - [ ] Group 4: scenario test (session id: ), its outcome sorted
 - [ ] A90: committed
@@ -2727,31 +2734,6 @@ Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
 `0.8.0-20261205-201347`: a differential pair object still listed as `"object 18"` in
 `query_objects`' `by_kind`.
 
-### A126 - `create_pcb_rule`'s refusals do not say which scope failed or why, and name the server's own text position - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-05 (fifth, the scenario test of build
-`0.8.0-20261205-201347`), points 3 to 6. The refusals of A113's fix are right; their words
-are not.
-(3) A size with a unit in a scope (`(HoleSize > 2mm)`) is refused by `create_pcb_rule` with
-") expected", while `query_objects` takes the same text and converts it (to `(HoleSize >
-78.740157)`): the refusal is right, as the rule would store the text as given, but the two
-tools read one expression two ways and the refusal does not say why.
-(4) A two-scope rule's refusal does not say which scope failed: a bad scope2 gives the same
-message a bad scope1 would.
-(5) The message's position (`Line:2, Char:50` for `InPad('X')` at the scope's first
-character; `Char:55` for `(HoleSize > 2mm)`) is in the server's own query text, not the
-scope given, so of no use to the caller.
-(6) `priority=-1` is refused with "priority is a whole number: ...", which -1 is, and without
-the "No rule was made: " the other refusals carry.
-
-Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run: a refusal names
-the scope that failed (scope1 or scope2); the server's own `Line:n, Char:m` position is
-dropped from Altium's message; a scope holding a size with a unit is refused saying a scope
-takes a bare number in the board's unit (mil), the scope stored as given, not converted;
-`priority=-1` refused with "No rule was made: " and a message saying the range, as the other
-refusals. Because each keeps the result true with the smallest change and the scope count
-is the run's own code (A113).
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3645,5 +3627,87 @@ Test after: `tests.test_live_designator_visibility` 1/1 (hidden and shown again,
 the centre within 1 mil), `tests.test_live_silk_vias` 5/5 (calls
 `set_designator_positions`), offline `tests.test_silkscreen` 31/31, the whole list of
 `tests.yml` 962/962. The test closes its board unsaved.
+
+Fixed in the commit that moves it here.
+
+### A126 - `create_pcb_rule`'s refusals do not say which scope failed or why, and name the server's own text position - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entry of 2026-12-05 (fifth, the scenario test of build
+`0.8.0-20261205-201347`), points 3 to 6. The refusals of A113's fix are right; their words
+are not.
+(3) A size with a unit in a scope (`(HoleSize > 2mm)`) is refused by `create_pcb_rule` with
+") expected", while `query_objects` takes the same text and converts it (to `(HoleSize >
+78.740157)`): the refusal is right, as the rule would store the text as given, but the two
+tools read one expression two ways and the refusal does not say why.
+(4) A two-scope rule's refusal does not say which scope failed: a bad scope2 gives the same
+message a bad scope1 would.
+(5) The message's position (`Line:2, Char:50` for `InPad('X')` at the scope's first
+character; `Char:55` for `(HoleSize > 2mm)`) is in the server's own query text, not the
+scope given, so of no use to the caller.
+(6) `priority=-1` is refused with "priority is a whole number: ...", which -1 is, and without
+the "No rule was made: " the other refusals carry.
+
+Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run: a refusal names
+the scope that failed (scope1 or scope2); the server's own `Line:n, Char:m` position is
+dropped from Altium's message; a scope holding a size with a unit is refused saying a scope
+takes a bare number in the board's unit (mil), the scope stored as given, not converted;
+`priority=-1` refused with "No rule was made: " and a message saying the range, as the other
+refusals. Because each keeps the result true with the smallest change and the scope count
+is the run's own code (A113).
+
+The cause, 2026-12-05: in Python. `count_rule_scopes` counts both scopes in one call, and
+Altium's compile error comes as its script error dialog, read by `pcb_query.watch_errors`,
+which says nothing of which scope the script was on; `_create_rule` passed the dialog's text
+on whole, its position in the temporary rule's text (`QueryFreshExpression` wraps the scope)
+included. A unit in a scope reached Altium, whose compiler stops at it. The priority check
+took -1 with the non-integers.
+
+Fixed 2026-12-05, in `server/main.py` alone (no `.pas` change): `_refused_scope` turns a
+scope refusal into "Altium could not evaluate (or read) scope1|scope2 <scope>: <Altium's
+message>", its `at Line:n, Char:m` dropped; the scope is the one the script's own message
+names, the one not All of a two-scope rule, or, both other than All, found by counting scope1
+alone again (only after a refusal; a call that passes costs nothing more). A name taken or a
+priority out of range passes as it was. `_unit_in_scope` refuses, before the count, a scope
+holding a size with a unit (`pcb_query.with_units`, quoted text left out): "scope2
+(HoleSize > 2mm) holds a size with a unit (2mm), which a rule scope cannot take: a scope takes
+a bare number, which Altium reads in its query engine's unit for the board. The scope is stored
+as given, not converted, so write it in mil on this board: (HoleSize > 78.740157)", the unit
+read by a `query_objects` call made only then (without one, it names `engine_unit`).
+`priority=-1`: "No rule was made: priority -1 is out of range: 1 (the highest) to one more than
+the kind's other rules, or 0 (or none) for 1"; a value or an empty name is refused with "No
+rule was made: " too. The tool's description is unchanged.
+
+Decided 2026-12-05 by the run, not the owner: the refusal names the unit the query engine
+reads on that board (`engine_unit`), not mil as the decision above wrote, because `pcb_query`
+and the script's `QueryUnit` find the engine reading bare numbers in mm on some boards and in
+mil on others, so a fixed "mil" could be false; the code wins over the plan's figure.
+
+Decided 2026-12-05 by the run, not the owner: the failing scope of a two-scope rule is found
+by counting scope1 alone after a refusal, not by counting each scope in a call of its own,
+because Altium's dialog does not say which scope it was about, and so a rule that passes
+costs no extra call and the `.pas` stays as it is.
+
+Decided 2026-12-05 by the run, not the owner: "No rule was made: " leads every refusal made
+before Altium is asked (a value, an empty name, a priority), not only the priority's, because
+point 6 asks the refusals to read alike and it is one prefix.
+
+Test before: offline `tests.test_fab_presets.RuleRefusalTest` (new, 8 tests; the bridge and
+Altium's dialogs faked through the real `_run_query`): FAILED (failures=6, errors=1), e.g.
+"No rule was made: Altium could not evaluate the expression: Undeclared identifier: InPad at
+Line:2, Char:49." where "...evaluate scope2 InPad('X'): Undeclared identifier: InPad." was
+expected, "priority is a whole number: ..." for -1, and the unit's case sent on to the count.
+Live `tests.test_live_create_pcb_rule.LiveRuleScopeTest.test_refusal_names_the_scope` (new,
+a copy of the WiFi example board; a clearance rule with a bad scope2, a bad scope1, a syntax
+error in scope2 and `(HoleSize > 0.1mm)` in scope2, the board's rules read by script after
+each; then the scope the refusal says to write made into a rule and read back): FAILED,
+`"scope2 InPad('Y')" not found in 'No rule was made: Altium could not evaluate the expression:
+Undeclared identifier: InPad at Line:2, Char:50.'`.
+
+Test after: `RuleRefusalTest` 8/8, `tests.test_fab_presets` and `tests.test_pcb_query` 57/57,
+the whole list of `tests.yml` 970/970; live `LiveRuleScopeTest` 6/6 (the new test, A113's
+five), the board copy closed unsaved, nothing left on it by a refusal, the written scope
+stored as given and matching the vias. Not run after the change: `LiveCreatePcbRuleTest` (3)
+and `LiveRulePriorityDrcTest` (1), refused by the server's memory guard (Altium at 3.7 GB);
+the group's pass after the restart runs them.
 
 Fixed in the commit that moves it here.

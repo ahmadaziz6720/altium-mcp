@@ -3556,3 +3556,5 @@ Release: `bin\0.8.0-20261206-022148` (build `0.8.0-ad25-20261206-022148 ac50e63`
    open in Altium (not modified), left by the probe that found the cause. Harmless here, but
    a later `board_path`-less call takes the focused board, and they hold memory: a probe
    closes its boards.
+
+Sorted into the run's lessons in open_items.md (2). Held: A126 (1).

@@ -13,6 +13,9 @@ upstream, run and held, or decided against moves with its record to
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
 **Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
+2026-12-06, the entry of 2026-12-06 (the scenario test of group 4 again (2)'s build,
+`build-20261206-022148`): A126 held and closed; a probe's boards left open in Altium, a
+lesson in the run's section. Sorted
 2026-12-06, the sixth entry of 2026-12-05 (the scenario test of group 4's build,
 `build-20261205-234756`): A94, A89, A93, A96 and A123 held and closed; A126 back to Open,
 its refusal holding for one bad scope and not for two, taken again into the run as A126
@@ -597,6 +600,10 @@ A live test's costly setup (a board copy, copper deleted call by call) is made o
 class (`setUpClass`), dry runs before the real run; a probe finds its short case before
 long ones; the old code's failure is run once (A89: 40 minutes, 11.5 of them the live
 module run twice, 9 in probe dry runs, 4 on a long net first).
+A probe's or a live test's boards are closed by it, unsaved, before it reports, and the
+main session lists Altium's open documents after each item that reached Altium (from
+findings 2026-12-06, point 2: two boards of A126's probe were still open at the scenario
+test's start).
 
 ### Opening answer
 
@@ -933,9 +940,15 @@ stand where these do not change them):
   this build; their live test runs in group 5's pass. Release steps 1 to 5 by the main
   session: pushed, copied, venv built, registered in both projects, tag pushed, release
   page with no files. The listing: no description changed. A126 in `ac50e63`.
-- [ ] Group 4 again (2): scenario test (session id: `fa2ab6e0-9497-40ca-942a-1121b875d3e8`), its outcome sorted
+- [x] Group 4 again (2): scenario test (session id: `fa2ab6e0-9497-40ca-942a-1121b875d3e8`), its outcome sorted
   Altium restarted (651 files unchanged, no dialog), 975 MB; 1830 MB free. Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-022148.ps1` (`-Resume` for a resume).
+  Started 02:23 as pid 2844; its watcher ended by Claude Code for low memory at 02:25 (1340
+  MB free), started again at once; ended 02:26:28, EXIT 0, not resumed (3 minutes, 37 turns,
+  $1.06); its entry committed in `4968ba7`. A64 (c) and A63 (c), named in its sentence, not
+  run: their proof is group 5's check. Sorted by one default-model subagent beside A90, as
+  decided: A126 held and closed; point 2 (a probe's boards left open) a lesson above. The
+  release page's scenario line replaced. The release record in `33401f8`.
 - [ ] A90: committed
 - [ ] A91: committed
 - [x] A48: committed
@@ -3420,170 +3433,3 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
-
-### A126 - `create_pcb_rule`'s refusals do not say which scope failed or why, and name the server's own text position - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-05 (fifth, the scenario test of build
-`0.8.0-20261205-201347`), points 3 to 6. The refusals of A113's fix are right; their words
-are not.
-(3) A size with a unit in a scope (`(HoleSize > 2mm)`) is refused by `create_pcb_rule` with
-") expected", while `query_objects` takes the same text and converts it (to `(HoleSize >
-78.740157)`): the refusal is right, as the rule would store the text as given, but the two
-tools read one expression two ways and the refusal does not say why.
-(4) A two-scope rule's refusal does not say which scope failed: a bad scope2 gives the same
-message a bad scope1 would.
-(5) The message's position (`Line:2, Char:50` for `InPad('X')` at the scope's first
-character; `Char:55` for `(HoleSize > 2mm)`) is in the server's own query text, not the
-scope given, so of no use to the caller.
-(6) `priority=-1` is refused with "priority is a whole number: ...", which -1 is, and without
-the "No rule was made: " the other refusals carry.
-
-Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run: a refusal names
-the scope that failed (scope1 or scope2); the server's own `Line:n, Char:m` position is
-dropped from Altium's message; a scope holding a size with a unit is refused saying a scope
-takes a bare number in the board's unit (mil), the scope stored as given, not converted;
-`priority=-1` refused with "No rule was made: " and a message saying the range, as the other
-refusals. Because each keeps the result true with the smallest change and the scope count
-is the run's own code (A113).
-
-The cause, 2026-12-05: in Python. `count_rule_scopes` counts both scopes in one call, and
-Altium's compile error comes as its script error dialog, read by `pcb_query.watch_errors`,
-which says nothing of which scope the script was on; `_create_rule` passed the dialog's text
-on whole, its position in the temporary rule's text (`QueryFreshExpression` wraps the scope)
-included. A unit in a scope reached Altium, whose compiler stops at it. The priority check
-took -1 with the non-integers.
-
-Fixed 2026-12-05, in `server/main.py` alone (no `.pas` change): `_refused_scope` turns a
-scope refusal into "Altium could not evaluate (or read) scope1|scope2 <scope>: <Altium's
-message>", its `at Line:n, Char:m` dropped; the scope is the one the script's own message
-names, the one not All of a two-scope rule, or, both other than All, found by counting scope1
-alone again (only after a refusal; a call that passes costs nothing more). A name taken or a
-priority out of range passes as it was. `_unit_in_scope` refuses, before the count, a scope
-holding a size with a unit (`pcb_query.with_units`, quoted text left out): "scope2
-(HoleSize > 2mm) holds a size with a unit (2mm), which a rule scope cannot take: a scope takes
-a bare number, which Altium reads in its query engine's unit for the board. The scope is stored
-as given, not converted, so write it in mil on this board: (HoleSize > 78.740157)", the unit
-read by a `query_objects` call made only then (without one, it names `engine_unit`).
-`priority=-1`: "No rule was made: priority -1 is out of range: 1 (the highest) to one more than
-the kind's other rules, or 0 (or none) for 1"; a value or an empty name is refused with "No
-rule was made: " too. The tool's description is unchanged.
-
-Decided 2026-12-05 by the run, not the owner: the refusal names the unit the query engine
-reads on that board (`engine_unit`), not mil as the decision above wrote, because `pcb_query`
-and the script's `QueryUnit` find the engine reading bare numbers in mm on some boards and in
-mil on others, so a fixed "mil" could be false; the code wins over the plan's figure.
-
-Decided 2026-12-05 by the run, not the owner: the failing scope of a two-scope rule is found
-by counting scope1 alone after a refusal, not by counting each scope in a call of its own,
-because Altium's dialog does not say which scope it was about, and so a rule that passes
-costs no extra call and the `.pas` stays as it is.
-
-Decided 2026-12-05 by the run, not the owner: "No rule was made: " leads every refusal made
-before Altium is asked (a value, an empty name, a priority), not only the priority's, because
-point 6 asks the refusals to read alike and it is one prefix.
-
-Test before: offline `tests.test_fab_presets.RuleRefusalTest` (new, 8 tests; the bridge and
-Altium's dialogs faked through the real `_run_query`): FAILED (failures=6, errors=1), e.g.
-"No rule was made: Altium could not evaluate the expression: Undeclared identifier: InPad at
-Line:2, Char:49." where "...evaluate scope2 InPad('X'): Undeclared identifier: InPad." was
-expected, "priority is a whole number: ..." for -1, and the unit's case sent on to the count.
-Live `tests.test_live_create_pcb_rule.LiveRuleScopeTest.test_refusal_names_the_scope` (new,
-a copy of the WiFi example board; a clearance rule with a bad scope2, a bad scope1, a syntax
-error in scope2 and `(HoleSize > 0.1mm)` in scope2, the board's rules read by script after
-each; then the scope the refusal says to write made into a rule and read back): FAILED,
-`"scope2 InPad('Y')" not found in 'No rule was made: Altium could not evaluate the expression:
-Undeclared identifier: InPad at Line:2, Char:50.'`.
-
-Test after: `RuleRefusalTest` 8/8, `tests.test_fab_presets` and `tests.test_pcb_query` 57/57,
-the whole list of `tests.yml` 970/970; live `LiveRuleScopeTest` 6/6 (the new test, A113's
-five), the board copy closed unsaved, nothing left on it by a refusal, the written scope
-stored as given and matching the vias. Not run after the change: `LiveCreatePcbRuleTest` (3)
-and `LiveRulePriorityDrcTest` (1), refused by the server's memory guard (Altium at 3.7 GB);
-the group's pass after the restart runs them.
-
-Fixed in `fe9d4a5`, released in `build-20261205-234756`.
-
-Failed 2026-12-06: the scenario test of build 0.8.0-20261205-234756 (findings 2026-12-05,
-sixth entry, point 6) held for one bad scope and not for two. Right: a bad scope2 named
-("Altium could not evaluate scope2 InPad('X'): Undeclared identifier: InPad."), a bad scope1
-likewise, a syntax error in scope2, a unit in a scope (the text to write given, and that
-text then made a rule), `priority=-1` with "No rule was made: " and the range. Wrong: a
-clearance with both scopes bad (`InPad('X')` and `InPad('Y')`, or a syntax error in each)
-returned "No rule was made: Not run: 'count_rule_scopes' would wait behind a message Altium
-is showing that waits for an answer: 'X2' (#32770, buttons: OK, Cancel): Undeclared
-identifier: InPad at Line:2, Char:50. Continue execution?. Answer it with
-answer_altium_message ..." (the syntax case ") expected at Line:2, Char:103"), and left that
-script error box open in Altium, with an "Information" box "There is another instance of
-running, but it is busy at the moment" (OK): every later call was refused until both were
-answered (`answer_altium_message` Cancel, then OK). Three times, once among parallel calls
-and twice alone. No rule was made and no temporary rule was left (rules read by script).
-Reported `success` false, but with a message about a box the server itself left, and the
-server's own text position the fix meant to drop. The entry's reading of the cause: the
-recount of scope1 alone starts while the first count's second error box, cancelled by a
-posted message, is still up. Taken again into the run as A126 again (2), before group 5.
-
-Met 2026-12-06 (findings 2026-12-05, sixth entry, point 7), build `0.8.0-20261205-234756`:
-`query_objects`' refusal still gives the server's own position ("Undeclared identifier:
-InPad at Line:2, Char:50"), as A126 changed `create_pcb_rule` only.
-
-Decided 2026-12-06 by the run, not the owner: taken into A126 again (2), because it is the
-same slip in the same refusal path and the run's own A126 left it.
-
-Again (2), 2026-12-06, from the scenario test of build `0.8.0-20261205-234756` (points 6
-and 7): a clearance with both scopes bad (`InPad('X')`/`InPad('Y')`, or a syntax error in
-both) was refused with "Not run: 'count_rule_scopes' would wait behind a message ..." and
-left Altium's script error box and an "Information" box ("There is another instance of
-running, but it is busy") open; every later call was refused until both were answered.
-`query_objects`' refusal still gave the server's own `Line:n, Char:m`.
-
-The cause, 2026-12-06, read from Altium's windows by a probe every 50 ms: Cancel on the
-script error box ("Continue execution?") ends only the expression being evaluated, and
-the script goes on. With scope1 bad, the second box was cancelled (abort set), the count
-went on to compile scope2 and raised a third box 0.7 s later. `_execute_watched` had
-cancelled the watcher at the abort, so nobody answered that box. The `-REditScript:Stop`
-then sent met it, and the launcher's "another instance ... busy" box joined it. Both
-blocked `query_restore` and the recount of scope1. With one bad scope no box comes after
-the cancel, which is why those cases held. Point 7: `_run_query` passed Altium's
-message on with its position in `QueryFreshExpression`'s text; only `_refused_scope`
-dropped it.
-
-Fixed 2026-12-06, in `server/main.py` alone (no `.pas` change): when the watcher gives up
-on a query (`_execute_watched`), it keeps running. Each later script error box is
-cancelled as before, and the script gets `ABORT_GRACE` (3 s) to end by itself. A script
-that ends is not stopped; one that does not is stopped as before, with the locks held.
-Either way the call is "aborted", so `query_restore` follows. `_run_query` drops
-`at Line:n, Char:m` from every message it gives (`query_objects`, `which_rule`, the
-scope count). The both-bad refusal names scope1, found by the recount as before. Tool
-descriptions unchanged.
-
-Test before: live
-`tests.test_live_create_pcb_rule.LiveRuleScopeTest.test_both_scopes_bad_refused_leaving_no_box`
-(new: on a copy of an Altium example board, both-bad `InPad('X')`/`InPad('Y')`, then
-`InNet('A'`/`InNet('B'`. Altium's message boxes are read from its windows
-(`altium_messages.find`) after each refusal. A good rule follows each, the board's
-rules are read by script, then `query_objects("InPad('Q')")`'s refusal; any box left is
-answered in cleanup): FAILED, `["'Information' (TMessageForm, buttons: OK)", "'X2'
-(#32770, buttons: OK, Cancel): Undeclared identifier: InPad at Line:2, Char:50. Continue
-execution?"] != []`.
-
-Test after: the new live test passes. Both cases are refused with "No rule was made:
-Altium could not evaluate scope1 InPad('X'): Undeclared identifier: InPad." (the syntax
-case: "... scope1 InNet('A': ) expected."). No box is left, the next good rule is made,
-and `query_objects` gives no position. Each refusal took 3.5 to 4.3 s, and no Stop was
-sent. The live module `tests.test_live_create_pcb_rule` passes 11/11 (A126, A113, A38,
-A14), no box left after it. Offline `tests.test_pcb_query` and `tests.test_fab_presets`
-pass 59/59 (new: `WatchedCommandTest.test_watcher_answers_after_abort_until_the_script_ends`,
-`RunQueryTest.test_refusal_without_the_servers_text_position`), and the whole list of
-`tests.yml` 980/980. Altium differs from the plan's figures: a syntax error in both
-scopes also raises two boxes per scope, so it is refused as "could not evaluate", and its
-position was Char:101, not 103.
-
-Fixed in `ac50e63`, released in `build-20261206-022148`.
-
-Decided 2026-12-06 by the run, not the owner: the both-bad refusal names scope1 alone,
-because the recount proves only scope1 bad; after the cancel, scope2's box carries the
-same text, so the code cannot honestly say scope2 failed too.
-
-Decided 2026-12-06 by the run, not the owner: the position is dropped in `_run_query`,
-so for `which_rule` and the scope count too, not in `query_objects` alone, because it is
-the same server-text position in every caller and one place is the smaller change.

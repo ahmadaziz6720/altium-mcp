@@ -3473,3 +3473,5 @@ Release: `bin\0.8.0-20261205-201347` (build `0.8.0-ad25-20261205-201347 1c1def6`
 7. Met again: A34, two resident script projects open at the start and the focus on one of them,
    no design project open; A96, the DRC report tab left open after `run_drc`; A125, a
    differential pair object still listed as `"object 18"` in `query_objects`' `by_kind`.
+
+Sorted into A126 (3 to 6), new, into the run's group 4; A34, A96, A125 (7). Held: A113 (1, 2).

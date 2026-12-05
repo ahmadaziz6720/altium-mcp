@@ -3428,3 +3428,5 @@ Release: `bin\0.8.0-20261205-194401` (build `0.8.0-ad25-20261205-194401 5465a99`
 5. Minor: `query_objects` lists a differential pair object as `"object 18"` in `by_kind`.
 6. Minor: a `priority` out of range is refused only after the scope count has run (one query
    call for nothing); the range is known before.
+
+Sorted into A113 (3, 4, 6), back to Open; A125 (5), new. Held: A38 (1), A124 (2).

@@ -3090,6 +3090,143 @@ does that step itself, because the batch DRC orders a kind's rules by that value
 `Priority`, so a script that adds, deletes or changes rules would leave the DRC's order as it
 was, and the step changes no `Priority` read back (A38).
 
+### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - CLOSED 2026-12-05
+
+`create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
+adding at 1 and removing and adding again (A14); `get_pcb_rules`, the iterator's `Priority`
+and `FindDominantRuleForObject` all give the order asked, but the batch DRC in the same
+session checks by the order the rules were added, the last added winning: a via ring rule
+put at 2 by the preset gave 14 violations where the rule at 1 dominates every via, 0 after a
+save, close and reopen; a rule then made at the lowest priority gave 17 violations of it.
+Reported success with a wrong result for any check run before a reopen. Local: find the
+Altium call that refreshes the rule order (or what the rules editor does on OK), else the
+tool saves, closes and reopens the board, or refuses `priority` other than 1 and says so;
+a live test with a DRC after the move that fails today. Usage until then: save, close and
+reopen the board after setting a priority or a preset, before `run_drc`. (2026-11-15,
+second entry, 5.) For the next run.
+
+Met again 2026-11-30 (findings 2026-11-30, "a four-layer board routed", point 3), build
+`0.7.0-20261115-172812`, and the usage held: three class width rules made at priority 1, the
+`All` width rule fallen to 4; `run_drc` gave 156 width violations of the `All` rule on 30
+and 100 mil tracks, 0 after a save, close and reopen. Its stale designators are A92.
+
+Cause (2026-12-05, probed on AD25 with sandbox scripts and the batch DRC): the batch DRC
+orders a kind's rules by a value of its own: the lowest first, ties in the order added. It
+does not use the `Priority` that the iterator, `get_pcb_rules` and
+`FindDominantRuleForObject` read. `AddPCBObject` puts the rule it adds at priority 1 but
+gives every rule it adds, or adds again, the same such value. So in the session the first
+rule added wins, not the last as the entry had it. The preset's via rule at 1 lost to an
+earlier rule at 2, and a re-added rule moves to the end. No re-add order can fix it:
+removing a kind's rules and adding them back lowest first left the DRC on the rule at 2.
+Adding them highest first made the DRC right but reversed every `Priority`.
+
+`Rule.Priority := n` raises an exception. `IPCB_Rule.SetState_Priority(N)` exists: it sets
+the DRC's value to N literally and changes no `Priority` read back. With two rules A then B
+(B at 1): touching A alone gives B the win; touching both gives A the win, whatever the
+order.
+
+These do not refresh the DRC's order: a save without a close; `SendMessageToRobots` with
+`PCBM_SystemInvalid` (13) and `PCBM_SystemValid` (14). These are undeclared on AD25:
+Board.RebuildRules, SortRules, InvalidateRules, RulesChanged, UpdateRules, RefreshRules,
+ClearRuleCache, InvalidateRuleCache, MoveRule, ResetRulePriorities, NormalizeRulePriorities,
+SetState_RulePriority, InvalidateDRC, and PCBServer.RefreshRules.
+
+On the Altium tested, the DRC dialog's violation limit is 30, so the run's "30" counts are
+that limit.
+
+Fix: after it adds or moves rules, `CreatePCBRule` gives every rule of the kind
+`SetState_Priority(its own Priority)` (`RefreshRuleOrder` in `pcb_utils.pas`). That covers
+`create_pcb_rule` and each rule of `create_pcb_rules_preset`. The kind's priorities are read
+before and after. If one changed, the call fails and names both lists; the rule stays on the
+board. No new tool, no new argument, no description change.
+
+Decided 2026-12-05 by the run, not the owner: the plan's remove-and-add-again in priority
+order was replaced by setting each rule of the kind to its own Priority, because the probe
+showed that re-adding cannot make the DRC's order and Priority agree, while this makes both
+agree with no reopen.
+
+Decided 2026-12-05 by the run, not the owner: if that step changes a Priority, the call
+fails and names both lists, the rule kept, because the result must not report success with
+priorities that changed.
+
+Test before:
+`tests.test_live_create_pcb_rule.LiveRulePriorityDrcTest.test_drc_follows_the_priority_set`,
+on a copy of one of Altium's example boards. It makes a 9 mil `IsVia` ring rule, then runs
+`create_pcb_rules_preset("jlcpcb_2layer_1oz")`, which puts the 0.05 mm via rule at 1. Before
+the fix it failed with `AssertionError: 30 != 0 : the via rule at priority 1 dominates every
+via, A38_Strict at 2 none`.
+
+Test after: it passes, with the via rule at 2 at 0, then a rule at the lowest priority at 0,
+then a new rule at 1 taking every failing via. `test_live_create_pcb_rule` and
+`test_live_pcb_rules` 5/5, `test_live_drc` 14/14, offline 905/905.
+
+Fixed in `fde31b4`, released in `build-20261205-194401`.
+
+Held 2026-12-05: build 0.8.0-20261205-194401, findings 2026-12-05 (fourth entry, the
+scenario test of group 3's build), point 1: on a 2-layer board with 17 vias, a 5 mil `IsVia`
+ring rule made at 1, then `create_pcb_rules_preset("jlcpcb_2layer_1oz")` put its via ring rule
+at 1 and the 5 mil rule at 2: `run_drc` of the ring rules in the same session gave 0 (14 on
+build `143551`). A 6 mil rule at the lowest priority: 0; a new 6 mil rule at 1: all 17 vias,
+of that rule; moved to 3 with `replace`: 0. The ring rules' `Priority` read 1 to 5 in the
+order asked, `FindDominantRuleForObject` the preset's rule for every via; 0 again after
+`reload_document(save=true)`.
+
+### A124 - `reload_document`'s refusal of a modified document does not name `save=true`, and a save's result does not say it saved - CLOSED 2026-12-05
+
+Sorted out of the entry of 2026-12-05 (second), point 1, the scenario test of build
+`0.8.0-20261205-162656`, small, beside A88's fix that held. `reload_document` with no
+argument on a modified document is refused, rightly, but its message still says "Save it
+first, or pass discard_changes=true", not naming the `save=true` the same tool now has; and
+a successful `save=true` returns only the file's size and time, nothing saying the document
+was saved.
+
+Proposed: local; the refusal names `save=true` beside `discard_changes=true`, and a save's
+result says it saved (one short field).
+
+Decided 2026-12-05 by the run, not the owner: taken into group 3 of the run, test first
+(offline where it can), because it is small and in the files of A88's fix.
+
+Cause: the refusal is written in the bridge script (`ExecuteReloadDocument` in
+`Altium_API.pas`) and was left as it was when A88 gave the tool `save`; and a save's result
+was the reload's own, which carries nothing of the save before it.
+
+Fix: the refusal reads "... has unsaved changes. Pass save=true to save it first, or
+discard_changes=true to drop them."; after a save that wrote the file the result carries
+`"saved": true`, on success and on a reload that failed after it; a reload without `save`
+carries no such field. The tool description grew by 34 characters (its Returns: "saved
+true after a save").
+
+Decided 2026-12-05 by the run, not the owner: the refusal is changed in the bridge script,
+where it is written, and tested offline by reading that script's text, because Altium was
+in use by another session and rewording the bridge's message in Python would tie the
+server to that script's text; a live test of it is added (`test_modified_refused_naming_save` in
+`server/tests/test_live_reload_document.py`, and `saved` checked in `test_save_board`),
+not run here: the scenario test is its proof.
+
+Decided 2026-12-05 by the run, not the owner: `"saved": true` also on a reload that failed
+after the save, because the file was written and a result without it would say less than
+what happened.
+
+Test before (`ReloadDocumentToolTest`, `server/tests/test_sandbox.py`, Altium faked):
+`test_save_written_then_reloaded` failed, `AssertionError: None is not True : {'success':
+True, 'path': ..., 'kind': 'PCB', 'file_size': 5, 'file_mtime': ...}`;
+`test_saved_then_reload_failed_still_says_saved` failed, `None is not True : {'success':
+False, 'error': 'ERROR: Closed it but could not open it again'}`;
+`test_refusal_of_a_modified_document_names_save` failed, `'save=true' not found in "has
+unsaved changes. Save it first, ' + 'or pass discard_changes=true to drop them.'"`;
+`test_reload_without_save_does_not_say_saved` passed (a guard). After: the class 9/9, four
+of them new; offline 905/905. The live tests were not run (Altium in use by another
+session).
+
+Fixed in `944ceb7`, released in `build-20261205-194401`.
+
+Held 2026-12-05: build 0.8.0-20261205-194401, findings 2026-12-05 (fourth entry, the
+scenario test of group 3's build), point 2: a modified board with no argument was refused
+with "has unsaved changes. Pass save=true to save it first, or discard_changes=true to drop
+them."; both arguments together still refused; `save=true` gave `"saved": true` with a new
+size and time; a reload of the clean board and one with `discard_changes=true` carry no
+`saved`.
+
 ## Not items
 
 ## Run 2026-11-14

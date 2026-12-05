@@ -12,8 +12,11 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A116 to A118, A120 to A123.** Sorted
-2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A113, A116 to A118, A120 to A123, A125.** Sorted
+2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
+`build-20261205-194401`): A38 and A124 held and closed; A113 back to Open, its refusal
+holding only once per scope in a session, taken again into the run; A125, new, for the
+owner. Sorted 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
 `build-20261205-162656`): A88 and A115 held and closed; A25 back to Open, its region set
@@ -375,6 +378,11 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     result says it saved. Test first, offline where it can: the message and the result's
     field missing today. Files: `server/main.py` (or the module `reload_document` is in),
     tests.
+  - Again (2), 2026-12-05: A113's refusal held only the first time a scope was given in a
+    session; a second try made the rule, and a rule with an uncompilable scope on the board
+    made every later rule call fail (group 3's check, findings 2026-12-05 fourth entry,
+    point 4); fixed again, with a priority out of range refused before the count (point 6),
+    and checked again before group 4.
 - **Group 4, routing, silkscreen and the DRC report** (`server/router.py`,
   `server/silkscreen.py`, `server/drc.py`, `server/main.py`): A94, A89, A93, A96, A123.
   Cost: five subagents (two probes), a release, a scenario test.
@@ -786,13 +794,23 @@ stand where these do not change them):
   main session: pushed, copied, venv built, registered in both projects, tag pushed,
   release page with no files. The listing: +145 characters (+0.07%). Waiting items given
   their commit and this build.
-- [ ] Group 3: scenario test (session id: `b97cdc4f-518e-4936-8dbf-6d12c6fbe72f`), its outcome sorted
+- [x] Group 3: scenario test (session id: `b97cdc4f-518e-4936-8dbf-6d12c6fbe72f`), its outcome sorted
   Altium not restarted: its close after the live pass raised "Unsaved Changes" for the
   server's own resident script project (`MCPResident.PrjScr`), Cancel pressed; 1571 MB
   free, Altium 834 MB, responding, so it runs on as it is (decided 2026-12-05 by the run,
   not the owner, because memory met the 1.5 GB and the grant's Save None covers test
   boards with no path, not that project). Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-194401.ps1` (`-Resume` for a resume).
+  Started 19:48 as pid 5444, its transcript written at once; watched by `watch.py`.
+  Ended 19:55:34, EXIT 0, not resumed (7 minutes); its entry committed in `acf8d38`.
+  Sorted by one default-model subagent (94,410 tokens, 2 minutes, 20 calls), as decided:
+  A38 and A124 held and closed; A113 back to Open, its refusal holding only the first
+  time a scope is given in a session (point 4), taken again below with point 6; A125,
+  new, for the owner (point 5). The release page's scenario line replaced. A113 again (2)
+  started beside the sort. The release record in `e143dea`.
+- [ ] A113 again (2): committed
+- [ ] Group 3 again (2): tests and release (build: )
+- [ ] Group 3 again (2): scenario test (session id: ), its outcome sorted
 - [ ] A94: committed
 - [ ] A89: committed
 - [ ] A93: committed
@@ -850,6 +868,131 @@ stand where these do not change them):
 - [ ] The report
 
 ## Open
+
+### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - OPEN 2026-12-05
+
+Sorted out of the entries of 2026-12-01 ("a mistaken ECO undone", point 3; "a rule's scope
+tested", point 1) and 2026-12-02 ("a board's nets named", points 3 and 4), build `0.7.0-20261115-172812`.
+(a) A rule made with a scope holding a keyword AD25 does not have (`InPad(...)`) was accepted
+and saved; Altium said so a day later, at an ECO ("Undeclared identifier: InPad at Line:10,
+Char:53. Continue execution?"). A scope holding `(HoleSize > 2mm)` raised the query compiler's
+dialog each time the board loaded (A32 (f)).
+(b) An unknown keyword sometimes raises nothing and matches every object: `InPad('X')`,
+`PadName Like ...`, `Designator Like ...` and `IsFreePrimitive` each matched all 944 pads of a
+board in one run (`Scope1Includes`), so such a rule applies to everything.
+(c) The description gives `InDifferentialPairClass('All')` as the `differential_pair` scope;
+on AD25 a rule made so matched no pair (`Scope1Includes` false on both pair objects and their
+four nets), so its width and gap never apply. `InDifferentialPairClass('All Differential
+Pairs')` matched them (the entry's wording leaves open whether a plain `All` did too).
+Reported success each time.
+
+Proposed by the entries: the description's example corrected, and the tool reading back how
+many objects the scope matches, refusing or flagging a scope that matches everything or
+nothing. Bears on A103 (d).
+
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 3): a warning, the rule kept. The
+result gives how many objects the scope matches; a scope other than `All` that matches none
+or every object gives a warning; a scope Altium cannot compile is refused and the rule
+removed; the description's differential-pair example corrected to the form that matches on
+AD25. A probe first, whether `Scope1Includes` compiles (A103 (d)).
+
+Seen 2026-12-05 by R1 (A103 (d)), for group 3: upstream's `query_objects` asks the query
+engine through a temporary disabled rule carrying the expression as its scope; on a copy of
+an example board `InPad('X')` and `IsFreePrimitive` were refused with Altium's message, not
+matched to every pad. Its way may serve the count and the refusal here.
+
+Cause (2026-12-05, probed on AD25 with sandbox scripts and the tools on a copy of one of
+Altium's example boards, one with a differential pair): `CreatePCBRule` sets the scope as
+text and adds the rule, and that add raises nothing for a scope Altium cannot compile
+(today's tool: `InPad('X')`, `IsFreePrimitive` and `InDifferentialPairClass('All')` each
+success, no dialog, no word), so nothing compiled or counted the scope. The query compiler's
+error comes when the engine is asked about the scope, as `query_objects`' temporary disabled
+rule asks it, and then as Altium's script error dialog ("Undeclared identifier: InPad at
+Line:2, Char:49. Continue execution?"; `(HoleSize > 2mm)`: ") expected"), not as an
+exception a script can catch: `query_objects` reads it from the dialog in Python
+(`pcb_query.watch_errors`), presses Continue on the first, stops the script on a second,
+and `query_restore` takes the temporary rule off. `IPCB_Rule.Scope1Includes` compiles and
+runs in a script on AD25 (on a rule of the example board). (c) holds: on the example board
+`InDifferentialPairClass('All')` matches no object, `InDifferentialPairClass('All
+Differential Pairs')` matches the pair, its nets and their pads and tracks (32 objects).
+
+Fix: `create_pcb_rule` first sends `count_rule_scopes` (`CountRuleScopes` in
+`pcb_utils.pas`, a bridge command, not a tool) through `_run_query`, as `query_objects` is
+sent. Each scope (the second only for a two-scope kind) goes on a temporary disabled rule,
+and the engine is asked about every object `query_objects` asks about, less rules and
+violations (`All` counts as every one); the board's modified flag is put back. A scope
+Altium cannot compile or evaluate fails the call before the rule is added: "No rule was
+made: " and Altium's message; nothing is left on the board. The result carries
+`scope_matches`, "n of total" (`{"scope1": ..., "scope2": ...}` for a two-scope kind); a
+scope other than `All` that matches no object or every one gives `warning`, the rule kept.
+The description's pair example is now `InDifferentialPairClass('All Differential Pairs')`,
+and it says a scope Altium cannot compile is refused and what `scope_matches` holds: 147
+characters more. `CreatePCBRule` and its `RefreshRuleOrder` (A38) are unchanged.
+
+Decided 2026-12-05 by the run, not the owner: the scopes are compiled and counted before the
+rule is added, in a call of their own, not after it in the same call, because Altium's
+compile error is a dialog the server answers from Python: a syntax error's dialog, answered
+so that the script ends cleanly, leaves the script nothing to read, so a check in the call
+that adds the rule could not stop the add. Checked first, a refused rule never reaches the
+board, and a rule that `replace` would have removed stays.
+
+Decided 2026-12-05 by the run, not the owner: the count is over every object `query_objects`
+asks the engine about, less rules and violations, not only the objects a rule of the type
+applies to, because which objects each of the 19 kinds applies to is not in the API and a
+wrong set would give false warnings. A scope that matches only objects its rule never
+applies to is not warned of.
+
+Decided 2026-12-05 by the run, not the owner: `create_pcb_rules_preset` does not count its
+rules' scopes, because they are fixed in its data file and its result carries no
+`scope_matches`: the count would cost a call per rule for nothing shown.
+
+Test before: `tests.test_live_create_pcb_rule.LiveRuleScopeTest`, on a copy of the example
+board: FAILED (failures=2, errors=1). `test_scope_altium_cannot_compile_is_refused`:
+`AssertionError: True is not false : InPad('X'): {'success': True, ... 'descriptor': "Width
+Constraint (Min=0.127mm) (Max=1.27mm) (Preferred=0.254mm) (InPad('X'))" ...}`;
+`test_description_pair_example_matches_the_pair` and `test_scope_matches_counted` found no
+`scope_matches` ("not in the form 'n of total': None", `KeyError: 'scope_matches'`).
+
+Test after: the class 3/3. `InPad('X')` and `IsFreePrimitive` refused with Altium's
+"Undeclared identifier: ..." and the board's rules unchanged; the description's example
+matches the pair (Altium's `Scope1Includes` true on it), `InDifferentialPairClass('All')`
+gives "0 of 1056" and the warning, `Scope1Includes` false, the rule kept; a clearance
+`IsVia` to `All` gives scope1 "86 of 1056", every via of the board by a script's count, and
+scope2 1056 of 1056 with no warning; `IsTrack Or (Not IsTrack)` gives 1056 of 1056 and the
+warning. `test_live_create_pcb_rule` 8/8 (in parts) and `test_live_pcb_rules` 1/1: the A14
+`test_priority`'s "no warning" for a rule on `InNet('VCC')` now checks the override warning
+only, as the board has no VCC net and the new warning on it is true. Offline 908/908, three
+of them new (`CreateRuleToolTest` in `test_fab_presets`, whose fake bridge now takes the
+query watcher).
+
+Fixed in `680da75`, released in `build-20261205-194401`.
+
+Failed 2026-12-05: the scenario test of build 0.8.0-20261205-194401 (findings 2026-12-05,
+fourth entry, points 3 and 4). Held the first time a scope was given in a session:
+`InPad('X')`, `IsFreePrimitive` and `(HoleSize > 2mm)` refused with "No rule was made: " and
+Altium's message, the board left unmodified; one net's scope "11 of 485" (= `query_objects`),
+a misspelt net "0 of 485" with a warning, `(IsVia) Or (Not IsVia)` "485 of 485" with a
+warning, a two-scope clearance counted per scope with the warning naming scope2; the
+description's pair example matched 23 of 486 (= `query_objects`), `InDifferentialPairClass('All')`
+0 with a warning. Failed on a second try: the same scope Altium cannot compile, given again
+in the session, passes the count and the rule is made, `success` true. `InPad('Z')` twice on
+a clean board: the first refused, the second "484 of 486", no warning; `InPad('X')` (also
+through `replace=true`, which so replaced a good rule with the bad scope) and
+`IsFreePrimitive` "483 of 485"; a second `(HoleSize > 2mm)` "0 of 485" with the "matches no
+object" warning. `query_objects` with the same expression was refused each time, so it is
+the count's path, not the expression. And once the `(HoleSize > 2mm)` rule (a syntax error)
+was on the board, every later `create_pcb_rule` and `query_objects`, good scopes included,
+failed with that rule's message (") expected at Line:4, Char:54") until the changes were
+thrown away (`reload_document(discard_changes=true)`); a rule with an undeclared identifier
+on the board did not do that. So (a) and (b) come back on a retry, the likely move of a user
+or agent who sees the refusal. Taken again into the run as A113 again (2), before group 4.
+
+Met 2026-12-05 (findings 2026-12-05, fourth entry, point 6): a `priority` out of range is
+refused only after the scope count has run, one query call for nothing; the range is known
+before.
+
+Decided 2026-12-05 by the run, not the owner: taken with A113's second fix, because it is
+the same call's order of checks and costs one query call for nothing.
 
 ### A89 - `route_connections` routes on layers it was not given - OPEN 2026-12-01
 
@@ -2728,6 +2871,15 @@ Proposed: local; a placement with only `visible` changes nothing but the visibil
 Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
 test first, because it is small and in the silk tool's files.
 
+### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
+`0.8.0-20261205-194401`), point 5. With a differential pair on the board, `query_objects`
+counts the pair object in `by_kind` under `"object 18"`, the kind's number, not a name. The
+counts are right; only the kind is unnamed. `query_objects` is upstream's tool.
+
+Proposed: upstream or local; the kind named in `by_kind` (a differential pair). Not decided.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2791,225 +2943,6 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
-
-### A124 - `reload_document`'s refusal of a modified document does not name `save=true`, and a save's result does not say it saved - BUILT 2026-12-05, proof: the scenario test
-
-Sorted out of the entry of 2026-12-05 (second), point 1, the scenario test of build
-`0.8.0-20261205-162656`, small, beside A88's fix that held. `reload_document` with no
-argument on a modified document is refused, rightly, but its message still says "Save it
-first, or pass discard_changes=true", not naming the `save=true` the same tool now has; and
-a successful `save=true` returns only the file's size and time, nothing saying the document
-was saved.
-
-Proposed: local; the refusal names `save=true` beside `discard_changes=true`, and a save's
-result says it saved (one short field).
-
-Decided 2026-12-05 by the run, not the owner: taken into group 3 of the run, test first
-(offline where it can), because it is small and in the files of A88's fix.
-
-Cause: the refusal is written in the bridge script (`ExecuteReloadDocument` in
-`Altium_API.pas`) and was left as it was when A88 gave the tool `save`; and a save's result
-was the reload's own, which carries nothing of the save before it.
-
-Fix: the refusal reads "... has unsaved changes. Pass save=true to save it first, or
-discard_changes=true to drop them."; after a save that wrote the file the result carries
-`"saved": true`, on success and on a reload that failed after it; a reload without `save`
-carries no such field. The tool description grew by 34 characters (its Returns: "saved
-true after a save").
-
-Decided 2026-12-05 by the run, not the owner: the refusal is changed in the bridge script,
-where it is written, and tested offline by reading that script's text, because Altium was
-in use by another session and rewording the bridge's message in Python would tie the
-server to that script's text; a live test of it is added (`test_modified_refused_naming_save` in
-`server/tests/test_live_reload_document.py`, and `saved` checked in `test_save_board`),
-not run here: the scenario test is its proof.
-
-Decided 2026-12-05 by the run, not the owner: `"saved": true` also on a reload that failed
-after the save, because the file was written and a result without it would say less than
-what happened.
-
-Test before (`ReloadDocumentToolTest`, `server/tests/test_sandbox.py`, Altium faked):
-`test_save_written_then_reloaded` failed, `AssertionError: None is not True : {'success':
-True, 'path': ..., 'kind': 'PCB', 'file_size': 5, 'file_mtime': ...}`;
-`test_saved_then_reload_failed_still_says_saved` failed, `None is not True : {'success':
-False, 'error': 'ERROR: Closed it but could not open it again'}`;
-`test_refusal_of_a_modified_document_names_save` failed, `'save=true' not found in "has
-unsaved changes. Save it first, ' + 'or pass discard_changes=true to drop them.'"`;
-`test_reload_without_save_does_not_say_saved` passed (a guard). After: the class 9/9, four
-of them new; offline 905/905. The live tests were not run (Altium in use by another
-session).
-
-Fixed in `944ceb7`, released in `build-20261205-194401`.
-
-### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - BUILT 2026-12-05, proof: the scenario test
-
-`create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
-adding at 1 and removing and adding again (A14); `get_pcb_rules`, the iterator's `Priority`
-and `FindDominantRuleForObject` all give the order asked, but the batch DRC in the same
-session checks by the order the rules were added, the last added winning: a via ring rule
-put at 2 by the preset gave 14 violations where the rule at 1 dominates every via, 0 after a
-save, close and reopen; a rule then made at the lowest priority gave 17 violations of it.
-Reported success with a wrong result for any check run before a reopen. Local: find the
-Altium call that refreshes the rule order (or what the rules editor does on OK), else the
-tool saves, closes and reopens the board, or refuses `priority` other than 1 and says so;
-a live test with a DRC after the move that fails today. Usage until then: save, close and
-reopen the board after setting a priority or a preset, before `run_drc`. (2026-11-15,
-second entry, 5.) For the next run.
-
-Met again 2026-11-30 (findings 2026-11-30, "a four-layer board routed", point 3), build
-`0.7.0-20261115-172812`, and the usage held: three class width rules made at priority 1, the
-`All` width rule fallen to 4; `run_drc` gave 156 width violations of the `All` rule on 30
-and 100 mil tracks, 0 after a save, close and reopen. Its stale designators are A92.
-
-Cause (2026-12-05, probed on AD25 with sandbox scripts and the batch DRC): the batch DRC
-orders a kind's rules by a value of its own: the lowest first, ties in the order added. It
-does not use the `Priority` that the iterator, `get_pcb_rules` and
-`FindDominantRuleForObject` read. `AddPCBObject` puts the rule it adds at priority 1 but
-gives every rule it adds, or adds again, the same such value. So in the session the first
-rule added wins, not the last as the entry had it. The preset's via rule at 1 lost to an
-earlier rule at 2, and a re-added rule moves to the end. No re-add order can fix it:
-removing a kind's rules and adding them back lowest first left the DRC on the rule at 2.
-Adding them highest first made the DRC right but reversed every `Priority`.
-
-`Rule.Priority := n` raises an exception. `IPCB_Rule.SetState_Priority(N)` exists: it sets
-the DRC's value to N literally and changes no `Priority` read back. With two rules A then B
-(B at 1): touching A alone gives B the win; touching both gives A the win, whatever the
-order.
-
-These do not refresh the DRC's order: a save without a close; `SendMessageToRobots` with
-`PCBM_SystemInvalid` (13) and `PCBM_SystemValid` (14). These are undeclared on AD25:
-Board.RebuildRules, SortRules, InvalidateRules, RulesChanged, UpdateRules, RefreshRules,
-ClearRuleCache, InvalidateRuleCache, MoveRule, ResetRulePriorities, NormalizeRulePriorities,
-SetState_RulePriority, InvalidateDRC, and PCBServer.RefreshRules.
-
-On the Altium tested, the DRC dialog's violation limit is 30, so the run's "30" counts are
-that limit.
-
-Fix: after it adds or moves rules, `CreatePCBRule` gives every rule of the kind
-`SetState_Priority(its own Priority)` (`RefreshRuleOrder` in `pcb_utils.pas`). That covers
-`create_pcb_rule` and each rule of `create_pcb_rules_preset`. The kind's priorities are read
-before and after. If one changed, the call fails and names both lists; the rule stays on the
-board. No new tool, no new argument, no description change.
-
-Decided 2026-12-05 by the run, not the owner: the plan's remove-and-add-again in priority
-order was replaced by setting each rule of the kind to its own Priority, because the probe
-showed that re-adding cannot make the DRC's order and Priority agree, while this makes both
-agree with no reopen.
-
-Decided 2026-12-05 by the run, not the owner: if that step changes a Priority, the call
-fails and names both lists, the rule kept, because the result must not report success with
-priorities that changed.
-
-Test before:
-`tests.test_live_create_pcb_rule.LiveRulePriorityDrcTest.test_drc_follows_the_priority_set`,
-on a copy of one of Altium's example boards. It makes a 9 mil `IsVia` ring rule, then runs
-`create_pcb_rules_preset("jlcpcb_2layer_1oz")`, which puts the 0.05 mm via rule at 1. Before
-the fix it failed with `AssertionError: 30 != 0 : the via rule at priority 1 dominates every
-via, A38_Strict at 2 none`.
-
-Test after: it passes, with the via rule at 2 at 0, then a rule at the lowest priority at 0,
-then a new rule at 1 taking every failing via. `test_live_create_pcb_rule` and
-`test_live_pcb_rules` 5/5, `test_live_drc` 14/14, offline 905/905.
-
-Fixed in `fde31b4`, released in `build-20261205-194401`.
-
-### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - BUILT 2026-12-05, proof: the scenario test
-
-Sorted out of the entries of 2026-12-01 ("a mistaken ECO undone", point 3; "a rule's scope
-tested", point 1) and 2026-12-02 ("a board's nets named", points 3 and 4), build `0.7.0-20261115-172812`.
-(a) A rule made with a scope holding a keyword AD25 does not have (`InPad(...)`) was accepted
-and saved; Altium said so a day later, at an ECO ("Undeclared identifier: InPad at Line:10,
-Char:53. Continue execution?"). A scope holding `(HoleSize > 2mm)` raised the query compiler's
-dialog each time the board loaded (A32 (f)).
-(b) An unknown keyword sometimes raises nothing and matches every object: `InPad('X')`,
-`PadName Like ...`, `Designator Like ...` and `IsFreePrimitive` each matched all 944 pads of a
-board in one run (`Scope1Includes`), so such a rule applies to everything.
-(c) The description gives `InDifferentialPairClass('All')` as the `differential_pair` scope;
-on AD25 a rule made so matched no pair (`Scope1Includes` false on both pair objects and their
-four nets), so its width and gap never apply. `InDifferentialPairClass('All Differential
-Pairs')` matched them (the entry's wording leaves open whether a plain `All` did too).
-Reported success each time.
-
-Proposed by the entries: the description's example corrected, and the tool reading back how
-many objects the scope matches, refusing or flagging a scope that matches everything or
-nothing. Bears on A103 (d).
-
-Decided 2026-12-05 by the owner (Run 2026-12-01, group 3): a warning, the rule kept. The
-result gives how many objects the scope matches; a scope other than `All` that matches none
-or every object gives a warning; a scope Altium cannot compile is refused and the rule
-removed; the description's differential-pair example corrected to the form that matches on
-AD25. A probe first, whether `Scope1Includes` compiles (A103 (d)).
-
-Seen 2026-12-05 by R1 (A103 (d)), for group 3: upstream's `query_objects` asks the query
-engine through a temporary disabled rule carrying the expression as its scope; on a copy of
-an example board `InPad('X')` and `IsFreePrimitive` were refused with Altium's message, not
-matched to every pad. Its way may serve the count and the refusal here.
-
-Cause (2026-12-05, probed on AD25 with sandbox scripts and the tools on a copy of one of
-Altium's example boards, one with a differential pair): `CreatePCBRule` sets the scope as
-text and adds the rule, and that add raises nothing for a scope Altium cannot compile
-(today's tool: `InPad('X')`, `IsFreePrimitive` and `InDifferentialPairClass('All')` each
-success, no dialog, no word), so nothing compiled or counted the scope. The query compiler's
-error comes when the engine is asked about the scope, as `query_objects`' temporary disabled
-rule asks it, and then as Altium's script error dialog ("Undeclared identifier: InPad at
-Line:2, Char:49. Continue execution?"; `(HoleSize > 2mm)`: ") expected"), not as an
-exception a script can catch: `query_objects` reads it from the dialog in Python
-(`pcb_query.watch_errors`), presses Continue on the first, stops the script on a second,
-and `query_restore` takes the temporary rule off. `IPCB_Rule.Scope1Includes` compiles and
-runs in a script on AD25 (on a rule of the example board). (c) holds: on the example board
-`InDifferentialPairClass('All')` matches no object, `InDifferentialPairClass('All
-Differential Pairs')` matches the pair, its nets and their pads and tracks (32 objects).
-
-Fix: `create_pcb_rule` first sends `count_rule_scopes` (`CountRuleScopes` in
-`pcb_utils.pas`, a bridge command, not a tool) through `_run_query`, as `query_objects` is
-sent. Each scope (the second only for a two-scope kind) goes on a temporary disabled rule,
-and the engine is asked about every object `query_objects` asks about, less rules and
-violations (`All` counts as every one); the board's modified flag is put back. A scope
-Altium cannot compile or evaluate fails the call before the rule is added: "No rule was
-made: " and Altium's message; nothing is left on the board. The result carries
-`scope_matches`, "n of total" (`{"scope1": ..., "scope2": ...}` for a two-scope kind); a
-scope other than `All` that matches no object or every one gives `warning`, the rule kept.
-The description's pair example is now `InDifferentialPairClass('All Differential Pairs')`,
-and it says a scope Altium cannot compile is refused and what `scope_matches` holds: 147
-characters more. `CreatePCBRule` and its `RefreshRuleOrder` (A38) are unchanged.
-
-Decided 2026-12-05 by the run, not the owner: the scopes are compiled and counted before the
-rule is added, in a call of their own, not after it in the same call, because Altium's
-compile error is a dialog the server answers from Python: a syntax error's dialog, answered
-so that the script ends cleanly, leaves the script nothing to read, so a check in the call
-that adds the rule could not stop the add. Checked first, a refused rule never reaches the
-board, and a rule that `replace` would have removed stays.
-
-Decided 2026-12-05 by the run, not the owner: the count is over every object `query_objects`
-asks the engine about, less rules and violations, not only the objects a rule of the type
-applies to, because which objects each of the 19 kinds applies to is not in the API and a
-wrong set would give false warnings. A scope that matches only objects its rule never
-applies to is not warned of.
-
-Decided 2026-12-05 by the run, not the owner: `create_pcb_rules_preset` does not count its
-rules' scopes, because they are fixed in its data file and its result carries no
-`scope_matches`: the count would cost a call per rule for nothing shown.
-
-Test before: `tests.test_live_create_pcb_rule.LiveRuleScopeTest`, on a copy of the example
-board: FAILED (failures=2, errors=1). `test_scope_altium_cannot_compile_is_refused`:
-`AssertionError: True is not false : InPad('X'): {'success': True, ... 'descriptor': "Width
-Constraint (Min=0.127mm) (Max=1.27mm) (Preferred=0.254mm) (InPad('X'))" ...}`;
-`test_description_pair_example_matches_the_pair` and `test_scope_matches_counted` found no
-`scope_matches` ("not in the form 'n of total': None", `KeyError: 'scope_matches'`).
-
-Test after: the class 3/3. `InPad('X')` and `IsFreePrimitive` refused with Altium's
-"Undeclared identifier: ..." and the board's rules unchanged; the description's example
-matches the pair (Altium's `Scope1Includes` true on it), `InDifferentialPairClass('All')`
-gives "0 of 1056" and the warning, `Scope1Includes` false, the rule kept; a clearance
-`IsVia` to `All` gives scope1 "86 of 1056", every via of the board by a script's count, and
-scope2 1056 of 1056 with no warning; `IsTrack Or (Not IsTrack)` gives 1056 of 1056 and the
-warning. `test_live_create_pcb_rule` 8/8 (in parts) and `test_live_pcb_rules` 1/1: the A14
-`test_priority`'s "no warning" for a rule on `InNet('VCC')` now checks the override warning
-only, as the board has no VCC net and the new warning on it is true. Offline 908/908, three
-of them new (`CreateRuleToolTest` in `test_fab_presets`, whose fake bridge now takes the
-query watcher).
-
-Fixed in `680da75`, released in `build-20261205-194401`.
 
 ### A48 - The project compile reads stale sheets after a script's edit - BUILT 2026-12-05, proof: the scenario test
 

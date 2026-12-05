@@ -3387,3 +3387,44 @@ Release: `bin\0.8.0-20261205-170140` (build `0.8.0-ad25-20261205-170140 bb636d5`
    (A105 (e) already lists them by name).
 
 Sorted into A105 (3), a line in (e). Held: A25 (1, 2).
+
+**2026-12-05: scenario test of a release making the DRC follow the rule priorities the tools set (A38), counting and compiling a rule's scopes in `create_pcb_rule` (A113) and rewording `reload_document`'s refusal and save result (A124), on a small 2-layer board**
+Release: `bin\0.8.0-20261205-194401` (build `0.8.0-ad25-20261205-194401 5465a99`).
+
+1. A38 held. On a 2-layer board with 17 vias (rings 4 and 5 mil): an `IsVia` ring rule of 5 mil
+   made at 1, then `create_pcb_rules_preset("jlcpcb_2layer_1oz")`, which put its 1.97 mil via
+   ring rule at 1 and the 5 mil rule at 2: `run_drc(rules=["Minimum Annular Ring"])` in the same
+   session gave 0 (14 in build `143551`). A 6 mil `IsVia` rule at priority 4 (the lowest): 0
+   (17 before). A new 6 mil rule at 1: 17 violations, all of that rule. The same rule moved to
+   3 with `replace`: 0. A script read the ring rules' `Priority` 1 to 5 in the order asked and
+   `FindDominantRuleForObject` = the preset's rule for every via. After `reload_document(save=true)`
+   the DRC still gave 0.
+2. A124 held. A modified board with no argument: "has unsaved changes. Pass save=true to save it
+   first, or discard_changes=true to drop them."; both together still refused; `save=true` gave
+   `"saved": true` and a new size and time; a reload of the clean board and one with
+   `discard_changes=true` carry no `saved`.
+3. A113 held for a scope met the first time in a session: `InPad('X')`, `IsFreePrimitive` and
+   `(HoleSize > 2mm)` refused with "No rule was made: " and Altium's message, the board left
+   unmodified; one net's scope "11 of 485" (= `query_objects`' 11); a misspelt net "0 of 485"
+   with a warning, rule kept; `(IsVia) Or (Not IsVia)` "485 of 485" with a warning; a clearance
+   with two scopes gave `{"scope1": "11 of 485", "scope2": "0 of 485"}` and a warning naming
+   scope2. With a differential pair added by script, the description's
+   `InDifferentialPairClass('All Differential Pairs')` matched 23 of 486 (= `query_objects`), and
+   `InDifferentialPairClass('All')` 0 with a warning.
+4. A113 failed: the same scope Altium cannot compile, given to `create_pcb_rule` a second time
+   in the session, passes the check and the rule is added, `success` true. `InPad('Z')` twice in
+   a row on a clean board: the first refused, the second "484 of 486", no warning (not every
+   object, so none). Likewise `InPad('X')` (also through `replace=true`, which then replaced a
+   good rule with the bad scope) and `IsFreePrimitive`, each "483 of 485"; a second
+   `(HoleSize > 2mm)` gave "0 of 485" with the "matches no object" warning instead of a refusal.
+   `query_objects` with the same expression was refused every time (twice tried), so it is the
+   count's path, not the expression. Worse, once the `(HoleSize > 2mm)` rule was on the board,
+   every later `create_pcb_rule` and `query_objects`, with good scopes such as `InNet('<net>')`,
+   failed with that rule's message (") expected at Line:4, Char:54"), so no rule could be made
+   until the changes were thrown away (`reload_document(discard_changes=true)`). An
+   undeclared-identifier rule on the board did not do that (`query_objects("IsVia")` 17 and a
+   DRC ran, the rule reporting 0 violations). The item's (a) and (b) so come back on a retry,
+   the likely move of a user or agent who sees the refusal.
+5. Minor: `query_objects` lists a differential pair object as `"object 18"` in `by_kind`.
+6. Minor: a `priority` out of range is refused only after the scope count has run (one query
+   call for nothing); the range is known before.

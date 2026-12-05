@@ -729,6 +729,10 @@ stand where these do not change them):
   resets 7:30pm (Asia/Makassar)". Nothing tested yet. Resume after the reset: the same
   launcher with `-Resume` (same id, every flag), Altium restarted first; resume 1 of 3.
   The main session stopped at the same limit.
+  Resume 1 of 3 at 17:25:57 as pid 12020, after a new login (before the reset): 1300 MB
+  free; Altium not restarted, decided 2026-12-05 by the run, not the owner, because it
+  had run since 17:02:37 and the check had made no call to it (its first turn refused,
+  two turns). Watched by `watch.py`.
 - [ ] A38: committed
 - [ ] A113: committed
 - [ ] A124: committed

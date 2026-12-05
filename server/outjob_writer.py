@@ -19,6 +19,8 @@ import os
 import re
 from typing import Dict, List, Optional, Tuple
 
+from outjob_parser import in_container
+
 PRESET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "output_presets")
 
 # Altium's V7 layer IDs (outjob_parser.layer_name is the other way)
@@ -512,8 +514,7 @@ def add_output(doc: IniDoc, kind: str) -> int:
 def connect(doc: IniDoc, n: int, m: int) -> bool:
     """Output n goes to container m (its place: after the container's
     others); False when it already did."""
-    current = doc.get(GROUP, f"OutputEnabled{n}_OutputMedium{m}", "0")
-    if current not in ("0", ""):
+    if in_container(lambda key: doc.get(GROUP, key), n, m):
         return False
     places = [int(v) for k, _ in _outputs(doc)
               for v in [doc.get(GROUP, f"OutputEnabled{k}_OutputMedium{m}", "0")] if v.isdigit()]

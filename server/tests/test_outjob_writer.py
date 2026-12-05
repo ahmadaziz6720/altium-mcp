@@ -238,6 +238,13 @@ class EditTest(unittest.TestCase):
             self.assertEqual(ow.compare(parsed, {"nc_drill": {"units": "mm", "format": "4:3"}}, done, "Fab", None), [])
             self.assertEqual(parsed["outputs"][2]["connected_containers"], ["Fab data"])
 
+    def test_an_output_with_no_medium_line_and_enabled_is_already_connected(self):
+        # A91: Altium runs it there (OutputEnabledN=1), so it is not connected again
+        doc = ow.IniDoc(ALTIUM_FILE.replace("OutputEnabled1_OutputMedium2=1\n", ""))
+        self.assertIsNone(doc.get("OutputGroup1", "OutputEnabled1_OutputMedium2"))
+        self.assertFalse(ow.connect(doc, 1, 2))
+        self.assertIsNone(doc.get("OutputGroup1", "OutputEnabled1_OutputMedium2"))
+
     def test_new_container_connects_every_output_to_nothing(self):
         done = ow.apply(self.doc, {"pick_place": {"units": "mm"}}, container="Assembly")
         self.assertTrue(done["container_added"])

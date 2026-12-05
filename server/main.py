@@ -8984,8 +8984,9 @@ async def get_outjob_settings(ctx: Context, outjob_path: str, include_raw_settin
 
     Notes for interpreting the result:
     - An output is generated when it is connected to a container
-      (connected_containers non-empty). The per-output "enabled" flag mirrors
-      OutputEnabledN in the file and does not always match the UI.
+      (connected_containers non-empty), as Altium reads it: by the line
+      OutputEnabledN_OutputMediumM, and by "enabled" (OutputEnabledN) only
+      where the file has no such line.
     - Gerber layers are decoded from Altium V7 layer IDs; unknown IDs are
       reported as "Unknown layer 0x...".
 

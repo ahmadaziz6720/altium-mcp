@@ -2,8 +2,9 @@
 
 An OutJob is INI text. Outputs are numbered n and containers ("output media")
 numbered m inside [OutputGroup1]; OutputEnabled{n}_OutputMedium{m} is the
-output's position in the container (0: not in it). Each container's folder and
-file settings are the keys ending in m in [PublishSettings] and
+output's position in the container (0: not in it; with no such line,
+OutputEnabled{n} decides, as outjob_parser.in_container reads it). Each
+container's folder and file settings are the keys ending in m in [PublishSettings] and
 [GeneratedFilesSettings]. Removing an output or container renumbers the ones
 after it.
 
@@ -16,6 +17,8 @@ import copy
 import re
 from pathlib import Path
 from typing import List, Optional, Tuple
+
+from outjob_parser import in_container
 
 GROUP, PUBLISH, GENERATED = "OutputGroup1", "PublishSettings", "GeneratedFilesSettings"
 
@@ -199,8 +202,7 @@ class OutJob:
                         "name": self.get(GROUP, f"OutputName{n}", ""),
                         "enabled": self.get(GROUP, f"OutputEnabled{n}") == "1",
                         "containers": [c["name"] for c in self.containers()
-                                       if self.get(GROUP, f"OutputEnabled{n}_OutputMedium{c['index']}", "0")
-                                       not in ("0", "")]})
+                                       if in_container(self._group_get, n, c["index"])]})
             n += 1
         return out
 
@@ -239,8 +241,17 @@ class OutJob:
                 if k is not None and (x := _ENABLED_IN.match(k)) and int(x.group(2)) == m and v.isdigit()]
         return max(used, default=0) + 1
 
+    def _group_get(self, key: str) -> Optional[str]:
+        return self.get(GROUP, key)
+
     def place(self, n: int, m: int, inside: bool) -> None:
         key = f"OutputEnabled{n}_OutputMedium{m}"
+        if self.get(GROUP, key) is None and in_container(self._group_get, n, m):
+            # no line, and OutputEnabled{n} puts it in (in_container): only
+            # taking it out changes the file, by a line that says 0
+            if not inside:
+                self.set(GROUP, key, "0", after=rf"OutputEnabled{n}(_|$)")
+            return
         current = int(self.get(GROUP, key, "0") or 0)
         if inside and not current:
             self.set(GROUP, key, str(self._next_position(m)), after=rf"OutputEnabled{n}(_|$)")

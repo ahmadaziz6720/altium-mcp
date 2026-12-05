@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from outjob_parser import layer_name, parse_layer_set, parse_outjob, parse_pipe_record  # noqa: E402
+from outjob_parser import in_container, layer_name, parse_layer_set, parse_outjob, parse_pipe_record  # noqa: E402
 
 SAMPLE = r"""[OutputJobFile]
 Version=1.0
@@ -132,6 +132,26 @@ class OutJobParserTest(unittest.TestCase):
         self.assertEqual(outputs["ODB++ Files"]["connected_containers"], [])
         self.assertFalse(outputs["ODB++ Files"]["enabled"])
         self.assertEqual(outputs["Test Point Report"]["test_points"]["OriginPosition"], "Relative")
+
+    def test_a_missing_medium_line_reads_output_enabled(self):
+        # A91, as AD25 runs a container (probed 2026-12-06): with no
+        # OutputEnabledN_OutputMediumM line, OutputEnabledN decides
+        outputs = {o["name"]: o for o in self.data["outputs"]}
+        both = ["Print To Printer", "Fabrication Files"]
+        self.assertEqual(outputs["Test Point Report"]["connected_containers"], both)
+        self.assertEqual(outputs["Schematic Prints"]["connected_containers"], both)
+
+    def test_in_container_rule(self):
+        def rule(line, flag):
+            keys = {"OutputEnabled2": flag, "OutputEnabled2_OutputMedium3": line}
+            return in_container({k: v for k, v in keys.items() if v is not None}.get, 2, 3)
+        self.assertTrue(rule(None, "1"), "line removed, flag on: Altium runs it")
+        self.assertFalse(rule(None, "0"), "line removed, flag off: not run")
+        self.assertTrue(rule("1", "0"), "the line wins over the flag")
+        self.assertTrue(rule("4", None))
+        self.assertFalse(rule("0", "1"), "the line wins over the flag")
+        self.assertFalse(rule(None, None))
+        self.assertFalse(rule("", "1"))
 
     def test_bom_sections_keep_their_names(self):
         bom = {o["name"]: o for o in self.data["outputs"]}["Bill of Materials"]

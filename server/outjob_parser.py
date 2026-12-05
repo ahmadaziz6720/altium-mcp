@@ -92,6 +92,18 @@ def _numbered(section, prefix: str):
         n += 1
 
 
+def in_container(get, n: int, m: int) -> bool:
+    """Whether container m runs output n, as Altium (AD25) reads it: by
+    OutputEnabled{n}_OutputMedium{m}, the output's place there (0: not in
+    it), and by OutputEnabled{n} when the file has no such line. The flag
+    counts only then: with the line there, OutputEnabled{n}=0 stops nothing
+    (A91, probed 2026-12-06). get(key) is the [OutputGroup1] value or None."""
+    value = get(f"OutputEnabled{n}_OutputMedium{m}")
+    if value is None:
+        value = get(f"OutputEnabled{n}")
+    return (value or "").strip() not in ("0", "")
+
+
 def _gerber_summary(record: dict) -> dict:
     plot = parse_layer_set(record.get("Plot.Set", ""))
     return {
@@ -176,10 +188,7 @@ def parse_outjob(path, include_raw: bool = True) -> dict:
         items = [(group.get(f"Configuration{n}_Name{m}", ""), value)
                  for m, value in _numbered(group, f"Configuration{n}_Item")]
         records = [parse_pipe_record(value) or {"value": value} for _, value in items]
-        connected = [
-            c["name"] for c in containers
-            if group.get(f"OutputEnabled{n}_OutputMedium{c['index']}", "0") not in ("0", "")
-        ]
+        connected = [c["name"] for c in containers if in_container(group.get, n, c["index"])]
         output = {
             "index": n,
             "type": out_type,

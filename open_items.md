@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
 2026-12-06, the entry of 2026-12-06 (the scenario test of group 4 again (2)'s build,
 `build-20261206-022148`): A126 held and closed; a probe's boards left open in Altium, a
 lesson in the run's section. Sorted
@@ -957,7 +957,12 @@ stand where these do not change them):
   `test_screenshot_target` 30/30, offline 981/981; no description change. Two unmodified
   probe boards of A126 again (2)'s, open in Altium since, closed by the main session.
   The sort in `ae178d4`.
-- [ ] A91: committed
+- [x] A91: committed
+  One default-model subagent, 171,558 tokens, 10 minutes, 70 calls. Found: the enable flag,
+  not the reload: Altium reads `OutputEnabledN_OutputMediumM`, and `OutputEnabledN` only
+  when that line is missing; R1 wrong in part, `edit_outjob` had the same rule. One shared
+  rule now. New live test 4/4, `test_live_outjob_writer` 1/1, offline 985/985;
+  `get_outjob_settings` +37 characters. A90 in `17c2f68`.
 - [x] A48: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 95,442 tokens, 3
   minutes, 25 calls. Taken before group 3's release and A90, A91, decided 2026-12-05 by the
@@ -1011,32 +1016,6 @@ stand where these do not change them):
 - [ ] The report
 
 ## Open
-
-### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-25 ("BOM export", point 2) and 2026-11-30 ("fabrication
-outputs (Gerber", point 2), build `0.7.0-20261115-172812`. An OutJob edited on disk to drop
-outputs: with only their `OutputEnabledN_OutputMedium1` lines removed, `get_outjob_settings`
-read them with `connected_containers` `[]`, yet the next `run_output_jobs`
-(`outjob_reloaded` false, the file not yet open in Altium before `add_project_document`)
-wrote them anyway: the Gerbers, drill files and pick and place into the BOM's folder, and in
-the other session a BOM. With the outputs removed whole, or `OutputEnabledN=0` set as well,
-the run (`outjob_reloaded` true) wrote only what was asked. Which change mattered, the
-enable flag or the reload, is not separated. Reported success with outputs the file did not
-ask for; the result lists containers only (`output_verified: false` for GeneratedFiles).
-
-Usage until looked at: after editing an OutJob on disk, check the output folder's files, not
-the result.
-
-Proposed: local; probe which, and make `get_outjob_settings`' "connected" the rule Altium
-applies. Not decided.
-
-Checked 2026-12-05 after the update (R1), code: upstream's `edit_outjob` disconnects an output
-by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whole with
-`remove_output`, and closes and reopens an OutJob open in Altium, so an edit made through it
-does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
-the merge, so a hand edit that removes only the medium line is still read unconnected and may
-still run. Group 5's probe stands.
 
 ### A64 - No tool edits an existing footprint's primitives, pads or 3D body - OPEN 2026-11-22
 
@@ -3471,3 +3450,71 @@ names SecondWin.SchDoc". After: 1/1, refused naming both;
 `test_screenshot_target` 30/30; offline 981/981; `test_live_unrouted` 4/4;
 `test_live_screenshot_fit` 0/2 as before (A84), past its `captured_document`
 check. Fixed in the commit that moves it here.
+
+### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entries of 2026-11-25 ("BOM export", point 2) and 2026-11-30 ("fabrication
+outputs (Gerber", point 2), build `0.7.0-20261115-172812`. An OutJob edited on disk to drop
+outputs: with only their `OutputEnabledN_OutputMedium1` lines removed, `get_outjob_settings`
+read them with `connected_containers` `[]`, yet the next `run_output_jobs`
+(`outjob_reloaded` false, the file not yet open in Altium before `add_project_document`)
+wrote them anyway: the Gerbers, drill files and pick and place into the BOM's folder, and in
+the other session a BOM. With the outputs removed whole, or `OutputEnabledN=0` set as well,
+the run (`outjob_reloaded` true) wrote only what was asked. Which change mattered, the
+enable flag or the reload, is not separated. Reported success with outputs the file did not
+ask for; the result lists containers only (`output_verified: false` for GeneratedFiles).
+
+Usage until looked at: after editing an OutJob on disk, check the output folder's files, not
+the result.
+
+Proposed: local; probe which, and make `get_outjob_settings`' "connected" the rule Altium
+applies. Not decided.
+
+Checked 2026-12-05 after the update (R1), code: upstream's `edit_outjob` disconnects an output
+by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whole with
+`remove_output`, and closes and reopens an OutJob open in Altium, so an edit made through it
+does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
+the merge, so a hand edit that removes only the medium line is still read unconnected and may
+still run. Group 5's probe stands.
+
+Probed 2026-12-06 (Run 2026-12-01, group 5), on a copy of Altium's SpiritLevel-SL1 example
+with an OutJob from `write_outjob`'s JLCPCB preset (Gerber, NC Drill, BOM and pick and place
+in one generated-files container), the Gerber output's lines edited by hand, the output
+folder's files read after each run:
+- medium line removed, `OutputEnabledN=1`: the Gerbers written, the OutJob opened fresh
+  (`outjob_reloaded` false) and reloaded (open in Altium before the edit, `outjob_reloaded`
+  true) alike;
+- medium line removed, `OutputEnabledN=0`: not written, either way;
+- medium line `1` with `OutputEnabledN=0`: written; line `0` with `OutputEnabledN=1`: not;
+- the same in a second container (medium 2): line removed, flag 1 written, flag 0 not; line
+  `0` not.
+
+Cause: the enable flag, not the reload. Altium reads an output's place in a container from
+`OutputEnabledN_OutputMediumM`, and from `OutputEnabledN` when the file has no such line; the
+flag counts only then. `get_outjob_settings` read a missing line as 0. The reload was there
+already: `run_output_jobs` closes and opens again an OutJob Altium holds with no unsaved
+change, and the reloaded run followed the edited file (flag 0: no Gerbers, where Altium had
+held it with the line 1). Upstream's `edit_outjob` had the same rule, so R1's line above holds
+only where the line is there: its summary read such an output unconnected, and `set_output`
+`containers {name: false}` on it changed nothing, Altium still running it. `write_outjob`'s
+connect would have written a place for an output already in.
+
+Fix: one rule, `outjob_parser.in_container`, read by `get_outjob_settings`
+(`connected_containers`), by `edit_outjob`'s summary and its taking an output out (a line
+`OutputEnabledN_OutputMediumM=0` written where there was none), and by `write_outjob`'s
+connect. `get_outjob_settings`' note on "enabled" now gives the rule (+37 characters).
+`run_output_jobs` unchanged. Probed on generated-files containers; the rule is read for
+every container type.
+
+Decided 2026-12-06 by the run, not the owner: the rule applied in `edit_outjob` and
+`write_outjob` too, not only in `get_outjob_settings`, because both met the same fault and one
+shared rule keeps their results true; an output in a container by its flag alone is left so
+when asked in (no place written), the smaller change.
+
+Test before: `test_live_outjob_connected` (new; the hand-edited OutJob closed in Altium and
+run, the output folder's files against what `get_outjob_settings` reads connected) failed 2 of
+4: "Items in the second set but not the first: 'Gerber' : get_outjob_settings reads connected
+what the run wrote", and "'Gerber' unexpectedly found in {'Gerber', 'BOM_PartType', 'NC
+Drill', 'Pick Place'} : edit_outjob took the Gerber output out of the container". After: 4/4;
+`test_live_outjob_writer` 1/1; offline 985/985 (4 new). Fixed in the commit that moves it
+here.

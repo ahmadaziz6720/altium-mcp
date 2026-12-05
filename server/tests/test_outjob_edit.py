@@ -158,6 +158,29 @@ class OutJobEditTest(unittest.TestCase):
         self.assertEqual(len(errors), 3)
         self.assertEqual(j.text(), before)
 
+    def test_an_output_with_no_medium_line_is_read_and_taken_out_as_altium_runs_it(self):
+        # A91: with no OutputEnabled1_OutputMedium2 line, OutputEnabled1=1
+        # puts the Gerber output in CAM Data
+        j = oe.OutJob(CAM.replace("OutputEnabled1_OutputMedium2=1\r\n", ""))
+        self.assertEqual(j.output("Gerber Files")["containers"], ["CAM Data"])
+        j.set_output("Gerber Files", containers={"CAM Data": True})
+        self.assertIsNone(j.get(oe.GROUP, "OutputEnabled1_OutputMedium2"), "already in: nothing written")
+        j.set_output("Gerber Files", containers={"CAM Data": False})
+        self.assertEqual(j.get(oe.GROUP, "OutputEnabled1_OutputMedium2"), "0")
+        self.assertEqual(j.output("Gerber Files")["containers"], [])
+        self.assertEqual(placed(j, 2)["CAM Data"], "2", "the others keep their places")
+        # with OutputEnabled1=0 it is not in, and putting it in writes its place
+        j = oe.OutJob(CAM.replace("OutputEnabled1_OutputMedium2=1\r\n", "")
+                      .replace("OutputEnabled1=1\r\n", "OutputEnabled1=0\r\n"))
+        self.assertEqual(j.output("Gerber Files")["containers"], [])
+        j.set_output("Gerber Files", containers=["CAM Data"])
+        self.assertEqual(j.get(oe.GROUP, "OutputEnabled1_OutputMedium2"), "3")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.OutJob")
+            oe.write(path, j)
+            r = parse_outjob(path, include_raw=False)
+        self.assertEqual(r["outputs"][0]["connected_containers"], ["CAM Data"])
+
     def test_set_output_takes_a_list_of_containers(self):
         j = job()
         j.set_output("ODB++ Files", containers=["CAM Data"])

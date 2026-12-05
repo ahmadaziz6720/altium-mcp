@@ -2697,6 +2697,8 @@ Release `bin\0.7.0-20261115-172812`.
    junctions) with no error; a removal by script sent with `SCHM_PrimitiveRegistration` left the
    compile right without a reopen (the netlist equal to the tables after it).
 
+Sorted into A112 (1), new; A62 (1), met again; A53 (2, 3), met again; A69 (4), A47 (4), A59 (4), met again; A105 (5), met again. Nothing to file (6): held.
+
 **2026-12-01: a vendor's footprint copied into two project libraries, its 3D body set right**
 
 Release `0.7.0-20261115-172812`.
@@ -2727,6 +2729,8 @@ Release `0.7.0-20261115-172812`.
    `Lib.Board.FileName` saved it). The resident bridge stopped by the `stop` file (A34 f) for the
    owner's library loader.
 
+Sorted into A64 (1, 2), part (d), (b) met again; A112 (3), new; A60 (3), met again; A63 (4), a line in (a); A36 (4), met again; A34 (4), met again.
+
 **2026-12-01: a library footprint's 3D body checked before a board layout**
 
 Release `0.7.0-20261115-172812`.
@@ -2755,6 +2759,8 @@ Release `0.7.0-20261115-172812`.
    documents with unsaved changes across projects (`get_project_info` reads the focused project
    only) and to revert one. The ECO itself was by hand (A11).
 
+Sorted into A64 (1), met again; A60 (2), met again; A88 (3), met again; A11 (3), met again.
+
 **2026-12-01: a new board's stack, shape and mounting holes set**
 
 Release `0.7.0-20261115-172812`.
@@ -2773,6 +2779,8 @@ Release `0.7.0-20261115-172812`.
 3. Held: `set_pcb_layer_stackup` with an explicit four-layer list (two inner signal layers named, no
    dry run) on a two-layer board: `differences` empty, the stack read back equal after a save, close
    and reopen.
+
+Sorted into A25 (1), met again; A101 (2), met again. Nothing to file (3): held.
 
 **2026-12-01: a second board of a project group placed from a first board's block offsets**
 
@@ -2801,6 +2809,8 @@ Release `0.7.0-20261115-172812`.
    changing them, ran in one pass. A line in the `altium-script` skill would save the next caller
    the run.
 
+Sorted into A67 (1), met again; A97 (2), met again; A25 (3), met again; A99 (4), met again. Nothing to file (2): held.
+
 **2026-12-01: a board's outline cut after placement**
 
 Release `0.7.0-20261115-172812`.
@@ -2816,6 +2826,8 @@ Release `0.7.0-20261115-172812`.
    read `Layer = 74`; `AddFilter_LayerSet(AllLayers)` and `not P.InComponent` found all five. The
    first script ran its `PreProcess`/`PostProcess` on nothing and reported success with an empty
    result. A line in the `altium-script` skill would save the next caller the run.
+
+Sorted into A25 (1), A101 (1), met again; A100 (2), part (j).
 
 **2026-12-01: a footprint's courtyard region replaced by tracks in two PcbLibs**
 
@@ -2844,6 +2856,8 @@ Release `0.7.0-20261115-172812`.
    inventory, would have answered each check in a line. 13 `run_altium_script` calls for an edit
    that, with the recipe known, was one per library.
 
+Sorted into A64 (1, 2, 3), part (d), with a line in (a); A105 (4), part (g).
+
 **2026-12-01: a mistaken ECO undone, and a rule's scope**
 
 Release `0.7.0-20261115-172812`.
@@ -2866,6 +2880,8 @@ Release `0.7.0-20261115-172812`.
    does not know `InPad` and said so a day later, at an ECO: "Undeclared identifier: InPad at
    Line:10, Char:53. Continue execution?". A check of a rule's query when it is made (a count of
    the objects it matches) would have caught it.
+
+Sorted into A88 (1), met again; A32 (2), part (f); A113 (3), new.
 
 **2026-12-01: a rule's scope tested, and the DRC's violation limit**
 
@@ -2910,6 +2926,8 @@ Release `0.7.0-20261115-172812`.
    meet it again; the loop guard stopped it (`loop guard`, the moves idempotent, nothing broken)
    and skipped the rest of the script's loops. Collect the objects first, then change them.
 
+Sorted into A32 (1), part (f); A113 (1), new; A103 (2), met again; A95 (3), met again; A114 (4), new; A115 (5), new; A96 (6), met again; A99 (7), met again.
+
 **2026-12-01: free silkscreen labels added by script, and their clearance measured**
 
 Release `bin\0.7.0-20261115-172812`.
@@ -2930,6 +2948,8 @@ Release `bin\0.7.0-20261115-172812`.
    `"layer": "Top Layer"`, `"type": "clearance"`, under the 6 mil default: the layer named is
    not the layer measured, so a caller reads a copper clearance problem. Found by
    `PrimPrimDistance` per primitive in a script. Reported success.
+
+Sorted into A92 (1), A102 (1, 2), met again; A97 (3), met again.
 
 **2026-12-01: an existing four-layer board of about 260 parts placed again at a new size**
 
@@ -2965,6 +2985,8 @@ Release `0.7.0-20261115-172812`.
    bounding-box overlap with 7.1 mil or more of real clearance; the two real ones (3.2 and 4.3
    mil) had to be picked out by `distance_mils`.
 
+Sorted into A100 (1, 2), part (k); A111 (3), met again; A101 (4), A25 (5), A97 (6), met again.
+
 **2026-12-02: two input channels added to a drawn sheet, a symbol's pins moved, harness entries added**
 
 Release `0.7.0-20261115-172812`.
@@ -2994,6 +3016,8 @@ Release `0.7.0-20261115-172812`.
    all gone, the netlist right. Reported success both times.
 5. A60, met again: to see a whole sheet, `Sch:Zoom` with `Action=Document` by script before
    `get_screenshot`; the tool's own zoom is PCB only.
+
+Sorted into A116 (1), new; A65 (2), A69 (2), A59 (3), met again. Before its fix: A48 (4), A60 (5), both on build `0.7.0-20261115-172812`.
 
 **2026-12-02: four boards of one project group read for an audit, read only, one subagent a board**
 
@@ -3035,6 +3059,8 @@ Release `0.7.0-20261115-172812`.
 
 No call failed and no success result read was wrong. Four subagents, about 278k, 197k, 241k
 and 229k tokens, 37 to 67 tool calls each, most of them scripts filling the gaps in 1-6.
+
+Sorted into A54 (1), A103 (2), A98 (3), A67 (4), met again; A117 (5), new; A118 (6), new; A53 (7), met again; A100 (8), part (l), part (m).
 
 **2026-12-02: a board's nets named, net classes and pairs carried as schematic directives, its rules brought in line (no placement change)**
 
@@ -3115,6 +3141,8 @@ The compiled netlist before and after the sheet edits was read by script (A54): 
 pin groups, only 39 names changed. No call corrupted anything; the loop in 5 cost one long
 result.
 
+Sorted into A119 (1), new; A11 (2), met again; A113 (3, 4), new; A103 (4), met again; A99 (5), met again; A114 (6), new; A69 (7, 8), part (f), part (g); A60 (9), part (c); A53 (10), met again; A100 (11), part (l); A67 (12), met again. Before its fix: A50 (1), on build `0.7.0-20261115-172812`.
+
 **2026-12-02: a jumper put in series with a placed resistor on an existing sheet, a wire run lowered to make room**
 
 Release `0.7.0-20261115-172812`.
@@ -3137,6 +3165,8 @@ Release `0.7.0-20261115-172812`.
    netlist read back exactly as meant. Held, a lesson: a run can be re-laid in one call.
 4. Lesson: the component's Lock Primitives box in a script is `PinsMoveable := False`
    (`ComponentLocked` is undeclared, as `Locked` was in an earlier entry).
+
+Sorted into A67 (1), part (g); A60 (2), part (c); A100 (4), part (l). Nothing to file (3): held.
 
 **2026-12-02: parts added to two existing sheets, Altium with two editor windows**
 
@@ -3163,6 +3193,8 @@ Release `0.7.0-20261115-172812`.
 3. A61, met again: `search_library_symbol` with `library_path` left the vendor `.SchLib` open
    and as Altium's current view; a later script's `Client.CurrentView` still named it. Closed
    by script (`Client.CloseDocument`, not modified).
+
+Sorted into A120 (1), new; A90 (2), met again; A61 (3), met again.
 
 **2026-12-02: a borrowed footprint and a new symbol into a project's libraries, one part placed**
 
@@ -3195,6 +3227,8 @@ Release `0.7.0-20261115-172812`.
    are undeclared (`c_BroadCast` is the name); a `var` block declaring `T : String` and
    `Near : Boolean` failed "Error in declaration block", and compiled once renamed.
 
+Sorted into A62 (1), met again; A34 (2), met again; A60 (3), part (c); A64 (4), met again; A100 (6), part (l). Nothing to file (5): held.
+
 **2026-12-02: a board updated from its schematic, read back against the compiled netlist**
 
 Release `bin\0.7.0-20261115-172812`.
@@ -3212,3 +3246,5 @@ Release `bin\0.7.0-20261115-172812`.
    reads the board or the sheets; `get_component_data` returns no parameters either. New.
 3. Lesson for `run_altium_script`: `IPCB_Component.ParameterCount` is "Undeclared identifier"
    in DelphiScript on AD25; a board component's parameters are not read that way.
+
+Sorted into A11 (1), met again; A107 (2), met again; A100 (3), part (l).

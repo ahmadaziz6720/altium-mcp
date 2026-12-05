@@ -12,7 +12,18 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A111.** Sorted
+**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A120.** Sorted
+2026-12-05, the eighteen entries of 2026-12-01 and 2026-12-02 (design sessions: a second
+board and its library, outlines and mounting holes, footprint bodies and courtyards, rule
+scopes, free silk, sheet edits, an audit, an Update PCB read back), all on
+`build-20261115-172812`, older than every fix since and than the update: A112 to A120, new,
+for the owner, of which A113 (a rule scope that matches every object or none, reported
+success), A115 (a via's net lost at a reopen) and A116 (a footprint linked to the wrong
+library) report success with a wrong result; parts (c) of A60, (d) of A64, (g) of A67, (f)
+and (g) of A69, (f) of A32, (j) to (m) of A100 and (g) of A105; A25 met again in four
+entries, and lines in A11, A34, A36, A47, A53, A54, A59, A61 to A65, A88, A90, A92, A95 to
+A99, A101 to A103, A107 and A111; A48, A50 and A60 (a) met on a build before their fixes.
+A119: the sessions that wrote these entries ran a registration four releases behind the newest. Sorted
 2026-12-01, the 32 entries of 2026-11-23 to 2026-11-30 (placement, routing, silkscreen,
 library, BOM, fabrication and panel sessions, all on `build-20261115-172812`, older than
 the run of 2026-11-22's builds): A88 to A111, new, for the owner; A25 met again in seven
@@ -512,6 +523,19 @@ save. Not decided.
 
 Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): a `save` argument on upstream's `reload_document`, after the update: saved, the file's time and size checked, then closed and opened again; not written, the call fails naming the document and leaves it open and modified.
 
+Met again 2026-12-01 (findings 2026-12-01, "a library footprint's 3D body checked", point 3; "a mistaken
+ECO undone", point 1), build `0.7.0-20261115-172812`: an Update run by mistake left documents of other projects changed
+in memory. In one session, closed unsaved by script (`SetModified(False)`,
+`Client.CloseDocument`) and opened again, ten documents came back clean, the files' times
+unchanged. In the other, neither `Client.CloseDocument` nor `DoFileLoad` (it returned True)
+reloaded a sheet of an open project: the changed values read back, and the next Update PCB
+compiled them, until the project was closed and opened again. `get_project_info` called every
+sheet "open", not "modified", throughout, and it reads the focused project only. Asked: a list
+of the open documents with unsaved changes across projects, and a reload that works on a
+project's documents. Upstream's `list_open_documents` and `reload_document` are merged in
+`ad25`, not released: whether that reload re-reads a sheet of an open project is for R1 and
+this item's test.
+
 ### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-11-14
 
 On a board made by `add_project_document(create=True)` (origin at absolute 0, 0) the call
@@ -551,6 +575,13 @@ Also asked: an option to carry the corner mounting holes along.
 Proposed by the entries: the tool sets that region's contour to the new shape, or checks it
 against the outline and reports it.
 
+Met again 2026-12-01 in four entries (findings 2026-12-01, "a new board's stack", point 1; "a second board
+of a project group placed", point 3; "a board's outline cut", point 1; "an existing four-layer
+board of about 260 parts", point 5), build `0.7.0-20261115-172812`: each `set_board_shape` on a saved board, never
+reshaped or reshaped before and reopened, read the outline back right and left the region on
+the old outline (Altium's default, or the previous shape). The workaround above held each
+time, one script.
+
 ### A89 - `route_connections` routes on layers it was not given - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 1), build
@@ -581,6 +612,12 @@ checked by `check_schematic` instead.
 Proposed: local; the capture reads the document from the window it copied and refuses, or
 shows the sheet visibly, when they differ. Not decided; whether the new build still does it
 not known.
+
+Met again 2026-12-02, with a difference (findings 2026-12-02, "parts added to two existing sheets", point
+2), build `0.7.0-20261115-172812`: with the documents split over two editor windows, `get_screenshot(view_type='sch')`
+captured the other window's sheet twice after a script had shown the one wanted, and
+`captured_document` named the sheet it did capture: honest, and still no picture of the sheet
+wanted. Its cause is A120's.
 
 ### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - OPEN 2026-12-01
 
@@ -619,6 +656,13 @@ Usage: save, close and reopen before a DRC after designator moves.
 
 Proposed: local; find what refreshes a text's rectangle after the move (as A38 for rules).
 Not decided.
+
+Met again 2026-12-01 for free texts (findings 2026-12-01, "free silkscreen labels", point 1), build `0.7.0-20261115-172812`: a free
+overlay text made by script, then changed by script (rotation, size, position, inside
+`PCBM_BeginModify`/`PCBM_EndModify`), kept its old `BoundingRectangle`, about 100 mil off the
+text as drawn, and `Board.PrimPrimDistance` measured from it: 0 mil to a footprint's silk the
+text is 13 mil from. The screenshot drew it right. So the stale rectangle is not only
+`set_designator_positions`'.
 
 ### A48 - The project compile reads stale sheets after a script's edit - OPEN 2026-11-23
 
@@ -991,6 +1035,41 @@ Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 9): a courtyard draw
 another footprint's figures could be fixed only by making the footprint again, so it was
 left 3.5 mil wider each side.
 
+(b) met again 2026-12-01 (findings 2026-12-01, "a vendor's footprint copied", point 2), build `0.7.0-20261115-172812`:
+`IPCB_Model.SetState(rx, ry, rz, dz)` with `SetModel` on an existing body succeeded and changed
+nothing read back; the body was made anew by `create_footprints_batch` `EDITFOOTPRINT` with
+`MODEL3D`.
+
+(c) met again 2026-12-01 and 2026-12-02 (findings 2026-12-01, "a library footprint's 3D body checked", point
+1; findings 2026-12-02, "a borrowed footprint", point 4), build `0.7.0-20261115-172812`: rotations and z offset null, "not in the saved
+library file", `model_file` the full path, while the file holds `MODEL.NAME` with the bare name
+and `MODEL.3D.ROTX` to `MODEL.3D.DZ` (read by a regex over the file's bytes, `olefile` not
+installed). Its fix is planned in the run of 2026-12-01 (group 4).
+
+(a) met again 2026-12-01 (findings 2026-12-01, "a footprint's courtyard region replaced", points 1 and 2),
+build `0.7.0-20261115-172812`: tracks added by `Fp.AddPCBObject` to a footprint taken by `GetComponentByName` or from a
+`LibraryIterator_Create`, counted in the script and saved, were gone in the next read. The
+script (a) lacked, held: `Lib.SetState_CurrentComponent(Fp)`, then `Lib.Board.AddPCBObject(T)`
+with `PCBM_BoardRegisteration` to the board, coordinates in board units (the library origin
+included, as a region's `MainContour` reads), `SaveDoc`, read back by
+`get_footprint_primitives`; held first time on a second library.
+
+(d) An object removed from an existing library footprint by script comes back: findings 2026-12-01 ("a
+vendor's footprint copied", point 1; "a footprint's courtyard region replaced", points 1 and
+3), build `0.7.0-20261115-172812`. A 3D body removed by `Fp.RemovePCBObject` with `PCBM_BoardRegisteration` inside
+`PreProcess`/`PostProcess` counted 0 in a fresh `GroupIterator` and was back after the save;
+with the footprint shown in the editor the count never dropped, by `Lib.Board.RemovePCBObject`
+and after `SetBoardToComponentByName` too. A region (Mechanical 15) the same:
+`Lib.Board.RemovePCBObject` left it on the board's iterator; `Fp.RemovePCBObject` after
+`SetState_CurrentComponent` dropped it across scripts and `SaveDoc` saved, and
+`get_footprint_primitives` read it back. Every script reported success. Held:
+`Bd.SelectedObjects_Clear; Reg.Selected := True; ResetParameters; RunProcess('PCB:Clear')`,
+then `SaveDoc`, read back (regions 2 to 1), first time on a second library. The bodies were
+deleted by hand, or the whole footprint removed (`Lib.RemoveComponent`) and made again by
+`create_footprints_batch`. A candidate for this item's recipe, by the entry: add on
+`Lib.Board` after `SetState_CurrentComponent`, remove by selection and `PCB:Clear`. Not
+decided.
+
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
 Met in seven sessions, all done by `run_altium_script`, build `0.7.0-20261115-172812`:
@@ -1054,6 +1133,11 @@ model taken was another part's, found only by its extent. Match a model by its r
 index or its size. Proposed by the entries: a read that writes a footprint's model to a
 file. Not decided.
 
+(a) proved 2026-12-01 (findings 2026-12-01, "a vendor's footprint copied", point 4), build `0.7.0-20261115-172812`:
+`IntegratedLibraryManager.ExtractSources(path)` extracted an `.IntLib` beside it, the folder
+read back with its `.PcbLib` and `.SchLib`, and `get_footprint_primitives` read the extracted
+library: the run its record lacked. The script itself is not in the entry.
+
 ### A96 - `run_drc` leaves its report folder when Altium holds the `.html`, and later puts it back as the user's - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 2) and 2026-11-30
@@ -1067,6 +1151,9 @@ if it were an earlier report of the user's. Reported success each time; removed 
 
 Proposed by the entries: close the report document before deleting it, or retry, and say in
 the result that the folder the call made is left. Not decided.
+
+Met again 2026-12-01 (findings 2026-12-01, "a rule's scope tested", point 6), build `0.7.0-20261115-172812`: the folder and `.html`
+left once (WinError 32), a later run `"restored": true`.
 
 ### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - OPEN 2026-11-15
 
@@ -1115,6 +1202,11 @@ opens its copies by the long path, as `test_live_project_setup` does. Local: com
 documents by one form of the path (both made long, or Altium's own name read back), and a
 live test that opens a board by its short path and then calls a tool with that path. For
 the next run.
+
+Met again 2026-12-01 in kind (findings 2026-12-01, "a vendor's footprint copied", point 4), build `0.7.0-20261115-172812`: a library
+opened by `create_footprints_batch` under a forward-slash path; the sandbox's `SaveDoc` with
+the backslash form of the same path answered "not open", and `Client.GetDocumentByPath` with
+`Lib.Board.FileName` saved it. Another form of the path, the same comparison.
 
 ### A79 - A footprint linked by name keeps the case it was typed in, not the library's - OPEN 2026-11-23
 
@@ -1256,6 +1348,15 @@ guard worked as described. Workaround, held each time: collect the targets first
 Proposed by the entries: a line in `run_altium_script`'s description, or a lint warning on a
 modify inside a `BoardIterator` loop. Not decided.
 
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, three sessions: a loop changing a free pad's `X`
+(findings 2026-12-01, "a second board of a project group placed", point 4: 11,800 log lines, a 131k-character
+result the caller could not read); `MoveToXY` of pads ("a rule's scope tested", point 7, the
+guard skipping the script's later loops); and on rules, `Scope1Expression` set between modify
+notices inside a `BoardIterator` over `eRuleObject` (findings 2026-12-02, "a board's nets named", point 5:
+about 15,000 lines, 992k characters, later rules not reached). The guard held each time;
+collecting first, then changing, worked. Its lint warning is planned in the run of 2026-12-01
+(group 6).
+
 ### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
 Sorted out of nine entries of 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`, each
@@ -1294,6 +1395,41 @@ Not decided.
 
 Decided 2026-12-01 in the plan, not the owner: (a), (b), (e) and (g) written in `docs/recipes.md` with a short script each and one pointer in the tool's description, not four lines, because the recipes file is read only when needed; the item then narrowed to (c), (d), (f), (h), (i).
 
+(d) met again 2026-12-02 (findings 2026-12-02, "a borrowed footprint", point 6): a `var` block with
+`T : String` and `Near : Boolean` failed "Error in declaration block", compiled once renamed.
+(a) met again (findings 2026-12-02, "four boards of one project group read", point 8).
+
+(j) `It.AddFilter_LayerSet(MkSet(eMultiLayer))` with `MkSet(ePadObject, eRegionObject)`
+returned nothing on a board whose free pads and region read `Layer = 74`;
+`AddFilter_LayerSet(AllLayers)` and `not P.InComponent` found all five. The first script ran
+its undo group on nothing and reported success with an empty result (findings 2026-12-01, "a board's outline
+cut", point 2).
+(k) A `String` variable used in `s := s + ...` before any assignment stops the script with
+"Could not convert variant of type (OleStr) into type (Double)" (unassigned, it is a variant
+and `+` goes numeric); the step log points at the line only when `SandboxLog` calls bracket
+it, four calls bisecting it (findings 2026-12-01, "an existing four-layer board of about 260 parts", point 1).
+The same message, not isolated, from `Comp.Rotation := StrToInt(F[3])` with
+`SendMessageToRobots(... PCBM_BeginModify ...)` inside a placement loop; with the fields in
+`Integer` variables first and `Comp.BeginModify`/`EndModify` it moved 258 parts. Two such
+calls stopped between `PreProcess` and `PostProcess`, and neither result named
+`undo_groups_closed`, which the description says it reports; whether the undo history was
+left open was not checked (same entry, point 2). A47's lesson (two lists by index, not
+`Names` and `ValueFromIndex`) gave the same message.
+(l) Names undeclared on AD25, and what served: `Brd.BoardModified`, `Client.Documents`,
+`IPCB_ObjectClass.MemberCount` (`IsMember` over an iterator), `DM_SourceDocument` on a compiled
+component (findings 2026-12-02, "four boards of one project group read", point 8);
+`IPCB_ObjectClass.RemoveMemberByName` (`RemoveMember`), `FontManager.GetFontName`, and
+`PCBObjectFactory(eClassObject, ...)` returning nil (`PCBClassFactoryByClassMember`), with
+`AddMemberByName` adding a member already in the class a second time ("a board's nets named",
+points 8 and 11); `ComponentLocked` (`PinsMoveable := False` is the Lock Primitives box; "a
+jumper put in series", point 4); `eImplementationPCBModel`, `c_BroadcastID` (`c_BroadCast`),
+and `REPLACEALL`, `StringReplace`'s flag, not a function ("a borrowed footprint", point 6);
+`IPCB_Component.ParameterCount` ("a board updated from its schematic", point 3).
+(m) The regions of a poured polygon come back from a board iterator with `Net = nil`; read by
+polygon instead (`O.Net`, then its `GroupIterator` regions and their `Holes[]`) (findings 2026-12-02, "four
+boards of one project group read", point 8).
+(j) to (m) on build `0.7.0-20261115-172812`. Not decided.
+
 ### A53 - `run_altium_script`'s lint refuses scripts that run - OPEN 2026-11-22
 
 (a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
@@ -1320,6 +1456,17 @@ PostProcess call(s)", run with `skip_lint=True` (findings 2026-11-23, "a second 
 project library", point 3); (a) a nested `procedure` refused ("'Tx' is not declared"), then
 by Altium ("Unknown identifier: procedure") once its variables were global (2026-11-30,
 "silkscreen and design rules", point 5).
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: (b) a script opening one undo group per document
+in a loop refused with "1 PreProcess but 2 PostProcess call(s)", run with `skip_lint` (findings 2026-12-01,
+"a second board's project made from the first's library", point 2); (a) a nested `procedure`
+refused for its locals, then by Altium ("Unknown identifier: procedure", the tool's location
+line 2) once they were global (same entry, point 3); again in another session ("'j' is not
+declared"; findings 2026-12-02, "four boards of one project group read", point 7); and a local `function`
+using `Result` refused ("'Result' is not declared"; "a board's nets named", point 10). Held in
+the same lint: `Pin.DM_PartDesignator` refused with "use DM_LogicalPartDesignator", which was
+right. Upstream's lint, merged in `ad25` and not released, reads functions and procedures: R1
+says whether (a) is left.
 
 ### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
 
@@ -1348,6 +1495,16 @@ is read by no one. The note could say so when the window is a `run_altium_script
 'ScriptingSystem.DLL'" dialog (A100 (i)), twice; the tool answered the dialog within seconds
 but returned only at its 120 s timeout ("no result after 120 s"), the step log naming the
 last `SandboxLog`. Not reported as success.
+
+(f) A dialog of Altium's query compiler reported as the script's error: findings 2026-12-01 ("a mistaken
+ECO undone", point 2; "a rule's scope tested", point 1, which corrects the first), build `0.7.0-20261115-172812`. A
+script that only opened a board gave `run-time error` ") expected at Line:2, Char:86. Continue
+execution?", location "sandbox template", line 2, an undo group closed: the dialog was the
+query compiler on a rule scope holding `(HoleSize > 2mm)`, compiled when the board loads. The
+first session took it for a doubled quote in its own script. With the scope in mil the board
+opened without it. Not reported as success, but pointing at the sandbox. Proposed by the
+entry: the result names a query-compiler dialog (its text holds no line of the caller's) as
+such. Not decided.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
@@ -1437,6 +1594,10 @@ Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as writ
 without Altium (A109); the window gone in about 3 s; the file left in place was deleted by
 hand before the next call, which then ran normally.
 
+(f) met again 2026-12-01 and 2026-12-02 (findings 2026-12-01, "a vendor's footprint copied", point 4;
+findings 2026-12-02, "a borrowed footprint", point 2, twice), build `0.7.0-20261115-172812`: the resident stopped by its `stop` file for
+the owner's library loader; the next call started it again with no trouble.
+
 ### A86 - Every tool drops an argument it does not have, without a word - OPEN 2026-11-23
 
 From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
@@ -1504,6 +1665,11 @@ Proposed by the entries: the box `[x1, y1, x2, y2]` from the origin at the place
 (the one `check_placement` uses, or the courtyard) in `get_layout`'s components or
 `get_component_data`. Not decided.
 
+Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 3), build `0.7.0-20261115-172812`:
+`get_component_primitives` on five diodes gave pads and overlay tracks with no coordinates, so
+a polarity mark against pad 1 could not be checked; a script with a `GroupIterator` reading
+X/Y served.
+
 ### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 3), 2026-11-25
@@ -1526,6 +1692,14 @@ Proposed by the entries: only pairs under the clearance as violations, box overl
 count or behind an option, the layer and kind of the object at each box's edge; an empty
 list or `all: true` for every part. Not decided.
 
+Met again 2026-12-01 in three entries, build `0.7.0-20261115-172812`: (a) 12 bounding-box lines for 51 parts, each
+with 9.3 mil or more of real clearance (findings 2026-12-01, "a second board of a project group placed", point
+2), and 21 "violations" on 258 parts, every one an overlap with 7.1 mil or more, the two real
+ones (3.2 and 4.3 mil) picked out by `distance_mils` ("an existing four-layer board of about
+260 parts", point 6); (b) two courtyards (Mechanical 15) 2.6 mil apart reported as `"layer":
+"Top Layer"`, `"type": "clearance"`, under the 6 mil default, so a caller reads a copper
+problem; found by `PrimPrimDistance` per primitive ("free silkscreen labels", point 3).
+
 ### A95 - `run_drc` cannot check placement or silkscreen on an unrouted board - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 1) and 2026-11-30
@@ -1540,6 +1714,15 @@ runs), but the tool cannot check placement or silk before routing. Workaround:
 Proposed by the entries: an option to leave rule kinds out of the run, or to raise Altium's
 limit for the call. Not decided.
 
+Met again 2026-12-01 (findings 2026-12-01, "a rule's scope tested", point 3), build `0.7.0-20261115-172812`: `run_drc` with `rules`
+one clearance rule on an unrouted board gave `matching_count` 0, `stopped` true, the per-rule
+list empty, `success` true: Altium stopped at its 500 Un-Routed Net before any clearance rule,
+and nothing in the result says the rule asked for was never reached (`complete` false says
+only that more may exist). Workaround: the Un-Routed Net rule's `DRCEnabled := False` by
+script, saved, the board reopened (A38): 2 violations of the rule, as expected. `Enabled :=
+False` set the same way read True after the reopen; `DRCEnabled` was saved. Proposed by the
+entry: a line saying the rules asked for were not reached before the limit.
+
 ### A101 - No tool places a free pad or lists a board's free objects - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
@@ -1552,6 +1735,12 @@ eNoDimension, eCreate_Default)`, `Plated := False`, `HoleSize`, the three `*Shap
 free Multi Layer count was the only check (A25's region among them).
 
 Proposed: a pad record in `place_copper`, or a recipe. Not decided.
+
+Met again 2026-12-01 in three entries (findings 2026-12-01, "a new board's stack", point 2; "a board's
+outline cut", point 1; "an existing four-layer board of about 260 parts", point 4), build `0.7.0-20261115-172812`: four
+mounting holes placed by script as above; two moved by script after the outline was cut (no
+tool moves a free pad); two more by `Replicate` of an existing free hole, `Name`, `MoveToXY`,
+`AddPCBObject`, read back by `get_layout(include_pads)`.
 
 ### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - OPEN 2026-12-01
 
@@ -1568,6 +1757,13 @@ finding `place_components` at all (it looked at `move_components` and
 `set_component_position`).
 
 Proposed by the entries: `visible` alone taken, and an `in_file`. Not decided.
+
+(b) met again 2026-12-01 (findings 2026-12-01, "an existing four-layer board of about 260 parts", point 3),
+build `0.7.0-20261115-172812`: a session looking for a tool to place 258 parts at absolute positions with rotations
+found `set_component_position` (one part a call) and `move_components`, which by its
+description leaves the rotation alone when given 0, so a part cannot be turned to 0 with it
+(two were, by script); `place_components` was not found. Done by a CSV read by one script,
+checked by `get_layout(out_file)`.
 
 ### A69 - `edit_schematic` has no op for notes, a part's Comment, a block moved or a part swapped in place - OPEN 2026-11-22
 
@@ -1626,6 +1822,25 @@ last, so a set in a fixed order is made by removing the old copies and adding al
 Proposed by the entries: an `edit_schematic` op `set_parameters` {designator: {name:
 value}}, hidden by default, over every sheet of a project. Not decided.
 
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: (a) free text notes added, moved and retexted by
+script (findings 2026-12-01, "a second board's project made from the first's library", point 4); and seven
+pins of a placed part moved by script on the placed instance as on its library symbol
+(`Pin.Location` between `SCHM_BeginModify` and `SCHM_EndModify`), `check_schematic` clean and
+the netlist right (findings 2026-12-02, "two input channels", point 2; A65).
+
+(f) Schematic directives, a parameter set carrying a net class or a differential pair: findings 2026-12-02
+("a board's nets named", point 7), build `0.7.0-20261115-172812`. No op places one. Proved by script and read back from
+the saved file (RECORD 43 with its RECORD 41 children): `SchObjectFactory(eParameterSet)`,
+`Name`, `Orientation`, a child `eParameter` (`ClassName` set to the class, or
+`DifferentialPair` to `True`) added by `AddSchObject`, `RegisterSchObjectInContainer`,
+`SCHM_PrimitiveRegistration`; the child's `Location` set to the set's (and hidden), or a
+dashed line runs to the sheet's origin. Proposed by the entry: an `add_directive` op. Not
+decided.
+
+(g) A net label's font: `add_net_label` takes none (findings 2026-12-02, "a board's nets named", point 8),
+build `0.7.0-20261115-172812`. By script: `SchServer.FontManager.GetFontSpec` to read, `GetFontID(size, 0, ...)` for a
+new one, `FontId` set. Not decided.
+
 ### A102 - No tool places or checks free silkscreen text and lines - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 5;
@@ -1640,6 +1855,12 @@ it found 8 real clashes. A stroke-font character advances about 0.95 x its heigh
 
 Proposed by the entries: a tool for free silk text and lines with a dry run against the silk
 rules, and `check_silkscreen` taking free silk. Not decided.
+
+Met again 2026-12-01 (findings 2026-12-01, "free silkscreen labels", points 1 and 2), build `0.7.0-20261115-172812`: labels placed
+by script, their clearance worked out by hand from coordinates (the measured one stale, A92);
+a rotated stroke text's extent found by screenshot (at rotation 90 its body lies left of
+`XLocation`). And `view_silkscreen` draws a rotated free text unrotated beside a rotated box,
+so its place cannot be read from the image; `get_screenshot` showed it right.
 
 ### A103 - No tool lists or makes net classes, differential pairs or rooms, nor reads what a scope matches - OPEN 2026-12-01
 
@@ -1658,6 +1879,25 @@ identifier: InPad".
 
 Proposed by the entries: the classes in a read, and a read of the objects a query expression
 matches. Not decided.
+
+(d) 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two sessions that disagree. In one (findings 2026-12-01, "a rule's
+scope tested", point 2) `Scope1Includes(Pad)` returned False for every pad, a valid rule's
+too, `FindDominantRuleForObjectPair` gave the default rule or nil, and
+`Client.SendMessage('PCB:RunQuery', ...)` from the sandbox raised "Another script executing
+now"; a test via near each object and `run_drc` filtered to the rule worked. In the other
+(findings 2026-12-02, "a board's nets named", point 4) `Scope1Includes(obj)` worked (a known scope matched its
+two pads), and "Undeclared identifier: InPad" was the query engine refusing a keyword AD25
+does not have, not the method; worse, an unknown keyword (`InPad('X')`, `PadName Like`,
+`Designator Like`, `IsFreePrimitive`) once matched every pad of the board silently and once
+raised. `IsComponentPad` and `HoleSize > n` work. So (d)'s line above is corrected: the method
+exists, and the risk is a scope that silently matches everything (A113). Upstream's
+`query_objects` and `which_rule` are merged in `ad25`, not released: R1 says what they meet.
+
+(a) met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 2): net
+classes, component classes and differential pairs read by a script over `eClassObject`
+(`MemberName[i]`; `MemberCount` undeclared, `IsMember(net)` over a net iterator serves). The
+finding that mattered, classes and pairs emptied by an earlier board update and every width
+rule matching nothing, was visible only so.
 
 ### A104 - `write_outjob` writes every output of its preset, with a BOM column fixed by name - OPEN 2026-12-01
 
@@ -1700,6 +1940,12 @@ saved and read back: in a `.SchLib`, a symbol's `Comment.Text`, `ComponentDescri
 the component found by `SchLibIterator_Create`, then `SaveDoc`; `get_symbol_primitives` read
 the new comment and description back.
 
+Met again 2026-12-02 (findings 2026-12-02, "two input channels", point 2), build `0.7.0-20261115-172812`, with the pin move this
+item's record lacked: seven pins of an MCU symbol moved on the library symbol and on the
+placed instance alike (`Pin.Location` between `SCHM_BeginModify` and `SCHM_EndModify`,
+`SaveDoc`), so a later update from the library changes nothing; `check_schematic` clean, the
+netlist right. Not read back from the saved library in the entry.
+
 ### A67 - Tool descriptions leave out what a caller needs - OPEN 2026-11-22
 
 (a) `get_component_data` reads the board only ("No component data found" for schematic
@@ -1740,6 +1986,23 @@ boards of one project group.
 `delete_pcb_objects` with `area` matches only objects whose extent, width included, lies in
 the area (a 15 mil track's centreline enclosed by 5 mil matched 0); a line saying the width
 counts.
+
+(e) met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, with tools its line does not name:
+`get_layout(board_path=<board A>)`, read to copy offsets, made board A the target, and the next
+`get_component_pins` (no `board_path`) read board A's parts while board B was being placed, its
+result naming no board; the wrong pads were seen only by their nets, reported success (findings 2026-12-01,
+"a second board of a project group placed", point 1). `get_component_pins` again, and a second
+board read by `GetPCBBoardByPath`, nil until opened, the project opened by
+`get_erc_violations(project_path)` as no tool opens one without compiling (findings 2026-12-02, "four boards
+of one project group read", point 4); `create_net_class` with two boards open ("a board's nets
+named", point 12). Proposed by the entries: `get_component_pins` and `get_net_connections`
+name the board they read, or take `board_path`, and (e)'s list gains them.
+
+(g) `get_schematic_data` answered `{"error": "No schematic data found"}` for placed designators,
+once with only a library focused and once right after `get_erc_violations(project_path)` had
+compiled the project with its sheets closed; the message does not say the sheets must be open
+or the project focused, so it reads as "no such designators" (findings 2026-12-02, "a jumper put in series",
+point 1), build `0.7.0-20261115-172812`. Worked around by reading the sheet file offline and by script. Not decided.
 
 ### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
 
@@ -1796,6 +2059,23 @@ point 2), build `0.7.0-20261115-172812`: `get_screenshot(view_type='pcb')` with 
 library in front answered "Failed to focus the correct document type: No PCB document found
 in any open project"; the new body's size was read from its STEP file instead.
 
+(b) met again 2026-12-01 (findings 2026-12-01, "a vendor's footprint copied", point 3; "a library
+footprint's 3D body checked", point 2), build `0.7.0-20261115-172812`: no way to see a library footprint in 3D. A script
+that showed the library (`Client.OpenDocument('PCBLIB', ..)`, `ShowDocument`,
+`SetState_CurrentComponent`, `Client.SendMessage('PCB:Zoom', 'Action=All', ..)`) ran, and
+`get_screenshot(view_type='pcb')` captured another project's open board, `captured_document`
+naming it, reported success; a script with `RunProcess('PCB:ChangeViewMode')` (3D) then
+`RunProcess('PCB:Zoom')` with no parameters hung Altium (A112).
+
+(c) A sheet zoomed to an area or to parts for a screenshot: findings 2026-12-02 ("a board's nets named",
+point 9; "a jumper put in series", point 2; "a borrowed footprint", point 3), build `0.7.0-20261115-172812`. By script,
+`Sch:Zoom` with `Action=Selected` or `Selection` after selecting, `RunProcess('Sch:Zoom')` with
+`Action=Rectangle` and `Location1/2`, and `Client.SendMessage('SCH:Zoom', 'Action=Rect|...')`:
+each ran, and the next `get_screenshot(view_type='sch')` showed the whole sheet, small parts a
+few pixels wide. On a build before (a)'s fix, but that fix fits a sheet whole and answers
+`zoom_to` on a sheet with a warning, so a zoom to an area stays missing. Proposed by the
+entries: a zoom target for `sch`. Not decided.
+
 ### A61 - `edit_schematic` leaves Altium's focus or selection changed - OPEN 2026-11-22
 
 2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
@@ -1817,6 +2097,10 @@ that was in front shown again at the end.
 Decided 2026-11-23 by the run, not the owner: into A61, not a step of this run, because A61
 is out of this run by the owner's choice of three groups and the point is the same fault in
 another tool.
+
+Met again 2026-12-02 (findings 2026-12-02, "parts added to two existing sheets", point 3), build `0.7.0-20261115-172812`:
+`search_library_symbol` with `library_path` left the vendor `.SchLib` open as Altium's current
+view; closed by script.
 
 ### A62 - No tool changes a project option - OPEN 2026-11-22
 
@@ -1845,6 +2129,16 @@ project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.Prj
 reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
 its label only. Whether that close keeps unsaved work is still not shown.
 
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
+project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
+top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
+earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
+(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
+project closed the focused design project instead, the named one left open; no save prompt,
+nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
+What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
+`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
+
 ### A47 - No tool sets a sheet's size, title block or document parameters - OPEN 2026-11-22
 
 Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
@@ -1869,6 +2163,9 @@ not taken as a recipe: it sets no style and no parameter, saves nothing, and its
 Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 6),
 build `0.7.0-20261115-172812`: A3, title block on and the title-block parameters of eight
 sheets by `run_altium_script` (`SheetStyle`, `TitleBlockOn`, document parameters).
+
+Met again 2026-12-01 (findings 2026-12-01, "a second board's project made from the first's library", point
+4), build `0.7.0-20261115-172812`: a sheet's title parameter set by script.
 
 ### A51 - `build_schematic`'s net labels take no justification - OPEN 2026-11-22
 
@@ -1936,6 +2233,12 @@ Met again 2026-11-25 (findings 2026-11-25 (second), point 5), build `0.7.0-20261
 the compiled netlist read by the usual `DM_Nets` / `DM_Pins` script for a before and after
 compare of three projects in one run.
 
+Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 1; "a board's
+nets named", its closing lines), build `0.7.0-20261115-172812`: the compiled netlist read by a read-only script on four
+boards (932, 76, 79 and 143 pins), and before and after a sheet edit; `get_all_nets` and
+`get_net_connections` read the board only. Upstream's `compare_netlist` is merged in `ad25`,
+not released: R1 says what it meets.
+
 ### A59 - No tool places sheet symbols, ports, harness connectors or signal harnesses - OPEN 2026-11-22
 
 2026-11-19 (second), point 1, and (fourteenth), point 3: making a schematic hierarchical
@@ -1962,6 +2265,14 @@ one script per object (sheet symbol with entries, port, harness connector with e
 signal harness with `LineWidth := eMedium`), each run and its compile read after the
 project was reopened (A48 c).
 
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: a sheet symbol renamed by script
+(`SheetName.Text`; findings 2026-12-01, "a second board's project made from the first's library", point 4);
+two harness entries added to an existing harness connector on each of two sheets, its size
+and primary connection changed, by script (`SchObjectFactory(eHarnessEntry)`,
+`HC.AddSchObject`, `SCHM_PrimitiveRegistration`; findings 2026-12-02, "two input channels", point 3); no op
+adds, moves or resizes a harness entry or connector. Upstream's `edit_schematic` ops for sheet
+symbols and entries are merged in `ad25`, not released: R1 says what they meet.
+
 ### A107 - No read gives a placed part's parameters, description or symbol - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-25, point 3, build `0.7.0-20261115-172812`, A67 (a)
@@ -1972,6 +2283,11 @@ scripts in one session to read them.
 
 Proposed: local; `get_schematic_data` lists every parameter, the description, the symbol and
 library, and the footprint models with their library path. Not decided.
+
+Met again 2026-12-02 (findings 2026-12-02, "a board updated from its schematic", point 2), build `0.7.0-20261115-172812`:
+`get_component_property_values('LCSC')` returned `[]` as success where the placed parts carry
+that parameter, set the same day; its description does not say whether it reads the board or
+the sheets, and `get_component_data` gives no parameters either.
 
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
@@ -2072,6 +2388,17 @@ hand at Altium, not by a run's step.
 Met again 2026-11-23 (findings 2026-11-23, "setting up an existing empty board", point 3),
 build `0.7.0-20261115-172812`: the parts put onto the board by hand.
 
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, three sessions: an Update run by hand on the
+wrong project, undone by script (findings 2026-12-01, "a library footprint's 3D body checked", point 3; A88);
+an ECO's content (39 net renames, three net classes, two differential pairs) put on a board by
+script, each renamed net's pads read against the compiled netlist first (findings 2026-12-02, "a board's nets
+named", point 2); and an Update PCB by hand that left a new part's pad on no net where the
+compiled netlist puts it on an existing net, a second Update answering "No differences
+detected", found only by comparing every pad's net with the compiled netlist and fixed by
+`Net.AddPCBObject(Pad)` ("a board updated from its schematic", point 1). Altium's, not the
+server's; proposed by the entry: a tool for this item ends with that pad-against-netlist
+comparison, not the ECO's own marks.
+
 ### A15 - Parts come from local `.SchLib` and `.PcbLib` files only - OPEN 2026-11-12
 
 `build_schematic` and
@@ -2118,6 +2445,16 @@ unrouted", point 1).
 
 Proposed: local; a count or summary by default where the entries name one, each the smaller
 change. Not decided.
+
+(d) met again 2026-12-01 (findings 2026-12-01, "a second board's project made from the first's library",
+point 5): a script logging once per line returned 221 steps; the caller's choice, as the
+earlier lesson says, but the result carries every line.
+
+(g) `get_footprint_primitives` with a footprint name has no layer or type filter: a 40-pad
+footprint's dump is about 25k characters, read three times to see one region, 71k over seven
+calls (findings 2026-12-01, "a footprint's courtyard region replaced", point 4), build `0.7.0-20261115-172812`. A57's fix (closed)
+shrank the inventory, not a dump. Proposed by the entry: a `layers` or `types` filter, or
+counts per layer in the inventory. Not decided.
 
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 
@@ -2167,6 +2504,135 @@ third entry, 7.) For the next run.
 The tools' names, descriptions and schemas, as `main.mcp.list_tools()` gives them, were 80 tools and 164,529 characters at `f120b3f` (about 41k tokens). Whether Claude Code sends it in every turn or defers it to tool search was not measured. Written 2026-11-22 by the owner's choice (the opening answer of `## Run 2026-11-22`), for a later run, not that one: measure what a session is sent, then trim the descriptions (examples and repeated advice first) where it is sent.
 
 Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): the measure taken into that run after the update (what a session is sent, deferred or whole); the trim stays for a later run.
+
+### A112 - `run_altium_script` leaves Altium wedged with no dialog named, and its recovery fails - OPEN 2026-12-05
+
+Sorted out of the entries of 2026-12-01 ("a second board's project made from the first's
+library", point 1; "a vendor's footprint copied", point 3), build `0.7.0-20261115-172812`. Two scripts hung Altium: one
+closing a project (A62's close, which held in an earlier session), one with
+`RunProcess('PCB:ChangeViewMode')` (3D) then `RunProcess('PCB:Zoom')` with no parameters, most
+likely waiting for a click. Each moved to the background after 120 s, then "no result after
+120 s", `"executor_wedged": true`, `"recovery": {"recovered": false, "attempts": 3}`, no
+dialog snapshot; the next `get_screenshot` refused ("A script of ours was stuck in Altium's
+debugger and stopping it did not free Altium. Check the Altium window for an open dialog").
+The owner freed Altium by hand (Esc, the second time); what Altium showed was not reported.
+Not reported as success. `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` did not hang
+(2026-12-01, "a library footprint's 3D body checked", point 2). Near A32 (c).
+
+Proposed: local; the wedge's report names what Altium shows (its foreground window, a command
+waiting for a click), and a usage line that a process waiting for input (`PCB:Zoom` with no
+parameters) hangs the script. Not decided.
+
+### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - OPEN 2026-12-05
+
+Sorted out of the entries of 2026-12-01 ("a mistaken ECO undone", point 3; "a rule's scope
+tested", point 1) and 2026-12-02 ("a board's nets named", points 3 and 4), build `0.7.0-20261115-172812`.
+(a) A rule made with a scope holding a keyword AD25 does not have (`InPad(...)`) was accepted
+and saved; Altium said so a day later, at an ECO ("Undeclared identifier: InPad at Line:10,
+Char:53. Continue execution?"). A scope holding `(HoleSize > 2mm)` raised the query compiler's
+dialog each time the board loaded (A32 (f)).
+(b) An unknown keyword sometimes raises nothing and matches every object: `InPad('X')`,
+`PadName Like ...`, `Designator Like ...` and `IsFreePrimitive` each matched all 944 pads of a
+board in one run (`Scope1Includes`), so such a rule applies to everything.
+(c) The description gives `InDifferentialPairClass('All')` as the `differential_pair` scope;
+on AD25 a rule made so matched no pair (`Scope1Includes` false on both pair objects and their
+four nets), so its width and gap never apply. `InDifferentialPairClass('All Differential
+Pairs')` matched them (the entry's wording leaves open whether a plain `All` did too).
+Reported success each time.
+
+Proposed by the entries: the description's example corrected, and the tool reading back how
+many objects the scope matches, refusing or flagging a scope that matches everything or
+nothing. Not decided. Bears on A103 (d).
+
+### A114 - The rule tools set no net scope, and none deletes a rule or changes an existing rule's scope or priority - OPEN 2026-12-05
+
+Sorted out of the entries of 2026-12-01 ("a rule's scope tested", point 4) and 2026-12-02 ("a
+board's nets named", point 6), build `0.7.0-20261115-172812`.
+(a) `create_pcb_rule` takes no net scope: a clearance keepout around unplated mounting holes
+(on no net) needs Any Net, and with Altium's default Different Nets Only it caught nothing.
+Set by script (`Rule.NetScope := eNetScope_AnyNet`), saved, read back after a reopen.
+(b) No tool deletes a rule or changes an existing one's scope or priority (`create_pcb_rule`
+with `replace` remakes it): three rules removed and three scopes changed by script
+(`RemovePCBObject`, `Scope1Expression`). `IPCB_Rule.Priority` set by script raised an exception
+with an empty message; a later `Scope1Expression` change on another rule of the kind moved
+that rule to priority 1 and the one `create_pcb_rule` had put at 1 to 2. Near A38.
+
+Not decided.
+
+### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-01 ("a rule's scope tested", point 5), build `0.7.0-20261115-172812`.
+`modify_pcb_objects` with `new_net` on two vias with no net reported `changed` 2, and a script
+read them on the new net at once; after a save, close and reopen, `run_drc` and
+`delete_pcb_objects` both gave them no net. Whether the change was not registered for the
+save, or Altium drops the net of a via touching nothing when it opens a board, was not looked
+at. Reported success.
+
+Proposed: local; a live test first (vias touching nothing and vias on copper, saved and
+reopened), then a fix or a usage line. Not decided.
+
+### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
+`place_component` from a downloaded vendor `.SchLib` linked the part's footprint to a
+`.PcbLib` of the same name in another folder, not the one beside the `.SchLib` that its
+sibling parts on the sheet use. Reported success; seen only by reading the placed part's
+`PCBLIB` implementation by script, fixed by `ClearAllDatafileLinks` and
+`AddDataFileLink(name, path, 'PCBLib')` (A69 (d)'s way; A56's `set_footprint` op, closed, does
+it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
+
+Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
+linked path returned. Not decided.
+
+### A117 - No DRC read that writes nothing into the project folder - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 5), build `0.7.0-20261115-172812`.
+`run_drc` writes (and deletes) a report in the project folder, so a session under a rule not
+to write in the design cannot use it. Workaround: the board's saved violation markers and
+connection lines read by iterating `eViolationObject` and `eConnectionObject`. Near A95 and
+A96; upstream's `check_objects_drc`, merged in `ad25` and not released, may meet it: R1's to
+say.
+
+Not decided.
+
+### A118 - No read gives a pad's paste or mask override, nor a placed 3D body's model - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 6),
+build `0.7.0-20261115-172812`. A pad set to the paste rule at 0 mil, where a solder jumper wants none, was found only by
+script; a placed body's `Identifier` read blank by script, so its model name was not found.
+
+Not decided.
+
+### A119 - Sessions registered on an old release keep meeting closed items, and `get_server_status` does not say a newer one exists - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-02 ("a board's nets named", point 1). A design project's
+own `altium-mcp` registration still pointed at `0.7.0-20261115-172812` while four later
+releases stood in the release folder, A50's fix among them: `get_erc_violations` gave 6 errors
+and 12 warnings on pins under active no-ERC markers, which a script read as 18 suppressed and
+0 errors; an earlier audit had asked for markers already there, and this session removed and
+placed one again before finding the cause. All eighteen entries of 2026-12-01 and 2026-12-02
+ran that release. Moving the registration is the owner's; the server could say it.
+
+Proposed by the entry: `get_server_status` says when a newer release than its own exists. Not
+decided.
+
+### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.
+With the documents split over two editor windows, `place_component` from an `.IntLib` placed
+its part once, right after a script's `Client.ShowDocument` of the sheet; the next call, one
+`place_component` and 16 wire and port ops, answered `success` false, `applied` 17, each
+`place_component` "could not bring the sheet to the front to place ... from ...IntLib", the
+wires and ports placed without their parts. Two retries after `Client.ShowDocument` failed
+alike; `Client.CurrentView` named another document each time (a sheet opened by `OpenSchDoc`,
+a library `search_library_symbol` had opened, a board). Reported as a failure, half applied.
+Workaround: 11 parts by script, `Replicate` of a part of the same symbol on the sheet,
+`MoveToXY`, `RotateBy90`, designator and comment set, `RegisterSchObjectInContainer`; each copy
+got a new `UniqueId`, kept the library link and compiled right. Near A61, and A90's
+second-window case is this one's.
+
+Proposed: a probe of what brings a document in a second window to the front first. Not
+decided.
 
 ## Waiting
 

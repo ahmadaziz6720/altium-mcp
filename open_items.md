@@ -816,8 +816,19 @@ stand where these do not change them):
   count. New live test, `test_live_create_pcb_rule` 9/9, `test_live_pcb_rules` 1/1,
   offline 947/947; no description change. Its subagent found `query_objects` passing a
   bad scope on a second call too, against the entry. The sort in `d624786`.
-- [ ] Group 3 again (2): tests and release (build: )
-- [ ] Group 3 again (2): scenario test (session id: ), its outcome sorted
+- [x] Group 3 again (2): tests and release (build: `0.8.0-20261205-201347`, `1c1def6`)
+  Decided 2026-12-05 by the run, not the owner, as for group 2 again (2): this round's
+  pass is the offline set (947/947) and the live modules the change touches
+  (`test_live_create_pcb_rule` 9/9, `test_live_pcb_rules` 1/1), run by A113's subagent on
+  this commit's content, because only the rule scope's count changed since the full live
+  pass on `5465a99`. Release steps 1 to 5 by the main session: pushed, copied, venv built,
+  registered in both projects, tag pushed, release page with no files. The listing: no
+  description changed. A113 in `1c1def6`.
+- [ ] Group 3 again (2): scenario test (session id: `665ac328-5c69-4475-b149-7cbeedc77ef1`), its outcome sorted
+  Altium restarted by the main session (2244 MB free after; 730 before): only the
+  server's resident script project was modified, its flag cleared by script first, so
+  WM_CLOSE raised no dialog. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-201347.ps1` (`-Resume` for a resume).
 - [ ] A94: committed
 - [ ] A89: committed
 - [ ] A93: committed

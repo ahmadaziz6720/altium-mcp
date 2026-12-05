@@ -869,6 +869,33 @@ def close_script(paths: List[str]) -> str:
     return "\n".join(lines)
 
 
+def save_script(path: str) -> str:
+    """A sandbox script that saves the open document at `path` the way the
+    template's SaveDoc does (marked modified, DoFileSave('')), the way that
+    wrote in every session where a script's DoFileSave('PCB') wrote nothing
+    (A88), and reports 'state|name' after it: closed (not open), open or
+    unsaved, and the path as Altium has it."""
+    q = _pascal_string(path)
+    return "\n".join([f"Obj1 := SbxFindDoc({q});",
+                      "if Obj1 = nil then ResultText := 'closed|'",
+                      "else",
+                      "begin",
+                      "    S1 := Obj1.FileName;",
+                      "    SaveDoc(S1);",
+                      f"    ResultText := SbxDocState({q}) + '|' + S1;",
+                      "end;"])
+
+
+def mark_modified_script(path: str) -> str:
+    """A sandbox script that marks the open document at `path` modified, after
+    a save that wrote nothing: Altium clears the flag even then (a read-only
+    file, A88), and a document shown as saved is closed without a prompt."""
+    q = _pascal_string(path)
+    return "\n".join([f"Obj1 := SbxFindDoc({q});",
+                      "if Obj1 <> nil then Obj1.SetModified(True);",
+                      f"ResultText := SbxDocState({q});"])
+
+
 def reopen_script(paths: List[str]) -> str:
     """A sandbox script that opens `paths` in Altium again."""
     lines = []

@@ -914,5 +914,90 @@ class RollbackToolTest(unittest.TestCase):
         self.assertIn(shown.replace("'", "''"), calls[2])
 
 
+class ReloadDocumentToolTest(unittest.TestCase):
+    """main.reload_document's save and discard with Altium faked (A88)."""
+
+    def setUp(self):
+        import asyncio
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+        import main
+        self.main, self.json, self.mock, self.asyncio, self.os = main, json, mock, asyncio, os
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.doc = Path(tmp.name) / "B.PcbDoc"
+        self.doc.write_bytes(b"before")
+        os.utime(self.doc, (1_000_000_000, 1_000_000_000))
+
+    def reload(self, quick=(), bridge=(), writes=False, **kw):
+        mock, main = self.mock, self.main
+        quick_calls, bridge_calls = [], []
+
+        def run_quick(_self, script, timeout=30.0, closed_dialogs=None):
+            quick_calls.append(script)
+            if writes and len(quick_calls) == 1:
+                self.doc.write_bytes(b"saved")
+            return quick[len(quick_calls) - 1]
+
+        async def bridge_json(command, params, **_):
+            bridge_calls.append(params)
+            return dict(bridge[len(bridge_calls) - 1]), ""
+
+        async def ensure_paths(need_script=True):
+            return None
+        with mock.patch.object(main.altium_bridge, "ensure_paths", ensure_paths), \
+                mock.patch.object(main, "altium_limit_problem", lambda: None), \
+                mock.patch.object(main, "_bridge_json", bridge_json), \
+                mock.patch.object(sandbox, "altium_hung", lambda: False), \
+                mock.patch.object(sandbox, "altium_dialogs", lambda: []), \
+                mock.patch.object(sandbox.Sandbox, "run_quick", run_quick):
+            result = self.asyncio.run(main.reload_document(None, str(self.doc), **kw))
+        return self.json.loads(result), quick_calls, bridge_calls
+
+    def test_save_that_wrote_nothing_fails_and_closes_nothing(self):
+        result, quick, bridge = self.reload(quick=[f"open|{self.doc}", "unsaved"], save=True)
+        self.assertFalse(result["success"])
+        self.assertIn("B.PcbDoc was not saved", result["error"])
+        self.assertIn("SaveDoc(S1)", quick[0])
+        self.assertIn("SetModified(True)", quick[1])     # Altium cleared the flag
+        self.assertEqual(bridge, [])                       # never closed
+
+    def test_save_written_then_reloaded(self):
+        reloaded = {"success": True, "path": str(self.doc), "kind": "PCB"}
+        result, quick, bridge = self.reload(quick=[f"open|{self.doc}"], bridge=[reloaded], writes=True, save=True)
+        self.assertTrue(result["success"], result)
+        self.assertEqual(len(quick), 1)
+        self.assertEqual([(p["discard_changes"], "step" in p) for p in bridge], [("false", False)])
+
+    def test_save_still_modified_fails(self):
+        result, quick, bridge = self.reload(quick=[f"unsaved|{self.doc}", "unsaved"], writes=True, save=True)
+        self.assertFalse(result["success"])
+        self.assertIn("still has it modified", result["error"])
+        self.assertEqual(bridge, [])
+
+    def test_discard_moves_the_file_time_between_close_and_open(self):
+        closed = {"success": True, "path": str(self.doc), "kind": "PCB", "dropped_changes": True}
+        opened = {"success": True, "path": str(self.doc), "kind": "PCB"}
+        result, quick, bridge = self.reload(bridge=[closed, opened], discard_changes=True)
+        self.assertTrue(result["success"], result)
+        self.assertEqual([p.get("step") for p in bridge], ["close", "open"])
+        self.assertGreater(self.os.stat(self.doc).st_mtime, 1_000_000_000)
+        self.assertEqual(self.doc.read_bytes(), b"before")
+
+    def test_discard_with_nothing_to_drop_leaves_the_file_time(self):
+        closed = {"success": True, "path": str(self.doc), "kind": "PCB", "dropped_changes": False}
+        opened = {"success": True, "path": str(self.doc), "kind": "PCB"}
+        result, quick, bridge = self.reload(bridge=[closed, opened], discard_changes=True)
+        self.assertTrue(result["success"], result)
+        self.assertEqual(self.os.stat(self.doc).st_mtime, 1_000_000_000)
+
+    def test_save_and_discard_refused(self):
+        result, quick, bridge = self.reload(save=True, discard_changes=True)
+        self.assertFalse(result["success"])
+        self.assertEqual((quick, bridge), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()

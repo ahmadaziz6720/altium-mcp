@@ -447,6 +447,11 @@ end;
 // disk, e.g. after the file was replaced. Refused while it has unsaved
 // changes unless "discard_changes" is true: it is then marked unmodified
 // first, so closing it asks nothing.
+// "step" splits the reload in two runs: "close" closes it and reports whether
+// changes were dropped (dropped_changes), "open" opens "path" again. Altium
+// keeps a closed sheet of an open project in memory and opens that copy
+// again, dropped changes included, unless the file's time changed: the
+// server moves it between the two (A88).
 function ExecuteReloadDocument(RequestData: TStringList): String;
 var
     i       : Integer;
@@ -454,20 +459,47 @@ var
     Discard : Boolean;
     Doc     : IServerDocument;
     Kind    : String;
+    Step    : String;
+    Dropped : Boolean;
     Props   : TStringList;
 begin
     Path := '';
     Discard := False;
+    Step := '';
     for i := 0 to RequestData.Count - 1 do
     begin
         if Pos('"path"', RequestData[i]) > 0 then
             Path := Trim(JSONLineValue(RequestData[i]));
         if Pos('"discard_changes"', RequestData[i]) > 0 then
             Discard := LowerCase(Trim(JSONLineValue(RequestData[i]))) = 'true';
+        if Pos('"step"', RequestData[i]) > 0 then
+            Step := LowerCase(Trim(JSONLineValue(RequestData[i])));
     end;
     if Path = '' then
     begin
         Result := 'ERROR: reload_document needs the path of an open document';
+        Exit;
+    end;
+    if Step = 'open' then
+    begin
+        Kind := DocumentKindForPath(Path);
+        Doc := nil;
+        if Kind <> '' then Doc := Client.OpenDocument(Kind, Path);
+        if Doc = nil then
+        begin
+            Result := 'ERROR: Closed ' + Path + ' but could not open it again';
+            Exit;
+        end;
+        Client.ShowDocument(Doc);
+        Props := TStringList.Create;
+        try
+            AddJSONBoolean(Props, 'success', True);
+            AddJSONProperty(Props, 'path', Doc.FileName);
+            AddJSONProperty(Props, 'kind', Kind);
+            Result := BuildJSONObject(Props);
+        finally
+            Props.Free;
+        end;
         Exit;
     end;
     Doc := FindOpenDocument(Path);
@@ -490,8 +522,30 @@ begin
         Exit;
     end;
     Path := Doc.FileName;
-    if DocumentModified(Doc) then Doc.SetModified(False);
+    Dropped := DocumentModified(Doc);
+    if Dropped then Doc.SetModified(False);
     Client.CloseDocument(Doc);
+    if Step = 'close' then
+    begin
+        Doc := FindOpenDocument(Path);
+        if Doc <> nil then
+        begin
+            if Dropped then Doc.SetModified(True);
+            Result := 'ERROR: ' + ExtractFileName(Path) + ' did not close';
+            Exit;
+        end;
+        Props := TStringList.Create;
+        try
+            AddJSONBoolean(Props, 'success', True);
+            AddJSONProperty(Props, 'path', Path);
+            AddJSONProperty(Props, 'kind', Kind);
+            AddJSONBoolean(Props, 'dropped_changes', Dropped);
+            Result := BuildJSONObject(Props);
+        finally
+            Props.Free;
+        end;
+        Exit;
+    end;
     Doc := Client.OpenDocument(Kind, Path);
     if Doc = nil then
     begin

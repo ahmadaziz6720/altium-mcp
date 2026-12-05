@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A118, A120 to A122.** Sorted
+**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A118, A120 to A122.** Sorted
 2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
 to upstream 0.8.0): A84 held and closed; A121 (`render_pcb` paints a non-copper region over
 the board, reported success) and A122 (`route_path` placed a via with no ring), new, for the
@@ -646,7 +646,10 @@ stand where these do not change them):
 - [x] A73: measured
   One Sonnet subagent beside group 1's scenario test, no Altium: 52,660 tokens, 1 minute, 11
   calls. Deferred: 3,993 tokens a turn for the names, about 2k per tool loaded.
-- [ ] A88: committed
+- [x] A88: committed
+  One default-model subagent, 159,739 tokens, 17 minutes, 82 calls. Live 6/6 (new
+  module), offline 894/894; `reload_document` +201 characters. Sort of group 1 in
+  `458ccf7`.
 - [ ] A25: committed
 - [ ] A92: committed
 - [ ] A115: committed
@@ -690,76 +693,6 @@ stand where these do not change them):
 - [ ] The report
 
 ## Open
-
-### A88 - No tool saves a board or a library, a scripted save once wrote nothing, and `reload_document` keeps a project sheet's edits - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-25 (sixth), point 3; (seventh), point 1; (ninth), point
-2; 2026-11-30 ("a four-layer board routed", point 2; "silkscreen of a dense four-layer
-board", point 9; "BOM comments", point 4; "two fabrication panels", point 2), build
-`0.7.0-20261115-172812`. A38's and A48's usage asks for a save, close and reopen, and no
-tool does any of the three: every session did it by `run_altium_script`.
-
-Work lost once: a script `Client.GetDocumentByPath(<board>)`, `DoFileSave('PCB')`,
-`Client.CloseDocument`, `Client.OpenDocument` returned "saved, closed, reopened;
-modified=False" with no error, but the file's time on disk was unchanged: nothing was
-written, and the close dropped every edit of the session (about 400 tracks, 250 vias, 8
-pours, 9 rules, 3 net classes). Rebuilt in about 15 `place_copper` calls. The sandbox's
-`SaveDoc(<path>)` did write (the file's time changed at once), in that session and four
-others, boards and libraries alike (`create_footprints_batch` leaves its library modified).
-
-A board that cannot be saved: after two scripts died between `PCBServer.PreProcess` and
-`PostProcess` (A100 (i)), `SaveDoc` and `IServerDocument.DoFileSave` raised Altium's "A
-command is currently active and save cannot be completed at this time. Do you want to save
-copy of current document?", answered by the tool; the board stayed modified while
-`run_altium_script` returned success with "modified=True" in its own text. Another board,
-opened fresh, saved. Workaround: `Modified` set False, closed, opened again, drawn again.
-
-Lesson: read the file's time after a save and before any close.
-
-Proposed by the entries: a `save_document` (or an op on an existing tool) that saves, checks
-the file was written, and optionally closes and reopens; it reports a document it could not
-save. Not decided.
-
-Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): a `save` argument on upstream's `reload_document`, after the update: saved, the file's time and size checked, then closed and opened again; not written, the call fails naming the document and leaves it open and modified.
-
-Met again 2026-12-01 (findings 2026-12-01, "a library footprint's 3D body checked", point 3; "a mistaken
-ECO undone", point 1), build `0.7.0-20261115-172812`: an Update run by mistake left documents of other projects changed
-in memory. In one session, closed unsaved by script (`SetModified(False)`,
-`Client.CloseDocument`) and opened again, ten documents came back clean, the files' times
-unchanged. In the other, neither `Client.CloseDocument` nor `DoFileLoad` (it returned True)
-reloaded a sheet of an open project: the changed values read back, and the next Update PCB
-compiled them, until the project was closed and opened again. `get_project_info` called every
-sheet "open", not "modified", throughout, and it reads the focused project only. Asked: a list
-of the open documents with unsaved changes across projects, and a reload that works on a
-project's documents. Upstream's `list_open_documents` and `reload_document` are merged in
-`ad25`, not released: whether that reload re-reads a sheet of an open project is for R1 and
-this item's test.
-
-Checked 2026-12-05 after the update (R1), on a copy of Altium's SpiritLevel-SL1 example, its
-project open: `list_open_documents` meets the list asked for, every document open in Altium
-across projects (16 then) with `kind`, `modified` (true for a sheet edited by script) and
-`active`. `reload_document` does not meet the reload, and reports success with a wrong
-result: a part's Comment on a sheet of that project changed by script from `120R` to a test
-value, `reload_document(discard_changes=true)` answered `success` true with the file's size
-and time (the file unchanged), and a script then read the test value back; `preview_eco`
-compiled it as a comment change and a screenshot of the sheet showed it. The tool does
-`SetModified(False)`, `Client.CloseDocument`, `Client.OpenDocument`, the way the entry of
-2026-12-01 found failing for a sheet of an open project. Not met either: a save (group 2's
-`save`). For group 2: the save's test reads the edit back after the reload, on a board and
-on a sheet of an open project; there the reload needs another way (the project closed and
-opened again served in that entry) or fails naming the document.
-
-Met again 2026-12-05 (findings 2026-12-05, point 5), the scenario test of build
-`0.8.0-20261205-114339`: after `edit_schematic` `delete_component` on a sheet of an open
-project (left unsaved), `reload_document(discard_changes=true)` answered success with the
-file's unchanged size and time, and the part stayed gone (`get_schematic_pins` gave it no
-pin, `compare_netlist` still listed its two pins removed, the sheet's flag read 0); closing
-and opening the sheet by script did not bring it back either; closing and opening the
-project did. A lead for the reload: `rollback_altium_script(discard_unsaved=true)` on a sheet
-of the same open project, after a script had changed a part's Comment, did restore it (read
-back by script and by `get_project_components`); whatever it does to reopen may serve here.
-And the scripted save again: a script's `DoFileSave('PCB')` on the board wrote nothing (file
-time unchanged), and the close after it dropped the board's edits.
 
 ### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-11-14
 
@@ -3169,3 +3102,118 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
+
+### A88 - No tool saves a board or a library, a scripted save once wrote nothing, and `reload_document` keeps a project sheet's edits - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entries of 2026-11-25 (sixth), point 3; (seventh), point 1; (ninth), point
+2; 2026-11-30 ("a four-layer board routed", point 2; "silkscreen of a dense four-layer
+board", point 9; "BOM comments", point 4; "two fabrication panels", point 2), build
+`0.7.0-20261115-172812`. A38's and A48's usage asks for a save, close and reopen, and no
+tool does any of the three: every session did it by `run_altium_script`.
+
+Work lost once: a script `Client.GetDocumentByPath(<board>)`, `DoFileSave('PCB')`,
+`Client.CloseDocument`, `Client.OpenDocument` returned "saved, closed, reopened;
+modified=False" with no error, but the file's time on disk was unchanged: nothing was
+written, and the close dropped every edit of the session (about 400 tracks, 250 vias, 8
+pours, 9 rules, 3 net classes). Rebuilt in about 15 `place_copper` calls. The sandbox's
+`SaveDoc(<path>)` did write (the file's time changed at once), in that session and four
+others, boards and libraries alike (`create_footprints_batch` leaves its library modified).
+
+A board that cannot be saved: after two scripts died between `PCBServer.PreProcess` and
+`PostProcess` (A100 (i)), `SaveDoc` and `IServerDocument.DoFileSave` raised Altium's "A
+command is currently active and save cannot be completed at this time. Do you want to save
+copy of current document?", answered by the tool; the board stayed modified while
+`run_altium_script` returned success with "modified=True" in its own text. Another board,
+opened fresh, saved. Workaround: `Modified` set False, closed, opened again, drawn again.
+
+Lesson: read the file's time after a save and before any close.
+
+Proposed by the entries: a `save_document` (or an op on an existing tool) that saves, checks
+the file was written, and optionally closes and reopens; it reports a document it could not
+save. Not decided.
+
+Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): a `save` argument on upstream's `reload_document`, after the update: saved, the file's time and size checked, then closed and opened again; not written, the call fails naming the document and leaves it open and modified.
+
+Met again 2026-12-01 (findings 2026-12-01, "a library footprint's 3D body checked", point 3; "a mistaken
+ECO undone", point 1), build `0.7.0-20261115-172812`: an Update run by mistake left documents of other projects changed
+in memory. In one session, closed unsaved by script (`SetModified(False)`,
+`Client.CloseDocument`) and opened again, ten documents came back clean, the files' times
+unchanged. In the other, neither `Client.CloseDocument` nor `DoFileLoad` (it returned True)
+reloaded a sheet of an open project: the changed values read back, and the next Update PCB
+compiled them, until the project was closed and opened again. `get_project_info` called every
+sheet "open", not "modified", throughout, and it reads the focused project only. Asked: a list
+of the open documents with unsaved changes across projects, and a reload that works on a
+project's documents. Upstream's `list_open_documents` and `reload_document` are merged in
+`ad25`, not released: whether that reload re-reads a sheet of an open project is for R1 and
+this item's test.
+
+Checked 2026-12-05 after the update (R1), on a copy of Altium's SpiritLevel-SL1 example, its
+project open: `list_open_documents` meets the list asked for, every document open in Altium
+across projects (16 then) with `kind`, `modified` (true for a sheet edited by script) and
+`active`. `reload_document` does not meet the reload, and reports success with a wrong
+result: a part's Comment on a sheet of that project changed by script from `120R` to a test
+value, `reload_document(discard_changes=true)` answered `success` true with the file's size
+and time (the file unchanged), and a script then read the test value back; `preview_eco`
+compiled it as a comment change and a screenshot of the sheet showed it. The tool does
+`SetModified(False)`, `Client.CloseDocument`, `Client.OpenDocument`, the way the entry of
+2026-12-01 found failing for a sheet of an open project. Not met either: a save (group 2's
+`save`). For group 2: the save's test reads the edit back after the reload, on a board and
+on a sheet of an open project; there the reload needs another way (the project closed and
+opened again served in that entry) or fails naming the document.
+
+Met again 2026-12-05 (findings 2026-12-05, point 5), the scenario test of build
+`0.8.0-20261205-114339`: after `edit_schematic` `delete_component` on a sheet of an open
+project (left unsaved), `reload_document(discard_changes=true)` answered success with the
+file's unchanged size and time, and the part stayed gone (`get_schematic_pins` gave it no
+pin, `compare_netlist` still listed its two pins removed, the sheet's flag read 0); closing
+and opening the sheet by script did not bring it back either; closing and opening the
+project did. A lead for the reload: `rollback_altium_script(discard_unsaved=true)` on a sheet
+of the same open project, after a script had changed a part's Comment, did restore it (read
+back by script and by `get_project_components`); whatever it does to reopen may serve here.
+And the scripted save again: a script's `DoFileSave('PCB')` on the board wrote nothing (file
+time unchanged), and the close after it dropped the board's edits.
+
+Done 2026-12-05 in Run 2026-12-01 (group 2). Cause, the save: no tool saved, a script's
+`DoFileSave('PCB')` wrote nothing, and Altium clears a document's modified flag even after a
+save that wrote nothing (a read-only file, found by this item's test), so a close after it
+asks nothing. Cause, the discard: Altium keeps a closed sheet of an open project in memory
+and opens that copy again, edits and all, unless the file's time changed. Measured live on
+the example's sheet: closed and opened in one script run, or in two, the edit stayed; with
+the file's time moved between two runs, the sheet came back from disk. That is what
+`rollback_altium_script(discard_unsaved=true)` did, by writing its snapshot back.
+
+Fix: `reload_document(save=true)`, one new argument, default false, refused with
+`discard_changes`. The document is saved through the sandbox by its `SaveDoc` (marked
+modified, `DoFileSave('')`), so a dialog the save raises is answered and listed
+(`dialogs_closed`); the file's time and size are read before and after; written and no
+longer modified, it is reloaded as before; else the call fails naming the document, which
+is marked modified again and left open, nothing closed. `reload_document(discard_changes=true)`
+now closes in one run (the `.pas` gained a `step`: `close`, reporting `dropped_changes`, and
+`open`), moves the file's time when changes were dropped (its content untouched) and opens
+it in a second; a time it cannot move fails the call instead of success. The description
+grew 201 characters; README's line says both.
+
+Decided 2026-12-05 by the run, not the owner: the discard reload made true by moving the
+file's time between a close and an open in two runs, at the cost of one more call into
+Altium and the file's time set to now on a discard that dropped changes, because it restores
+the sheet (the rollback's way, measured) where the other choice only made the call report
+that it did not.
+Decided 2026-12-05 by the run, not the owner: the save made through the sandbox's quick
+helper, as `rollback_altium_script` closes documents, not through the bridge, because the
+sandbox answers a dialog the save raises (Altium's "A command is currently active ...")
+where a bridge command would wait on it until its timeout.
+Decided 2026-12-05 by the run, not the owner: after a save that wrote nothing the document
+is marked modified again, because Altium had cleared the flag and a document shown saved
+closes without a prompt, the loss this item started from.
+
+Test before (`server/tests/test_live_reload_document.py`, copies of SpiritLevel-SL1's board
+and `.PcbLib`, and its power sheet in a one-sheet project): 6 tests, 1 failure, 5 errors.
+The five calls with `save`: `TypeError: reload_document() got an unexpected keyword argument
+'save'`; the discard: `AssertionError: 'R13=A88TEST' != 'R13=120R' : the discarded edit is
+still there`. After: 6/6 pass in AD25 (a board, a library and a project's sheet saved, the
+file's time moved and the edit read back by script after the reload; a read-only sheet
+refused, left open and modified with its edit; the discard restoring the sheet, the file's
+content unchanged; save with discard refused). Offline 894/894, six of them new
+(`test_sandbox.py`, `ReloadDocumentToolTest`).
+
+Fixed in the commit that moves it here.

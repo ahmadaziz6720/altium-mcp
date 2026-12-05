@@ -9385,8 +9385,57 @@ async def list_open_documents(ctx: Context) -> str:
     return json.dumps(result, indent=2)
 
 
+async def _save_open_document(path: str) -> Optional[dict]:
+    """Save the open document at path as the sandbox's SaveDoc does and check
+    that its file was written (time or size moved, no longer modified). None
+    when it was, else the failure to return; the document is then left open
+    and modified. Through the sandbox, which answers a dialog the save raises
+    (Altium's "A command is currently active ..." after a script died
+    mid-edit): the save then writes nothing and the check says so (A88)."""
+    name = os.path.basename(path)
+    if os.path.splitext(path)[1].lower() not in (".pcbdoc", ".schdoc", ".pcblib", ".schlib", ".outjob"):
+        return {"error": "reload_document reopens .PcbDoc, .SchDoc, .PcbLib, .SchLib and .OutJob files only"}
+    problem = altium_limit_problem() or await altium_bridge.ensure_paths(need_script=False)
+    if problem:
+        return {"error": problem}
+    if await asyncio.to_thread(sandbox.altium_hung):
+        return {"error": ALTIUM_HUNG_ERROR}
+    if any(d.is_script_error for d in sandbox.altium_dialogs()):
+        return {"error": "not run: Altium is showing a script error dialog. Answer or close it, then retry."}
+    try:
+        before = os.stat(path)
+    except OSError as e:
+        return {"error": f"cannot read {path}: {e}"}
+    dialogs = []
+    text = await asyncio.to_thread(_sandbox().run_quick, sandbox.save_script(path), 60.0, dialogs)
+    state = (text or "").strip().partition("|")[0]
+    if state == "closed":
+        return {"error": f"Not open in Altium: {path}"}
+    try:
+        after = os.stat(path)
+        written = (after.st_mtime_ns, after.st_size) != (before.st_mtime_ns, before.st_size)
+    except OSError:
+        written = False
+    if text is not None and written and state == "open":
+        return None
+    # Altium clears the flag after a save that wrote nothing (a read-only
+    # file): set it again, so nothing closes the document without a prompt
+    marked = await asyncio.to_thread(_sandbox().run_quick, sandbox.mark_modified_script(path), 30.0, dialogs)
+    why = ("Altium did not finish the save" if text is None
+           else "its file's time and size did not change" if not written
+           else "Altium still has it modified")
+    if (marked or "").strip() != "unsaved":
+        why += "; Altium shows it as saved all the same, so a close would not ask to save it"
+    failed = {"error": f"{name} was not saved ({why}); it is left open with its unsaved changes, "
+                       "nothing closed. A command left running in Altium can block a save: save it "
+                       "there, or close it unsaved with discard_changes=true."}
+    if dialogs:
+        failed["dialogs_closed"] = dialogs
+    return failed
+
+
 @_tool()
-async def reload_document(ctx: Context, path: str, discard_changes: bool = False) -> str:
+async def reload_document(ctx: Context, path: str, discard_changes: bool = False, save: bool = False) -> str:
     """
     Close an open document and open it again from disk, e.g. after the file
     was replaced or edited outside Altium. Altium saves its own copy over the
@@ -9396,15 +9445,47 @@ async def reload_document(ctx: Context, path: str, discard_changes: bool = False
     Args:
         path (str): Full path of the open document
         discard_changes (bool): Reload even when the document has unsaved
-            changes, dropping them. Default false: such a document is refused.
+            changes, dropping them (the file's time is moved, so Altium reads
+            it again). Default false: such a document is refused.
+        save (bool): Save it first. File not written: fails, the document
+            left open and modified. Not with discard_changes.
 
     Returns:
         str: JSON with path, kind, and the file's size (file_size) and
              modification time (file_mtime, ISO 8601) as it was loaded
     """
     path = long_path(path)
-    result, error = await _bridge_json("reload_document", {
-        "path": path, "discard_changes": "true" if discard_changes else "false"})
+    if save and discard_changes:
+        return json.dumps({"success": False, "error": "give save or discard_changes, not both"})
+    if save:
+        failed = await _save_open_document(path)
+        if failed:
+            return json.dumps({"success": False, **failed}, indent=2)
+    if discard_changes:
+        # In two runs, the file's time moved between them when changes were
+        # dropped: Altium keeps a closed sheet of an open project in memory
+        # and opens that copy again, edits and all, unless the file changed
+        closed, error = await _bridge_json("reload_document", {"path": path, "discard_changes": "true",
+                                                               "step": "close"})
+        if error:
+            return json.dumps({"success": False, "error": error})
+        path = closed.get("path") or path
+        touch_error = None
+        if closed.get("dropped_changes"):
+            try:
+                os.utime(path)
+            except OSError as e:
+                touch_error = str(e)
+        result, error = await _bridge_json("reload_document", {"path": path, "step": "open"})
+        if error:
+            return json.dumps({"success": False, "error": error})
+        if touch_error:
+            result = {"success": False, "path": result.get("path") or path,
+                      "error": f"{os.path.basename(path)} was closed and opened again, but its file's time "
+                               f"could not be moved ({touch_error}): Altium may have opened its own copy "
+                               "with the dropped changes"}
+    else:
+        result, error = await _bridge_json("reload_document", {"path": path, "discard_changes": "false"})
     if error:
         return json.dumps({"success": False, "error": error})
     try:

@@ -2593,6 +2593,83 @@ by the owner's token rule.
 
 Closed 2026-12-05 by the owner at the re-plan of Run 2026-12-01 ("Tutup A119"): the cause is fixed in `CLAUDE.md`'s step 4, which held (the design project's registration moved and read back connected); the server's part, a word in `get_server_status`, is not taken, by the token rule.
 
+### A84 - `ad25` is behind `upstream/main` - CLOSED 2026-12-05
+
+From Run 2026-11-22 (its *For the owner, prepared*): `ad25` was 116 commits behind
+`upstream/main` on 2026-11-22. Upstream has its own foreground guard (#100) beside A22's,
+and new tools such as `dismiss_dialog` and `list_open_documents`, which grow the tool
+listing (A73).
+
+Local: the update as `CLAUDE.md` says (rebase, the offline tests, a release). The owner's
+call, in a session of its own, not a run's step.
+
+Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): taken into that run as its group 1, by `git merge upstream/main` into `ad25`, not a rebase; `CLAUDE.md`'s line on the update changed to merge. Where both sides fixed one fault, upstream's code kept where `ad25`'s live tests of it pass: decided 2026-12-01 in the plan, not the owner, because it keeps the fork nearest upstream and the tests decide.
+
+BUILT 2026-12-01 by the run: `git merge --no-ff upstream/main` (`7754716`, 0.8.0, 123
+commits past the base `ce74f33`, not 92). 12 files conflicted; both sides' code was kept in
+each, and a comparison by script of every function, tool, parameter and test of `ad25`, of
+upstream and of the merge finds none of either side lost, but these, each on purpose:
+upstream's `StackupDielectricTypeName` and `StackupSurfaceJSON` (the stackup, below) and
+two tests that checked their source text, rewritten for the code kept; `ad25`'s
+`declarations` and one test of upstream's older lint (the lint, below), and the
+`collect_altium_windows` inside the old `get_screenshot`, replaced by upstream's.
+- `server/main.py`: `execute_command` takes `ad25`'s `handled` with upstream's `watcher` and
+  `leave_altium_in_front`; `_is_mutating` used throughout; upstream's `get_screenshot` and
+  OutJob tools beside `ad25`'s `write_outjob` and `make_assembly_files`.
+- `server/dblib.py` (both sides added one): upstream's keeps the name; `ad25`'s `search_dblib`
+  is in `server/dblib_search.py`, its test in `tests/test_dblib_search.py`.
+- `server/sch_edit.py`, `schematic_utils.pas`: a placed part's record carries `ad25`'s part
+  in field 9, upstream's DbLib link from field 10.
+- `server/sandbox.py`: upstream's lint kept (`ad25`'s tests of it pass), but for one change:
+  a declaration is no longer read from a comment after it, which `ad25`'s test found.
+- `pcb_utils.pas` (A2): `ad25`'s stackup read kept, upstream's `substack_count` and
+  `thickness_without_soldermask_mils` added. Upstream's code failed `ad25`'s live test
+  `test_new_board` ("['Top Layer', 'Bottom Layer'] != ['Top Solder', 'Top Layer',
+  'Dielectric 1', 'Bottom Layer', 'Bottom Solder']"), so `ad25`'s kept.
+- The foreground guard (A22, upstream's #100): `ad25`'s kept, around the whole call, skipped
+  when `leave_altium_in_front` is set, upstream's `_guard_foreground` returning at once:
+  with upstream's alone `ad25`'s live test failed 5 of 5 (191 to 316 ms, limit 50 ms).
+  `ForegroundTest`'s sandbox test fails with this guard too on 2026-12-01 (69 to 500 ms),
+  and on an untouched `ad25` (172 to 305 ms): not the merge's, not settled.
+- `tests.yml` both sides' modules (54, and `test_dblib_search`); `README.md` both sides'
+  tools; `manifest.json` gained `ad25`'s 9 tools that upstream's `test_tool_docs` asks for.
+- Repaired in the check: the `get_screenshot` description had lost `ad25`'s "a sheet fitted
+  whole first" (A60 (a)); two live tests (`test_live_screenshot_fit`,
+  `test_live_unrouted`) passed the old first argument of `get_screenshot` by place
+  (`view_type` is now the second, `target` the first), now by name.
+No tool of `ad25` was renamed or folded by upstream. The results of `ad25`'s tools keep
+their shapes.
+
+Tests: offline, every module of `tests.yml` (`ad25`'s and upstream's): 888/888. Live, every
+`test_live_*` (125 tests): 121 pass, A48 (b)'s 2 fail as expected, `ForegroundTest`'s sandbox
+test fails (above), and one is not settled, the 16-layer example of
+`test_live_layer_stackup`: opening the board took Altium to 4.2 GB and the machine to 91 MB
+free, the server's own limit refused the read, and the live tests stopped there. It runs
+after Altium is restarted. `test_new_board`, the other one, passes on the merged code.
+`tests/test_altium_script.py` (upstream's, not touched by either side since the base) was not
+run: its 7 tests wait for a person's Enter and act on the focused document.
+`test_live_multipart`'s 8 of 9 refused to run while another project was focused (one of
+the 8, run on an untouched `ad25`, refused the same way); with a free document in front 9 of 9 pass. `test_live_symbol_footprint`
+(11) and the project tests of `test_live_project_setup` (5) were run that way too, the rest
+with no change; six modules that overlapped in the first pass were run again alone.
+
+Group 1's pass, 2026-12-05, on `50dff30` after a restart of Altium: offline 888/888; the
+16-layer example passes alone (Altium 1.3 to 2.1 GB); live, 24 of 26 modules pass (A48
+(b)'s 2 expected failures aside); `test_live_screenshot_fit` fails 2 of 2 (the capture shows
+no closed sheet border) and `test_live_windows`' sandbox foreground test 1 of 9 (296 to 320
+ms, limit 50), each failing the same way on the commit before the merge: not the merge's,
+not settled. Listing: 100 tools, 211,618 characters (+32% on 159,813). Released in
+`build-20261205-114339` (`0.8.0-20261205-114339`, commit `50dff30`), registered in both
+projects that register `altium-mcp`.
+
+The tool listing, by the measure of Run 2026-11-22: 80 tools, 159,813 characters before;
+100 tools, 211,618 after (+51,805, +32%), against about 200k in the plan. Upstream alone is
+89 tools, 174,109.
+
+Fixed in the commit that moves it here.
+
+Held 2026-12-05: the scenario test of build 0.8.0-20261205-114339 (findings 2026-12-05, point 1): every closed item's scenario gave its baseline and each of the twenty new upstream tools ran once as described, but for points 2 to 4.
+
 ## Not items
 
 ## Run 2026-11-14

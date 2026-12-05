@@ -3307,3 +3307,5 @@ Release `bin\0.8.0-20261205-114339`.
    other projects open. The sandbox's `ResultText` starts as `{"sandbox": "no result set"}`, so
    `ResultText := ResultText + …` keeps that text in front. `write_outjob` with a preset still
    returns about 10.8k characters (the plotted-layer list of every possible copper layer).
+
+Sorted into A121 (2), new; A122 (4), new; A112 (3), a line; A88 (5), met again; A96 (6), met again; A32 (7), met again; A61 (8), met again; A100 (9), part (n); A105 (9), part (h); A67 (9), part (h); A39 (9), met again. Held: A84 (1).

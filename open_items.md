@@ -12,7 +12,12 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A118, A120.** A119
+**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A118, A120 to A122.** Sorted
+2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
+to upstream 0.8.0): A84 held and closed; A121 (`render_pcb` paints a non-copper region over
+the board, reported success) and A122 (`route_path` placed a via with no ring), new, for the
+owner; a line in A112 (the resident's form listed as a dialog); A32, A39, A61, A88 and A96
+met again; parts (h) of A67 and A105, (n) of A100. A119
 closed 2026-12-05 at the re-plan of the run of 2026-12-01, its cause fixed in `CLAUDE.md`. Sorted
 2026-12-05, the eighteen entries of 2026-12-01 and 2026-12-02 (design sessions: a second
 board and its library, outlines and mounting holes, footprint bodies and courtyards, rule
@@ -617,7 +622,7 @@ stand where these do not change them):
   (A84). Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in
   both projects, tag pushed, release page with no files. Step 6, the short check, is the
   scenario test's opening. The listing: 100 tools, 211,618 characters. Committed in `3501c42`.
-- [ ] Group 1: scenario test (session id: `34399e0c-04c0-4021-ad5c-2c1ae1529778`), its outcome sorted
+- [x] Group 1: scenario test (session id: `34399e0c-04c0-4021-ad5c-2c1ae1529778`), its outcome sorted
   1592 MB free, Altium up since the restart (1158 MB, responding). Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-114339.ps1`, its output and errors beside it.
   Started 11:46 as pid 20164. Its watcher (`watch.py`) was ended by Claude Code for low
@@ -635,6 +640,9 @@ stand where these do not change them):
   document left open); point 7 into A32 (the `dismiss_dialog` workaround held); point 8 into
   A61; point 9's sizes and `ResultText` lesson by `backlog:sort`'s rules. Then the release
   page's "Scenario test: not run yet" replaced (step 7), and group 2 starts.
+  Sorted 2026-12-05 by one default-model subagent, 111,509 tokens, 3 minutes, 35 calls, as
+  decided: A84 closed; A121 (point 2) and A122 (point 4) new, for the owner; point 9 into
+  A100 (n), A105 (h), A67 (h) and A39. The release page's scenario line replaced.
 - [x] A73: measured
   One Sonnet subagent beside group 1's scenario test, no Altium: 52,660 tokens, 1 minute, 11
   calls. Deferred: 3,993 tokens a turn for the names, about 2k per tool loaded.
@@ -740,6 +748,18 @@ compiled it as a comment change and a screenshot of the sheet showed it. The too
 `save`). For group 2: the save's test reads the edit back after the reload, on a board and
 on a sheet of an open project; there the reload needs another way (the project closed and
 opened again served in that entry) or fails naming the document.
+
+Met again 2026-12-05 (findings 2026-12-05, point 5), the scenario test of build
+`0.8.0-20261205-114339`: after `edit_schematic` `delete_component` on a sheet of an open
+project (left unsaved), `reload_document(discard_changes=true)` answered success with the
+file's unchanged size and time, and the part stayed gone (`get_schematic_pins` gave it no
+pin, `compare_netlist` still listed its two pins removed, the sheet's flag read 0); closing
+and opening the sheet by script did not bring it back either; closing and opening the
+project did. A lead for the reload: `rollback_altium_script(discard_unsaved=true)` on a sheet
+of the same open project, after a script had changed a part's Comment, did restore it (read
+back by script and by `get_project_components`); whatever it does to reopen may serve here.
+And the scripted save again: a script's `DoFileSave('PCB')` on the board wrote nothing (file
+time unchanged), and the close after it dropped the board's edits.
 
 ### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-11-14
 
@@ -1379,6 +1399,13 @@ the result that the folder the call made is left. Not decided.
 Met again 2026-12-01 (findings 2026-12-01, "a rule's scope tested", point 6), build `0.7.0-20261115-172812`: the folder and `.html`
 left once (WinError 32), a later run `"restored": true`.
 
+Met again 2026-12-05 (findings 2026-12-05, point 6), the scenario test of build
+`0.8.0-20261205-114339`, a cause seen: `run_drc` deleted its report each time (`"deleted":
+true`, folder as before), but Altium kept the report's `.html` open as a document:
+`list_open_documents` gave one per board checked, kind `PICKATASK`, path `file:///…\Design
+Rule Check - <board>.html`, after the file was gone. `Client.CloseDocument` by script closed
+it. Closing it in `run_drc` may also settle the WinError 32 above.
+
 ### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - OPEN 2026-11-15
 
 The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
@@ -1653,6 +1680,9 @@ and `REPLACEALL`, `StringReplace`'s flag, not a function ("a borrowed footprint"
 polygon instead (`O.Net`, then its `GroupIterator` regions and their `Holes[]`) (findings 2026-12-02, "four
 boards of one project group read", point 8).
 (j) to (m) on build `0.7.0-20261115-172812`. Not decided.
+(n) The sandbox's `ResultText` starts as `{"sandbox": "no result set"}`, so `ResultText :=
+ResultText + …` keeps that text in front of the script's own result; assign it first (findings
+2026-12-05, point 9, the scenario test of build `0.8.0-20261205-114339`). Not decided.
 
 Checked 2026-12-05 after the update (R1), code: (a) met by upstream's sandbox helpers
 `FmtNum`, `FmtMM`, `ParseNum` and `ParseMM` and the description's "Numbers" line (the decimal
@@ -1753,6 +1783,13 @@ a picture first (`dialog_snapshots`), which names it to a caller who opens the p
 a query-compiler box is a `#32770` holding "Continue execution?", so it is taken as the
 script's error, and a line outside the script is given as "sandbox template"
 (`map_error_line`), as the entry found.
+
+Met again 2026-12-05 (findings 2026-12-05, point 7), the scenario test of build
+`0.8.0-20261205-114339`, (c): a Yes/No `MessageDlg` with `timeout_seconds=4` took about 58 s,
+"The debugger has been stopped, so it is no longer running", `executor_wedged` true,
+`recovered` false, the message still open. Workaround that held: `get_altium_windows` listed
+"Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived on and
+the next script ran (A112's planned recovery, by hand).
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
@@ -2297,6 +2334,11 @@ in the plan, not the owner (Run 2026-12-01, group 6): the message says the proje
 and whether its sheets were open, and that they must be open or the project focused; no new
 argument.
 
+(h) `query_objects` gives a via's box with its mask expansion (a 24 mil via, bounds 32 mil
+across) where `objects_in_area` gives its size, 24; neither description says which (findings
+2026-12-05, point 9, the scenario test of build `0.8.0-20261205-114339`; both tools upstream's,
+new in the update). Not decided.
+
 ### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
 
 (a) `zoom_to` is for PCB only, and a sheet is captured at its current zoom, the bottom of an
@@ -2402,6 +2444,10 @@ another tool.
 Met again 2026-12-02 (findings 2026-12-02, "parts added to two existing sheets", point 3), build `0.7.0-20261115-172812`:
 `search_library_symbol` with `library_path` left the vendor `.SchLib` open as Altium's current
 view; closed by script.
+
+Met again 2026-12-05 (findings 2026-12-05, point 8), the scenario test of build
+`0.8.0-20261205-114339`: after `build_schematic` into another project, the symbol library it
+used was the active document.
 
 ### A62 - No tool changes a project option - OPEN 2026-11-22
 
@@ -2783,6 +2829,11 @@ calls (findings 2026-12-01, "a footprint's courtyard region replaced", point 4),
 shrank the inventory, not a dump. Proposed by the entry: a `layers` or `types` filter, or
 counts per layer in the inventory. Not decided.
 
+(h) `list_open_documents` (upstream's, new in the update) lists every project, script project
+and document open across Altium: about 5.4k characters with four other projects open
+(findings 2026-12-05, point 9, the scenario test of build `0.8.0-20261205-114339`). Not
+decided.
+
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 
 Every
@@ -2799,6 +2850,10 @@ only the BOM columns returned about 3.4k characters a file, three files (finding
 for a board of four copper layers (2026-11-30, "fabrication outputs (Gerber", point 3);
 `set_pcb_layer_stackup` 9k for two calls on a 4-layer preset (2026-11-30, "two fabrication
 panels", point 7).
+
+Met again 2026-12-05 (findings 2026-12-05, point 9), the scenario test of build
+`0.8.0-20261205-114339`: `write_outjob` with a preset still returns about 10.8k characters,
+the plotted-layer list of every possible copper layer.
 
 ### A83 - `get_project_components` returns too much - OPEN 2026-11-23
 
@@ -2866,6 +2921,15 @@ for a click (`PCB:Zoom` with no parameters) shows no dialog, so there it has not
 The wedge was not run live (group 8's test). For group 8: `get_altium_windows`' list is what
 the wedge's result can name, and the recovery's `dismiss_dialog` meets a dialog only, not a
 command waiting for a click.
+
+Seen 2026-12-05 in the scenario test of build `0.8.0-20261205-114339` (findings 2026-12-05,
+point 3), for group 8: `get_altium_windows` lists the resident bridge's own off-screen form
+(`TScriptForm`, "altium-mcp resident <tag> <time>") as `kind` "dialog", `modal` false, and
+`modal` true while a message box was open. `dismiss_dialog` takes any window that list gives,
+so it could close the resident form (not tried): the recovery's `dismiss_dialog` must skip
+that form. Near A34. The same entry, point 7 (A32), shows the recovery working by hand:
+`get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
+`dismiss_dialog("Confirm")` freed Altium.
 
 ### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - OPEN 2026-12-05
 
@@ -3015,6 +3079,33 @@ in. `get_screenshot(target="document:<name>")` finds a document's editing area b
 title among the main window's views and refuses one not visible there, naming those that are
 (A90): for group 6, a way the op's error can name the documents Altium shows.
 
+### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
+`0.8.0-20261205-114339`; both tools are upstream's, new in the update (A84). On a small
+2-layer board `render_pcb` came out one flat grey, no track, pad or pour to be seen, with
+`drawn` counting 67 Top Layer objects; the same with `layers=["Top Layer"]` alone, its
+`drawn` still listing 35 "multi layer". The board holds one region on Multi Layer the size of
+the outline that is not copper (`IPCB_Region.Kind` 3, no net, not in a polygon, not a
+keepout): it is painted over everything. `objects_in_area` lists the same object as a plain
+`region` on Multi Layer with no kind. Reported success with a wrong result.
+
+Proposed: a region that is not copper left out of the picture (or drawn as an outline), and
+`objects_in_area` giving a region's kind; upstream's code, so an issue or PR there as well.
+Not decided.
+
+### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - OPEN 2026-12-05
+
+Sorted out of the entry of 2026-12-05, point 4, the scenario test of build
+`0.8.0-20261205-114339`, small; the tool is upstream's, new in the update (A84).
+`route_path` with `via_size` and `via_hole` left at 0 took the board's routing via style
+rule's preferred values and placed a via 15 mil across with a 15 mil hole (no annular ring);
+`check` passed it, no warning, `success` true. The rule was the board's own odd one, but a
+via no fabricator can make went in silently.
+
+Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
+whichever way the values came. Not decided.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3078,78 +3169,3 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
-
-### A84 - `ad25` is behind `upstream/main` - BUILT 2026-12-01, proof: the scenario test
-
-From Run 2026-11-22 (its *For the owner, prepared*): `ad25` was 116 commits behind
-`upstream/main` on 2026-11-22. Upstream has its own foreground guard (#100) beside A22's,
-and new tools such as `dismiss_dialog` and `list_open_documents`, which grow the tool
-listing (A73).
-
-Local: the update as `CLAUDE.md` says (rebase, the offline tests, a release). The owner's
-call, in a session of its own, not a run's step.
-
-Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): taken into that run as its group 1, by `git merge upstream/main` into `ad25`, not a rebase; `CLAUDE.md`'s line on the update changed to merge. Where both sides fixed one fault, upstream's code kept where `ad25`'s live tests of it pass: decided 2026-12-01 in the plan, not the owner, because it keeps the fork nearest upstream and the tests decide.
-
-BUILT 2026-12-01 by the run: `git merge --no-ff upstream/main` (`7754716`, 0.8.0, 123
-commits past the base `ce74f33`, not 92). 12 files conflicted; both sides' code was kept in
-each, and a comparison by script of every function, tool, parameter and test of `ad25`, of
-upstream and of the merge finds none of either side lost, but these, each on purpose:
-upstream's `StackupDielectricTypeName` and `StackupSurfaceJSON` (the stackup, below) and
-two tests that checked their source text, rewritten for the code kept; `ad25`'s
-`declarations` and one test of upstream's older lint (the lint, below), and the
-`collect_altium_windows` inside the old `get_screenshot`, replaced by upstream's.
-- `server/main.py`: `execute_command` takes `ad25`'s `handled` with upstream's `watcher` and
-  `leave_altium_in_front`; `_is_mutating` used throughout; upstream's `get_screenshot` and
-  OutJob tools beside `ad25`'s `write_outjob` and `make_assembly_files`.
-- `server/dblib.py` (both sides added one): upstream's keeps the name; `ad25`'s `search_dblib`
-  is in `server/dblib_search.py`, its test in `tests/test_dblib_search.py`.
-- `server/sch_edit.py`, `schematic_utils.pas`: a placed part's record carries `ad25`'s part
-  in field 9, upstream's DbLib link from field 10.
-- `server/sandbox.py`: upstream's lint kept (`ad25`'s tests of it pass), but for one change:
-  a declaration is no longer read from a comment after it, which `ad25`'s test found.
-- `pcb_utils.pas` (A2): `ad25`'s stackup read kept, upstream's `substack_count` and
-  `thickness_without_soldermask_mils` added. Upstream's code failed `ad25`'s live test
-  `test_new_board` ("['Top Layer', 'Bottom Layer'] != ['Top Solder', 'Top Layer',
-  'Dielectric 1', 'Bottom Layer', 'Bottom Solder']"), so `ad25`'s kept.
-- The foreground guard (A22, upstream's #100): `ad25`'s kept, around the whole call, skipped
-  when `leave_altium_in_front` is set, upstream's `_guard_foreground` returning at once:
-  with upstream's alone `ad25`'s live test failed 5 of 5 (191 to 316 ms, limit 50 ms).
-  `ForegroundTest`'s sandbox test fails with this guard too on 2026-12-01 (69 to 500 ms),
-  and on an untouched `ad25` (172 to 305 ms): not the merge's, not settled.
-- `tests.yml` both sides' modules (54, and `test_dblib_search`); `README.md` both sides'
-  tools; `manifest.json` gained `ad25`'s 9 tools that upstream's `test_tool_docs` asks for.
-- Repaired in the check: the `get_screenshot` description had lost `ad25`'s "a sheet fitted
-  whole first" (A60 (a)); two live tests (`test_live_screenshot_fit`,
-  `test_live_unrouted`) passed the old first argument of `get_screenshot` by place
-  (`view_type` is now the second, `target` the first), now by name.
-No tool of `ad25` was renamed or folded by upstream. The results of `ad25`'s tools keep
-their shapes.
-
-Tests: offline, every module of `tests.yml` (`ad25`'s and upstream's): 888/888. Live, every
-`test_live_*` (125 tests): 121 pass, A48 (b)'s 2 fail as expected, `ForegroundTest`'s sandbox
-test fails (above), and one is not settled, the 16-layer example of
-`test_live_layer_stackup`: opening the board took Altium to 4.2 GB and the machine to 91 MB
-free, the server's own limit refused the read, and the live tests stopped there. It runs
-after Altium is restarted. `test_new_board`, the other one, passes on the merged code.
-`tests/test_altium_script.py` (upstream's, not touched by either side since the base) was not
-run: its 7 tests wait for a person's Enter and act on the focused document.
-`test_live_multipart`'s 8 of 9 refused to run while another project was focused (one of
-the 8, run on an untouched `ad25`, refused the same way); with a free document in front 9 of 9 pass. `test_live_symbol_footprint`
-(11) and the project tests of `test_live_project_setup` (5) were run that way too, the rest
-with no change; six modules that overlapped in the first pass were run again alone.
-
-Group 1's pass, 2026-12-05, on `50dff30` after a restart of Altium: offline 888/888; the
-16-layer example passes alone (Altium 1.3 to 2.1 GB); live, 24 of 26 modules pass (A48
-(b)'s 2 expected failures aside); `test_live_screenshot_fit` fails 2 of 2 (the capture shows
-no closed sheet border) and `test_live_windows`' sandbox foreground test 1 of 9 (296 to 320
-ms, limit 50), each failing the same way on the commit before the merge: not the merge's,
-not settled. Listing: 100 tools, 211,618 characters (+32% on 159,813). Released in
-`build-20261205-114339` (`0.8.0-20261205-114339`, commit `50dff30`), registered in both
-projects that register `altium-mcp`.
-
-The tool listing, by the measure of Run 2026-11-22: 80 tools, 159,813 characters before;
-100 tools, 211,618 after (+51,805, +32%), against about 200k in the plan. Upstream alone is
-89 tools, 174,109.
-
-Fixed in the commit that moves it here.

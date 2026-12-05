@@ -676,8 +676,14 @@ stand where these do not change them):
   is not saved for an object that had none; the tool now adds it to the net too. New live
   test 1/1, `test_live_unrouted` 4/4, offline 900/900; `test_live_drc` cut short by the
   memory limit (Altium at 3.77 GB again), left to group 2's live pass. A92 in `353cae0`.
-- [ ] Group 2: tests and release (build: )
-- [ ] Group 2: scenario test (session id: ), its outcome sorted
+- [x] Group 2: tests and release (build: `0.8.0-20261205-162656`, `68219d7`)
+  Tests by one Sonnet subagent in two legs, Altium restarted by the main session before
+  each (WM_CLOSE, no dialog, 611 files unchanged by hash both times; it grows 30 to 300 MB
+  a module): 58,548 + 64,990 tokens, 18 + 16 minutes, 40 calls. Offline 900/900, live 26
+  of 28 modules, the two failing as on group 1's build. Release steps 1 to 5 by the main
+  session: pushed, copied, venv built, registered in both projects, tag pushed, release
+  page with no files. The listing: +473 characters (+0.2%). A115 in `68219d7`.
+- [ ] Group 2: scenario test (session id: `7e14ebcd-7ccb-438e-b23b-417605eb6dba`), its outcome sorted
 - [ ] A38: committed
 - [ ] A113: committed
 - [ ] Group 3: tests and release (build: )
@@ -3168,7 +3174,7 @@ refused, left open and modified with its edit; the discard restoring the sheet, 
 content unchanged; save with discard refused). Offline 894/894, six of them new
 (`test_sandbox.py`, `ReloadDocumentToolTest`).
 
-Fixed in the commit that moves it here.
+Fixed in `7bb6578`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
 
 ### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - BUILT 2026-12-05, proof: the scenario test
 
@@ -3247,7 +3253,7 @@ away from the origin; area, and containment at two points inside and two outside
 region's contour read by script); `test_live_project_setup.py` 12/12; offline 900/900, six
 of them new (`test_project_setup.py`).
 
-Fixed in the commit that moves it here.
+Fixed in `98638f1`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
 
 ### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - BUILT 2026-12-05, proof: the scenario test
 
@@ -3293,4 +3299,4 @@ the same command; `test_live_drc` 4 of 14 passed, the other ten and a second run
 test refused by the server's memory limit (Altium at 3.77 GB), left to group 2's live pass
 after a restart; offline 900/900.
 
-Fixed in the commit that moves it here.
+Fixed in `68219d7`, released in `build-20261205-162656` (Run 2026-12-01, group 2).

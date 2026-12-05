@@ -886,7 +886,17 @@ stand where these do not change them):
   board's query engine reads (mm or mil, the code against the plan's "mil"); scope1 counted
   alone once more after a two-scope refusal; "No rule was made: " leads every refusal made
   before Altium is asked. A123 in `b33d3c7`.
-- [ ] Group 4: tests and release (build: )
+- [x] Group 4: tests and release (build: `0.8.0-20261205-234756`, `fe9d4a5`)
+  Altium restarted by the main session before each leg (WM_CLOSE; the second time the
+  server's resident script project raised "Unsaved Changes", closed as Cancel, its flag
+  cleared by script, the only modified document; 645 files unchanged by hash both times).
+  Tests by one Sonnet subagent in two legs (Altium past 2.5 GB after 16 modules): 62,029 +
+  69,486 tokens, 24 + 22 minutes, 51 calls. Offline 970/970; live 32 modules, 29 in full,
+  `screenshot_fit` 0/2 and `windows` 8/9 as since the update, `multipart` 8/9 (its focus
+  guard, the resident project focused). Release steps 1 to 5 by the main session: pushed,
+  copied, venv built, registered in both projects, tag pushed, release page with no files.
+  The listing: +56 characters (+0.03%). Waiting items given their commit and this build.
+  A126 in `fe9d4a5`.
 - [ ] Group 4: scenario test (session id: ), its outcome sorted
 - [ ] A90: committed
 - [ ] A91: committed
@@ -3369,7 +3379,7 @@ Test after: `tests.test_live_move_ratsnest` 4/4, the offline list of `tests.yml`
 No other live test calls the three tools. Read through the connection objects, not the
 screen: the scenario test moves a part by each tool and looks at its lines.
 
-Fixed in the commit that moves it here.
+Fixed in `c6374bd`, released in `build-20261205-234756`.
 
 ### A89 - `route_connections` routes on layers it was not given - BUILT 2026-12-05, proof: the scenario test
 
@@ -3430,7 +3440,7 @@ Test after: `tests.test_live_route_layers` 3/3 (364 s); the offline list of `tes
 Top Layer only: 40 tracks, all on Top Layer, no via, 0 segments under 2.5 mil, the nets it
 could not route there failed by name.
 
-Fixed in the commit that moves it here.
+Fixed in `47be2df`, released in `build-20261205-234756`.
 
 ### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - BUILT 2026-12-05, proof: the scenario test
 
@@ -3483,7 +3493,7 @@ Test after: `tests.test_live_silk_vias` 5/5 (the 80 mil via, its 20 mil opening,
 reported by `check_silkscreen` and `get_designator_options`); the offline list of
 `tests.yml` 955/955. No other live test calls the four tools.
 
-Fixed in the commit that moves it here.
+Fixed in `73854dd`, released in `build-20261205-234756`.
 
 ### A96 - `run_drc` leaves its report folder when Altium holds the `.html`, and later puts it back as the user's - BUILT 2026-12-05, proof: the scenario test
 
@@ -3576,7 +3586,7 @@ Test after: `tests.test_live_drc` 17/17 (229 s), `tests.test_live_create_pcb_rul
 (`run_drc` is called there), offline `tests.test_drc` 35/35 (6 new, `HeldReportTest`), the
 whole list of `tests.yml` 961/961. Altium holds no report document after them.
 
-Fixed in the commit that moves it here.
+Fixed in `a52e01c`, released in `build-20261205-234756`.
 
 ### A123 - `set_designator_positions` with only `visible` turns a bottom designator's rotation back to 0 - BUILT 2026-12-05, proof: the scenario test
 
@@ -3628,7 +3638,7 @@ the centre within 1 mil), `tests.test_live_silk_vias` 5/5 (calls
 `set_designator_positions`), offline `tests.test_silkscreen` 31/31, the whole list of
 `tests.yml` 962/962. The test closes its board unsaved.
 
-Fixed in the commit that moves it here.
+Fixed in `b33d3c7`, released in `build-20261205-234756`.
 
 ### A126 - `create_pcb_rule`'s refusals do not say which scope failed or why, and name the server's own text position - BUILT 2026-12-05, proof: the scenario test
 
@@ -3710,4 +3720,4 @@ stored as given and matching the vias. Not run after the change: `LiveCreatePcbR
 and `LiveRulePriorityDrcTest` (1), refused by the server's memory guard (Altium at 3.7 GB);
 the group's pass after the restart runs them.
 
-Fixed in the commit that moves it here.
+Fixed in `fe9d4a5`, released in `build-20261205-234756`.

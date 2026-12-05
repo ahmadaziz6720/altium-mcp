@@ -3359,6 +3359,15 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
     if error:
         return json.dumps({"success": False, "error": error})
     logger.info(f"Editing {sheet_path}: {len(lines)} operations")
+    # A part from an .IntLib goes onto the sheet in front: the sheet's editor
+    # window must not be minimized for Altium to bring it there (A120)
+    if any(isinstance(op, dict) and op.get("op") == "place_component"
+           and str(op.get("library", "")).lower().endswith(".intlib") for op in operations):
+        try:
+            if await asyncio.to_thread(_restore_editor_window_of, sheet_path):
+                logger.info(f"Restored the minimized editor window holding {sheet_path}")
+        except Exception as e:
+            logger.warning(f"Could not look for a minimized editor window: {e}")
     # Part names and parameter values may hold text that is not plain ASCII
     write_altium_text(EXCHANGE_DIR / "sch_edit_spec.txt", "\n".join(lines) + "\n")
     response = await altium_bridge.execute_command("edit_schematic", {
@@ -7543,6 +7552,42 @@ def _visible_children(hwnd):
     except Exception:
         pass  # EnumChildWindows raises when the callback list is empty
     return out
+
+
+def _restore_editor_window_of(document):
+    """Restore a minimized Altium editor window holding a tab of document.
+    Client.ShowDocument leaves Altium's focus where it was for a document in
+    a minimized editor window (a second one, Client:NewDocumentForm, or the
+    main one), and a part from an .IntLib is placed only on the sheet in
+    front (A120). Returns whether a window was restored."""
+    pids = set(win_processes.pids_by_name("X2.EXE"))
+    forms = []
+
+    def collect(hwnd, _):
+        if win32gui.IsIconic(hwnd) and win32process.GetWindowThreadProcessId(hwnd)[1] in pids \
+                and win32gui.GetClassName(hwnd) == "TDocumentForm":
+            forms.append(hwnd)
+        return True
+    win32gui.EnumWindows(collect, 0)
+    restored = False
+    for hwnd in forms:
+        children = []
+
+        def child(c, _):
+            if win32gui.GetClassName(c) == "TViewComponent":
+                parent = win32gui.GetParent(c)
+                children.append(screenshot_target.Win(
+                    hwnd=c, cls="TViewComponent", text=win32gui.GetWindowText(c), rect=(0, 0, 0, 0),
+                    parent_cls=win32gui.GetClassName(parent) if parent else ""))
+            return True
+        try:
+            win32gui.EnumChildWindows(hwnd, child, 0)
+        except Exception:
+            pass  # EnumChildWindows raises when the callback list is empty
+        if screenshot_target.holds_document(children, document):
+            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+            restored = True
+    return restored
 
 
 def _virtual_screen():

@@ -117,6 +117,17 @@ class PickTest(unittest.TestCase):
             self.assertIsNotNone(st.pick_document_view(modified, "PCB1.PcbDoc"), title)
         self.assertIsNone(st.pick_document_view(pcb, "CB1.PcbDoc"))
 
+    def test_holds_document(self):
+        # An editor window holds a sheet's tab, shown or behind another tab,
+        # whose view has no size (A120: a minimized window is restored)
+        behind = CHILDREN + [win("TViewComponent", "Second.SchDoc *", (0, 0, 0, 0), "TdxTabSheet")]
+        self.assertTrue(st.holds_document(behind, r"C:\x\second.schdoc"))
+        self.assertTrue(st.holds_document(behind, "PD_Mon.SchDoc"))
+        self.assertIsNone(st.pick_document_view(behind, "Second.SchDoc"))
+        self.assertFalse(st.holds_document(behind, "Other.SchDoc"))
+        # a panel of that name is not a document
+        self.assertFalse(st.holds_document(CHILDREN, "Projects"))
+
     def test_view_type_refusal(self):
         # The main window shows the focused document: captured (A90)
         self.assertIsNone(st.view_type_refusal(CHILDREN, r"C:\x\PD_Mon.SchDoc"))

@@ -2101,7 +2101,13 @@ begin
     Front := SchServer.GetCurrentSchDocument;
     if (Front = nil) or (UpperCase(Front.DocumentName) <> UpperCase(Doc.DocumentName)) then
     begin
-        Msg := 'could not bring the sheet to the front to place ' + LibRef + ' from ' + LibPath;
+        // Name what Altium has in front instead (A120)
+        Msg := 'could not bring the sheet to the front to place ' + LibRef + ' from ' + LibPath +
+               ': Altium has ';
+        if (Client.CurrentView <> nil) and (Client.CurrentView.OwnerDocument <> nil) then
+            Msg := Msg + ExtractFileName(Client.CurrentView.OwnerDocument.FileName) + ' in front'
+        else
+            Msg := Msg + 'no document in front';
         Exit;
     end;
     if not IntegratedLibraryManager.PlaceLibraryComponent(LibRef, LibPath,

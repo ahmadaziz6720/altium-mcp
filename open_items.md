@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A120 to A122, A125, A129, A130.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A129, A130.** Sorted
 2026-12-06, the second entry of 2026-12-06 (the scenario test of group 5's build,
 `build-20261206-041220`): A90, A91, A127, A128 and A48 held and closed; A64 (c) and A63 (c)
 held, both items open for their other parts; A129, new (A90's refused capture leaves the
@@ -1030,7 +1030,13 @@ stand where these do not change them):
   before), offline 990/990 (`test_schlib_file` new); `edit_schematic` +261 characters. Its
   "Decided": `build_schematic`, which places the same way, left as it is. The sort in
   `4bb1398`.
-- [ ] A120: committed
+- [x] A120: committed
+  One default-model subagent in two legs: the first stopped by the 5-hour usage limit (its
+  usage not read), the same agent resumed after the reset (155,970 tokens, 18 minutes, 48
+  calls). Found: a sheet in a second editor window comes to the front 5 of 5; only a
+  minimized one fails, the item's message. `edit_schematic` now restores that window
+  before an `.IntLib` placement, and the error names the document in front. New live test
+  1/1, offline 991/991; no description change. A116 in `6b7dd54`.
 - [ ] A67 (g): committed
 - [ ] A129: committed
 - [ ] Group 6: tests and release (build: )
@@ -2793,33 +2799,6 @@ Checked 2026-12-05 after the update (R1): not met. Upstream's `query_objects` gi
 name, net, layer and bounds only: on a copy of Altium's SpiritLevel-SL1 example a pad came
 with no paste or mask value, and a 3D body as `object 12` on "3D Body Top" with no model name.
 
-### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.
-With the documents split over two editor windows, `place_component` from an `.IntLib` placed
-its part once, right after a script's `Client.ShowDocument` of the sheet; the next call, one
-`place_component` and 16 wire and port ops, answered `success` false, `applied` 17, each
-`place_component` "could not bring the sheet to the front to place ... from ...IntLib", the
-wires and ports placed without their parts. Two retries after `Client.ShowDocument` failed
-alike; `Client.CurrentView` named another document each time (a sheet opened by `OpenSchDoc`,
-a library `search_library_symbol` had opened, a board). Reported as a failure, half applied.
-Workaround: 11 parts by script, `Replicate` of a part of the same symbol on the sheet,
-`MoveToXY`, `RotateBy90`, designator and comment set, `RegisterSchObjectInContainer`; each copy
-got a new `UniqueId`, kept the library link and compiled right. Near A61, and A90's
-second-window case is this one's.
-
-Proposed: a probe of what brings a document in a second window to the front first.
-
-Decided 2026-12-05 by the owner (Run 2026-12-01, group 6): taken, a probe first. Not found:
-stays Open with what was tried, and the op's error names the document Altium shows.
-
-Checked 2026-12-05 after the update (R1), code: not met. Upstream's `list_open_documents`
-gives each open document's path, kind, `modified` and `active` (the document of
-`Client.CurrentView`, which named another document in the entry), not the editor window it is
-in. `get_screenshot(target="document:<name>")` finds a document's editing area by its window
-title among the main window's views and refuses one not visible there, naming those that are
-(A90): for group 6, a way the op's error can name the documents Altium shows.
-
 ### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
@@ -3217,3 +3196,71 @@ link left as the symbol had it is the case the caller needs to see.
 Decided 2026-12-06 by the run, not the owner: `build_schematic`, which places from a `.SchLib`
 the same way, is left as it is, because the plan names `place_component` only; it may meet
 the same link.
+
+### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.
+With the documents split over two editor windows, `place_component` from an `.IntLib` placed
+its part once, right after a script's `Client.ShowDocument` of the sheet; the next call, one
+`place_component` and 16 wire and port ops, answered `success` false, `applied` 17, each
+`place_component` "could not bring the sheet to the front to place ... from ...IntLib", the
+wires and ports placed without their parts. Two retries after `Client.ShowDocument` failed
+alike; `Client.CurrentView` named another document each time (a sheet opened by `OpenSchDoc`,
+a library `search_library_symbol` had opened, a board). Reported as a failure, half applied.
+Workaround: 11 parts by script, `Replicate` of a part of the same symbol on the sheet,
+`MoveToXY`, `RotateBy90`, designator and comment set, `RegisterSchObjectInContainer`; each copy
+got a new `UniqueId`, kept the library link and compiled right. Near A61, and A90's
+second-window case is this one's.
+
+Proposed: a probe of what brings a document in a second window to the front first.
+
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 6): taken, a probe first. Not found:
+stays Open with what was tried, and the op's error names the document Altium shows.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `list_open_documents`
+gives each open document's path, kind, `modified` and `active` (the document of
+`Client.CurrentView`, which named another document in the entry), not the editor window it is
+in. `get_screenshot(target="document:<name>")` finds a document's editing area by its window
+title among the main window's views and refuses one not visible there, naming those that are
+(A90): for group 6, a way the op's error can name the documents Altium shows.
+
+Probe 2026-12-06 (a second editor window made by `Client:NewDocumentForm`, as A90's test):
+Altium disagrees with the plan's premise. A sheet in a second window that is not minimized
+was brought to the front and placed on every time, 5 of 5: with the main window showing
+another sheet, a board or a `.SchLib`, and with the sheet behind another tab of the second
+window. Only a minimized editor window failed, with the item's message. Whether the entry's
+window was minimized is not known; it is the one case found that fails. Tried and not needed:
+`IServerDocument.Focus` (no effect on a minimized window); a document view has no `Focus` in
+DelphiScript, and a script has no Windows API (`FindWindow` undeclared).
+
+Cause: `Client.ShowDocument` leaves Altium's focus where it was when the editor window that
+holds the document is minimized, and `IntegratedLibraryManager.PlaceLibraryComponent` places
+only on the schematic in front, so `PlaceIntLibComponent` refused each part.
+
+Fix: when an op places from an `.IntLib`, `edit_schematic` looks for a minimized Altium editor
+window (`TDocumentForm`) holding a tab of the sheet, shown or behind another tab, by its child
+windows' titles (`screenshot_target.holds_document`, no call to Altium), and restores it
+(`_restore_editor_window_of`) before the script runs. Where the sheet still cannot be brought
+to the front, the op's error names the document Altium has in front (`Client.CurrentView`).
+No new argument or key; no description changed. `build_schematic` places on a sheet it makes
+in front, and is left as it is.
+
+Test before: `tests/test_live_sch_second_window.py` (copies of three sheets of an Altium
+example and of an `.IntLib` it ships; the sheet behind another tab of a second editor window,
+that window minimized, a sheet of the main window shown; the part read back by script): 1 of
+1 failed: "the part is not on Second.SchDoc: ... could not bring the sheet to the front to
+place QTouchButton from ...QTouch.IntLib". After: 1/1 OK. Live tests of the tools touched:
+libraries and multipart 13 of 14 OK, the one failure (multipart's
+`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
+focus) the same on the code before the fix; screenshot view_document 1/1 OK; screenshot_fit
+0 of 2 (the A3 sheet's border measured 1.12, not 1.41), the same on the code before the fix.
+Offline: 991 OK, `tests.test_screenshot_target` one test more.
+
+Fixed in the commit that moves it here.
+
+Decided 2026-12-06 by the run, not the owner: the window is left restored after the edit, not
+minimized again, because the sheet must be in front for Altium to place on it, and the
+bring-to-front leaves it focused as it does a sheet of the main window.
+Decided 2026-12-06 by the run, not the owner: the op's error names the document in front
+though a way was found, because a case not met here may still fail and the old message named
+nothing; the main window's other documents are not listed, the smaller change.

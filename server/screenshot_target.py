@@ -201,14 +201,26 @@ def pick_document_view(children: Sequence[Win], document: str) -> Optional[Win]:
     views = document_views(children)
     if not document:
         return views[0] if views else None
-    want = _norm(_file_name(document))
     for v in views:
-        title = _norm(v.text)
-        if title.endswith("*"):   # a view with unsaved changes: 'Board.PcbDoc *'
-            title = title[:-1].rstrip()
-        if title == want or title.endswith(" " + want) or title.endswith("]" + want):
+        if _titles(v.text, document):
             return v
     return None
+
+
+def _titles(title: str, document: str) -> bool:
+    """Whether a document view's window title names `document`."""
+    want = _norm(_file_name(document))
+    title = _norm(title)
+    if title.endswith("*"):   # a view with unsaved changes: 'Board.PcbDoc *'
+        title = title[:-1].rstrip()
+    return title == want or title.endswith(" " + want) or title.endswith("]" + want)
+
+
+def holds_document(children: Sequence[Win], document: str) -> bool:
+    """Whether an editor window, by its child windows, holds a tab of
+    `document`, shown or behind another tab (a hidden tab's view has no size)."""
+    return any(c.cls == "TViewComponent" and c.parent_cls == "TdxTabSheet" and _titles(c.text, document)
+               for c in children)
 
 
 def view_type_refusal(children: Sequence[Win], focused: str) -> Optional[str]:

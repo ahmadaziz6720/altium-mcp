@@ -758,6 +758,18 @@ stand where these do not change them):
   before A38 and A113, decided 2026-12-05 by the run, not the owner, because it needs no
   Altium and the check held it.
 - [ ] Group 3: tests and release (build: )
+  Blocked 2026-12-05 18:40, the restart of Altium before the live pass: WM_CLOSE raised
+  "Confirm Save Locally for (7) Modified Documents": two test boards with no path (`PCB1`,
+  `PCB2`) and five of the owner's design documents (three boards, a footprint library,
+  the focused project), modified in Altium's memory, not on disk (633 files unchanged by
+  hash). The design project was open since Altium's start at 17:02 (the scenario test's
+  short check read its board at 17:26); its restarts before showed no dialog, so they were
+  changed since, by the run's live tests (A38, A113), the scenario test, or the owner by
+  hand: not known. Save None would drop what changed, perhaps the owner's work; Save All
+  would write tests' changes into the design: the grant covers neither. Cancel pressed,
+  Altium left running as it was (1.5 GB). Steps that need no Altium go on: A48, A37, A99,
+  A53 and A100's recipes, offline. The owner: look at the five documents in Altium, save
+  or close them as wanted (or say "Save None"), then the run goes on from this step.
 - [ ] Group 3: scenario test (session id: ), its outcome sorted
 - [ ] A94: committed
 - [ ] A89: committed

@@ -3309,3 +3309,52 @@ Release `bin\0.8.0-20261205-114339`.
    returns about 10.8k characters (the plotted-layer list of every possible copper layer).
 
 Sorted into A121 (2), new; A122 (4), new; A112 (3), a line; A88 (5), met again; A96 (6), met again; A32 (7), met again; A61 (8), met again; A100 (9), part (n); A105 (9), part (h); A67 (9), part (h); A39 (9), met again. Held: A84 (1).
+
+**2026-12-05: scenario test of a release saving and truly discarding in `reload_document` (A88), setting the board's own region in `set_board_shape` (A25) and keeping a via's new net (A115), on a small 2-layer board, its one-sheet project, a new board and two footprint libraries**
+
+Release `bin\0.8.0-20261205-162656`.
+
+1. A88, held: on a board edited by tools (shape, four vias) `reload_document(save=true)` wrote the
+   file (size and time changed) and the edits read back by script after the reload and again after
+   the project was closed and opened; on a footprint library with a footprint just added by
+   `create_footprints_batch` the same (the footprint in the file); on a sheet of the open project
+   a new parameter set by `edit_schematic` saved and read back by `get_project_components` and in
+   the file. A read-only library: refused, "was not saved (its file's time and size did not
+   change); it is left open with its unsaved changes", left open and modified with its new
+   footprint. `discard_changes=true` on a sheet of the open project after `delete_component`
+   brought the part back (`get_schematic_pins` 2 pins, `compare_netlist` against a snapshot taken
+   before: "The netlist is the same"); on the read-only library it dropped the footprint, its
+   content unchanged by hash, its time moved although read-only. No argument on a modified
+   document, and `save` with `discard_changes`, refused. Small: the first refusal still says "Save
+   it first, or pass discard_changes=true" without naming `save=true`, and a successful save
+   returns only the file's size and time, nothing saying it was saved.
+2. A115, held: two vias touching nothing and two on a track of a net, placed with no net and given
+   a net by `modify_pcb_objects` (`changed` 2 each), kept their nets after `reload_document(save=true)`
+   and after the project was closed and opened by script; `delete_pcb_objects` (dry run, by net)
+   and `run_drc` saw them on those nets.
+3. A25, held for the region, not for the title's symptom. The board's own region (Multi Layer,
+   board cutout) now follows every `set_board_shape`, read by script (area and points inside and
+   outside its contour): a saved board, 1994.63 mm² for a 50 x 40 mm shape with one 5 mm corner,
+   then for the same shape moved 10 mm from the origin; a board just made by
+   `add_project_document(create=True)`, 1994.66; a 30 x 20 mm shape from a mechanical layer, 600;
+   it stayed after save and reopen. But `Board.BoardOutline`'s own polygon, what the entry of
+   2026-11-14 measured, is still wrong in the session after the call, reported success: on the
+   board just made `AreaSize` 1486.63 mm² with (25, 20) mm outside and (60, 20) mm inside, the very
+   numbers of that entry; on the saved board the second reshape, and on the new board the first
+   reshape after a save and reload, gave 2194.63 for 1994.63 with points left of and below the
+   shape inside (a grid of `PointInPolygon` shows a left side running diagonally from the origin
+   and a bottom strip reaching past the right edge); the mechanical-layer shape 300 for 600.
+   `UpdateBoardOutline` from a script changed nothing; a save and reload (`reload_document(save=true)`)
+   healed it every time. Altium draws the shape right. Why it matters: the server's own
+   `auto_place_silkscreen` keeps a label on the board by `BoardOutline.PointInPolygon`
+   (`silk_autoplacer.pas`), so after a reshape in the same session it may take an off-board place
+   for on-board or the reverse (not tried); a script or a check reading the outline does too. The
+   item's live test checks the region's contour only, and the result's `outline_area` (1994.635
+   while Altium's `AreaSize` read 2194.63) is the asked outline's area, not Altium's, so the call
+   cannot see it. Proposed: read `BoardOutline.AreaSize` back too and, when it differs, save and
+   reload the board (or say so in the result and the description).
+4. A96, met again: after one `run_drc` on the board, its report's `.html` stayed open in Altium
+   (`list_open_documents`, kind `PICKATASK`) when the file was gone; closed by script.
+5. Lesson: `modify_pcb_objects` with `area` takes only objects wholly inside it, as
+   `delete_pcb_objects` says: a 24 mil via with its centre 10 mil inside the box's edge matched nothing ("No object
+   matched the filters", `success` true); a larger box took it.

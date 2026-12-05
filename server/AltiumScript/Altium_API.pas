@@ -1007,8 +1007,8 @@ begin
         RequestText(RequestData, 'new_net', ''), RequestText(RequestData, 'new_layer', ''));
 end;
 
-// Function to execute query_objects, which_rule and query_restore (which
-// takes off the temporary rule a stopped query left on the board)
+// Function to execute query_objects, which_rule, count_rule_scopes (A113) and
+// query_restore (which takes off the temporary rule a stopped query left on the board)
 function ExecuteQuery(CommandName: String; RequestData: TStringList): String;
 begin
     if CommandName = 'query_objects' then
@@ -1019,6 +1019,8 @@ begin
                             RequestText(RequestData, 'b_mm', ''), RequestText(RequestData, 'b_mil', ''),
                             RequestText(RequestData, 'rule_kind', 'clearance'),
                             RequestText(RequestData, 'area_a', ''), RequestText(RequestData, 'area_b', ''))
+    else if CommandName = 'count_rule_scopes' then
+        Result := CountRuleScopes(RequestText(RequestData, 'scope1', 'All'), RequestText(RequestData, 'scope2', ''))
     else
         Result := QueryRestore(0);
 end;
@@ -1997,6 +1999,8 @@ begin
         'which_rule':
             Result := ExecuteQuery(CommandName, RequestData);
         'query_restore':
+            Result := ExecuteQuery(CommandName, RequestData);
+        'count_rule_scopes':
             Result := ExecuteQuery(CommandName, RequestData);
         'release_outjob':
             Result := ReleaseOutJob(RequestOutJobPath(RequestData));

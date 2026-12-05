@@ -117,7 +117,7 @@ class PlanPrioritiesTest(unittest.TestCase):
 def run(coro_fn, replies, **kwargs):
     calls = []
 
-    async def fake(command, params):
+    async def fake(command, params, **options):
         calls.append((command, params))
         reply = replies[len(calls) - 1]
         return reply(params) if callable(reply) else reply
@@ -136,23 +136,28 @@ def made(params, priority=None, read_back=None):
         "read_back": params["values"] if read_back is None else read_back, "board": "b.PcbDoc"}}
 
 
+def counted(total=100, scope1=100, scope2=100):
+    """Altium's answer to count_rule_scopes (A113)."""
+    return {"success": True, "result": {"success": True, "total": total, "scope1": scope1, "scope2": scope2}}
+
+
 class CreateRuleToolTest(unittest.TestCase):
     def test_priority_sent_and_read_back(self):
-        out, calls = run(main.create_pcb_rule, [made], rule_type="hole_to_hole", name="H",
+        out, calls = run(main.create_pcb_rule, [counted(), made], rule_type="hole_to_hole", name="H",
                          values={"gap_mils": 8}, priority=3)
         self.assertTrue(out["success"], out)
-        self.assertEqual(calls[0][1]["priority"], 3)
+        self.assertEqual(calls[1][1]["priority"], 3)
         self.assertEqual(out["read_back"], {"gap_mils": 8})
         self.assertNotIn("warning", out)
 
     def test_altium_storing_another_value_fails_the_call(self):
-        out, _ = run(main.create_pcb_rule, [lambda p: made(p, read_back="gap=100000")], rule_type="hole_to_hole",
+        out, _ = run(main.create_pcb_rule, [counted(), lambda p: made(p, read_back="gap=100000")], rule_type="hole_to_hole",
                      name="H", values={"gap_mils": 8})
         self.assertFalse(out["success"])
         self.assertEqual(out["differences"], ["gap_mils: sent 8, Altium has 10"])
 
     def test_priority_not_reached_fails_the_call(self):
-        out, _ = run(main.create_pcb_rule, [lambda p: made(p, priority=1)], rule_type="clearance", name="C",
+        out, _ = run(main.create_pcb_rule, [counted(), lambda p: made(p, priority=1)], rule_type="clearance", name="C",
                      values={"gap_mils": 8}, priority=2)
         self.assertFalse(out["success"])
         self.assertIn("priority: asked 2, Altium has 1", out["error"])
@@ -165,11 +170,52 @@ class CreateRuleToolTest(unittest.TestCase):
             self.assertEqual(calls, [], bad)
 
     def test_catch_all_at_one_warns(self):
-        out, _ = run(main.create_pcb_rule, [made], rule_type="clearance", name="C", values={"gap_mils": 8})
+        out, _ = run(main.create_pcb_rule, [counted(), made], rule_type="clearance", name="C", values={"gap_mils": 8})
         self.assertIn("overrides", out["warning"])
-        out, _ = run(main.create_pcb_rule, [made], rule_type="annular_ring", name="R", values={"min_mils": 4},
-                     scope2="IsPad")
+        out, _ = run(main.create_pcb_rule, [counted(), made], rule_type="annular_ring", name="R",
+                     values={"min_mils": 4}, scope2="IsPad")
         self.assertIn("overrides", out["warning"], "a unary rule's scope2 does not narrow it")
+
+    # A113: the scopes are counted before the rule is made
+    def test_scope_matches_given(self):
+        out, calls = run(main.create_pcb_rule, [counted(100, 12), made], rule_type="width", name="W",
+                         values={"min_mils": 5, "max_mils": 50, "preferred_mils": 10}, scope1="IsTrack")
+        self.assertEqual(calls[0], ("count_rule_scopes", {"scope1": "IsTrack", "scope2": "", "board_path": ""}),
+                         "a one-scope kind's scope2 is not counted")
+        self.assertEqual(out["scope_matches"], "12 of 100")
+        self.assertNotIn("warning", out)
+        out, calls = run(main.create_pcb_rule, [counted(100, 12, 100), lambda p: made(p, priority=2)],
+                         rule_type="clearance", name="C", values={"gap_mils": 8}, scope1="IsVia", priority=2)
+        self.assertEqual(calls[0][1]["scope2"], "All")
+        self.assertEqual(out["scope_matches"], {"scope1": "12 of 100", "scope2": "100 of 100"})
+        self.assertNotIn("warning", out, "All matching every object is no surprise")
+
+    def test_scope_matching_none_or_everything_warns_and_keeps_the_rule(self):
+        out, calls = run(main.create_pcb_rule, [counted(100, 0), made], rule_type="differential_pair", name="D",
+                         values={"min_gap_mils": 5, "max_gap_mils": 9, "preferred_gap_mils": 7, "min_width_mils": 4,
+                                 "max_width_mils": 8, "preferred_width_mils": 6},
+                         scope1="InDifferentialPairClass('All')")
+        self.assertTrue(out["success"], out)
+        self.assertEqual([c[0] for c in calls], ["count_rule_scopes", "create_pcb_rule"])
+        self.assertIn("InDifferentialPairClass('All') matches no object", out["warning"])
+        out, _ = run(main.create_pcb_rule, [counted(100, 3, 100), lambda p: made(p, priority=2)],
+                     rule_type="clearance", name="C", values={"gap_mils": 8}, scope1="IsVia",
+                     scope2="IsTrack Or (Not IsTrack)", priority=2)
+        self.assertTrue(out["success"], out)
+        self.assertEqual(out["warning"], "scope2 IsTrack Or (Not IsTrack) matches every object on the board, "
+                                         "as All does.")
+        out, _ = run(main.create_pcb_rule, [counted(100, 0), made], rule_type="annular_ring", name="R",
+                     values={"min_mils": 4}, scope1="InNet('NOPE')")
+        self.assertIn("matches no object", out["warning"])
+
+    def test_scope_altium_cannot_use_refuses_before_the_rule_is_made(self):
+        refused = {"success": True, "result": "ERROR: Altium could not evaluate the scope InPad('X'): boom"}
+        out, calls = run(main.create_pcb_rule, [refused], rule_type="width", name="W",
+                         values={"min_mils": 5, "max_mils": 50, "preferred_mils": 10}, scope1="InPad('X')")
+        self.assertFalse(out["success"])
+        self.assertIn("No rule was made", out["error"])
+        self.assertIn("InPad('X'): boom", out["error"])
+        self.assertEqual([c[0] for c in calls], ["count_rule_scopes"], "create_pcb_rule is not sent")
 
 
 class PresetToolTest(unittest.TestCase):

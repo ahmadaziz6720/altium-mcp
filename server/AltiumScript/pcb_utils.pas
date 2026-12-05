@@ -6545,6 +6545,106 @@ begin
     end;
 end;
 
+// 'matched|total': how many of the board's objects Expr takes in as a rule
+// scope (the engine asked as query_objects asks it), of every object a scope
+// can be about: those query_objects looks at, less rules and violations.
+// 'All' is every object by definition and is not asked. 'ERROR: ...' with
+// Altium's message when it cannot compile or evaluate Expr (A113). A name
+// Altium does not know raises its script error dialog instead, which the
+// server answers: the call then stops, and query_restore takes the
+// temporary rule off.
+function CountScope(Board: IPCB_Board; Expr: String): String;
+var
+    Iterator : IPCB_BoardIterator;
+    Prim     : IPCB_Primitive;
+    Rule     : IPCB_Rule;
+    Errors   : TStringList;
+    IsAll    : Boolean;
+    Matched, Total : Integer;
+begin
+    Matched := 0;
+    Total := 0;
+    Rule := nil;
+    IsAll := UpperCase(Trim(Expr)) = 'ALL';
+    Errors := TStringList.Create;
+    try
+        if not IsAll then Rule := QueryAddRule(Board, Expr, Errors);
+        if IsAll or (Rule <> nil) then
+        begin
+            Iterator := Board.BoardIterator_Create;
+            Iterator.AddFilter_ObjectSet(MkSet(eArcObject, ePadObject, eViaObject, eTrackObject, eTextObject,
+                eFillObject, eComponentObject, ePolyObject, eRegionObject, eComponentBodyObject, eDimensionObject,
+                eCoordinateObject, eNetObject, eClassObject, eDifferentialPairObject, eConnectionObject,
+                eFromToObject, eEmbeddedBoardObject, eSplitPlaneObject));
+            Iterator.AddFilter_LayerSet(AllLayers);
+            Iterator.AddFilter_Method(eProcessAll);
+            try
+                Prim := Iterator.FirstPCBObject;
+                while Prim <> nil do
+                begin
+                    Total := Total + 1;
+                    if IsAll then Matched := Matched + 1
+                    else if Rule.CheckUnaryScope(Prim) then Matched := Matched + 1;
+                    Prim := Iterator.NextPCBObject;
+                end;
+            except
+                Errors.Add(ExceptionMessage);
+            end;
+            Board.BoardIterator_Destroy(Iterator);
+            if Rule <> nil then QueryRemoveRule(Board, Rule);
+        end;
+        if Errors.Count > 0 then
+        begin
+            Result := Errors[0];
+            if Result = '' then Result := 'no message';
+            Result := 'ERROR: Altium could not evaluate the scope ' + Expr + ': ' + Result;
+        end
+        else
+            Result := IntToStr(Matched) + '|' + IntToStr(Total);
+    finally
+        Errors.Free;
+    end;
+end;
+
+// count_rule_scopes: create_pcb_rule's check of a rule's scopes before it
+// adds the rule (A113). Scope2 '' for a rule of one scope. The board's
+// modified flag is put back.
+function CountRuleScopes(Scope1: String; Scope2: String): String;
+var
+    Board : IPCB_Board;
+    Props : TStringList;
+    First, Second, Flag : String;
+begin
+    Board := GetBoardSafe(0);
+    if Board = nil then
+    begin
+        Result := 'ERROR: No PCB document is focused';
+        Exit;
+    end;
+    Flag := QueryModifiedFlag(Board);
+    Props := TStringList.Create;
+    try
+        Result := CountScope(Board, Scope1);
+        if Pos('ERROR:', Result) = 1 then Exit;
+        First := Result;
+        Second := '';
+        if Scope2 <> '' then
+        begin
+            Result := CountScope(Board, Scope2);
+            if Pos('ERROR:', Result) = 1 then Exit;
+            Second := Result;
+        end;
+        AddJSONBoolean(Props, 'success', True);
+        AddJSONInteger(Props, 'total', StrToInt(GetFieldFromPipeString(First, 1)));
+        AddJSONInteger(Props, 'scope1', StrToInt(GetFieldFromPipeString(First, 0)));
+        if Second <> '' then AddJSONInteger(Props, 'scope2', StrToInt(GetFieldFromPipeString(Second, 0)));
+        Result := BuildJSONObject(Props);
+    finally
+        Props.Free;
+        QueryPutModifiedFlag(Board, Flag);
+    end;
+end;
+
 // "by_kind": {"track": 12, ...}
 procedure Item_Counts_JSON(Props: TStringList; Kinds: TStringList; Counts: TStringList);
 var

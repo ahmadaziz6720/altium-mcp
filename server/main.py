@@ -8396,9 +8396,34 @@ async def get_pcb_layer_stackup(ctx: Context) -> str:
     logger.info(f"Retrieved PCB layer stackup data")
     return json.dumps(stackup_data, indent=2)
 
+def _scope_matches(rule_type: str, scope1: str, scope2: str, counts: dict) -> Tuple[object, str]:
+    """(scope_matches, warning or "") of a rule, from count_rule_scopes' counts
+    (A113): "n of total" per scope, a dict of both for a two-scope kind; a
+    scope other than All that matches no object or every one is warned of."""
+    import pcb_rules
+
+    total = counts.get("total", 0)
+    scopes = [("scope1", scope1, counts.get("scope1", 0))]
+    if rule_type in pcb_rules.BINARY_KINDS:
+        scopes.append(("scope2", scope2, counts.get("scope2", 0)))
+    found = {label: f"{n} of {total}" for label, _, n in scopes}
+    warnings = []
+    for label, scope, n in scopes:
+        if scope.strip().lower() == "all":
+            continue
+        if n == 0:
+            warnings.append(f"{label} {scope} matches no object on the board, so the rule applies to "
+                            f"nothing (a name or class misspelt, or a form Altium does not match?).")
+        elif n == total:
+            warnings.append(f"{label} {scope} matches every object on the board, as All does.")
+    return (found["scope1"] if len(found) == 1 else found), " ".join(warnings)
+
+
 async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, scope2: str, comment: str,
-                       replace: bool, board_path: str, priority: int) -> dict:
-    """create_pcb_rule's work, its result as a dict: checked, sent, read back."""
+                       replace: bool, board_path: str, priority: int, count_scopes: bool = True) -> dict:
+    """create_pcb_rule's work, its result as a dict: checked, sent, read back.
+    The scopes are counted first (count_scopes), and one Altium cannot
+    compile refuses the rule before it is added (A113)."""
     import pcb_rules
 
     encoded, error = pcb_rules.encode_values(rule_type, values)
@@ -8409,10 +8434,18 @@ async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, sco
     if isinstance(priority, bool) or not isinstance(priority, int) or priority < 0:
         return {"success": False, "error": "priority is a whole number: 1 is the highest of its kind, "
                                            "0 or none leaves the rule at 1"}
+    scope1, scope2 = scope1 or "All", scope2 or "All"
+    counts = None
+    if count_scopes:
+        counts, error = await _run_query("count_rule_scopes", {
+            "scope1": scope1, "scope2": scope2 if rule_type in pcb_rules.BINARY_KINDS else "",
+            "board_path": board_path})
+        if counts is None:
+            return {"success": False, "error": f"No rule was made: {error}"}
     logger.info(f"Creating {rule_type} rule {name}")
     response = await altium_bridge.execute_command("create_pcb_rule", {
-        "rule_kind": rule_type, "rule_name": name.strip(), "scope1": scope1 or "All",
-        "scope2": scope2 or "All", "comment": comment, "values": encoded,
+        "rule_kind": rule_type, "rule_name": name.strip(), "scope1": scope1,
+        "scope2": scope2, "comment": comment, "values": encoded,
         "replace": bool(replace), "priority": priority, "board_path": board_path})
     if not response.get("success", False):
         return {"success": False, "error": f"Failed to create the rule: {response.get('error', 'unknown error')}"}
@@ -8433,9 +8466,14 @@ async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, sco
         result["success"] = False
         result.setdefault("differences", []).append(f"priority: asked {priority}, Altium has {result.get('priority')}")
         result["error"] = "The rule is not at the priority asked: " + "; ".join(result["differences"])
+    # A scope warning needs a scope other than All, the override one All only
+    if counts is not None:
+        result["scope_matches"], warning = _scope_matches(rule_type, scope1, scope2, counts)
+        if warning:
+            result["warning"] = warning
     others = result.get("other_rules_of_kind", 0)
-    if (others and result.get("priority") == 1 and (scope1 or "All").strip().lower() == "all"
-            and (rule_type not in pcb_rules.BINARY_KINDS or (scope2 or "All").strip().lower() == "all")):
+    if (others and result.get("priority") == 1 and scope1.strip().lower() == "all"
+            and (rule_type not in pcb_rules.BINARY_KINDS or scope2.strip().lower() == "all")):
         result["warning"] = (f"This rule applies to everything at priority 1, so it now overrides the "
                              f"{others} other {rule_type} rule(s) on the board. Narrow its scope, give it a "
                              f"lower priority, or move it down in Altium's rules editor if that is not intended.")
@@ -8463,7 +8501,7 @@ async def create_pcb_rule(ctx: Context, rule_type: str, name: str, values: dict,
       differential_pair      min/max/preferred_gap_mils and
                              min/max/preferred_width_mils (all signal layers),
                              optionally max_uncoupled_length_mils; scope e.g.
-                             "InDifferentialPairClass('All')"
+                             "InDifferentialPairClass('All Differential Pairs')"
       length                 min_mils, max_mils (a net's routed length)
       matched_length         tolerance_mils
       routing_layers         layers: the signal layer names routing may use,
@@ -8482,7 +8520,9 @@ async def create_pcb_rule(ctx: Context, rule_type: str, name: str, values: dict,
     "InNetClass('Power')", "IsVia", "HasFootprint('0402')". A one-scope
     rule (width, hole size, via, mask, length, ...) uses scope1 only; the
     two-scope kinds are clearance, component_clearance, the silkscreen
-    clearances, hole_to_hole and solder_mask_sliver.
+    clearances, hole_to_hole and solder_mask_sliver. A scope Altium cannot
+    compile is refused; scope_matches counts the objects each matches, with
+    a warning at none or all.
 
     PRIORITY: 1 is the highest of its kind, and the dominant rule where
     several apply. Without priority (or 0) the rule becomes priority 1 and
@@ -8625,7 +8665,7 @@ async def create_pcb_rules_preset(ctx: Context, preset: str, board_path: str = "
             out["rules"].append(entry)
             continue
         made = await _create_rule(entry["rule_type"], entry["name"], values, entry["scope1"], entry["scope2"],
-                                  entry["comment"], replace, board_path, entry["priority"])
+                                  entry["comment"], replace, board_path, entry["priority"], count_scopes=False)
         entry.update({k: made[k] for k in ("descriptor", "read_back", "differences", "error") if k in made})
         if made.get("priority") is not None:
             entry["priority"] = made["priority"]

@@ -25,7 +25,6 @@ import win32api
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
                                modified, open_board, script, tool)
-
 if LIVE:
     import main  # noqa: E402
 
@@ -254,7 +253,9 @@ class LiveCreatePcbRuleTest(unittest.TestCase):
                                         priority=2, board_path=board))
         self.assertTrue(mid.get("success"), mid)
         self.assertEqual(mid["priority"], 2, mid)
-        self.assertNotIn("warning", mid, "a narrow rule below priority 1 overrides nothing it should warn of")
+        # The board has no VCC net: scope_matches says so (A113), but no override
+        self.assertNotIn("overrides", mid.get("warning", ""),
+                         "a narrow rule below priority 1 overrides nothing it should warn of")
         wanted = before[:1] + ["A14_Mid"] + before[1:] + ["A14_Low"]
         rules = rules_on(board)
         self.assertEqual(kind_order(rules, 0), wanted)
@@ -415,6 +416,148 @@ class LiveRulePriorityDrcTest(unittest.TestCase):
         self.assertTrue(top.get("success"), top)
         self.assertEqual(kind_order(rules_on(board), 19)[0], "A38_Top")
         self.assertEqual(ring_violations(board)[0], {"A38_Top": failing})
+
+
+WIDTH = {"min_mils": 5, "max_mils": 50, "preferred_mils": 10}
+PAIR = {"min_gap_mils": 5, "max_gap_mils": 9, "preferred_gap_mils": 7, "min_width_mils": 4, "max_width_mils": 8,
+        "preferred_width_mils": 6}
+
+# Whether a rule's first scope takes in each differential pair object of
+# the board, by Altium's own IPCB_Rule.Scope1Includes: "True;" per pair
+PAIR_IN_SCOPE = r"""var
+    B : IPCB_Board;
+    It : IPCB_BoardIterator;
+    R, Rule : IPCB_Rule;
+    P : IPCB_Primitive;
+    S : String;
+begin
+B := PCBServer.GetPCBBoardByPath('@BOARD@');
+Rule := nil;
+It := B.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eRuleObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+R := It.FirstPCBObject;
+while R <> nil do
+begin
+    if R.Name = '@RULE@' then Rule := R;
+    R := It.NextPCBObject;
+end;
+B.BoardIterator_Destroy(It);
+S := '';
+It := B.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eDifferentialPairObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    S := S + BoolToStr(Rule.Scope1Includes(P), True) + ';';
+    P := It.NextPCBObject;
+end;
+B.BoardIterator_Destroy(It);
+ResultText := S;
+end;"""
+
+COUNT_VIAS = r"""var
+    B : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Primitive;
+    N : Integer;
+begin
+B := PCBServer.GetPCBBoardByPath('@BOARD@');
+N := 0;
+It := B.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eViaObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    N := N + 1;
+    P := It.NextPCBObject;
+end;
+B.BoardIterator_Destroy(It);
+ResultText := IntToStr(N);
+end;"""
+
+
+def matches(text):
+    """(matched, total) of a "12 of 340" scope_matches entry."""
+    m = re.fullmatch(r"(\d+) of (\d+)", str(text))
+    if not m:
+        raise AssertionError(f"scope_matches entry not in the form 'n of total': {text!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class LiveRuleScopeTest(unittest.TestCase):
+    """A113: a scope Altium cannot compile is refused and nothing is left on
+    the board; a scope that matches nothing or everything is warned of; the
+    description's differential-pair example matches a pair on AD25. On a
+    copy of the small WiFi board of the "Mini PC" example, which holds one
+    differential pair."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+
+    def setUp(self):
+        if not WIFI.exists():
+            self.skipTest(f"Altium's example board is not at {WIFI}")
+        self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="rules_scope_live_")))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(close_all_under, str(self.tmp))
+        self.board = str(self.tmp / "scope.PcbDoc")
+        shutil.copyfile(WIFI, self.board)
+        open_board(self.board)
+
+    def test_scope_altium_cannot_compile_is_refused(self):
+        before = rules_on(self.board)
+        for scope in ("InPad('X')", "IsFreePrimitive"):
+            out = tool(main.create_pcb_rule(None, "width", "A113_Bad", WIDTH, scope1=scope, board_path=self.board))
+            self.assertFalse(out.get("success"), f"{scope}: {out}")
+            self.assertIn("Undeclared identifier", out.get("error", ""), f"{scope}: Altium's message")
+            self.assertEqual(rules_on(self.board), before, f"{scope}: nothing left on the board")
+
+    def test_description_pair_example_matches_the_pair(self):
+        example = re.search(r"InDifferentialPairClass\('[^']*'\)", main.create_pcb_rule.__doc__).group(0)
+        out = tool(main.create_pcb_rule(None, "differential_pair", "A113_Pair", PAIR, scope1=example,
+                                        board_path=self.board))
+        self.assertTrue(out.get("success"), out)
+        self.assertNotIn("warning", out)
+        self.assertGreater(matches(out.get("scope_matches"))[0], 0, out)
+        self.assertEqual(script(PAIR_IN_SCOPE.replace("@BOARD@", self.board).replace("@RULE@", "A113_Pair")),
+                         "True;", f"{example}: Altium takes the board's pair into the rule")
+
+        # The form the description gave before matches no pair: said so
+        out = tool(main.create_pcb_rule(None, "differential_pair", "A113_All", PAIR,
+                                        scope1="InDifferentialPairClass('All')", board_path=self.board))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(matches(out.get("scope_matches"))[0], 0, out)
+        self.assertIn("matches no object", out.get("warning", ""), out)
+        self.assertEqual(script(PAIR_IN_SCOPE.replace("@BOARD@", self.board).replace("@RULE@", "A113_All")),
+                         "False;", "Altium leaves the board's pair out of it")
+        self.assertIn("A113_All", rules_on(self.board), "a warned rule is kept")
+
+    def test_scope_matches_counted(self):
+        vias = int(script(COUNT_VIAS.replace("@BOARD@", self.board)))
+        self.assertGreater(vias, 0)
+        out = tool(main.create_pcb_rule(None, "clearance", "A113_Vias", {"gap_mils": 8}, scope1="IsVia",
+                                        board_path=self.board, priority=2))
+        self.assertTrue(out.get("success"), out)
+        self.assertNotIn("warning", out)
+        first, second = matches(out["scope_matches"]["scope1"]), matches(out["scope_matches"]["scope2"])
+        self.assertEqual(first[0], vias, "every via of the board, none else")
+        self.assertEqual(second[0], second[1], "All matches every object")
+
+        out = tool(main.create_pcb_rule(None, "width", "A113_Every", WIDTH, scope1="IsTrack Or (Not IsTrack)",
+                                        board_path=self.board, priority=2))
+        self.assertTrue(out.get("success"), out)
+        found, total = matches(out.get("scope_matches"))
+        self.assertEqual(found, total, out)
+        self.assertIn("matches every object", out.get("warning", ""), out)
+        self.assertIn("A113_Every", rules_on(self.board), "a warned rule is kept")
 
 
 if __name__ == "__main__":

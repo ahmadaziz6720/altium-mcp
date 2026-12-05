@@ -323,13 +323,21 @@ class CompareTest(unittest.TestCase):
         layers[2]["dielectric_constant"] = 4.2
         plan, _ = ls.plan(layers, board(READ_2))
         self.assertEqual([(c["entry"], c["key"], c["from"], c["to"])
-                          for c in ls.value_changes(plan["final"], READ_2, plan["structural"])],
+                          for c in ls.value_changes(plan, READ_2)],
                          [(3, "dielectric_constant", 4.8, 4.2)])
-        # with layers added only the outer coppers and surfaces are compared
+        # layers added: the board's dielectric stays, the new ones come with their layers
         plan, _ = ls.plan(parsed(ls.preset("4_layer_1.6mm_7628")[0]), board(READ_2))
-        keys = {(c["layer_name"], c["key"]) for c in ls.value_changes(plan["final"], READ_2, True)}
+        keys = {(c["layer_name"], c["key"]) for c in ls.value_changes(plan, READ_2)}
         self.assertIn(("Top Layer", "copper_thickness_mils"), keys)
-        self.assertFalse(any(name == "Dielectric 1" for name, _ in keys))
+        self.assertIn(("Dielectric 1", "dielectric_height_mils"), keys)
+
+    def test_value_changes_when_a_layer_is_removed(self):
+        # 4 to 2 layers: the two inner coppers go with the dielectric below each
+        plan, _ = ls.plan(parsed(ls.preset("2_layer_1.6mm")[0]), board(READ_4))
+        changes = ls.value_changes(plan, READ_4)
+        self.assertEqual({c["entry"] for c in changes}, {2, 3, 4})
+        self.assertEqual([c["from"] for c in changes if c["key"] == "dielectric_type"], ["PrePreg"])
+        self.assertEqual([c["to"] for c in changes if c["key"] == "dielectric_type"], ["Core"])
 
 
 class ToolTest(unittest.TestCase):
@@ -401,6 +409,27 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(out["would_remove"], [])
         self.assertEqual(len(calls), 2)
         self.assertIs(calls[1][1]["dry_run"], True)
+
+    def test_dry_run_lists_every_value_the_call_writes(self):
+        # A37: a 2-layer board asked for the 4-layer preset. The call turns the
+        # board's core into the top prepreg and gives the two new layers their
+        # coppers and dielectrics; the dry run named only the outer coppers.
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_2}}
+        out, _ = self.run_tool([read, {"success": True, "result": "F|b\n"}],
+                               preset="4_layer_1.6mm_7628", dry_run=True)
+        changes = {(c["entry"], c["key"]): (c["from"], c["to"]) for c in out["would_change"]}
+        self.assertEqual(changes[(3, "dielectric_type")], ("Core", "PrePreg"))
+        self.assertEqual(changes[(3, "dielectric_material")], ("FR-4", "FR-4 7628"))
+        self.assertEqual(changes[(3, "dielectric_height_mils")], (12.6, 7.874))
+        self.assertEqual(changes[(3, "dielectric_constant")], (4.8, 4.4))
+        self.assertEqual(changes[(2, "copper_thickness_mils")], (1.4, 1.378))
+        # the new layers' own entries (4 to 7) are not changes of an existing layer
+        self.assertEqual(sorted({e for e, _ in changes}), [2, 3, 8])
+        self.assertEqual([(a["copper_thickness_mils"], a["dielectric"]["dielectric_material"])
+                          for a in out["would_add"]], [(0.689, "FR-4"), (0.689, "FR-4 7628")])
+        self.assertEqual(out["would_add"][0]["dielectric"],
+                         {"dielectric_type": "Core", "dielectric_material": "FR-4",
+                          "dielectric_height_mils": 43.1102, "dielectric_constant": 4.6})
 
     def test_records(self):
         self.assertEqual(main._stack_records("U|Mid Layer 1|In1|3|\nK|2\n\nF|C:\\x|y.PcbDoc"),

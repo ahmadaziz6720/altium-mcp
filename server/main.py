@@ -8810,10 +8810,9 @@ async def set_pcb_layer_stackup(ctx: Context, layers: list = None, preset: str =
     if dry_run:
         return json.dumps({
             "success": True, "dry_run": True, "board": file_name,
-            "would_add": [{"copper_type": a["copper_type"], "layer_name": a["layer_name"], "above": a["above"]}
-                          for a in the_plan["add"]],
+            "would_add": layer_stack.added_layers(the_plan),
             "would_remove": removed,
-            "would_change": layer_stack.value_changes(the_plan["final"], before["layers"], the_plan["structural"]),
+            "would_change": layer_stack.value_changes(the_plan, before["layers"]),
             "requested": requested}, indent=2)
 
     after, error = await read_stack()

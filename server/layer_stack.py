@@ -416,23 +416,48 @@ def compare(final, read_layers):
     return out
 
 
-def value_changes(final, board_layers, structural):
-    """For a dry run: the values a set would change, by entry of the final
-    stack. With layers added or removed only the top and bottom copper and
-    the surface layers are compared, as which dielectric Altium keeps beside a
-    layer added or removed is its own; the rest is set as listed."""
-    if not structural:
-        pairs = list(zip(range(1, len(final) + 1), final, board_layers))
-    else:
-        b_cu = [i for i, e in enumerate(board_layers) if e["material_type"] == "Copper"]
-        f_cu = [i for i, e in enumerate(final) if e["material_type"] == "Copper"]
-        idx = list(range(f_cu[0] + 1)) + list(range(f_cu[-1], len(final)))
-        b_idx = list(range(b_cu[0] + 1)) + list(range(b_cu[-1], len(board_layers)))
-        pairs = [(i + 1, final[i], board_layers[j]) for i, j in zip(idx, b_idx)]
+def _without_layers(entries, gone):
+    """(entry number, entry) of the entries but the coppers for which gone(entry)
+    is true and the dielectric below each (Altium adds a layer with a new
+    dielectric and removes one with a dielectric, taken here to be the one
+    below it)."""
+    out, skip = [], False
+    for n, e in enumerate(entries, 1):
+        if e["material_type"] == "Copper":
+            skip = gone(e)
+        if not skip:
+            out.append((n, e))
+    return out
+
+
+def value_changes(the_plan, board_layers):
+    """For a dry run: the values the set writes to a layer the board keeps
+    that differ from the board's, by entry of the final stack. A layer added
+    brings its copper and the dielectric below it, and a layer removed takes
+    the dielectric below it (added_layers gives the first); the dielectrics
+    that stay are taken in order, as which one Altium keeps is its own."""
+    removed = {layer_id_key(r["layer_id"]) for r in the_plan["remove"]}
+    have = _without_layers(board_layers, lambda e: layer_id_key(e.get("layer_id", "")) in removed)
+    want = _without_layers(the_plan["final"], lambda e: bool(e.get("new")))
     out = []
-    for n, want, have in pairs:
+    for (n, w), (_, h) in zip(want, have):
         for key in COMPARED:
-            if key in want and want[key] != have.get(key):
-                out.append({"entry": n, "layer_name": have.get("layer_name"), "key": key,
-                            "from": have.get(key), "to": want[key]})
+            if key in w and w[key] != h.get(key):
+                out.append({"entry": n, "layer_name": h.get("layer_name"), "key": key,
+                            "from": h.get(key), "to": w[key]})
+    return out
+
+
+def added_layers(the_plan):
+    """For a dry run, per layer added: its name, type and where it goes, the
+    copper's values and those of the dielectric below it, as listed."""
+    final = the_plan["final"]
+    coppers = [i for i, e in enumerate(final) if e["material_type"] == "Copper"]
+    out = []
+    for a in the_plan["add"]:
+        i = coppers[a["index"]]
+        item = {"copper_type": a["copper_type"], "layer_name": a["layer_name"], "above": a["above"]}
+        item.update({k: final[i][k] for k in COMPARED if k in final[i] and k not in item})
+        item["dielectric"] = {k: final[i + 1][k] for k in COMPARED if k in final[i + 1]}
+        out.append(item)
     return out

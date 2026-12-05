@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A37, A39, A42 to A44, A47, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A112, A114, A116 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A112, A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
@@ -793,7 +793,11 @@ stand where these do not change them):
 - [ ] A67 (g): committed
 - [ ] Group 6: tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its outcome sorted
-- [ ] A37: committed
+- [x] A37: committed
+  One Sonnet subagent, offline only while group 3's restart is blocked: 93,471 tokens, 3
+  minutes, 22 calls. Taken before groups 3 to 6, decided 2026-12-05 by the run, not the
+  owner, because it needs no Altium. `test_layer_stack` 39/39, offline 921/921; no
+  description change. A48 in `f683a9a`.
 - [ ] A68: committed
 - [ ] A42: committed
 - [ ] A36: committed
@@ -1091,20 +1095,6 @@ Met again 2026-12-05 (findings 2026-12-05, second entry, point 4), the scenario 
 `0.8.0-20261205-162656`, nothing new: after one `run_drc` on a board its report's `.html`
 stayed open in Altium (`list_open_documents`, kind `PICKATASK`) when the file was gone;
 closed by script. Still for group 4.
-
-### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - OPEN 2026-11-15
-
-The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
-coppers' thickness (1.4 to 1.378 mil); the call then reported `changed` 15: the existing
-core became the top prepreg (type, material, height 60 to 7.874 mil, constant 4.8 to 4.4)
-and the new layers' values were set. A dry run that understates what the call does to an
-existing layer. Local: `would_change` lists every value the call will write, the kept
-dielectrics' included, and the new layers' values under `would_add`; an offline test on that
-plan. (2026-11-15, second entry, 3.) For the next run.
-
-Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 3), build
-`0.7.0-20261115-172812`: a dry run asking a 2-layer board for a 4-layer stack with explicit
-layers gave `would_add` and an empty `would_change`; the real call reported `changed` 18.
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 
@@ -3363,5 +3353,54 @@ or with `skip_lint=True` gives no `warnings`.
 Test after: `tests.test_sandbox` 112/112; the whole list of `tests.yml` 919/919. Offline
 only, nothing run in Altium: the scenario test shows a removal without the notice warned and
 one with it not.
+
+Fixed in the commit that moves it here.
+
+### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - BUILT 2026-12-05, proof: the scenario test
+
+The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
+coppers' thickness (1.4 to 1.378 mil); the call then reported `changed` 15: the existing
+core became the top prepreg (type, material, height 60 to 7.874 mil, constant 4.8 to 4.4)
+and the new layers' values were set. A dry run that understates what the call does to an
+existing layer. Local: `would_change` lists every value the call will write, the kept
+dielectrics' included, and the new layers' values under `would_add`; an offline test on that
+plan. (2026-11-15, second entry, 3.) For the next run.
+
+Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 3), build
+`0.7.0-20261115-172812`: a dry run asking a 2-layer board for a 4-layer stack with explicit
+layers gave `would_add` and an empty `would_change`; the real call reported `changed` 18.
+
+2026-12-05 (the run, group 7). Cause: `layer_stack.value_changes` compared only the outer
+coppers and the surface layers when the plan added or removed a layer ("which dielectric
+Altium keeps is its own"), though the call writes every value of the final list, position by
+position, onto the stack as it is after the layers are added and removed; and `would_add`
+named a new layer's type and place but none of its values. Fixed: `value_changes` takes the
+plan and compares every kept layer, the dielectrics between kept coppers included; a layer
+added brings its copper and the dielectric below it, a layer removed takes the dielectric
+below it, and the dielectrics that stay are taken in order. `would_add` gains, per new
+layer, the copper's thickness and a `dielectric` with the values listed for the one below
+it (only the keys given). The description is not changed (0 characters).
+
+Decided 2026-12-05 by the run, not the owner: the dielectric that stays is taken in order
+and the new layer's dielectric is the one below it, because that is what the 2-layer to
+4-layer call did (the core became the top prepreg, the finding's four values) and the call
+writes each value of the list to its position either way, so every `to` is true; only a
+`from` for a removal or for a layer added between kept layers rests on the convention, and
+the code says so.
+
+Decided 2026-12-05 by the run, not the owner: the new layers' values are under `would_add`
+and none of them under `would_change`, because a new layer has no value to change from, as
+the item says.
+
+Test before: `tests.test_layer_stack`, the new
+`ToolTest.test_dry_run_lists_every_value_the_call_writes` (the tool's dry run of the 4-layer
+preset on a 2-layer stack given as data, the bridge faked), 38 tests, FAILED (errors=1):
+`KeyError: (3, 'dielectric_type')`, the core's four values absent from `would_change`.
+
+Test after: `tests.test_layer_stack` 39/39 (the old dry-run test, which asserted the core
+was left out, changed to the new rule, and one added for a layer removed); the whole list of
+`tests.yml` 921/921. Offline only, nothing run in Altium: the scenario test shows a dry run
+of the 4-layer preset on a 2-layer board listing the core's four values, and the call's
+`changed` matching the count of values listed.
 
 Fixed in the commit that moves it here.

@@ -923,8 +923,19 @@ stand where these do not change them):
   now runs on and the script gets 3 s to end. New live test, `test_live_create_pcb_rule`
   11/11, offline 980/980; no description change. Its item text written in by the main
   session. The sort in `bbc24f1`.
-- [ ] Group 4 again (2): tests and release (build: )
-- [ ] Group 4 again (2): scenario test (session id: ), its outcome sorted
+- [x] Group 4 again (2): tests and release (build: `0.8.0-20261206-022148`, `ac50e63`)
+  Decided 2026-12-06 by the run, not the owner, as for groups 2 and 3 again (2): this
+  round's pass is the offline set (980/980) and the live modules that reach the changed
+  query path (`_run_query`: `query_objects`, `which_rule`, the scope count):
+  `test_live_create_pcb_rule` 11/11 by A126's subagent, `test_live_silk_vias` and
+  `test_live_drc` 22/22 by the main session on this commit, because only that path
+  changed since the full live pass on `fe9d4a5`. A64 (c) and A63 (c) (`e6cfe4d`) ride in
+  this build; their live test runs in group 5's pass. Release steps 1 to 5 by the main
+  session: pushed, copied, venv built, registered in both projects, tag pushed, release
+  page with no files. The listing: no description changed. A126 in `ac50e63`.
+- [ ] Group 4 again (2): scenario test (session id: `fa2ab6e0-9497-40ca-942a-1121b875d3e8`), its outcome sorted
+  Altium restarted (651 files unchanged, no dialog), 975 MB; 1830 MB free. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-022148.ps1` (`-Resume` for a resume).
 - [ ] A90: committed
 - [ ] A91: committed
 - [x] A48: committed
@@ -1124,6 +1135,7 @@ points. Only `eRegionObject` is named, the one kind removed so; a 3D body by sel
 `PCB:Clear` was not tried.
 
 (c) BUILT 2026-12-05, proof: the scenario test (Run 2026-12-01, group 5, with A63 (c)).
+Fixed in `e6cfe4d`, released in `build-20261206-022148`.
 Cause: `merge_placements` (`server/pcblib_file.py`) took a saved body record for a body only
 when the record's `MODEL.NAME` equalled the body's `model_file` whole, and Altium reports
 `model_file` as the path the STEP was read from while the file holds the bare file name: so
@@ -1215,7 +1227,8 @@ file. Not decided.
 read back with its `.PcbLib` and `.SchLib`, and `get_footprint_primitives` read the extracted
 library: the run its record lacked. The script itself is not in the entry.
 
-(c) BUILT 2026-12-05, proof: the scenario test (Run 2026-12-01, group 5, with A64 (c)), for
+(c) BUILT 2026-12-05, proof: the scenario test (Run 2026-12-01, group 5, with A64 (c)), fixed
+in `e6cfe4d`, released in `build-20261206-022148`, for
 the dump fed back: `get_footprint_primitives` gives a text that is one special string in
 quotes without them (`.Designator`, not `'.Designator'`) and a primitive's `rotation` of 360
 or more as the angle it comes to (0), as `create_footprints_batch` takes them; a body's
@@ -3565,7 +3578,7 @@ pass 59/59 (new: `WatchedCommandTest.test_watcher_answers_after_abort_until_the_
 scopes also raises two boxes per scope, so it is refused as "could not evaluate", and its
 position was Char:101, not 103.
 
-Fixed in the commit that moves it here.
+Fixed in `ac50e63`, released in `build-20261206-022148`.
 
 Decided 2026-12-06 by the run, not the owner: the both-bad refusal names scope1 alone,
 because the recount proves only scope1 bad; after the cancel, scope2's box carries the

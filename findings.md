@@ -3248,3 +3248,62 @@ Release `bin\0.7.0-20261115-172812`.
    in DelphiScript on AD25; a board component's parameters are not read that way.
 
 Sorted into A11 (1), met again; A107 (2), met again; A100 (3), part (l).
+
+**2026-12-05: scenario test of a release merging upstream 0.8.0 (A84), every closed item's scenario briefly and each new upstream tool once, on a small 2-layer board and its one-sheet project**
+
+Release `bin\0.8.0-20261205-114339`.
+
+1. A84, held: the short check and a one-step regression of every scenario section of the
+   closed items gave their baselines: project info, components, grouped ERC with suppressed
+   markers (A49, A50) on two projects, the schematic checker, the script checker's comment rule
+   (A9); board summary, stack (A2), 38 rules (A7), nets, unrouted 0, full and filtered DRC with
+   the report deleted and the folder as before (A5, A17, A19, A20); move, placement check,
+   delete, unrouted 1 (A3), route, via; silkscreen; PcbLib inventory and PcbLib from the board
+   (A8, A41); OutJob read and run; resident bridge (A30, A35); stack set back unchanged (A13);
+   fabricator rule preset dry run (A14); OutJob preset (A12); DbLib search (A40); new project and
+   a sheet built into it from a SchLib, the focused project's file unchanged by hash (A10, A26,
+   A27). The twenty new tools each ran once and did what their descriptions say, but for
+   points 2 to 4.
+2. `render_pcb`, reported success, picture wrong: the whole board came out one flat grey, no
+   track, pad or pour to be seen, with `drawn` counting 67 Top Layer objects; the same with
+   `layers=["Top Layer"]` alone (its `drawn` still lists 35 "multi layer"). The board holds one
+   region on Multi Layer the size of the outline that is not copper (`IPCB_Region.Kind` 3, no
+   net, not in a polygon, not a keepout): it is painted over everything. `objects_in_area`
+   lists the same object as a plain `region` on Multi Layer with no kind. New.
+3. `get_altium_windows` lists the resident bridge's own off-screen form (`TScriptForm`,
+   "altium-mcp resident <tag> <time>") as `kind` "dialog", `modal` false, and `modal` true while
+   a message box was open. `dismiss_dialog` takes any window that list gives, so it could close
+   the resident form (not tried). It bears on the plan to let a wedged script's recovery call
+   `dismiss_dialog` on what `get_altium_windows` finds. New; near A34.
+4. `route_path` with `via_size` and `via_hole` left at 0 took the board's routing via style
+   rule's preferred values and placed a via 15 mil across with a 15 mil hole (no ring); `check`
+   passed it, no warning, `success` true. The rule was the board's own odd one, but a via no
+   fabricator can make went in silently. New, small.
+5. A88, met again on this release: after `edit_schematic` `delete_component` on a sheet of an
+   open project (left unsaved), `reload_document(discard_changes=true)` answered success with
+   the file's unchanged size and time, and the part stayed gone: `get_schematic_pins` gave it no
+   pin, `compare_netlist` still listed its two pins removed, the sheet's flag read 0; closing and
+   opening the sheet by script did not bring it back either; closing and opening the project did.
+   By contrast, `rollback_altium_script(discard_unsaved=true)` on a sheet of the same open
+   project, after a script had changed a part's Comment, did restore it (read back by script and
+   by `get_project_components`): whatever it does to reopen may serve A88's reload. Also the
+   lesson of A88 again: a script's `DoFileSave('PCB')` on the board wrote nothing (file time
+   unchanged), and the close after it dropped the board's edits.
+6. A96: `run_drc` deleted its report each time (`"deleted": true`, folder as before), but
+   Altium kept the report's `.html` open as a document: `list_open_documents` gave one per board
+   checked, kind `PICKATASK`, path `file:///…\Design Rule Check - <board>.html`, after the file
+   was gone. Closed by script with `Client.CloseDocument`. Closing it in `run_drc` may also
+   settle A96's WinError 32.
+7. A32, met again: `run_altium_script` with a Yes/No `MessageDlg` and `timeout_seconds=4` took
+   about 58 s, "The debugger has been stopped, so it is no longer running", `executor_wedged`
+   true, `recovered` false, the message still open. Workaround that worked: `get_altium_windows`
+   listed "Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived
+   on and the next script ran.
+8. A61, met again: after `build_schematic` into another project, the symbol library it used
+   was the active document.
+9. Lessons: `query_objects` gives a via's box with its mask expansion (a 24 mil via, bounds 32
+   mil across) where `objects_in_area` gives its size, 24. `list_open_documents` lists every
+   project, script project and document open across Altium, about 5.4k characters with four
+   other projects open. The sandbox's `ResultText` starts as `{"sandbox": "no result set"}`, so
+   `ResultText := ResultText + …` keeps that text in front. `write_outjob` with a preset still
+   returns about 10.8k characters (the plotted-layer list of every possible copper layer).

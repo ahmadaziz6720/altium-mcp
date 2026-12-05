@@ -12,7 +12,12 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125, A129, A130.** Sorted
+2026-12-06, the second entry of 2026-12-06 (the scenario test of group 5's build,
+`build-20261206-041220`): A90, A91, A127, A128 and A48 held and closed; A64 (c) and A63 (c)
+held, both items open for their other parts; A129, new (A90's refused capture leaves the
+focus moved), taken into group 6; A130, new (the batch's `VIA` record not in its
+description), for the owner; A39 met again. Sorted
 2026-12-06, the entry of 2026-12-06 (the scenario test of group 4 again (2)'s build,
 `build-20261206-022148`): A126 held and closed; a probe's boards left open in Altium, a
 lesson in the run's section. Sorted
@@ -493,6 +498,9 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     project focused. No new argument. Test first: a project compiled by
     `get_erc_violations(project_path)` with its sheets closed; the bare message today.
     Files: `server/main.py`, tests.
+  - A129, taken in from group 5's scenario test (2026-12-06): A90's refused `view_type`
+    capture leaves Altium's focus moved and says nothing; small and in A90's own refusal
+    path. Test first. Files: the screenshot code, tests.
 - **Group 7, small results that mislead** (by the opening answer; `server/main.py`, the
   stackup, schematic and routing modules and their `.pas`): A37, A68, A42, A36, A23. Cost:
   five Sonnet subagents, a release, a scenario test.
@@ -1003,12 +1011,20 @@ stand where these do not change them):
   Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in
   both projects, tag pushed, release page with no files. The listing: +79 characters
   (+0.04%). Waiting items given their commit and this build. A128 in `9a2d8b6`.
-- [ ] Group 5: scenario test (session id: `96bffd3a-01a1-4276-a810-ae01757c8a75`), its outcome sorted
+- [x] Group 5: scenario test (session id: `96bffd3a-01a1-4276-a810-ae01757c8a75`), its outcome sorted
   Altium restarted (656 files unchanged, no dialog), 648 MB; 2258 MB free. Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-041220.ps1` (`-Resume` for a resume).
+  Started 04:14 as pid 7192; its watcher ended by Claude Code for low memory at 04:17 (1158
+  MB free), started again at once; ended EXIT 0, not resumed (8 minutes, 106 turns,
+  $4.80); its entry committed in `b826315`. Sorted by one default-model subagent beside A116,
+  as decided: A90, A91, A127, A128 and A48 held and closed, A64 (c) and A63 (c) held; A129,
+  new, into group 6 (point 2, A90's refusal leaves the focus moved); A130, new, for the
+  owner (point 8); A39 met again. The release page's scenario line replaced. The release
+  record in `5f805e9`.
 - [ ] A116: committed
 - [ ] A120: committed
 - [ ] A67 (g): committed
+- [ ] A129: committed
 - [ ] Group 6: tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its outcome sorted
 - [x] A37: committed
@@ -1157,6 +1173,12 @@ Run live 2026-12-06 (group 5, after A127): 3/3; the saved file held `RESC3116X06
 embedded, rotations 90, 0, 270 and z offset 10 as given, and `bodies_3d` the same, its
 `placement` "saved library file", on "Mechanical Layer 13", `model_x`, `model_y` 0, 0.
 
+Held 2026-12-06: build 0.8.0-20261206-041220, findings 2026-12-06 (the scenario test of that
+build), point 6: (c) held: bodies made by `create_footprints_batch` `MODEL3D`, saved by
+`SaveDoc`, read back by `get_footprint_primitives` with `placement` "saved library file",
+rotations and z offset as given and as the saved file's records hold them, `model_file` the
+full path. A64 stays Open for (a), (b) and (d).
+
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
 Met in seven sessions, all done by `run_altium_script`, build `0.7.0-20261115-172812`:
@@ -1250,6 +1272,11 @@ five sessions) is not done. Fixed in the commit that writes this paragraph. A63 
 for (a), (b), (d), (e) and the rest of (c).
 Run live 2026-12-06 (group 5, after A127): 1/1, a `TEXT` given as `'.Designator'` at 360,
 saved, read back by `get_footprint_primitives` as `.Designator` at 0, as the batch takes it.
+
+Held 2026-12-06: build 0.8.0-20261206-041220, findings 2026-12-06 (the scenario test of that
+build), point 6: (c) held, the dump fed back: a text given as `'.Designator'` at 360 read
+back as `.Designator` at 0, and the bodies' placement read from the saved file as A64 (c)'s.
+A63 stays Open for (a), (b), (d), (e) and the rest of (c).
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 
@@ -2645,6 +2672,12 @@ Met again 2026-12-05 (findings 2026-12-05, point 9), the scenario test of build
 `0.8.0-20261205-114339`: `write_outjob` with a preset still returns about 10.8k characters,
 the plotted-layer list of every possible copper layer.
 
+Met again 2026-12-06 (findings 2026-12-06, the scenario test of build
+`0.8.0-20261206-041220`, point 9), in a tool this item did not name: `get_outjob_settings` on
+the JLCPCB preset's OutJob returns 8.8k characters, most of them the Gerber's 55 plotted
+layers (30 mid layers and 16 planes on a 2-layer board); two reads to check one output's
+`connected_containers` cost 17.5k.
+
 ### A83 - `get_project_components` returns too much - OPEN 2026-11-23
 
 From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
@@ -2840,6 +2873,33 @@ Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
 `0.8.0-20261205-201347`: a differential pair object still listed as `"object 18"` in
 `query_objects`' `by_kind`.
 
+### A129 - `get_screenshot`'s refusal of a `view_type` capture leaves Altium's focus moved, unsaid - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (second, the scenario test of build
+`0.8.0-20261206-041220`), point 2, on A90's fix. With a sheet focused in Altium's second
+editor window and another shown in the main window, `get_screenshot(view_type="sch")`
+refused as A90's fix makes it ("Nothing was captured"), but after the refusal the main
+window's sheet was focused (read by script before and after), twice out of two. A following
+`target="document:..."` capture of the main window's sheet then reported `switched_document`
+false and `restored_document` null: true for the state it met, not for the state the user
+left. Reported failure, with nothing about the focus.
+
+Proposed: the refusal puts the focus back where it found it, or says it moved.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 6, test first, because it is
+small and in A90's own refusal path.
+
+### A130 - `create_footprints_batch` takes a `VIA` record its description does not list - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (second, the scenario test of build
+`0.8.0-20261206-041220`), point 8, met by A128's check. The batch takes a
+`VIA|x|y|size|hole|low|high` record (its two layers checked by A128's fix, and given back by
+`get_footprint_primitives` as `type` "via"), but `create_footprints_batch`'s description does
+not list it, so a caller learns of it only from the server's code or a dump.
+
+Proposed: one line in the description, or left as it is; the owner's call because of the
+token rule (the description grows). Not decided; not taken into the run of 2026-12-01.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2903,321 +2963,6 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
-
-### A48 - The project compile reads stale sheets after a script's edit - BUILT 2026-12-05, proof: the scenario test
-
-Three sessions read in the compile what the saved sheets no longer held, each reported
-success, build `0.7.0-20261115-172812`:
-(a) 2026-11-18 (second), point 6: sheets set to A3 by script (`SheetStyle`, `SheetSizeX/Y`
-15500 x 11100, saved, drawn A3), then `get_erc_violations` gave 852 "Object not completely
-within sheet boundaries", all past A4's bounds, twice. In a new Altium session on the same
-saved sheets none came back (2026-11-19 (first), point 1).
-(b) 2026-11-19 (third), point 3: footprints set on five placed parts by script;
-`get_project_components` and a script's `DM_Compile` gave them an empty `footprint`, even
-after the sheet was saved, closed and reopened; only one more script edit with
-`SetModified(True)` made the compile give all five. A script that leaves `Modified` false
-also lets Save All skip the sheet. With `SaveDoc` right after the script it did not recur
-(2026-11-19 (seventh), point 1).
-(c) 2026-11-19 (fourteenth), point 4: harness objects placed by script gave 2 fatal "Missing
-Harness Type on Signal Harness", "Unconnected line", one "Multiple Harness Types on harness"
-and 16 "Invalid Connection to a Harness Connector", unchanged after `LineWidth` was set and
-saved; the project closed by script and reopened by `get_erc_violations(project_path)`: 0
-fatal, the netlist right. Which of the two changes was needed is not separated.
-Usage until fixed: after a script edits a sheet, mark it modified and save it; before
-trusting a compile, close and reopen the project.
-
-Proposed: local; a `reload` option on `get_erc_violations` and `get_project_components` (the
-project's sheets closed and reopened first), and a probe for the call that refreshes the
-compile. Not decided.
-
-Decided 2026-11-22 in the plan (the owner's token rule): no new argument; a probe first for a
-call that brings the compile up to date short of closing the project; found, made inside
-both tools before they compile.
-
-Cause: Altium's project compile keeps its own model of each sheet and updates it only from
-the change notices the schematic editor sends inside a process. A script that changes an
-object without notices on that object (a part's footprint renamed through its
-implementation, with the notices sent for the implementation only; a net label's text or a
-sheet's size set directly) leaves the model as it was. The modified flag plays no part, and
-saving the sheet and closing it does not reset the model either: the compile still read the
-old net name from a sheet saved with the new one and closed (as (b) found).
-
-Probe (sandbox scripts on a one-sheet copy of the SpiritLevel-SL1 example's power sheet, a
-diode's footprint renamed as in (b), then `get_project_components`), each call and what it
-did:
-- nothing (the control), `SetModified(True)`, `IDocument.DM_Compile` on the sheet,
-  `IDocument.DM_UpdateDateModified`, `RunProcess('WorkspaceManager:Compile')` with
-  `ObjectKind=Project` on the project made current, an empty `PreProcess`/`PostProcess`,
-  `SCHM_BeginModify`/`SCHM_EndModify` on the sheet object inside them, a broadcast of
-  `SCHM_SystemInvalid`/`SCHM_SystemValid`, and the notices on every part with no process
-  around them: the old footprint, each.
-- `DM_NeedsCompile` and `DM_ScrapCompile` (named in Altium's SDK library): not in AD25's
-  script interfaces (undeclared on `IDocument` and `IProject`).
-- `SaveDoc` then `IServerDocument.DoFileLoad`: the new footprint, but it saves, and a reload
-  from the file drops unsaved edits; not for a read tool.
-- `PreProcess`, begin and end notices on the part, `PostProcess`: the new footprint; on every
-  object of the sheet, a net label renamed with no notices also came through. But it leaves
-  a step in the sheet's undo history: one Undo after it no longer took back the edit before.
-  The same notices between broadcasts of `SCHM_ProcessStart` and `SCHM_ProcessEnd` instead:
-  also an undo step.
-- End notices only (`SCHM_EndModify`) on every object, between `SCHM_ProcessStart` and
-  `SCHM_ProcessEnd`: the new footprint and the new net name, and no undo step; without the
-  two broadcasts, still old. A sheet size set directly came through only with the end notice
-  for the sheet object as well (204 "Object not completely within sheet boundaries" on a
-  2000 x 2000 mil sheet, none without it). The notices set the modified flag;
-  `SetModified` puts it back. Time: 0.15 to 0.25 s for a sheet of 211 objects, 0.5 to 0.9 s
-  for one of 653.
-- For a sheet not open: saved and closed after the edit, still old; the file's time moved
-  forward, the compile read the file again and came through.
-
-Fix: `RefreshOpenSheets` (`other_utils.pas`), called by `GetProjectComponents` and by
-`GetERCViolations` when it compiles, before `DM_Compile`: for each sheet of the project open
-in Altium, an `SCHM_EndModify` for each of its first-level objects and for the sheet, between
-`SCHM_ProcessStart` and `SCHM_ProcessEnd`, the sheet's modified flag put back as found. No
-argument, no description changed.
-
-Decided 2026-11-22 by the run, not the owner: every open sheet of the project refreshed on
-every compile, not only the sheets marked modified, because a stale model shows no sign (the
-flag was true and false in the probes alike) and the refresh costs about 1 ms an object.
-
-Decided 2026-11-22 by the run, not the owner: end notices inside `SCHM_ProcessStart` and
-`SCHM_ProcessEnd`, not `PreProcess`/`PostProcess` with begin and end notices, because both
-bring the compile up to date and the latter put an empty step into each open sheet's undo
-history, its redo cleared, on every call of a read tool.
-
-Decided 2026-11-22 by the run, not the owner: a sheet not open in Altium is not refreshed,
-because the only ways found write to the user's file (its time moved) or open every closed
-sheet on each compile. Left, as usage: a sheet a script edited without notices on the
-objects it changed, then saved and closed, still compiles stale until it is opened again
-before the compile call or the project is closed and reopened.
-
-Seen on the way, not filed: a project file holding only `[Design]` `Version=1.0` and its
-document list compiled a sheet not open in Altium as empty (0 components, 0 violations,
-`DM_CompileEx(True, '')` too); with the example's own project settings it compiled. The test
-keeps the example's settings.
-
-Test before: `tests/test_live_compile_refresh.py` (new; a one-sheet project with the
-example's settings, its power sheet open), on the old code 2 of 3 fail:
-`test_a_footprint_a_script_set_is_compiled`: `AssertionError: 'DO214' != 'A48_NEW_FP' ... :
-the compile reads the footprint from before the script's edit`;
-`test_a_sheet_size_a_script_set_is_compiled`: `AssertionError: 0 not greater than 100 : the
-compile reads the sheet size from before the script's edit: {}`. The third,
-`test_the_users_last_undo_step_stays_the_last`, passes before and after (it guards the undo
-history). After: 3/3 pass in AD25, the modified flag as found (false, then true).
-`test_live_erc` and `test_live_drc`'s `LiveCompileFolderTest` 4/4 pass (A49: 207 listed, 69
-suppressed, 6 groups, 2,164 characters). Offline: the whole list of `tests.yml` 557/557 pass;
-the new module is live only, not in it. Tool listing: 80 tools, 164,841 characters before
-and after.
-
-Fixed in `891ee59`. Released in `build-20261123-001227`.
-
-Scenario test of build `0.7.0-20261123-001227` (findings 2026-11-23, point 4), held for edits: a
-placed part's current footprint renamed through its implementation by script, no notices,
-the modified flag left false: `get_project_components` gave the new name, where the control
-(the same edit read through a script's own `DM_Compile`) gave the old one; a custom sheet
-size of 2000 x 2000 mil set directly: `get_erc_violations` gave 100 "Object not completely
-within sheet boundaries". The sheet's and the project's modified flags stayed 0 through
-both tools.
-
-Failed on the same build (findings 2026-11-23, point 5), for objects a script removed: a
-no-ERC marker removed with `RemoveSchObject` inside `PreProcess`/`PostProcess`, no notice
-for the removed object, the sheet open: `get_erc_violations` still compiled it in, its
-violation still suppressed. At scale, 92 markers removed from four open sheets and the
-sheets saved: `suppressed` stayed 345 over two calls, and read 161 with 92 more listed only
-after the project was closed and reopened. Reported success with a stale result.
-`RefreshOpenSheets` sends end notices for the objects the sheet still holds, so a removed
-one is never named. A marker removed with `SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress,
-c_BroadCast, SCHM_PrimitiveRegistration, O.I_ObjectAddress)` after the removal came through
-at once.
-
-A48 (b), what is left (the part's name, apart from the three sessions' (a) to (c) above):
-the compile brought up to date after a script removed objects without a notice.
-
-Decided 2026-11-23 by the run, not the owner: A48 (b) taken into group 1 again, by the
-run's rule for a fix of the group not holding (*The scenario test of a group*, 7): a probe
-first for a sheet-level re-read that also drops removed objects; not found, the fallback: a
-short `stale_sheets` in `get_erc_violations`' and `get_project_components`' result (or the
-equivalent check of the compile's object count against the sheet's) and one line in
-`run_altium_script`'s description on sending `SCHM_PrimitiveRegistration` after a removal,
-because a stale compile must not pass silently and the token rule asks for the smaller
-change.
-
-Probed 2026-11-23 for A48 (b) by the run's subagent, stopped by the owner before a test or
-a fix (its report, not checked by the main session). Reproduced by a scratch probe only, on
-a temporary copy of an Altium example sheet: a marker removed by script with no notice, the
-sheet held 0 markers, and `get_erc_violations` still gave `total 0, suppressed 2`. The
-existing `test_live_compile_refresh.py` passed 3/3 before the probes; no other live test
-and no offline test was run.
-
-Tried, each leaving `suppressed 2` (in probes 9 and 10 the calls ran one after another on
-one stale sheet, so their effects add up):
-- probe 4, each on a fresh copy: `SCHM_PrimitiveRegistration` with an existing object, with
-  no data, with the sheet as data; `GraphicallyInvalidate`.
-- probe 8: the registration from nil with the sheet as data.
-- probe 9, compiles: `WorkspaceManager:Compile` (the document; Recompile on the project and
-  on the focused project), `DM_CompileEx(True)` and `(False)` on the project.
-- probe 9, the document model: `DM_LoadDocument`, `DM_SmartLoad`, `DM_DocumentLoaded`, the
-  project's `DM_LoadAllLogicalDocuments`, `DM_ResetLastCompileTimeForAllDocuments`,
-  `DM_Validate`, `DM_ClearViolations`.
-- probe 10, notices: CancelModify, SystemInvalid and SystemValid, Create, Begin and
-  EndModify on the sheet, a registration from the system and of a never-added object, a
-  border toggled and back, `UpdateDocumentProperties`, transient NoERC, CompileMask,
-  Parameter and SheetSymbol objects.
-- probe 10, re-reads: the document's `DM_ScrapCompile(True)` (callable, though the probe of
-  2026-11-22 above says undeclared), a load by path, the document opened again,
-  `SetFileModifiedDate`, `DM_UpdateDateModified`, the file's time touched, a save alone.
-
-Not usable or not finished:
-- Undeclared to scripts: `DM_Reload`, `DM_ResetCache`, `DM_SetNeedsUpdate`,
-  `DM_MainCompile`, `DM_InvalidateToolchain`, the document's `DM_CompileEx` and
-  `DM_SetModified`. `DM_ScrapCompileWithOptions` failed, its message not captured.
-- A script reading the message constants timed out at 180 s (Altium answered afterwards).
-- The document model gives counts of components, nets, pins, ports and sheet symbols; no
-  name tried gave its no-ERC markers (probes 3, 5, 7). Comparing the model's addresses
-  with the sheet's objects ended in a script cast error (probe 6).
-
-The one change seen: a save, then `DoFileLoad`, at the end of probe 10: `total 59, errors
-59, suppressed 1`. Not known to be the right result: 59 is also the sheet's component
-count, and 1 is still suppressed. The control, a registration notice naming the removed
-object, was not run by the subagent; only the scenario test saw it work.
-
-Inferred, not shown: the compiler keeps a list of registered objects that only a notice
-naming the object, or a reload, clears. Two cautions follow. A `stale_sheets` from object
-counts, the fallback decided above, would miss this very case, as the model's markers
-could not be counted. A `DoFileLoad` inside a read tool could lose unsaved edits, as the
-modified flag can be false after a script's edit.
-
-Next, in this order (taken since, below):
-1. The failing test, in `test_live_compile_refresh.py`.
-2. On fresh copies, the true numbers two ways (the notice after the removal; save, close
-   and reopen the project), against a save and `DoFileLoad` alone.
-3. No safe reload shown: the fallback, its description line as decided, and what
-   `stale_sheets` can honestly detect settled before it is built.
-
-The probe scripts are not kept in the repo. Until Windows clears it they are in
-`%TEMP%\claude\ffb01ff0902fa28f\d905e04e-513a-472f-9bcf-90e44f580c42\scratchpad`
-(`probe_common.py`, `probe1.py` to `probe10.py`, the output of probes 9 and 10).
-
-Taken 2026-11-23 for A48 (b), the list above in its order, in AD25, each probe on a fresh
-copy of the one-sheet project: still open, the fallback built only as far as it holds.
-
-Test before, on the code of `891ee59` (a test point off its wire under a no-ERC marker, the
-marker then removed by script with no notice; a placed part removed the same way):
-`test_a_marker_a_script_removed_is_not_compiled`: `AssertionError: Tuples differ: (2, 0) !=
-(0, 2) : the compile still holds the marker the script removed` (suppressed, total);
-`test_a_part_a_script_removed_is_not_compiled`: `AssertionError: 59 != 58 : the compile
-still holds the part the script removed`. So `get_project_components` is stale too, for a
-removed part. A parameter removed from a part came through (14, then 13), so the gap seen is for
-objects of the sheet itself.
-
-The true numbers, both ways the same, `total 2` (one floating input pin, one unconnected
-object), `suppressed 0`:
-- the notice naming the marker after its removal: right at once;
-- saved, the project closed and reopened: right, also for a marker the sheet's file held
-  when it was opened.
-A third gave them too: saved, the sheet closed and opened again. Saved and closed alone was
-still stale (`total 0, suppressed 2`).
-
-`DoFileLoad` is no re-read (this corrects the two notes on it above, of 2026-11-22 and
-2026-11-23): on a sheet edited and saved in the session, with nothing left unsaved, it
-doubled the sheet's objects in the editor (59 parts, then 118), so the compile gave 59
-"Duplicate part designators" and `suppressed 1`, the `total 59` seen in probe 10. After the
-marker's removal and a save it gave `total 60, suppressed 0`. Closed unsaved and opened
-again in the same Altium session the sheet still held 118, the file's size unchanged. A
-sheet only opened, not edited, kept its 59.
-
-No safe re-read shown: the three ways that work need the removed object, which is no longer
-the sheet's, or a save and a close, which write the user's file or lose edits (the modified
-flag can be false after a script's edit).
-
-What `stale_sheets` could detect: the removed marker is in none of the sheet's iterators
-(plain, all levels, by area) nor in its hit test, and the document model shows no markers,
-so nothing found to read differs from a sheet that never had it. A removed part does show (59 in
-the document model, 58 on the sheet).
-
-Decided 2026-11-23 by the run, not the owner: no `stale_sheets`, in neither tool, the
-part count included, because it would read clean on the case this part was opened for, a
-removed marker, and a field that reads clean on a stale compile is worse than none.
-
-Decided 2026-11-23 by the run, not the owner: the line in `run_altium_script`'s description
-put into its sentence on change notices ("naming an object just added or removed, else the
-compile keeps a removed one"), because that is where a script's author reads which notice
-to send, and it costs less than a point of its own.
-
-Decided 2026-11-23 by the run, not the owner: the two failing tests kept as expected
-failures, not deleted or left failing, because the defect stays stated and a fix shows as
-two unexpected successes, while the module's other tests still say whether A48's fix holds.
-
-Built, partly: that description line, a comment at `RefreshOpenSheets` on what it cannot
-name and against `DoFileLoad`, and four tests: the two above and two that the notice the
-line names works, for a marker and for a part. Tests after, in AD25:
-`test_live_compile_refresh` 5 pass and 2 fail as expected, of 7; `test_live_erc` and
-`test_live_drc`'s `LiveCompileFolderTest` 4/4 pass. Offline: the whole list of `tests.yml`
-557/557 pass. Tool listing (names, descriptions, `json.dumps` of the schemas): 80 tools,
-157,905 characters before, 157,971 after.
-
-Left, so this stays Open: both tools still report success with a stale result after a
-script removed an object without the notice. Usage: send the notice with the removal;
-after a removal made without it, save the sheet, close it and open it again, or the
-project, before trusting a compile (the reopening probed for a marker, not for a part).
-Not tried, for whoever takes it next: prevention where
-the removal is written, `run_altium_script` warning of a `RemoveSchObject` with no
-`SCHM_PrimitiveRegistration` in the same script; it is outside what the plan decided.
-
-The part built: `71514df`, released in `build-20261123-031122`.
-
-Checked 2026-11-23 by the run's check: the scenario test of build `0.7.0-20261123-031122`
-(findings 2026-11-23, second entry, points 2 to 4): the part built held, the notice the
-description names, for markers (92 removed from four open sheets, nothing saved, the next
-compile following each time: `suppressed` 345, 337, 161; the same lists after a save and a
-reopened project) and for a removed part (gone from `get_project_components` at once).
-Without the notice still stale, as written, reported success: the marker's violation still
-suppressed, the part still listed (15 components where the sheet held 14). The usage (save
-the sheet, close it and open it again) cured both, so for a part too: the caveat above,
-"probed for a marker, not for a part", is settled. The server's own removals show no gap:
-`edit_schematic`'s `delete_at` of a marker and `delete_component`, unsaved, were both in
-the next compile. The refresh for edits held again (a footprint and a sheet size set with
-no notice, the modified flags still 0).
-
-Decided 2026-12-01 in the plan, not the owner: what the last part named as not tried taken into the run of 2026-12-01: `run_altium_script`'s lint warns on a removal with no `SCHM_PrimitiveRegistration` in the same script; then Waiting, its proof the scenario test.
-
-Fixed 2026-12-05 (the run of 2026-12-01): `run_altium_script` warns, and still runs, a
-script that calls `RemoveSchObject` or `RemoveSchComponent` with no
-`SCHM_PrimitiveRegistration` in the same script (`sandbox.removal_notice_warnings`, run
-after the refusing lint, so `skip_lint=True` skips it as it skips the rest). One warning for
-the script, at its first removal, ignoring strings and comments, as the lint does; it names
-the line and the notice to send, in the words of the description's sentence. It rides in the
-result of a run that started as `warnings`, a list of strings as `route_track` and others
-give theirs; no new tool, no new argument. The description is unchanged (0 characters): the
-sentence it has on the notice is the one the warning quotes.
-
-Decided 2026-12-05 by the run, not the owner: the warning in a `warnings` list, not in
-`undo_warning`'s shape, because that key is the undo group's and a second meaning would make
-both untrue; `warnings` is the key other tools of the server already use for a result that
-ran with a caveat.
-
-Decided 2026-12-05 by the run, not the owner: one warning per script and a script-wide
-look for the notice (any `SCHM_PrimitiveRegistration` outside strings and comments silences
-it), not one per removal matched with a notice after it, because a script cannot be checked
-for which object each notice names without parsing it, and a warning that is wrong when a
-notice is there would teach sessions to ignore it.
-
-Decided 2026-12-05 by the run, not the owner: the description left as it is, because it
-already names the notice and the removal and the warning is where a session that missed it
-reads it.
-
-Test before: `tests.test_sandbox`, the new `RemovalNoticeTest` (8) and `RunScriptWarningTest`
-(3; `run_altium_script` with Altium faked), 112 tests, FAILED (errors=8):
-`AttributeError: module 'sandbox' has no attribute 'removal_notice_warnings'` (7) and, for
-the run with a removal and no notice, `KeyError: 'warnings'`. The three that passed guard
-what must not change: a removal does not make the lint refuse, and a removal with the notice
-or with `skip_lint=True` gives no `warnings`.
-
-Test after: `tests.test_sandbox` 112/112; the whole list of `tests.yml` 919/919. Offline
-only, nothing run in Altium: the scenario test shows a removal without the notice warned and
-one with it not.
-
-Fixed in `f683a9a`, released in `build-20261205-194401`.
 
 ### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - BUILT 2026-12-05, proof: the scenario test
 
@@ -3420,236 +3165,3 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
-
-### A90 - `get_screenshot` of a sheet returns another document than the one it names - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entries of 2026-11-25, point 2, and 2026-11-25 (third), point 5, build
-`0.7.0-20261115-172812`, older than A60 (a)'s fix (`build-20261123-140004`), which does not
-bring a sheet to the front. `get_screenshot(view_type='sch')` returned the schematic library
-editor (once) or another project's sheet (once), twice each, while the result said
-`captured_kind` `SCH`, `captured_document` the sheet asked for, `foreground_confirmed` true.
-Before each, a script had shown the sheet (`WorkspaceManager:OpenObject`, or
-`Client.ShowDocument` and `Sch:Zoom` `Action=Document`), and
-`Client.CurrentView.OwnerDocument.FileName` named it, yet in one case the sheet had no tab
-in Altium's window. Reported success with a picture of another document; the sheets were
-checked by `check_schematic` instead.
-
-Proposed: local; the capture reads the document from the window it copied and refuses, or
-shows the sheet visibly, when they differ. Not decided; whether the new build still does it
-not known.
-
-Met again 2026-12-02, with a difference (findings 2026-12-02, "parts added to two existing sheets", point
-2), build `0.7.0-20261115-172812`: with the documents split over two editor windows, `get_screenshot(view_type='sch')`
-captured the other window's sheet twice after a script had shown the one wanted, and
-`captured_document` named the sheet it did capture: honest, and still no picture of the sheet
-wanted. Its cause is A120's.
-
-Checked 2026-12-05 after the update (R1): upstream's `get_screenshot(target="document:<name>")`
-meets the ask for a named document. On a copy of Altium's SpiritLevel-SL1 example, with one
-sheet shown by script in front, a capture of another sheet by name brought it to the front,
-picked the editing area whose window title is that name (`window_title`,
-`active_document_view`), captured it (the picture shows that sheet), and put the first sheet
-back in front (`restored_document`; `Client.CurrentView` read by script after). A name with no
-visible editing area in the main window is refused, naming the visible ones (code), so a sheet
-in a second editor window (A120) is refused, not mistaken. Not met: the old form
-`view_type='sch'`, the one the entries used, still takes `captured_document` from Altium's
-focused document, not from the window copied. A90 is narrowed to that form.
-
-Cause: the old form copies Altium's main window, the largest of its editor
-windows, and took `captured_document` from `Client.CurrentView`. With a sheet
-shown in a second, smaller editor window (`Client:NewDocumentForm`), Altium
-focused that sheet while the copy was of the main window, which showed
-another: `success` true, `captured_kind` SCH, the focused sheet named, the
-picture of the other one. A library editor in front did not do it here; the
-second window did (A120's split).
-
-Fix: after the copy, the main window's visible editing areas are read (as the
-`target="document:<name>"` path does, by their window titles); when none is
-the focused document the capture is refused, naming the focused document and
-the ones the window shows, and pointing to `target="document:<name>"`
-(`screenshot_target.view_type_refusal`, called in `_view_type_screenshot`).
-No new key, no description change.
-
-Decided 2026-12-06 by the run, not the owner: the old form refuses, naming
-both documents, when the main window it copies does not show the document
-Altium has focused, rather than naming the copied one, because under
-view_type 'sch' the copied view can be a library editor, and the refusal is
-one check with no new key in the result.
-
-Test before: `test_live_screenshot_view_document` (two copies of an Altium
-example's sheets, the second in a smaller second editor window; the copied
-window told by the image's size, its document by that window's title, the
-focus by script) failed: "'SecondWin.SchDoc' != 'MainWin.SchDoc' : the
-2400x1290 picture is of the editor window showing MainWin.SchDoc, the result
-names SecondWin.SchDoc". After: 1/1, refused naming both;
-`test_screenshot_target` 30/30; offline 981/981; `test_live_unrouted` 4/4;
-`test_live_screenshot_fit` 0/2 as before (A84), past its `captured_document`
-check. Fixed in `17c2f68`, released in `build-20261206-041220`.
-
-### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entries of 2026-11-25 ("BOM export", point 2) and 2026-11-30 ("fabrication
-outputs (Gerber", point 2), build `0.7.0-20261115-172812`. An OutJob edited on disk to drop
-outputs: with only their `OutputEnabledN_OutputMedium1` lines removed, `get_outjob_settings`
-read them with `connected_containers` `[]`, yet the next `run_output_jobs`
-(`outjob_reloaded` false, the file not yet open in Altium before `add_project_document`)
-wrote them anyway: the Gerbers, drill files and pick and place into the BOM's folder, and in
-the other session a BOM. With the outputs removed whole, or `OutputEnabledN=0` set as well,
-the run (`outjob_reloaded` true) wrote only what was asked. Which change mattered, the
-enable flag or the reload, is not separated. Reported success with outputs the file did not
-ask for; the result lists containers only (`output_verified: false` for GeneratedFiles).
-
-Usage until looked at: after editing an OutJob on disk, check the output folder's files, not
-the result.
-
-Proposed: local; probe which, and make `get_outjob_settings`' "connected" the rule Altium
-applies. Not decided.
-
-Checked 2026-12-05 after the update (R1), code: upstream's `edit_outjob` disconnects an output
-by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whole with
-`remove_output`, and closes and reopens an OutJob open in Altium, so an edit made through it
-does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
-the merge, so a hand edit that removes only the medium line is still read unconnected and may
-still run. Group 5's probe stands.
-
-Probed 2026-12-06 (Run 2026-12-01, group 5), on a copy of Altium's SpiritLevel-SL1 example
-with an OutJob from `write_outjob`'s JLCPCB preset (Gerber, NC Drill, BOM and pick and place
-in one generated-files container), the Gerber output's lines edited by hand, the output
-folder's files read after each run:
-- medium line removed, `OutputEnabledN=1`: the Gerbers written, the OutJob opened fresh
-  (`outjob_reloaded` false) and reloaded (open in Altium before the edit, `outjob_reloaded`
-  true) alike;
-- medium line removed, `OutputEnabledN=0`: not written, either way;
-- medium line `1` with `OutputEnabledN=0`: written; line `0` with `OutputEnabledN=1`: not;
-- the same in a second container (medium 2): line removed, flag 1 written, flag 0 not; line
-  `0` not.
-
-Cause: the enable flag, not the reload. Altium reads an output's place in a container from
-`OutputEnabledN_OutputMediumM`, and from `OutputEnabledN` when the file has no such line; the
-flag counts only then. `get_outjob_settings` read a missing line as 0. The reload was there
-already: `run_output_jobs` closes and opens again an OutJob Altium holds with no unsaved
-change, and the reloaded run followed the edited file (flag 0: no Gerbers, where Altium had
-held it with the line 1). Upstream's `edit_outjob` had the same rule, so R1's line above holds
-only where the line is there: its summary read such an output unconnected, and `set_output`
-`containers {name: false}` on it changed nothing, Altium still running it. `write_outjob`'s
-connect would have written a place for an output already in.
-
-Fix: one rule, `outjob_parser.in_container`, read by `get_outjob_settings`
-(`connected_containers`), by `edit_outjob`'s summary and its taking an output out (a line
-`OutputEnabledN_OutputMediumM=0` written where there was none), and by `write_outjob`'s
-connect. `get_outjob_settings`' note on "enabled" now gives the rule (+37 characters).
-`run_output_jobs` unchanged. Probed on generated-files containers; the rule is read for
-every container type.
-
-Decided 2026-12-06 by the run, not the owner: the rule applied in `edit_outjob` and
-`write_outjob` too, not only in `get_outjob_settings`, because both met the same fault and one
-shared rule keeps their results true; an output in a container by its flag alone is left so
-when asked in (no place written), the smaller change.
-
-Test before: `test_live_outjob_connected` (new; the hand-edited OutJob closed in Altium and
-run, the output folder's files against what `get_outjob_settings` reads connected) failed 2 of
-4: "Items in the second set but not the first: 'Gerber' : get_outjob_settings reads connected
-what the run wrote", and "'Gerber' unexpectedly found in {'Gerber', 'BOM_PartType', 'NC
-Drill', 'Pick Place'} : edit_outjob took the Gerber output out of the container". After: 4/4;
-`test_live_outjob_writer` 1/1; offline 985/985 (4 new). Fixed in `4eba811`, released in
-build `build-20261206-041220`.
-
-### A127 - `create_footprints_batch` stops Altium behind a dialog for two minutes on a `MODEL3D` line without x|y - BUILT 2026-12-06, proof: the scenario test
-
-Met 2026-12-06 in group 5's live pass of Run 2026-12-01 (the run's own):
-`test_live_footprint_body_placement` (written for A64 (c) and A63 (c), never run before)
-errored in `setUpClass`: "the footprint was not made: create_footprints_batch: No response
-from Altium after 127 s ... command started but did not finish", and before the timeout
-Altium showed an Error dialog "EConvertError: '' is not a valid floating point value". It
-failed alone too. The test's `MODEL3D` line gives fields 3 to 6 (rotations, z offset) and
-not x|y, which the description marks optional (`[|<x>|<y>[|<embed 1/0>]]`).
-
-Cause: `CreateFootprintsBatch` (`server/AltiumScript/pcb_utils.pas`) read fields 7 and 8
-with `SafeStrToFloat` (`json_utils.pas`), a bare `StrToFloat` after the decimal separator,
-and `StrToFloat('')` raises EConvertError, which Altium shows as a dialog that stops the
-script although the line is inside `try`/`except`. A second fault on the same path, met
-when this fix was first run on an Altium just restarted: `PCBServer` is nil until a PCB
-document is opened (probed: `PCBServer = nil` true), and the batch called
-`PCBServer.PreProcess` before its `FPLIB` line opened the library, so Altium showed
-"Undeclared identifier: PreProcess" and the call waited out its two minutes the same way.
-
-Fix: `OptionalStrToFloat(S, Default)` beside `SafeStrToFloat` in `json_utils.pas`, empty
-giving the default; x|y read through it with 0, the body at the footprint origin, for
-`FOOTPRINT` and `EDITFOOTPRINT` alike (the description calls them the offset from the
-footprint origin, and a new body starts there). Before `PreProcess`, a nil `PCBServer` with
-a first line `FPLIB` of a file that exists opens that library; still nil, the call ends
-"ERROR: No PCB library document is open - nothing was created". The other optional fields
-were checked: the embed field is compared as text, a pad's corner, mode, paste and mask
-fields and a text's justification are tested for empty before use; a `MODEL3D`'s fields 3
-to 6 and a non-simple pad's mid and bottom sizes are required by the description and still
-reach `StrToFloat` when left empty. No new tool or argument; the description unchanged.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 5, test first, because it is
-small, in the group's files, and A64 (c)'s live test needs it.
-Decided 2026-12-06 by the run, not the owner: a new `OptionalStrToFloat` for the optional
-fields, not `SafeStrToFloat` itself taking '' as 0, because its other callers' values are
-required (a pad's, track's, arc's, fill's, via's and text's coordinates and sizes, a
-region's vertex pair, the x, y, rotation and clearance a request gives in `Altium_API.pas`)
-and an empty one read as 0 would make a wrong object and report success; the nil
-`PCBServer` fixed here too, because it stopped the same test the same way and the `FPLIB`
-line the description allows names the library to open.
-Decided 2026-12-06 by the run, not the owner: the test's layer changed from "Mechanical 13"
-to "Mechanical Layer 13", Altium's name (`Layer2String`, and what `get_footprint_primitives`
-gives), not the server, because the test's name was wrong. Met on the way, not fixed: a
-`MODEL3D` layer `String2Layer` does not know (as "Mechanical 13") puts the body on no layer
-(read by script: `Layer` 0), counted in `models_added` with no problem, and the body is gone
-from the footprint at the next switch and from the saved file, the call reporting success.
-Taken as A128.
-
-Test before: the live pass's run above (`setUpClass` error, 0 tests ran, 127 s). After the
-field fix, on Altium just restarted: the same error after 125 s, the dialog "Undeclared
-identifier: PreProc..." (answered OK by the server, its script stopped). After both fixes:
-the footprint made, 1 of 3 (the text's test passed; both body tests found no body, in the
-saved file and in `bodies_3d`: the layer above). After the test's layer: 3/3, the body test
-also reading `model_x`, `model_y` 0, 0; `test_live_footprint_body_placement`,
-`test_live_build_footprint` and `test_live_library_reads` 15/15; offline 985/985. Fixed in `ba7a91c`, released in
-`build-20261206-041220`.
-
-### A128 - `create_footprints_batch` counts a line whose layer name Altium does not know as made, and Altium drops it - BUILT 2026-12-06, proof: the scenario test
-
-Met 2026-12-06 by A127's fix in group 5 of Run 2026-12-01 (its "Met on the way"): a
-`MODEL3D` line with the layer "Mechanical 13" (Altium's name is "Mechanical Layer 13") made
-a body on no layer, counted in `models_added` with no problem, and the body was gone from
-the saved file. Reported success with a wrong result.
-
-Cause: `CreateFootprintsBatch` (`server/AltiumScript/pcb_utils.pas`) set every line's layer
-with `String2Layer` unchecked, and `String2Layer` gives 0, no layer, for a name it does not
-know. Every line kind with a layer shares it: `PAD`, `TRACK`, `ARC`, `FILL`, `VIA` (two
-layers), `REGION`, `TEXT` and `MODEL3D`. Found by the test below: a pad, track, arc, fill,
-region, text or body on layer 0 is dropped by Altium, and a via with an unknown high layer
-was kept with the Bottom Layer instead, all with no problem. Probed by script, what
-`String2Layer` takes: Altium's names in any case ("mechanical layer 13", "Mechanical Layer
-17", "Top Overlay", "Multi Layer", "Mid Layer 1"); not "Mechanical 13", "M13", "Mech13",
-"Mechanical13", "TopOverlay", "MultiLayer", "Top Assembly", "" or "No Layer". Altium has no
-short form it takes.
-
-Fix: `BatchLayerUnknown` beside `CreateFootprintsBatch`: a line whose layer name (a via's
-two) `String2Layer` does not know is refused before anything is made for it, and named in
-`problems`: `<footprint>: line <n>: <KIND>: unknown layer name "<name>" (Altium's names, as
-get_footprint_primitives gives them, e.g. "Mechanical Layer 13") - nothing made for this
-line`; not counted in `models_added`. The other lines are made as before. Under
-`EDITFOOTPRINT` only `MODEL3D` is checked, the other records being ignored there as before.
-`create_footprints_batch`'s description names the problem: +61 characters. No new tool or
-argument.
-
-Decided 2026-12-06 by the run, not the owner: a new item taken into group 5, test first,
-because it reports success with a wrong result, is small and in the group's files.
-Decided 2026-12-06 by the run, not the owner: no name guessing ("Mechanical 13" refused,
-not read as "Mechanical Layer 13"), only Altium's own names as `String2Layer` takes them,
-because the batch's layer fields are the names `get_footprint_primitives` gives, and the
-scripts have no shared resolver for every layer kind (`ResolveBoardLayer` knows copper
-layers only; `BoardShapeLayer`'s "Mechanical N" is `board_layer_shapes`' own, mechanical
-layers 1 to 16 only); every line kind with a layer checked, because they share the same
-unchecked call.
-
-Test before: new `test_live_footprint_layer_names` (a footprint with good and bad lines
-of each kind, saved; the footprint read by script, the bodies from the saved file): 3 of 4
-failed, "AssertionError: 3 != 1" for `models_added` against the saved file's one body, no
-problem for any of the 9 bad lines ("0 != 9"), and the via kept on a layer it was not
-given. After: 4/4; `test_live_footprint_body_placement`, `test_live_build_footprint` and
-`test_live_library_reads` 15/15; offline 985/985. Fixed in `9a2d8b6`, released in `build-20261206-041220`.

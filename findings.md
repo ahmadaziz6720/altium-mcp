@@ -3614,3 +3614,5 @@ Release: `bin\0.8.0-20261206-041220` (build `0.8.0-ad25-20261206-041220 9a2d8b6`
    2-layer board); two reads to check one output's `connected_containers` cost 17.5k.
    Session: 42 calls, 0 errors, 60.5k characters, 15 `run_altium_script` (open, focus,
    window, save, check, A48, close).
+
+Sorted into A129 (2), new; A130 (8), new; A39 (9), met again. Held: A90 (1); A91 (3); A127 (4); A128 (5); A64 (6), (c) only; A63 (6), (c) only; A48 (7).

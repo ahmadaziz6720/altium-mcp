@@ -81,6 +81,15 @@ class ToolResultTest(unittest.TestCase):
         out, _ = run(main.get_footprint_primitives(None, "", "0603"), dump)
         self.assertEqual(out, json.dumps(dump, indent=2))
 
+    def test_footprint_dump_reads_as_create_footprints_batch_takes_it(self):
+        # A63 (c): a designator text without its quotes, a rotation of 360 as 0
+        dump = {"library_name": "Big.PcbLib", "library_path": "", "footprint_name": "SOT",
+                "primitives": [{"type": "text", "text": "'.Designator'", "rotation": 360,
+                                "layer": "Top Overlay"}], "bodies_3d": []}
+        out, _ = run(main.get_footprint_primitives(None, "", "SOT"), dump)
+        text = json.loads(out)["primitives"][0]
+        self.assertEqual((text["text"], text["rotation"]), (".Designator", 0))
+
 
 if __name__ == "__main__":
     unittest.main()

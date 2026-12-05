@@ -2758,6 +2758,7 @@ async def get_footprint_primitives(ctx: Context, library_path: str = "", footpri
             return result
     if isinstance(result, dict):
         pcblib_file.add_body_placements(result)
+        pcblib_file.tidy_dump(result)
         if not footprint_name:
             return library_inventory_json(result, "footprints")
     return json.dumps(result, indent=2)

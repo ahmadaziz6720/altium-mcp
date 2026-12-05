@@ -47,9 +47,17 @@ def _mils(value):
     return round(number / 0.0254 if m.group(2) == "mm" else number, 3)
 
 
+def _angle(value):
+    """A rotation of a full turn or more as the angle it comes to (360 -> 0),
+    as create_footprints_batch takes it."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 360:
+        return value % 360
+    return value
+
+
 def _degrees(value):
     try:
-        return round(float(value), 3)
+        return _angle(round(float(value), 3))
     except (TypeError, ValueError):
         return None
 
@@ -157,6 +165,13 @@ def held_footprints(path, names):
 _PLACEMENT = ("rotation_x", "rotation_y", "rotation_z", "model_z_offset")
 
 
+def _bare_name(path):
+    """The file name of a path, either slash, upper case: Altium reports a
+    body's model by the path its STEP was read from, the saved record
+    (MODEL.NAME) by the file name alone."""
+    return re.split(r"[\\/]", str(path or ""))[-1].upper()
+
+
 def merge_placements(bodies, saved):
     """Copy rotations and Z offset from the saved records onto the bodies
     Altium reported. Each body takes the first unused saved record with the
@@ -166,7 +181,7 @@ def merge_placements(bodies, saved):
     for body in bodies:
         match = None
         for i, record in enumerate(saved or []):
-            if i not in used and record["model_name"].upper() == str(body.get("model_file", "")).upper():
+            if i not in used and _bare_name(record["model_name"]) == _bare_name(body.get("model_file")):
                 match = i
                 break
         if match is None:
@@ -192,4 +207,28 @@ def add_body_placements(result):
     saved = body_placements(path, [fp["footprint_name"] for fp in with_bodies])
     for fp in with_bodies:
         merge_placements(fp["bodies_3d"], saved.get(fp["footprint_name"].upper()))
+    return result
+
+
+# A text that is one special string in quotes ('.Designator'), as some
+# libraries hold it: read as the special string create_footprints_batch takes
+_QUOTED_SPECIAL = re.compile(r"^'(\.[A-Za-z_][A-Za-z0-9_]*)'$")
+
+
+def tidy_dump(result):
+    """Make a get_footprint_primitives dump read as create_footprints_batch
+    takes it back: a text that is one special string in quotes without them,
+    a rotation of 360 (or more) as the angle it comes to. An inventory has no
+    primitives and is left alone."""
+    footprints = [result] if "primitives" in result else result.get("footprints") or []
+    for fp in footprints:
+        for prim in fp.get("primitives") or []:
+            if not isinstance(prim, dict):
+                continue
+            if prim.get("type") == "text" and isinstance(prim.get("text"), str):
+                m = _QUOTED_SPECIAL.match(prim["text"])
+                if m:
+                    prim["text"] = m.group(1)
+            if "rotation" in prim:
+                prim["rotation"] = _angle(prim["rotation"])
     return result

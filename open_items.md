@@ -907,7 +907,12 @@ stand where these do not change them):
   minutes, 25 calls. Taken before group 3's release and A90, A91, decided 2026-12-05 by the
   run, not the owner, because it needs no Altium. `test_sandbox` 112/112 (11 new), offline
   919/919; no description change; `warnings` in the result.
-- [ ] A64 (c) and A63 (c): committed
+- [x] A64 (c) and A63 (c): committed
+  One default-model subagent beside group 4's scenario test, offline only (Altium in use):
+  131,105 tokens, 6 minutes, 51 calls. Taken before A90 and A91, decided 2026-12-05 by the
+  run, not the owner, because it needs no Altium. Cause: a body's full path compared with
+  the file's bare `MODEL.NAME`. Offline 978/978 (8 new, on a copy of an Altium example
+  library); a live test written, unrun, for group 5's live pass. No description change.
 - [ ] Group 5: tests and release (build: )
 - [ ] Group 5: scenario test (session id: ), its outcome sorted
 - [ ] A116: committed
@@ -1093,6 +1098,30 @@ not run yet"; the scenario test runs it. (d) is a recipe now; A64 stays Open for
 points. Only `eRegionObject` is named, the one kind removed so; a 3D body by selection and
 `PCB:Clear` was not tried.
 
+(c) BUILT 2026-12-05, proof: the scenario test (Run 2026-12-01, group 5, with A63 (c)).
+Cause: `merge_placements` (`server/pcblib_file.py`) took a saved body record for a body only
+when the record's `MODEL.NAME` equalled the body's `model_file` whole, and Altium reports
+`model_file` as the path the STEP was read from while the file holds the bare file name: so
+every body made by `MODEL3D` from a path read "not in the saved library file", saved or not.
+Fix: the two compared by their file names (either slash, any case); `model_file` still
+reported as Altium gives it; a rotation of 360 or more read from the file given as the angle
+it comes to (the example library below holds `MODEL.3D.ROTZ=360`). No new tool or argument;
+the tool's description unchanged.
+Decided 2026-12-05 by the run, not the owner: the fix in Python on the result, not in the
+DelphiScript, because the file is read there and it is the smaller change, testable offline.
+Test before (`tests/test_pcblib_file.py`, offline, Altium in use by a scenario test): on a copy
+of Altium's example library `Harness Demo MB\Libs\PCB2.PcbLib` (saved by Altium, embedded
+bodies), two bodies named by full paths, `test_bodies_named_by_full_paths_take_the_saved_placement`
+failed: "AssertionError: 'not in the saved library file' != 'saved library file'", rotations
+null; with the synthetic library's cases, 4 of 4 new placement tests failed. After: those 4
+pass, `tests.test_pcblib_file` and `tests.test_library_reads` 23/23, offline 978/978. Live,
+written and not run (Altium was in use): `tests/test_live_footprint_body_placement.py`, a
+footprint made by `create_footprints_batch` with `MODEL3D` (the STEP taken out of that
+example's embedded models) and saved by `SaveDoc`, the saved file read for the placement
+and `bodies_3d` compared with it; it runs in group 5's live pass. The offline test is (c)'s
+proof so far. Not done: a STEP's up axis ((seventh), point 6). Fixed in the commit that
+writes this paragraph. A64 stays Open for (a), (b) and (d).
+
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
 Met in seven sessions, all done by `run_altium_script`, build `0.7.0-20261115-172812`:
@@ -1160,6 +1189,29 @@ file. Not decided.
 `IntegratedLibraryManager.ExtractSources(path)` extracted an `.IntLib` beside it, the folder
 read back with its `.PcbLib` and `.SchLib`, and `get_footprint_primitives` read the extracted
 library: the run its record lacked. The script itself is not in the entry.
+
+(c) BUILT 2026-12-05, proof: the scenario test (Run 2026-12-01, group 5, with A64 (c)), for
+the dump fed back: `get_footprint_primitives` gives a text that is one special string in
+quotes without them (`.Designator`, not `'.Designator'`) and a primitive's `rotation` of 360
+or more as the angle it comes to (0), as `create_footprints_batch` takes them; a body's
+placement read from the saved file as A64 (c) now does. Cause: the dump gave each text's
+`Text` and `Rotation` as Altium holds them. Fix: `pcblib_file.tidy_dump`, called by the tool
+on every dump (an inventory has no primitives and is left alone). No new tool or argument;
+the description unchanged.
+Decided 2026-12-05 by the run, not the owner: every text that is wholly one special string in
+quotes (`'.Comment'` too), not the designator alone, because it is the same form, and a
+quoted text that is not a special string kept as it is; every primitive's `rotation`, not the
+text's alone, because a pad or fill given 360 is the same angle to the batch.
+Test before (offline): `tests.test_library_reads`
+`test_footprint_dump_reads_as_create_footprints_batch_takes_it` failed: `AssertionError:
+Tuples differ: ("'.Designator'", 360) != ('.Designator', 0)`, and the three new
+`tests.test_pcblib_file` `DumpTextTests` errored (no `tidy_dump`). After: 4/4, offline
+978/978. Live, written and not run (Altium was in use): in
+`tests/test_live_footprint_body_placement.py` a `TEXT` of `'.Designator'` at 360 made, saved
+and read back; whether Altium keeps the quotes and the 360 as given is that test's to show,
+in group 5's live pass. The copy between libraries itself (with its loss at a save in one of
+five sessions) is not done. Fixed in the commit that writes this paragraph. A63 stays Open
+for (a), (b), (d), (e) and the rest of (c).
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 

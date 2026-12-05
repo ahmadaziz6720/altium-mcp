@@ -3,6 +3,7 @@
 Run: python -m unittest discover -s server/tests -p "test_pcblib_file.py"
 """
 
+import shutil
 import struct
 import sys
 import tempfile
@@ -115,6 +116,90 @@ class PcbLibFileTests(unittest.TestCase):
     def test_inventory_is_left_alone(self):
         inventory = {"library_path": str(self.path), "footprints": [{"name": "OSC", "pads": 4}]}
         self.assertEqual(pf.add_body_placements(dict(inventory)), inventory)
+
+    def test_a_body_named_by_its_full_path_takes_the_saved_placement(self):
+        # A64 (c): Altium reports the path the STEP was read from, the saved
+        # record holds the bare file name (MODEL.NAME)
+        single = {"library_path": str(self.path), "footprint_name": "OSC",
+                  "bodies_3d": [{"model_file": "C:\\Models\\Parts\\ECS-2520.STEP"}]}
+        pf.add_body_placements(single)
+        body = single["bodies_3d"][0]
+        self.assertEqual(body["placement"], "saved library file", body)
+        self.assertEqual((body["rotation_x"], body["rotation_z"]), (90.0, 90.0))
+        # the reported path is left as Altium gave it
+        self.assertEqual(body["model_file"], "C:\\Models\\Parts\\ECS-2520.STEP")
+
+    def test_a_full_path_with_another_file_name_is_not_matched(self):
+        bodies = [{"model_file": "C:\\Models\\B.step"}, {"model_file": "D:/x/A.step"}]
+        saved = [{"model_name": "A.step", "rotation_x": 1.0, "rotation_y": 0.0, "rotation_z": 0.0,
+                  "model_z_offset": 0.0}]
+        pf.merge_placements(bodies, saved)
+        self.assertIsNone(bodies[0]["rotation_x"])
+        self.assertEqual(bodies[1]["rotation_x"], 1.0)
+
+    def test_a_rotation_of_360_reads_0(self):
+        write_library(self.path, {"R": ("R", body("R.step", rotx="360.000", rotz="360.000"))})
+        saved = pf.body_placements(self.path, ["R"])
+        self.assertEqual((saved["R"][0]["rotation_x"], saved["R"][0]["rotation_z"]), (0.0, 0.0))
+
+
+# A library Altium saved, with embedded bodies (A64 (c)); a copy is read
+EXAMPLE = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Harness Demo MB\Libs\PCB2.PcbLib")
+
+
+@unittest.skipUnless(EXAMPLE.exists(), f"Altium's example library is not at {EXAMPLE}")
+class SavedByAltiumTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.dir.name) / "PCB2.PcbLib"
+        shutil.copyfile(EXAMPLE, self.path)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_bodies_named_by_full_paths_take_the_saved_placement(self):
+        dump = {"library_path": str(self.path), "footprints": [
+            {"footprint_name": "RESC3216X60X45ML15T20",
+             "bodies_3d": [{"model_file": "C:\\Users\\someone\\Models\\RESC3116X06M.step"}]},
+            {"footprint_name": "FP-51021-0700-MFG",
+             "bodies_3d": [{"model_file": "C:\\Models\\Conn_Molex_51021-0700_eec.STEP"}]}]}
+        pf.add_body_placements(dump)
+        resistor = dump["footprints"][0]["bodies_3d"][0]
+        self.assertEqual(resistor["placement"], "saved library file", resistor)
+        self.assertEqual([resistor[k] for k in ("rotation_x", "rotation_y", "rotation_z", "model_z_offset")],
+                         [0.0, 0.0, 0.0, 0.0])
+        connector = dump["footprints"][1]["bodies_3d"][0]
+        self.assertEqual(connector["placement"], "saved library file", connector)
+        # the file holds ROTX=90, ROTZ=360 and DZ=1mm
+        self.assertEqual([connector[k] for k in ("rotation_x", "rotation_y", "rotation_z", "model_z_offset")],
+                         [90.0, 0.0, 0.0, 39.37])
+
+
+class DumpTextTests(unittest.TestCase):
+    def test_a_quoted_special_string_and_a_rotation_of_360(self):
+        # A63 (c): a dump fed back to create_footprints_batch as it reads
+        dump = {"footprint_name": "X", "primitives": [
+            {"type": "text", "text": "'.Designator'", "rotation": 360.0},
+            {"type": "text", "text": "'.Comment'", "rotation": 90.0},
+            {"type": "text", "text": "'quoted words'", "rotation": 0.0},
+            {"type": "text", "text": ".Designator", "rotation": 720.0},
+            {"type": "pad", "name": "1", "rotation": 360.0},
+            {"type": "fill", "rotation": 180.0}]}
+        pf.tidy_dump(dump)
+        p = dump["primitives"]
+        self.assertEqual([x.get("text") for x in p[:4]], [".Designator", ".Comment", "'quoted words'", ".Designator"])
+        self.assertEqual([x["rotation"] for x in p], [0.0, 90.0, 0.0, 0.0, 0.0, 180.0])
+
+    def test_every_footprint_of_a_dump_of_several(self):
+        dump = {"footprints": [{"footprint_name": "A", "primitives": [{"type": "text", "text": "'.Designator'",
+                                                                       "rotation": 360}]},
+                               {"footprint_name": "B", "primitives": []}]}
+        pf.tidy_dump(dump)
+        self.assertEqual(dump["footprints"][0]["primitives"][0], {"type": "text", "text": ".Designator", "rotation": 0})
+
+    def test_inventory_is_left_alone(self):
+        inventory = {"footprints": [{"name": "'.X'", "pads": 4}]}
+        self.assertEqual(pf.tidy_dump({"footprints": [dict(inventory["footprints"][0])]}), inventory)
 
 
 if __name__ == "__main__":

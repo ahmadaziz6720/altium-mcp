@@ -992,8 +992,20 @@ stand where these do not change them):
   object dropped or, a via, put on Bottom, and counted as made. Such a line is now refused
   and named in `problems`. New live test 4/4, the library modules 15/15, offline 985/985;
   `create_footprints_batch` +61 characters. A127 in `ba7a91c`.
-- [ ] Group 5: tests and release (build: )
-- [ ] Group 5: scenario test (session id: ), its outcome sorted
+- [x] Group 5: tests and release (build: `0.8.0-20261206-041220`, `9a2d8b6`)
+  Tests by one Sonnet subagent in three legs on `4eba811` and `9a2d8b6`, Altium restarted
+  by the main session before each (656 files unchanged by hash each time; once the
+  resident project's "Unsaved Changes", cancelled and its flag cleared by script first):
+  63,348 + 71,219 + 74,738 tokens, 23 + 19 + 9 minutes, 57 calls. Offline 985/985; live
+  every module, all in full but `screenshot_fit` 0/2 (A84) and `multipart` 8/9 (its focus
+  guard); `windows` 9/9, the first time since the update. The first leg found A64 (c)'s
+  live test stopping Altium behind a dialog: A127, then A128, taken in before the release.
+  Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in
+  both projects, tag pushed, release page with no files. The listing: +79 characters
+  (+0.04%). Waiting items given their commit and this build. A128 in `9a2d8b6`.
+- [ ] Group 5: scenario test (session id: `96bffd3a-01a1-4276-a810-ae01757c8a75`), its outcome sorted
+  Altium restarted (656 files unchanged, no dialog), 648 MB; 2258 MB free. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-041220.ps1` (`-Resume` for a resume).
 - [ ] A116: committed
 - [ ] A120: committed
 - [ ] A67 (g): committed
@@ -3472,7 +3484,7 @@ focus by script) failed: "'SecondWin.SchDoc' != 'MainWin.SchDoc' : the
 names SecondWin.SchDoc". After: 1/1, refused naming both;
 `test_screenshot_target` 30/30; offline 981/981; `test_live_unrouted` 4/4;
 `test_live_screenshot_fit` 0/2 as before (A84), past its `captured_document`
-check. Fixed in the commit that moves it here.
+check. Fixed in `17c2f68`, released in `build-20261206-041220`.
 
 ### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - BUILT 2026-12-06, proof: the scenario test
 
@@ -3539,8 +3551,8 @@ run, the output folder's files against what `get_outjob_settings` reads connecte
 4: "Items in the second set but not the first: 'Gerber' : get_outjob_settings reads connected
 what the run wrote", and "'Gerber' unexpectedly found in {'Gerber', 'BOM_PartType', 'NC
 Drill', 'Pick Place'} : edit_outjob took the Gerber output out of the container". After: 4/4;
-`test_live_outjob_writer` 1/1; offline 985/985 (4 new). Fixed in the commit that moves it
-here.
+`test_live_outjob_writer` 1/1; offline 985/985 (4 new). Fixed in `4eba811`, released in
+build `build-20261206-041220`.
 
 ### A127 - `create_footprints_batch` stops Altium behind a dialog for two minutes on a `MODEL3D` line without x|y - BUILT 2026-12-06, proof: the scenario test
 
@@ -3595,8 +3607,8 @@ identifier: PreProc..." (answered OK by the server, its script stopped). After b
 the footprint made, 1 of 3 (the text's test passed; both body tests found no body, in the
 saved file and in `bodies_3d`: the layer above). After the test's layer: 3/3, the body test
 also reading `model_x`, `model_y` 0, 0; `test_live_footprint_body_placement`,
-`test_live_build_footprint` and `test_live_library_reads` 15/15; offline 985/985. Fixed in
-the commit that moves it here.
+`test_live_build_footprint` and `test_live_library_reads` 15/15; offline 985/985. Fixed in `ba7a91c`, released in
+`build-20261206-041220`.
 
 ### A128 - `create_footprints_batch` counts a line whose layer name Altium does not know as made, and Altium drops it - BUILT 2026-12-06, proof: the scenario test
 
@@ -3640,4 +3652,4 @@ of each kind, saved; the footprint read by script, the bodies from the saved fil
 failed, "AssertionError: 3 != 1" for `models_added` against the saved file's one body, no
 problem for any of the 9 bad lines ("0 != 9"), and the via kept on a layer it was not
 given. After: 4/4; `test_live_footprint_body_placement`, `test_live_build_footprint` and
-`test_live_library_reads` 15/15; offline 985/985. Fixed in the commit that moves it here.
+`test_live_library_reads` 15/15; offline 985/985. Fixed in `9a2d8b6`, released in `build-20261206-041220`.

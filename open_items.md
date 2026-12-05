@@ -723,6 +723,12 @@ stand where these do not change them):
   copied, venv built, registered in both projects, tag pushed, release page with no
   files. The listing: +69 characters. A25 in `bb636d5`.
 - [ ] Group 2 again (2): scenario test (session id: `7eb1cdde-3b21-4579-a8d1-43607ed7ae0d`), its outcome sorted
+  Altium restarted (624 files unchanged), 1119 MB; 1591 MB free. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-170140.ps1` (`-Resume` for a resume).
+  Started 17:03 as pid 10940; ended 17:03:23, EXIT 1: "You've hit your 5-hour limit,
+  resets 7:30pm (Asia/Makassar)". Nothing tested yet. Resume after the reset: the same
+  launcher with `-Resume` (same id, every flag), Altium restarted first; resume 1 of 3.
+  The main session stopped at the same limit.
 - [ ] A38: committed
 - [ ] A113: committed
 - [ ] A124: committed

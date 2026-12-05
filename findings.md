@@ -3475,3 +3475,62 @@ Release: `bin\0.8.0-20261205-201347` (build `0.8.0-ad25-20261205-201347 1c1def6`
    differential pair object still listed as `"object 18"` in `query_objects`' `by_kind`.
 
 Sorted into A126 (3 to 6), new, into the run's group 4; A34, A96, A125 (7). Held: A113 (1, 2).
+
+**2026-12-05: scenario test of a release bringing the ratsnest to moved parts (A94), routing only on the layers given (A89), leaving tented vias out of the silk tools (A93), closing the DRC report's document (A96), keeping a hidden designator's turn (A123) and naming the failing scope (A126), on a small 2-layer board**
+Release: `bin\0.8.0-20261205-234756` (build `0.8.0-ad25-20261205-234756 fe9d4a5`).
+
+1. A94 held. One connection opened (a short track deleted), then a 2-pad part moved by
+   `move_components` (+100 mil): the board's connection objects, read by script, ended at the
+   pads' new centres, for the opened net and for a second net whose track the move left
+   behind (from the pad to the nearest copper of the net). `set_component_position` to another
+   place turned 90: the same, at the new, turned pads. A via given the net by `place_vias`,
+   touching nothing, kept its net after the part was moved back, and the ratsnest joined it.
+   `place_components` not tried.
+2. A89 held. The copper of four nets around a small regulator deleted (16 tracks, 2 vias);
+   `route_connections` dry run with `layers: ["Top Layer"]`: 5 routed, 15 tracks all on Top,
+   no via; with `["Bottom Layer"]` (SMD pads only): 0 tracks, each connection failed by net
+   with "an end is on Top Layer, not on a routing layer". With a no-net track laid across one
+   net's path as a wall: Top only (real) routed four nets and failed that one by name ("no
+   path keeps the clearance on the routing layers"); Top and Bottom routed it with 2 vias,
+   neither on a pad (nearest 0.87 mil from its own pad's edge, not touching; 30 mil from the
+   others). Read from the board by script: every track on its layer, every route ending at a
+   pad centre; `check_routing` clean (22 segments, 0 off-angle, no sharp corner); DRC
+   Un-Routed 0.
+   Minor: two 45-degree legs of 0.10 and 0.17 mil, inside the pads, where two pad centres lie
+   0.07 and 0.12 mil out of line (an 0603 part's pads against its neighbours'); a straight
+   0/45/90 run cannot meet both centres, so not a fault, but it is what the old stubs looked
+   like to a reader of `track_list`.
+3. A93 held. A 24 mil and an 80 mil via at two visible designators' centres: both "over 1 open
+   via" before; after `create_pcb_rule solder_mask_expansion` -30 `IsVia`, `check_silkscreen`
+   reported only the 80 mil one (its 20 mil opening), `get_designator_options` gave "overlaps
+   via" only for it and offered the other's own spot, `view_silkscreen` drew only the small
+   opening, and `set_designator_positions` onto the closed via verified `ok` with no problem.
+4. A96 held. `run_drc` twice: `"deleted": true` each, no `restored`, the project folder as
+   before (no outputs folder), and `list_open_documents` with no report document. With
+   `keep_report=true` and then a plain call: the second `"restored": true`, the kept report's
+   files back with their times as left (right: the caller kept it), and no report document
+   open after.
+5. A123 held. A part turned to the bottom side by script, its designator shown at rotation 90
+   by `set_designator_positions`, then hidden with only `visible: false` (rotation 90 by script,
+   hidden) and shown again with only `visible: true`: rotation 90 and the same centre.
+6. A126 holds for one bad scope, not for two. Right: a bad scope2 ("Altium could not evaluate
+   scope2 InPad('X'): Undeclared identifier: InPad."), a bad scope1 likewise, a syntax error in
+   scope2 ("... scope2 InNet('GND': ) expected."), a unit in a scope ("... write it in mil on
+   this board: (HoleSize > 78.740157)", and that scope then made a rule), `priority=-1` ("No
+   rule was made: priority -1 is out of range: ..."). Wrong: a clearance with **both** scopes
+   bad, `InPad('X')`/`InPad('Y')` or `InNet('A'`/`InNet('B'` (syntax), returned "No rule was
+   made: Not run: 'count_rule_scopes' would wait behind a message Altium is showing that waits
+   for an answer: 'X2' (#32770, buttons: OK, Cancel): Undeclared identifier: InPad at Line:2,
+   Char:50. Continue execution?. Answer it with answer_altium_message ..." (syntax case: ")
+   expected at Line:2, Char:103"), and left that script error box open in Altium, together
+   with an "Information" box "There is another instance of running, but it is busy at the
+   moment" (OK). Every later call is refused until both are answered (`answer_altium_message`
+   Cancel, then OK). Three times: once among parallel calls, twice alone. No rule was made and
+   no temporary rule was left (rules read by script). It reads as the recount of scope1 alone
+   starting while the first count's second error box, cancelled by a posted message, is still
+   up. Reported success false, but with a message about a box the server itself left, and the
+   server's own text position the item meant to drop.
+7. Minor: `query_objects` still gives the server's own position in its refusal ("Undeclared
+   identifier: InPad at Line:2, Char:50"), as A126 changed `create_pcb_rule` only.
+8. Met again: A23, `get_unrouted_connections` and `route_connections`' failed list give
+   `from_pad`/`to_pad` null for ends that are pads.

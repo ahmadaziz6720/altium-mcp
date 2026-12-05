@@ -944,16 +944,92 @@ begin
     end;
 end;
 
+// Whether a box (internal units, absolute) is the one of Altium's default
+// layer stack region (152.4 x 101.6 mm at 25.4, 25.4 mm from the board
+// origin, or from the absolute origin) within 1 mil
+function IsDefaultRegionBox(Board: IPCB_Board; L, B, R, T: Integer): Boolean;
+begin
+    Result := False;
+    if (Abs((R - L) - 60000000) > 10000) or (Abs((T - B) - 40000000) > 10000) then Exit;
+    Result := ((Abs(L - (Board.XOrigin + 10000000)) <= 10000) and (Abs(B - (Board.YOrigin + 10000000)) <= 10000)) or
+              ((Abs(L - 10000000) <= 10000) and (Abs(B - 10000000) <= 10000));
+end;
+
+// The board's own region: the free Multi Layer region of kind board cutout
+// (Altium's "Default Layer Stack Region") whose box is the old outline's
+// box, OL..OT (internal units, absolute), or Altium's default one. nil when
+// there is none. A board cutout made by create_cutout has neither box.
+function FindBoardRegion(Board: IPCB_Board; OL, OB, OR2, OT: Integer): IPCB_Region;
+var
+    Iterator : IPCB_BoardIterator;
+    Prim     : IPCB_Primitive;
+    Rect     : TCoordRect;
+begin
+    Result := nil;
+    Iterator := Board.BoardIterator_Create;
+    Iterator.AddFilter_ObjectSet(MkSet(eRegionObject));
+    Iterator.AddFilter_LayerSet(AllLayers);
+    Iterator.AddFilter_Method(eProcessAll);
+    Prim := Iterator.FirstPCBObject;
+    while (Prim <> nil) and (Result = nil) do
+    begin
+        if (Prim.Kind = eRegionKind_BoardCutout) and (Prim.Layer = eMultiLayer) and
+           (not Prim.InComponent) and (not Prim.InPolygon) then
+        begin
+            Rect := Prim.BoundingRectangle;
+            if ((Abs(Rect.Left - OL) <= 10000) and (Abs(Rect.Bottom - OB) <= 10000) and
+                (Abs(Rect.Right - OR2) <= 10000) and (Abs(Rect.Top - OT) <= 10000)) or
+               IsDefaultRegionBox(Board, Rect.Left, Rect.Bottom, Rect.Right, Rect.Top) then
+                Result := Prim;
+        end;
+        Prim := Iterator.NextPCBObject;
+    end;
+    Board.BoardIterator_Destroy(Iterator);
+end;
+
+// The board's own region as set_board_shape reads it back: 'RN|1' or 'RN|0'
+// (none found), then for a region one 'R|x|y' line per contour point
+// (internal units from the board origin) and 'RA|<area in square mils>'
+function BoardRegionLines(Board: IPCB_Board; Region: IPCB_Region): String;
+var
+    Lines : TStringList;
+    Cont  : IPCB_Contour;
+    I     : Integer;
+begin
+    Lines := TStringList.Create;
+    try
+        if Region = nil then
+            Lines.Add('RN|0')
+        else
+        begin
+            Lines.Add('RN|1');
+            Cont := Region.MainContour;
+            for I := 0 to Cont.Count - 1 do
+                Lines.Add('R|' + IntToStr(Cont.x[I] - Board.XOrigin) + '|' + IntToStr(Cont.y[I] - Board.YOrigin));
+            Lines.Add('RA|' + FloatToStr(Region.Area / 100000000.0));
+        end;
+        Result := Lines.Text;
+    finally
+        Lines.Free;
+    end;
+end;
+
 // set_board_outline: the focused board's shape from Spec, 'L|x|y' and
 // 'A|x|y|cx|cy|r|a1|a2' records (as BoardOutlineLines gives them) joined by
 // ';', then read back. Altium keeps the outline's area and box as they were
-// until UpdateBoardOutline; the board is marked changed.
-function SetBoardOutline(Spec: String): String;
+// until UpdateBoardOutline; the board is marked changed. RegionSpec, 'x|y'
+// points joined by ';' (internal units from the board origin), is the same
+// shape as a polygon for the board's own region (FindBoardRegion), which
+// Altium does not follow the outline into (A25); empty leaves it alone.
+function SetBoardOutline(Spec: String; RegionSpec: String): String;
 var
-    Board   : IPCB_Board;
-    Outline : IPCB_BoardOutline;
-    Recs    : TStringList;
-    I, N    : Integer;
+    Board     : IPCB_Board;
+    Outline   : IPCB_BoardOutline;
+    Region    : IPCB_Region;
+    RegionPts : TStringList;
+    OldRect   : TCoordRect;
+    Recs      : TStringList;
+    I, N      : Integer;
 begin
     Board := GetBoardSafe(0);
     if Board = nil then
@@ -962,6 +1038,7 @@ begin
         Exit;
     end;
     Recs := TStringList.Create;
+    RegionPts := TStringList.Create;
     try
         Recs.Text := StringReplace(Spec, ';', #13#10, REPLACEALL);
         N := 0;
@@ -973,6 +1050,13 @@ begin
             Exit;
         end;
         Outline := Board.BoardOutline;
+        // The board's own region is found by the box of the outline it still follows
+        Region := nil;
+        if Trim(RegionSpec) <> '' then
+        begin
+            OldRect := Outline.BoundingRectangle;
+            Region := FindBoardRegion(Board, OldRect.Left, OldRect.Bottom, OldRect.Right, OldRect.Top);
+        end;
         PCBServer.PreProcess;
         try
             PCBServer.SendMessageToRobots(Outline.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
@@ -988,11 +1072,24 @@ begin
         finally
             PCBServer.PostProcess;
         end;
+        if Region <> nil then
+        begin
+            RegionPts.Text := StringReplace(RegionSpec, ';', #13#10, REPLACEALL);
+            PCBServer.PreProcess;
+            try
+                PCBServer.SendMessageToRobots(Region.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
+                Region.SetOutlineContour(OutlineContour(Board, RegionPts));
+                PCBServer.SendMessageToRobots(Region.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+            finally
+                PCBServer.PostProcess;
+            end;
+        end;
         Board.UpdateBoardOutline;
         Board.ViewManager_FullUpdate;
         MarkDocumentModified(Board.FileName);
-        Result := BoardOutlineLines(Board);
+        Result := BoardOutlineLines(Board) + BoardRegionLines(Board, Region);
     finally
+        RegionPts.Free;
         Recs.Free;
     end;
 end;

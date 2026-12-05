@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A118, A120 to A122.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A118, A120 to A122.** Sorted
 2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
 to upstream 0.8.0): A84 held and closed; A121 (`render_pcb` paints a non-copper region over
 the board, reported success) and A122 (`route_path` placed a via with no ring), new, for the
@@ -539,6 +539,9 @@ From this run (2026-12-01): the live tests that make a new board leave it in Alt
 no path (`PCB1` to `PCB3`), and the focused project modified with them, so a restart after
 a live pass meets the save dialog. A live test closes the boards it made unsaved; the
 restart answers what is left Save None, under the grant, hashes compared after.
+Altium grew to 3.78 GB over one item's live tests (A88) and the server refused the next
+item's every call (its memory share limit): the main session reads X2's memory before
+each item that reaches Altium and restarts it first when it is over 2.5 GB.
 
 ### Opening answer
 
@@ -650,7 +653,14 @@ stand where these do not change them):
   One default-model subagent, 159,739 tokens, 17 minutes, 82 calls. Live 6/6 (new
   module), offline 894/894; `reload_document` +201 characters. Sort of group 1 in
   `458ccf7`.
-- [ ] A25: committed
+- [x] A25: committed
+  One Sonnet subagent in two legs: the first (164,034 tokens, 7 minutes, 69 calls)
+  refused by the server's memory limit, Altium at 3.78 GB after A88's live tests, its
+  work stashed; Altium restarted by the main session (WM_CLOSE, no dialog, 335 files
+  unchanged by hash), the same agent resumed (177,716 tokens, 6 minutes, 12 calls). Live
+  `test_live_project_setup` 12/12, offline 900/900; `set_board_shape` +210 characters.
+  The new board's case passed on the old code; the saved example board's failed. A88 in
+  `7bb6578`.
 - [ ] A92: committed
 - [ ] A115: committed
 - [ ] Group 2: tests and release (build: )
@@ -693,52 +703,6 @@ stand where these do not change them):
 - [ ] The report
 
 ## Open
-
-### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-11-14
-
-On a board made by `add_project_document(create=True)` (origin at absolute 0, 0) the call
-returned the outline and box asked, `get_board_summary` agreed and the board was drawn
-right, but `AreaSize` read 1486.6 mm² for a 50 × 40 mm shape with one 5 mm rounded corner
-(expected 1994.6), and `PointInPolygon` was false at two points inside and true at one
-outside; a plain rectangle next gave 2200 mm² for 2000. `Board.UpdateBoardOutline` again
-from a script changed nothing; after save, close and reopen the region was right, and
-later calls on that board too. A10's live test checked `PointInPolygon` on a copied board,
-not a new one. Reported success with a wrong result: anything reading the board's region
-in that session (a pour, a DRC check against the outline, a placement test) may see a wrong
-shape. Local: reproduce in a live test on a new board, then a fix (the region rebuilt, or
-the board saved and reopened by the tool), or the call refused or flagged on a board never
-saved. Usage until then: save, close and reopen a new board before setting its shape is
-relied on. (2026-11-14, fifth entry, 2.) For the next run.
-
-Met again 2026-11-23 to 2026-11-30, build `0.7.0-20261115-172812`, in seven entries, and wider
-than the title: not only on a board just made (findings 2026-11-23, "setting up an existing
-empty board", point 1; 2026-11-25 (fourth), point 1; (fifth), point 1; (eleventh), point 2;
-2026-11-30, "a board made smaller", point 3; "two panel boards of embedded boards redrawn",
-points 1 and 3; "two panel boards emptied", point 3). On saved boards never reshaped, and on
-a board made by `add_project_document(create=True)` then saved, closed, reopened and Altium
-restarted, `set_board_shape` reported the outline and box asked while the board's own region
-(Multi Layer, kind board cutout, the "Default Layer Stack Region") kept Altium's default
-152.4 x 101.6 mm at (25.4, 25.4) mm, drawn as a dashed box over the board. The usage above
-(save, close and reopen first) did not help. The worst effect: the Gerber profile (`.GM`)
-drew the outline's four sides and then a diagonal to the stale region's first point in place
-of the closing side, so the outline sent to a fabricator was open. Workaround, held each
-time: the region found by a `BoardIterator` on `eRegionObject`, its contour set to the
-outline with `SetOutlineContour` (or its vertices) between `PCBM_BeginModify` and
-`PCBM_EndModify`, then `UpdateBoardOutline`; `Board.BoardOutline` is another object and has
-no `MainContour`. That region is also the fifth free Multi Layer object `get_board_summary`
-counted beside four pads with no read naming it, and a script emptying a board of its
-regions removes it with the rest (keep the region whose box equals `Board.BoardOutline`'s).
-Also asked: an option to carry the corner mounting holes along.
-
-Proposed by the entries: the tool sets that region's contour to the new shape, or checks it
-against the outline and reports it.
-
-Met again 2026-12-01 in four entries (findings 2026-12-01, "a new board's stack", point 1; "a second board
-of a project group placed", point 3; "a board's outline cut", point 1; "an existing four-layer
-board of about 260 parts", point 5), build `0.7.0-20261115-172812`: each `set_board_shape` on a saved board, never
-reshaped or reshaped before and reopened, read the outline back right and left the region on
-the old outline (Altium's default, or the previous shape). The workaround above held each
-time, one script.
 
 ### A89 - `route_connections` routes on layers it was not given - OPEN 2026-12-01
 
@@ -3215,5 +3179,84 @@ file's time moved and the edit read back by script after the reload; a read-only
 refused, left open and modified with its edit; the discard restoring the sheet, the file's
 content unchanged; save with discard refused). Offline 894/894, six of them new
 (`test_sandbox.py`, `ReloadDocumentToolTest`).
+
+Fixed in the commit that moves it here.
+
+### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - BUILT 2026-12-05, proof: the scenario test
+
+On a board made by `add_project_document(create=True)` (origin at absolute 0, 0) the call
+returned the outline and box asked, `get_board_summary` agreed and the board was drawn
+right, but `AreaSize` read 1486.6 mm² for a 50 × 40 mm shape with one 5 mm rounded corner
+(expected 1994.6), and `PointInPolygon` was false at two points inside and true at one
+outside; a plain rectangle next gave 2200 mm² for 2000. `Board.UpdateBoardOutline` again
+from a script changed nothing; after save, close and reopen the region was right, and
+later calls on that board too. A10's live test checked `PointInPolygon` on a copied board,
+not a new one. Reported success with a wrong result: anything reading the board's region
+in that session (a pour, a DRC check against the outline, a placement test) may see a wrong
+shape. Local: reproduce in a live test on a new board, then a fix (the region rebuilt, or
+the board saved and reopened by the tool), or the call refused or flagged on a board never
+saved. Usage until then: save, close and reopen a new board before setting its shape is
+relied on. (2026-11-14, fifth entry, 2.) For the next run.
+
+Met again 2026-11-23 to 2026-11-30, build `0.7.0-20261115-172812`, in seven entries, and wider
+than the title: not only on a board just made (findings 2026-11-23, "setting up an existing
+empty board", point 1; 2026-11-25 (fourth), point 1; (fifth), point 1; (eleventh), point 2;
+2026-11-30, "a board made smaller", point 3; "two panel boards of embedded boards redrawn",
+points 1 and 3; "two panel boards emptied", point 3). On saved boards never reshaped, and on
+a board made by `add_project_document(create=True)` then saved, closed, reopened and Altium
+restarted, `set_board_shape` reported the outline and box asked while the board's own region
+(Multi Layer, kind board cutout, the "Default Layer Stack Region") kept Altium's default
+152.4 x 101.6 mm at (25.4, 25.4) mm, drawn as a dashed box over the board. The usage above
+(save, close and reopen first) did not help. The worst effect: the Gerber profile (`.GM`)
+drew the outline's four sides and then a diagonal to the stale region's first point in place
+of the closing side, so the outline sent to a fabricator was open. Workaround, held each
+time: the region found by a `BoardIterator` on `eRegionObject`, its contour set to the
+outline with `SetOutlineContour` (or its vertices) between `PCBM_BeginModify` and
+`PCBM_EndModify`, then `UpdateBoardOutline`; `Board.BoardOutline` is another object and has
+no `MainContour`. That region is also the fifth free Multi Layer object `get_board_summary`
+counted beside four pads with no read naming it, and a script emptying a board of its
+regions removes it with the rest (keep the region whose box equals `Board.BoardOutline`'s).
+Also asked: an option to carry the corner mounting holes along.
+
+Proposed by the entries: the tool sets that region's contour to the new shape, or checks it
+against the outline and reports it.
+
+Met again 2026-12-01 in four entries (findings 2026-12-01, "a new board's stack", point 1; "a second board
+of a project group placed", point 3; "a board's outline cut", point 1; "an existing four-layer
+board of about 260 parts", point 5), build `0.7.0-20261115-172812`: each `set_board_shape` on a saved board, never
+reshaped or reshaped before and reopened, read the outline back right and left the region on
+the old outline (Altium's default, or the previous shape). The workaround above held each
+time, one script.
+
+Cause: Altium does not move the board's own region (Multi Layer, kind board cutout, the
+"Default Layer Stack Region") with `Board.BoardOutline`; it stays on the default or on the
+old outline, and the Gerber profile, a pour or a DRC check read it. Checked 2026-12-05 in
+AD25: a copy of an example board gave a region of 784.77 mm² after a 50 x 40 mm shape with
+one 5 mm corner (expected 1994.63); a board just made by `add_project_document(create=True)`
+and saved did not reproduce the stale region on that first reshape (the region followed the
+outline: 1994.63 mm², the points right), so the title's case is not what fails today.
+Fix: `set_board_outline` takes `region`, the outline as a polygon (arcs every 2 degrees); the
+Delphi script finds the region (Multi Layer, kind board cutout, not in a component or pour,
+whose box is the old outline's or Altium's default 152.4 x 101.6 mm at 25.4, 25.4 mm), sets
+it with `SetOutlineContour` between `PCBM_BeginModify` and `PCBM_EndModify`, then
+`UpdateBoardOutline`, and reads back its contour and `Region.Area`. `set_board_shape` fails
+when either area is not the outline's within 0.05 %, and reports `region` (`area`,
+`outline_area`; `{"found": false}` for a board with none, not a failure). Not done: carrying
+mounting holes along (a feature). The tool description grew by about 210 characters.
+`render_pcb`'s A121: the board-size region it paints is the one this reshapes.
+
+Decided 2026-12-05 by the run, not the owner: the region's arcs are 2-degree pieces, because a
+contour has straight edges (0.02 % short of a full circle at most, inside the 0.05 %
+tolerance). The default region's position is accepted from the board origin or absolute.
+A board with no such region is reported, not failed, because there is nothing to mismatch.
+
+Test before (`LiveBoardRegionTest` in `server/tests/test_live_project_setup.py`, read by
+script from Altium): `test_a_saved_board` failed, `AssertionError: 784.77 != 1994.63 within
+0.997 : the region's area by Altium`; `test_a_board_just_made_then_saved` passed its first
+reshape on the old code (not reproduced; it then stopped on the tool's missing `region`).
+After: both pass in AD25 (a 50 x 40 mm shape with a 5 mm corner, then a 30 x 20 mm rectangle
+away from the origin; area, and containment at two points inside and two outside, from the
+region's contour read by script); `test_live_project_setup.py` 12/12; offline 900/900, six
+of them new (`test_project_setup.py`).
 
 Fixed in the commit that moves it here.

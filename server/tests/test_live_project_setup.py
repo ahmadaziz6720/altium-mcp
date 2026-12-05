@@ -441,6 +441,122 @@ class LiveBoardShapeTest(_Temp):
         self.assertFalse(modified(self.board), "a refused call changed the board")
 
 
+def board_regions(board):
+    """The board's own region(s) as Altium holds them, read by script, not
+    through the tool: the free Multi Layer regions of kind board cutout, each
+    as {"area": mm² by Altium, "points": [(x, y)] mm from the board origin,
+    "layer"}."""
+    out = script(f"""var
+    B : IPCB_Board;
+    It : IPCB_BoardIterator;
+    R : IPCB_Region;
+    C : IPCB_Contour;
+    I : Integer;
+    S : String;
+B := PCBServer.GetPCBBoardByPath('{board}');
+S := '';
+It := B.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eRegionObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+R := It.FirstPCBObject;
+while R <> nil do
+begin
+    if (R.Kind = eRegionKind_BoardCutout) and (not R.InComponent) and (not R.InPolygon) then
+    begin
+        C := R.MainContour;
+        S := S + 'R|' + FloatToStr(R.Area / 100000000.0) + '|' + IntToStr(R.Layer);
+        for I := 0 to C.Count - 1 do
+            S := S + '|' + IntToStr(C.x[I] - B.XOrigin) + ',' + IntToStr(C.y[I] - B.YOrigin);
+        S := S + #13#10;
+    end;
+    R := It.NextPCBObject;
+end;
+B.BoardIterator_Destroy(It);
+ResultText := S;""")
+    regions = []
+    for line in out.splitlines():
+        if not line.startswith("R|"):
+            continue
+        f = line.split("|")
+        pts = [tuple(int(v) / 10000 * 0.0254 for v in p.split(",")) for p in f[3:]]
+        regions.append({"area": float(f[1].replace(",", ".")) * 0.0254 ** 2, "layer": int(f[2]), "points": pts})
+    return regions
+
+
+def polygon_area_mm2(pts):
+    n = len(pts)
+    return abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))) / 2
+
+
+def inside_polygon(x, y, pts):
+    """Whether (x, y) is inside the polygon pts (even-odd rule)."""
+    hit = False
+    for i in range(len(pts)):
+        (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+# A 50 x 40 mm board with its lower left corner rounded (5 mm): 1994.63 mm²
+CORNER_MM = [[5, 0], [50, 0], [50, 40], [0, 40],
+             {"x": 0, "y": 5, "arc_center": [5, 5], "clockwise": False}]
+CORNER_AREA = 2000 - 25 * (1 - math.pi / 4)
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class LiveBoardRegionTest(_Temp):
+    """A25: Altium keeps the board's own region (Multi Layer, board cutout,
+    the Default Layer Stack Region) on its default 152.4 x 101.6 mm or on the
+    old outline; set_board_shape sets it to the new one. Read back from
+    Altium by script, never from the tool's result."""
+
+    def check_region(self, board, area, in_points, out_points):
+        regions = board_regions(board)
+        self.assertEqual(len(regions), 1, f"the board's own region: {regions}")
+        region = regions[0]
+        self.assertAlmostEqual(region["area"], area, delta=area * 0.0005, msg="the region's area by Altium")
+        self.assertAlmostEqual(polygon_area_mm2(region["points"]), area, delta=area * 0.0005,
+                               msg="the area of the region's contour")
+        for x, y in in_points:
+            self.assertTrue(inside_polygon(x, y, region["points"]), f"({x}, {y}) mm is inside the board")
+        for x, y in out_points:
+            self.assertFalse(inside_polygon(x, y, region["points"]), f"({x}, {y}) mm is outside the board")
+
+    def reshape_twice(self, board):
+        # A 50 x 40 mm shape with one 5 mm rounded corner; points inside, one
+        # beyond the board, one inside the box but outside the rounded corner
+        out = tool(main.set_board_shape(None, outline=CORNER_MM, unit="mm", board_path=board))
+        self.assertTrue(out.get("success"), out)
+        self.check_region(board, CORNER_AREA, [(25, 20), (45, 35)], [(60, 20), (1, 1)])
+        self.assertAlmostEqual(out["region"]["area"], CORNER_AREA, delta=CORNER_AREA * 0.0005)
+        # Again, on a board the region now follows: a 30 x 20 mm rectangle away from the origin
+        out = tool(main.set_board_shape(None, outline=[[10, 10], [40, 10], [40, 30], [10, 30]], unit="mm",
+                                        board_path=board))
+        self.assertTrue(out.get("success"), out)
+        self.check_region(board, 600, [(25, 20), (11, 11)], [(5, 5), (45, 20), (25, 35)])
+
+    @unittest.skipUnless(WIFI.exists(), f"Altium's example board is not at {WIFI}")
+    def test_a_saved_board(self):
+        board = str(self.tmp / "region.PcbDoc")
+        shutil.copyfile(WIFI, board)
+        open_board(board)
+        self.assertEqual(len(board_regions(board)), 1, "the example board has one board region of its own")
+        self.reshape_twice(board)
+
+    def test_a_board_just_made_then_saved(self):
+        prj = self.tmp / "Region.PrjPcb"
+        self.assertTrue(tool(main.create_project(None, str(prj)))["success"])
+        board = str(self.tmp / "Region.PcbDoc")
+        self.assertTrue(tool(main.add_project_document(None, str(prj), board, create=True))["success"])
+        save(board)
+        regions = board_regions(board)
+        self.assertEqual(len(regions), 1, f"the new board's own region: {regions}")
+        self.assertAlmostEqual(regions[0]["area"], 152.4 * 101.6, delta=1, msg="Altium's default region")
+        self.reshape_twice(board)
+
+
 # A 3000 x 2000 mil rounded rectangle (250 mil corners) drawn on a mechanical
 # layer, its pieces out of order and some reversed: T is a track (x1, y1, x2,
 # y2), A an arc (cx, cy, r, start, end), mils and degrees

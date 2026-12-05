@@ -2031,7 +2031,7 @@ begin
             Result := SetLayerStack(RequestText(RequestData, 'stack_spec', ''),
                 RequestText(RequestData, 'dry_run', 'false') = 'true');
         'set_board_outline':
-            Result := SetBoardOutline(RequestText(RequestData, 'outline', ''));
+            Result := SetBoardOutline(RequestText(RequestData, 'outline', ''), RequestText(RequestData, 'region', ''));
         'board_layer_shapes':
             Result := GetBoardLayerShapes(RequestText(RequestData, 'layer', ''));
         'make_pcblib_from_board':

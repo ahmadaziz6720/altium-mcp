@@ -7,6 +7,7 @@ Run from server/:  python -m unittest tests.test_project_setup -v
 import asyncio
 import codecs
 import json
+import math
 import os
 import sys
 import tempfile
@@ -330,6 +331,20 @@ def echo_outline(params):
     return {"success": True, "result": "\n".join(recs + ["B|0|0|30000000|20000000", "M|1", "F|C:\\b.PcbDoc"])}
 
 
+def region_reply(altium_area=None):
+    """set_board_outline as Altium answers it once the board's own region
+    follows: the outline's vertices, then the region's points as sent and
+    its area, in square mils (altium_area when given)."""
+    def reply(params):
+        out = echo_outline(params)["result"]
+        pts = [tuple(int(v) for v in p.split("|")) for p in params["region"].split(";")]
+        mils = [(x / 10000, y / 10000) for x, y in pts]
+        area = ps.polygon_area(mils) if altium_area is None else altium_area
+        out += "\nRN|1\n" + "\n".join(f"R|{x}|{y}" for x, y in pts) + f"\nRA|{abs(area)}"
+        return {"success": True, "result": out}
+    return reply
+
+
 class SetBoardShapeTest(unittest.TestCase):
     def test_outline_read_back(self):
         out, calls = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": echo_outline})
@@ -346,6 +361,58 @@ class SetBoardShapeTest(unittest.TestCase):
         out, _ = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": other})
         self.assertFalse(out["success"])
         self.assertIn("differs", out["error"])
+
+    def test_the_boards_own_region_is_sent_and_read_back(self):
+        """A25: the shape goes to Altium as a polygon for the board's own
+        region too, and its area is read back against the outline's."""
+        out, calls = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": region_reply()})
+        self.assertTrue(out["success"], out)
+        sent = [tuple(int(v) for v in p.split("|")) for p in calls[0][1]["region"].split(";")]
+        self.assertGreater(len(sent), 40, "the rounded corner is pieces of a few degrees")
+        self.assertEqual((min(p[0] for p in sent), min(p[1] for p in sent), max(p[0] for p in sent),
+                          max(p[1] for p in sent)), (0, 0, 20000000, 10000000))
+        want = 2000 * 1000 - 200 ** 2 * (1 - math.pi / 4)
+        self.assertAlmostEqual(out["region"]["outline_area"], want, delta=0.2)
+        self.assertAlmostEqual(out["region"]["area"], want, delta=want * 0.0003)
+
+    def test_the_region_in_the_unit_asked(self):
+        out, _ = run(main.set_board_shape(None, outline=[[0, 0], [50, 0], [50, 40], [0, 40]], unit="mm"),
+                     {"set_board_outline": region_reply()})
+        self.assertTrue(out["success"], out)
+        self.assertEqual(out["region"], {"area": 2000.0, "outline_area": 2000.0})
+
+    def test_a_region_left_on_the_old_outline_fails_the_call(self):
+        # What Altium did before: the outline right, the region on its default 152.4 x 101.6 mm
+        def stale(params):
+            reply = echo_outline(params)["result"]
+            old = [(1000, 1000), (7000, 1000), (7000, 5000), (1000, 5000)]
+            area = 6000 * 4000
+            reply += "\nRN|1\n" + "\n".join("R|%d|%d" % (x * 10000, y * 10000) for x, y in old) + f"\nRA|{area}"
+            return {"success": True, "result": reply}
+        out, _ = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": stale})
+        self.assertFalse(out["success"])
+        self.assertIn("region does not follow the outline", out["error"])
+        self.assertEqual(out["region"]["area"], 24000000)
+        # The outline itself was right: only the region is named
+        self.assertEqual(out["outline"], ROUNDED)
+
+    def test_a_region_altium_gives_another_area_fails_the_call(self):
+        out, _ = run(main.set_board_shape(None, outline=ROUNDED),
+                     {"set_board_outline": region_reply(altium_area=1.0)})
+        self.assertFalse(out["success"])
+        self.assertIn("Altium gives it", out["error"])
+
+    def test_a_region_of_too_few_points_fails_the_call(self):
+        def bare(params):
+            reply = echo_outline(params)["result"] + "\nRN|1\nR|0|0\nR|10000|0\nRA|0"
+            return {"success": True, "result": reply}
+        out, _ = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": bare})
+        self.assertFalse(out["success"])
+
+    def test_a_board_without_a_region_is_not_failed(self):
+        out, _ = run(main.set_board_shape(None, outline=ROUNDED), {"set_board_outline": echo_outline})
+        self.assertTrue(out["success"], out)
+        self.assertEqual(out["region"], {"found": False})
 
     def test_from_a_layer(self):
         lines = ["L|Board Shape"]

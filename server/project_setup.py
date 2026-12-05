@@ -33,6 +33,15 @@ UNITS = {"mil": 1.0, "mm": MILS_PER_MM}
 TOLERANCE_MILS = 0.1
 # An arc edge is checked as straight pieces at most this many degrees apart
 ARC_STEP_DEG = 5.0
+# The pieces the arcs of the board's own region are made of, and those its
+# area is measured by
+REGION_STEP_DEG = 2.0
+REGION_AREA_STEP_DEG = 0.25
+# How far the region's area may be from the outline's, as a share of it (the
+# pieces of REGION_STEP_DEG lose 0.02 % of a full circle at most), and in
+# square mils
+REGION_AREA_TOLERANCE = 0.0005
+REGION_AREA_SLACK_MILS2 = 1.0
 # A document's kind, by its extension, for a new document
 NEW_KINDS = {".schdoc": "SCH", ".pcbdoc": "PCB", ".schlib": "SCHLIB", ".pcblib": "PCBLIB"}
 
@@ -75,16 +84,42 @@ def _arc_points(v, nxt, steps_deg=ARC_STEP_DEG):
     return pts
 
 
-def polyline(vertices) -> List[Tuple[float, float]]:
-    """The outline as straight pieces, arcs every ARC_STEP_DEG degrees, mils."""
+def polyline(vertices, step_deg=ARC_STEP_DEG) -> List[Tuple[float, float]]:
+    """The outline as straight pieces, arcs every step_deg degrees
+    (ARC_STEP_DEG), mils."""
     pts = []
     n = len(vertices)
     for i, v in enumerate(vertices):
         if v.get("arc"):
-            pts.extend(_arc_points(v, vertices[(i + 1) % n]))
+            pts.extend(_arc_points(v, vertices[(i + 1) % n], step_deg))
         else:
             pts.append((v["x"], v["y"]))
     return pts
+
+
+def outline_area(vertices) -> float:
+    """The area the outline encloses, square mils, its arcs in steps of
+    REGION_AREA_STEP_DEG (3 ppm short of a full circle at most)."""
+    return abs(polygon_area(polyline(vertices, REGION_AREA_STEP_DEG)))
+
+
+def region_records(vertices) -> str:
+    """The outline as the polygon of the board's own region, 'x|y' in
+    internal units joined by ';': a region's contour has straight edges, so
+    its arcs are pieces REGION_STEP_DEG degrees apart (0.75 micron off a
+    5 mm radius, 0.02 % short of a full circle's area)."""
+    return ";".join(f"{_coord(x)}|{_coord(y)}" for x, y in polyline(vertices, REGION_STEP_DEG))
+
+
+def check_region(points, altium_area, vertices) -> Tuple[float, float, bool]:
+    """The board's own region as read back (its contour points in mils and
+    the area Altium gives it in square mils) against the outline asked for:
+    (the contour's area, the outline's area, whether both areas are the
+    outline's within REGION_AREA_TOLERANCE), square mils."""
+    want = outline_area(vertices)
+    got = abs(polygon_area(points)) if len(points) >= 3 else 0.0
+    slack = max(REGION_AREA_TOLERANCE * want, REGION_AREA_SLACK_MILS2)
+    return got, want, abs(got - want) <= slack and abs(altium_area - want) <= slack
 
 
 def polygon_area(pts) -> float:

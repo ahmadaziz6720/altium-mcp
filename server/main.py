@@ -9998,6 +9998,9 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
     no area, an arc whose ends are not on one circle, a layer with no closed
     shape (its open ends are given).
 
+    The board's own region (Multi Layer, board cutout) is set to the shape
+    too and read back: an area unlike the outline's fails the call.
+
     Args:
         outline (list): The vertices, as above.
         unit (str): "mil" (default) or "mm", for outline and the result.
@@ -10010,6 +10013,7 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
         str: JSON with board, unit, outline (the board's outline read back
              from Altium, in the form given above), vertex_count,
              bounding_box (x1, y1, x2, y2, width, height, from Altium),
+             region (area, outline_area; found false when there is none),
              board_modified, and with mechanical_layer from_layer (layer,
              pieces used, other_closed_shapes as boxes, not_closed).
     """
@@ -10064,7 +10068,8 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
                                "from_layer": from_layer}, indent=2)
 
     response = await altium_bridge.execute_command("set_board_outline", {
-        "outline": project_setup.encode(verts), "board_path": board_path})
+        "outline": project_setup.encode(verts), "region": project_setup.region_records(verts),
+        "board_path": board_path})
     if not response.get("success", False):
         return json.dumps({"success": False, "error": response.get("error", "unknown error")})
     recs = _shape_lines(response.get("result", ""))
@@ -10091,6 +10096,24 @@ async def set_board_shape(ctx: Context, outline: list = None, unit: str = "mil",
         result["success"] = False
         result["error"] = "Altium's board outline differs from the one asked for"
         result["asked"] = asked
+    # The board's own region (A25) must be the outline too: Altium leaves it
+    # on the old one, and a pour, a DRC check or the Gerber profile reads it
+    if recs.get("RN", ["RN|0"])[0] != "RN|1":
+        result["region"] = {"found": False}
+    else:
+        points = [tuple(int(v) / project_setup.COORD_PER_MIL for v in r.split("|")[1:3]) for r in recs.get("R", [])]
+        try:
+            altium_area = float(recs["RA"][0].split("|", 1)[1].replace(",", "."))
+        except (KeyError, IndexError, ValueError):
+            altium_area = 0.0
+        got, want, same = project_setup.check_region(points, altium_area, verts)
+        area = {"area": round(got / factor ** 2, 3), "outline_area": round(want / factor ** 2, 3)}
+        result["region"] = area
+        if not same and result["success"]:
+            result["success"] = False
+            result["error"] = (f"the board's own region does not follow the outline: it encloses {area['area']} "
+                               f"{unit}² (Altium gives it {round(altium_area / factor ** 2, 3)}), the outline "
+                               f"{area['outline_area']} {unit}²")
     return json.dumps(result, indent=2)
 
 

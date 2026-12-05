@@ -2724,6 +2724,173 @@ for an item whose test does not fail; the script lesson goes to group 8 (A100's 
 Usage: after a script changes a text, rebuild it as above, or save, close and reopen before
 `run_drc`.
 
+### A88 - No tool saves a board or a library, a scripted save once wrote nothing, and `reload_document` keeps a project sheet's edits - CLOSED 2026-12-05
+
+Sorted out of the entries of 2026-11-25 (sixth), point 3; (seventh), point 1; (ninth), point
+2; 2026-11-30 ("a four-layer board routed", point 2; "silkscreen of a dense four-layer
+board", point 9; "BOM comments", point 4; "two fabrication panels", point 2), build
+`0.7.0-20261115-172812`. A38's and A48's usage asks for a save, close and reopen, and no
+tool does any of the three: every session did it by `run_altium_script`.
+
+Work lost once: a script `Client.GetDocumentByPath(<board>)`, `DoFileSave('PCB')`,
+`Client.CloseDocument`, `Client.OpenDocument` returned "saved, closed, reopened;
+modified=False" with no error, but the file's time on disk was unchanged: nothing was
+written, and the close dropped every edit of the session (about 400 tracks, 250 vias, 8
+pours, 9 rules, 3 net classes). Rebuilt in about 15 `place_copper` calls. The sandbox's
+`SaveDoc(<path>)` did write (the file's time changed at once), in that session and four
+others, boards and libraries alike (`create_footprints_batch` leaves its library modified).
+
+A board that cannot be saved: after two scripts died between `PCBServer.PreProcess` and
+`PostProcess` (A100 (i)), `SaveDoc` and `IServerDocument.DoFileSave` raised Altium's "A
+command is currently active and save cannot be completed at this time. Do you want to save
+copy of current document?", answered by the tool; the board stayed modified while
+`run_altium_script` returned success with "modified=True" in its own text. Another board,
+opened fresh, saved. Workaround: `Modified` set False, closed, opened again, drawn again.
+
+Lesson: read the file's time after a save and before any close.
+
+Proposed by the entries: a `save_document` (or an op on an existing tool) that saves, checks
+the file was written, and optionally closes and reopens; it reports a document it could not
+save. Not decided.
+
+Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): a `save` argument on upstream's `reload_document`, after the update: saved, the file's time and size checked, then closed and opened again; not written, the call fails naming the document and leaves it open and modified.
+
+Met again 2026-12-01 (findings 2026-12-01, "a library footprint's 3D body checked", point 3; "a mistaken
+ECO undone", point 1), build `0.7.0-20261115-172812`: an Update run by mistake left documents of other projects changed
+in memory. In one session, closed unsaved by script (`SetModified(False)`,
+`Client.CloseDocument`) and opened again, ten documents came back clean, the files' times
+unchanged. In the other, neither `Client.CloseDocument` nor `DoFileLoad` (it returned True)
+reloaded a sheet of an open project: the changed values read back, and the next Update PCB
+compiled them, until the project was closed and opened again. `get_project_info` called every
+sheet "open", not "modified", throughout, and it reads the focused project only. Asked: a list
+of the open documents with unsaved changes across projects, and a reload that works on a
+project's documents. Upstream's `list_open_documents` and `reload_document` are merged in
+`ad25`, not released: whether that reload re-reads a sheet of an open project is for R1 and
+this item's test.
+
+Checked 2026-12-05 after the update (R1), on a copy of Altium's SpiritLevel-SL1 example, its
+project open: `list_open_documents` meets the list asked for, every document open in Altium
+across projects (16 then) with `kind`, `modified` (true for a sheet edited by script) and
+`active`. `reload_document` does not meet the reload, and reports success with a wrong
+result: a part's Comment on a sheet of that project changed by script from `120R` to a test
+value, `reload_document(discard_changes=true)` answered `success` true with the file's size
+and time (the file unchanged), and a script then read the test value back; `preview_eco`
+compiled it as a comment change and a screenshot of the sheet showed it. The tool does
+`SetModified(False)`, `Client.CloseDocument`, `Client.OpenDocument`, the way the entry of
+2026-12-01 found failing for a sheet of an open project. Not met either: a save (group 2's
+`save`). For group 2: the save's test reads the edit back after the reload, on a board and
+on a sheet of an open project; there the reload needs another way (the project closed and
+opened again served in that entry) or fails naming the document.
+
+Met again 2026-12-05 (findings 2026-12-05, point 5), the scenario test of build
+`0.8.0-20261205-114339`: after `edit_schematic` `delete_component` on a sheet of an open
+project (left unsaved), `reload_document(discard_changes=true)` answered success with the
+file's unchanged size and time, and the part stayed gone (`get_schematic_pins` gave it no
+pin, `compare_netlist` still listed its two pins removed, the sheet's flag read 0); closing
+and opening the sheet by script did not bring it back either; closing and opening the
+project did. A lead for the reload: `rollback_altium_script(discard_unsaved=true)` on a sheet
+of the same open project, after a script had changed a part's Comment, did restore it (read
+back by script and by `get_project_components`); whatever it does to reopen may serve here.
+And the scripted save again: a script's `DoFileSave('PCB')` on the board wrote nothing (file
+time unchanged), and the close after it dropped the board's edits.
+
+Done 2026-12-05 in Run 2026-12-01 (group 2). Cause, the save: no tool saved, a script's
+`DoFileSave('PCB')` wrote nothing, and Altium clears a document's modified flag even after a
+save that wrote nothing (a read-only file, found by this item's test), so a close after it
+asks nothing. Cause, the discard: Altium keeps a closed sheet of an open project in memory
+and opens that copy again, edits and all, unless the file's time changed. Measured live on
+the example's sheet: closed and opened in one script run, or in two, the edit stayed; with
+the file's time moved between two runs, the sheet came back from disk. That is what
+`rollback_altium_script(discard_unsaved=true)` did, by writing its snapshot back.
+
+Fix: `reload_document(save=true)`, one new argument, default false, refused with
+`discard_changes`. The document is saved through the sandbox by its `SaveDoc` (marked
+modified, `DoFileSave('')`), so a dialog the save raises is answered and listed
+(`dialogs_closed`); the file's time and size are read before and after; written and no
+longer modified, it is reloaded as before; else the call fails naming the document, which
+is marked modified again and left open, nothing closed. `reload_document(discard_changes=true)`
+now closes in one run (the `.pas` gained a `step`: `close`, reporting `dropped_changes`, and
+`open`), moves the file's time when changes were dropped (its content untouched) and opens
+it in a second; a time it cannot move fails the call instead of success. The description
+grew 201 characters; README's line says both.
+
+Decided 2026-12-05 by the run, not the owner: the discard reload made true by moving the
+file's time between a close and an open in two runs, at the cost of one more call into
+Altium and the file's time set to now on a discard that dropped changes, because it restores
+the sheet (the rollback's way, measured) where the other choice only made the call report
+that it did not.
+Decided 2026-12-05 by the run, not the owner: the save made through the sandbox's quick
+helper, as `rollback_altium_script` closes documents, not through the bridge, because the
+sandbox answers a dialog the save raises (Altium's "A command is currently active ...")
+where a bridge command would wait on it until its timeout.
+Decided 2026-12-05 by the run, not the owner: after a save that wrote nothing the document
+is marked modified again, because Altium had cleared the flag and a document shown saved
+closes without a prompt, the loss this item started from.
+
+Test before (`server/tests/test_live_reload_document.py`, copies of SpiritLevel-SL1's board
+and `.PcbLib`, and its power sheet in a one-sheet project): 6 tests, 1 failure, 5 errors.
+The five calls with `save`: `TypeError: reload_document() got an unexpected keyword argument
+'save'`; the discard: `AssertionError: 'R13=A88TEST' != 'R13=120R' : the discarded edit is
+still there`. After: 6/6 pass in AD25 (a board, a library and a project's sheet saved, the
+file's time moved and the edit read back by script after the reload; a read-only sheet
+refused, left open and modified with its edit; the discard restoring the sheet, the file's
+content unchanged; save with discard refused). Offline 894/894, six of them new
+(`test_sandbox.py`, `ReloadDocumentToolTest`).
+
+Fixed in `7bb6578`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
+
+Held 2026-12-05: the scenario test of build 0.8.0-20261205-162656 (findings 2026-12-05, second entry, point 1): `reload_document(save=true)` wrote a board edited by tools (its shape and four vias), a footprint library with a footprint just added and a sheet of the open project with a new parameter, each file's size and time changed and the edits read back after the reload and again after the project was closed and opened; a read-only library refused, left open and modified with its footprint; `discard_changes=true` after `delete_component` on the open project's sheet brought the part back, `compare_netlist` against a snapshot taken before "The netlist is the same"; no argument on a modified document, and `save` with `discard_changes`, refused.
+
+The same point's small part, the refusal's wording and a save's result that does not say it saved, is A124.
+
+### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - CLOSED 2026-12-05
+
+Sorted out of the entry of 2026-12-01 ("a rule's scope tested", point 5), build `0.7.0-20261115-172812`.
+`modify_pcb_objects` with `new_net` on two vias with no net reported `changed` 2, and a script
+read them on the new net at once; after a save, close and reopen, `run_drc` and
+`delete_pcb_objects` both gave them no net. Whether the change was not registered for the
+save, or Altium drops the net of a via touching nothing when it opens a board, was not looked
+at. Reported success.
+
+Proposed: local; a live test first (vias touching nothing and vias on copper, saved and
+reopened), then a fix or a usage line.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 2), because the cause
+was left open and either way keeps the result true: a probe first; the change not
+registered for the save, fixed in the tool; Altium dropping the net of a via touching
+nothing at a load, one line in the description and the item closed as usage.
+
+Cause: the change was not registered for the save, and touching copper has nothing to do
+with it. The tool set the object's `Net` alone; for an object on no net Altium then reads
+it on the new net until the board is saved, closed and opened again, and after that it is
+on no net. Checked 2026-12-05 in AD25 on a copy of an example board, five vias on no net
+touching nothing, each set by script and the board saved (`SaveDoc`), its project closed and
+opened again (`DM_OpenProject`): `Net` set alone lost the net; `IPCB_Net.AddPCBObject` alone,
+both, and a via made on the net kept it. On the old code a via made on a net and moved to
+another net by the tool, or taken off it, kept that after the reopen; so did a polygon given
+another net, checked with the fix.
+
+Fix: `EditPCBObjects` (`pcb_utils.pas`) also adds the object to the new net
+(`NewNet.AddPCBObject`) after setting its `Net`, between `PCBM_BeginModify` and
+`PCBM_EndModify`. No tool description changed.
+
+Decided 2026-12-05 by the run, not the owner: the test's vias touching nothing stand above
+the board, because the example board is poured on both sides and has no spot inside its
+outline 2 mm clear of copper, and off the board they touch nothing at all.
+
+Test before (`server/tests/test_live_via_net.py`, new: six vias placed by script, read by
+script from Altium after the save and reopen): failed, `AssertionError: nets not kept after
+the reopen`: the two vias touching nothing and the two on a track of the net, each given
+that net by the tool (`changed` 1 each), on no net; the via moved to another net and the one
+taken off kept theirs. After: it passes (1/1); `test_live_unrouted` 4/4, which deletes through
+the same command; `test_live_drc` 4 of 14 passed, the other ten and a second run of the new
+test refused by the server's memory limit (Altium at 3.77 GB), left to group 2's live pass
+after a restart; offline 900/900.
+
+Fixed in `68219d7`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
+
+Held 2026-12-05: the scenario test of build 0.8.0-20261205-162656 (findings 2026-12-05, second entry, point 2): two vias touching nothing and two on a track of a net, placed with no net and given a net by `modify_pcb_objects` (`changed` 2 each), kept their nets after `reload_document(save=true)` and after the project was closed and opened by script; `delete_pcb_objects` (dry run, by net) and `run_drc` saw them on those nets.
+
 ## Not items
 
 ## Run 2026-11-14

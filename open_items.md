@@ -12,8 +12,13 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A123.** Sorted
-2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
+**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A124.** Sorted
+2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
+`build-20261205-162656`): A88 and A115 held and closed; A25 back to Open, its region set
+but `Board.BoardOutline` still wrong in the session, taken again into the run as group 2
+again (2); A124, new (the refusal and the save's result of `reload_document`), taken into
+group 3; A96 and A121 met again; point 5's lesson on `area` into the usage prose below.
+Sorted 2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
 to upstream 0.8.0): A84 held and closed; A121 (`render_pcb` paints a non-copper region over
 the board, reported success) and A122 (`route_path` placed a via with no ring), new, for the
 owner; a line in A112 (the resident's form listed as a dialog); A32, A39, A61, A88 and A96
@@ -94,6 +99,10 @@ Documents. The DRC report is open under a `file:///` name, and
 Closing Altium is not free of writes: a restart with nothing modified wrote a generated
 `.PrjPcbStructure` again and touched other generated files, so a restart hashes the open
 projects' files before and compares them after (Run 2026-11-22).
+`modify_pcb_objects` and `delete_pcb_objects` with `area` take only objects wholly inside it,
+a via's whole diameter: a 24 mil via with its centre 10 mil inside the box's edge matched
+nothing (the result's warning "No object matched the filters.", `success` true), a larger box
+took it (findings 2026-12-05, second entry, point 5).
 
 A17 and A18 went out together in `build-20261114-145312` (owner, 2026-11-14): one scenario
 test covers both. That test ran and held for both (findings 2026-11-14, second entry).
@@ -332,8 +341,11 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     2026-12-05 in the plan, not the owner, because the entry left the cause open and either
     way keeps the result true. Files: `server/main.py` (`modify_pcb_objects`), its `.pas`,
     tests.
+  - Again (2), 2026-12-05: A25's fix set the board's region but not `Board.BoardOutline` in
+    the session (group 2's check, findings 2026-12-05 second entry, point 3); fixed again
+    and checked again before group 3.
 - **Group 3, rules** (`server/main.py` `create_pcb_rule` and the rule tools, their `.pas`):
-  A38, A113. Cost: two default-model subagents (two probes), a release, a scenario test.
+  A38, A113, A124. Cost: two default-model subagents (two probes), a release, a scenario test.
   - A38, a probe first: what refreshes the batch DRC's rule order short of a reopen (what
     the rules editor's OK does). Not found, the way out: the tools that set a priority
     remove and add again the board's rules of that kind in priority order, so the order
@@ -356,6 +368,11 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     the description's example: each reported success with no word today. Not found: the
     example corrected alone, (a) and (b) stay Open with what was tried. Files:
     `server/main.py` (`create_pcb_rule`), its `.pas`, tests.
+  - A124 (taken in 2026-12-05 by the run, from group 2's check): `reload_document`'s refusal
+    of a modified document names `save=true` beside `discard_changes=true`, and a save's
+    result says it saved. Test first, offline where it can: the message and the result's
+    field missing today. Files: `server/main.py` (or the module `reload_document` is in),
+    tests.
 - **Group 4, routing, silkscreen and the DRC report** (`server/router.py`,
   `server/silkscreen.py`, `server/drc.py`, `server/main.py`): A94, A89, A93, A96, A123.
   Cost: five subagents (two probes), a release, a scenario test.
@@ -683,13 +700,22 @@ stand where these do not change them):
   of 28 modules, the two failing as on group 1's build. Release steps 1 to 5 by the main
   session: pushed, copied, venv built, registered in both projects, tag pushed, release
   page with no files. The listing: +473 characters (+0.2%). A115 in `68219d7`.
-- [ ] Group 2: scenario test (session id: `7e14ebcd-7ccb-438e-b23b-417605eb6dba`), its outcome sorted
+- [x] Group 2: scenario test (session id: `7e14ebcd-7ccb-438e-b23b-417605eb6dba`), its outcome sorted
   Altium restarted (611 files unchanged), 1129 MB; 1825 MB free. Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-162656.ps1` (`-Resume` for a resume),
   its output and errors beside it. Started 16:29 as pid 9044, its transcript written at
   once; watched by `watch.py` from the main session.
+  Ended 16:39, EXIT 0, not resumed (97 turns, 10 minutes, $5.08); its entry committed in
+  `64491a6`. Sorted by one default-model subagent (121,866 tokens, 3 minutes, 41 calls), as
+  decided: A88 and A115 held and closed; A25 back to Open, its title's symptom
+  (`Board.BoardOutline` in the session) failing, taken again below; A124, new, into group
+  3; A96 and A121 met again. The release page's scenario line replaced.
+- [ ] A25 again (2): committed
+- [ ] Group 2 again (2): tests and release (build: )
+- [ ] Group 2 again (2): scenario test (session id: ), its outcome sorted
 - [ ] A38: committed
 - [ ] A113: committed
+- [ ] A124: committed
 - [ ] Group 3: tests and release (build: )
 - [ ] Group 3: scenario test (session id: ), its outcome sorted
 - [ ] A94: committed
@@ -1300,6 +1326,11 @@ true`, folder as before), but Altium kept the report's `.html` open as a documen
 `list_open_documents` gave one per board checked, kind `PICKATASK`, path `file:///…\Design
 Rule Check - <board>.html`, after the file was gone. `Client.CloseDocument` by script closed
 it. Closing it in `run_drc` may also settle the WinError 32 above.
+
+Met again 2026-12-05 (findings 2026-12-05, second entry, point 4), the scenario test of build
+`0.8.0-20261205-162656`, nothing new: after one `run_drc` on a board its report's `.html`
+stayed open in Altium (`list_open_documents`, kind `PICKATASK`) when the file was gone;
+closed by script. Still for group 4.
 
 ### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - OPEN 2026-11-15
 
@@ -2972,6 +3003,10 @@ Proposed: a region that is not copper left out of the picture (or drawn as an ou
 `objects_in_area` giving a region's kind; upstream's code, so an issue or PR there as well.
 Not decided.
 
+Met again 2026-12-05 (the scenario test of build `0.8.0-20261205-162656`, named in its
+session's report, not in its findings entry): `render_pcb` still painted the board one flat
+grey.
+
 ### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-05, point 4, the scenario test of build
@@ -3001,186 +3036,22 @@ Proposed: local; a placement with only `visible` changes nothing but the visibil
 Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
 test first, because it is small and in the silk tool's files.
 
-## Waiting
+### A124 - `reload_document`'s refusal of a modified document does not name `save=true`, and a save's result does not say it saved - OPEN 2026-12-05
 
-### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
+Sorted out of the entry of 2026-12-05 (second), point 1, the scenario test of build
+`0.8.0-20261205-162656`, small, beside A88's fix that held. `reload_document` with no
+argument on a modified document is refused, rightly, but its message still says "Save it
+first, or pass discard_changes=true", not naming the `save=true` the same tool now has; and
+a successful `save=true` returns only the file's size and time, nothing saying the document
+was saved.
 
-It returns the Altium exe and the
-script path only, so a result cannot be tied to the code that ran. Until fixed, the release
-folder in `script_path` names the stamp, and its `BUILD.txt` the commit (`CLAUDE.md`,
-*Release and run*). Local: add the `manifest.json` version and the content of `BUILD.txt`
-when present; upstream PR for the version part.
-Fixed in `e2ecb5c`: the status adds `version` and `build` (the `BUILD.txt` line, `null` in a
-checkout); offline tests in `test_build_info.py`. Released in `build-20261112-101037`.
-Scenario test of that build held (2026-11-12, 1): `version` 0.7.0, `build` equal to the
-release folder's `BUILD.txt`, `script_path` in the same folder. Waits for the upstream PR
-for the version part.
+Proposed: local; the refusal names `save=true` beside `discard_changes=true`, and a save's
+result says it saved (one short field).
 
-### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: the upstream PR, not sent yet
+Decided 2026-12-05 by the run, not the owner: taken into group 3 of the run, test first
+(offline where it can), because it is small and in the files of A88's fix.
 
-On a 2-layer
-board with a 60 mil FR-4 core and a 0.4 mil solder mask on each side it returns
-`total_layers` 2, `total_thickness_mils` 2.8 (the two coppers only) and "No Dielectric",
-height 0, on both copper layers. The script walks `Board.ElectricalLayerIterator` and reads
-`LayerObject.Dielectric` of each copper layer, which is empty on AD25; a walk of
-`Board.LayerStack_V7` with `First/Next(eLayerClass_Dielectric)` lists all three (core
-h=60 mil, er=4.8, FR-4; masks h=0.4 mil, er=3.5). Local: list the stack in order from
-`LayerStack_V7`, the dielectric layers as entries of their own, and sum the thickness from
-them; upstream PR, the code is upstream's. (2026-11-12, 2.)
-Fixed in `975fe36`: `layers` is the stack top to bottom from `LayerStack_V7`
-(`eLayerClass_Physical`), copper and dielectric entries told apart by `material_type`,
-overlays and pastes left out; `total_thickness_mils` sums both, `total_layers` still counts
-copper, `dielectric_layers` added. A dielectric with no type set reads `eNoDielectric` on
-AD25 and is given as "Dielectric". Live test `tests/test_live_layer_stackup.py`
-(`ALTIUM_LIVE=1`): a new board (16.2 mil) and a copy of the 16-layer Mini PC example
-(cores and prepregs in turn, 79.84 mil); 2/2 pass in AD25, 2/2 fail on the old script.
-Released in `build-20261112-120520`. Scenario test of that build held (2026-11-12, third
-entry, 1): mask 0.4 / copper 1.4 / core 60 (FR-4, er 4.8) / copper 1.4 / mask 0.4,
-`total_thickness_mils` 63.6, `dielectric_layers` 3, as a `LayerStack_V7` walk gives.
-Waits for the upstream PR.
-
-Run 2026-11-22: following upstream PR #113 was offered in its opening question and not
-taken; it stays the owner's choice.
-
-Run 2026-12-01: upstream merged its own fix of this fault (#113) before that run; closing A2 as fixed upstream was offered in its opening question and not taken. The update's merge keeps upstream's code where `ad25`'s live test passes on it, and says so here.
-
-The merge of 2026-12-01 (A84) keeps `ad25`'s read for the dielectrics, with upstream's `substack_count` and `thickness_without_soldermask_mils` added, because upstream's code failed `ad25`'s live test `test_new_board` (it gives the copper layers only). The 16-layer example of that test was not run on the merged code: memory (A84).
-
-Checked 2026-12-05 after the update (R1), code: the merged `pcb_utils.pas` (merge `7031abe`)
-walks `Board.LayerStack_V7`, `ad25`'s read, and adds upstream's `substack_count` and
-`thickness_without_soldermask_mils`, as the line above says. A2 stays as it stands.
-
-### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
-
-9.3k characters for 38 rules, the scope
-given in `descriptor` and again in `filter1`/`filter2`. Local: one of the two, and upstream
-PR. (2026-11-12, 6.)
-Fixed in `c011483`: `descriptor` is given as `constraint`, the scope cut from its end
-(kept whole when it does not end in the filters), and `filter2` is left out of a unary
-rule (`IPCB_Rule.IsUnary`; AD25 reports the Fanout rules binary). Offline tests in
-`test_pcb_rules.py`; live test `tests/test_live_pcb_rules.py` (a new board's default
-rules): 1/1 pass in AD25, fails on the old script. Released in `build-20261112-120520`.
-Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the scope once,
-`filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
-9 %): what is left is mostly the key names and indentation repeated on every rule.
-Waits for the upstream PR.
-
-### A88 - No tool saves a board or a library, a scripted save once wrote nothing, and `reload_document` keeps a project sheet's edits - BUILT 2026-12-05, proof: the scenario test
-
-Sorted out of the entries of 2026-11-25 (sixth), point 3; (seventh), point 1; (ninth), point
-2; 2026-11-30 ("a four-layer board routed", point 2; "silkscreen of a dense four-layer
-board", point 9; "BOM comments", point 4; "two fabrication panels", point 2), build
-`0.7.0-20261115-172812`. A38's and A48's usage asks for a save, close and reopen, and no
-tool does any of the three: every session did it by `run_altium_script`.
-
-Work lost once: a script `Client.GetDocumentByPath(<board>)`, `DoFileSave('PCB')`,
-`Client.CloseDocument`, `Client.OpenDocument` returned "saved, closed, reopened;
-modified=False" with no error, but the file's time on disk was unchanged: nothing was
-written, and the close dropped every edit of the session (about 400 tracks, 250 vias, 8
-pours, 9 rules, 3 net classes). Rebuilt in about 15 `place_copper` calls. The sandbox's
-`SaveDoc(<path>)` did write (the file's time changed at once), in that session and four
-others, boards and libraries alike (`create_footprints_batch` leaves its library modified).
-
-A board that cannot be saved: after two scripts died between `PCBServer.PreProcess` and
-`PostProcess` (A100 (i)), `SaveDoc` and `IServerDocument.DoFileSave` raised Altium's "A
-command is currently active and save cannot be completed at this time. Do you want to save
-copy of current document?", answered by the tool; the board stayed modified while
-`run_altium_script` returned success with "modified=True" in its own text. Another board,
-opened fresh, saved. Workaround: `Modified` set False, closed, opened again, drawn again.
-
-Lesson: read the file's time after a save and before any close.
-
-Proposed by the entries: a `save_document` (or an op on an existing tool) that saves, checks
-the file was written, and optionally closes and reopens; it reports a document it could not
-save. Not decided.
-
-Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): a `save` argument on upstream's `reload_document`, after the update: saved, the file's time and size checked, then closed and opened again; not written, the call fails naming the document and leaves it open and modified.
-
-Met again 2026-12-01 (findings 2026-12-01, "a library footprint's 3D body checked", point 3; "a mistaken
-ECO undone", point 1), build `0.7.0-20261115-172812`: an Update run by mistake left documents of other projects changed
-in memory. In one session, closed unsaved by script (`SetModified(False)`,
-`Client.CloseDocument`) and opened again, ten documents came back clean, the files' times
-unchanged. In the other, neither `Client.CloseDocument` nor `DoFileLoad` (it returned True)
-reloaded a sheet of an open project: the changed values read back, and the next Update PCB
-compiled them, until the project was closed and opened again. `get_project_info` called every
-sheet "open", not "modified", throughout, and it reads the focused project only. Asked: a list
-of the open documents with unsaved changes across projects, and a reload that works on a
-project's documents. Upstream's `list_open_documents` and `reload_document` are merged in
-`ad25`, not released: whether that reload re-reads a sheet of an open project is for R1 and
-this item's test.
-
-Checked 2026-12-05 after the update (R1), on a copy of Altium's SpiritLevel-SL1 example, its
-project open: `list_open_documents` meets the list asked for, every document open in Altium
-across projects (16 then) with `kind`, `modified` (true for a sheet edited by script) and
-`active`. `reload_document` does not meet the reload, and reports success with a wrong
-result: a part's Comment on a sheet of that project changed by script from `120R` to a test
-value, `reload_document(discard_changes=true)` answered `success` true with the file's size
-and time (the file unchanged), and a script then read the test value back; `preview_eco`
-compiled it as a comment change and a screenshot of the sheet showed it. The tool does
-`SetModified(False)`, `Client.CloseDocument`, `Client.OpenDocument`, the way the entry of
-2026-12-01 found failing for a sheet of an open project. Not met either: a save (group 2's
-`save`). For group 2: the save's test reads the edit back after the reload, on a board and
-on a sheet of an open project; there the reload needs another way (the project closed and
-opened again served in that entry) or fails naming the document.
-
-Met again 2026-12-05 (findings 2026-12-05, point 5), the scenario test of build
-`0.8.0-20261205-114339`: after `edit_schematic` `delete_component` on a sheet of an open
-project (left unsaved), `reload_document(discard_changes=true)` answered success with the
-file's unchanged size and time, and the part stayed gone (`get_schematic_pins` gave it no
-pin, `compare_netlist` still listed its two pins removed, the sheet's flag read 0); closing
-and opening the sheet by script did not bring it back either; closing and opening the
-project did. A lead for the reload: `rollback_altium_script(discard_unsaved=true)` on a sheet
-of the same open project, after a script had changed a part's Comment, did restore it (read
-back by script and by `get_project_components`); whatever it does to reopen may serve here.
-And the scripted save again: a script's `DoFileSave('PCB')` on the board wrote nothing (file
-time unchanged), and the close after it dropped the board's edits.
-
-Done 2026-12-05 in Run 2026-12-01 (group 2). Cause, the save: no tool saved, a script's
-`DoFileSave('PCB')` wrote nothing, and Altium clears a document's modified flag even after a
-save that wrote nothing (a read-only file, found by this item's test), so a close after it
-asks nothing. Cause, the discard: Altium keeps a closed sheet of an open project in memory
-and opens that copy again, edits and all, unless the file's time changed. Measured live on
-the example's sheet: closed and opened in one script run, or in two, the edit stayed; with
-the file's time moved between two runs, the sheet came back from disk. That is what
-`rollback_altium_script(discard_unsaved=true)` did, by writing its snapshot back.
-
-Fix: `reload_document(save=true)`, one new argument, default false, refused with
-`discard_changes`. The document is saved through the sandbox by its `SaveDoc` (marked
-modified, `DoFileSave('')`), so a dialog the save raises is answered and listed
-(`dialogs_closed`); the file's time and size are read before and after; written and no
-longer modified, it is reloaded as before; else the call fails naming the document, which
-is marked modified again and left open, nothing closed. `reload_document(discard_changes=true)`
-now closes in one run (the `.pas` gained a `step`: `close`, reporting `dropped_changes`, and
-`open`), moves the file's time when changes were dropped (its content untouched) and opens
-it in a second; a time it cannot move fails the call instead of success. The description
-grew 201 characters; README's line says both.
-
-Decided 2026-12-05 by the run, not the owner: the discard reload made true by moving the
-file's time between a close and an open in two runs, at the cost of one more call into
-Altium and the file's time set to now on a discard that dropped changes, because it restores
-the sheet (the rollback's way, measured) where the other choice only made the call report
-that it did not.
-Decided 2026-12-05 by the run, not the owner: the save made through the sandbox's quick
-helper, as `rollback_altium_script` closes documents, not through the bridge, because the
-sandbox answers a dialog the save raises (Altium's "A command is currently active ...")
-where a bridge command would wait on it until its timeout.
-Decided 2026-12-05 by the run, not the owner: after a save that wrote nothing the document
-is marked modified again, because Altium had cleared the flag and a document shown saved
-closes without a prompt, the loss this item started from.
-
-Test before (`server/tests/test_live_reload_document.py`, copies of SpiritLevel-SL1's board
-and `.PcbLib`, and its power sheet in a one-sheet project): 6 tests, 1 failure, 5 errors.
-The five calls with `save`: `TypeError: reload_document() got an unexpected keyword argument
-'save'`; the discard: `AssertionError: 'R13=A88TEST' != 'R13=120R' : the discarded edit is
-still there`. After: 6/6 pass in AD25 (a board, a library and a project's sheet saved, the
-file's time moved and the edit read back by script after the reload; a read-only sheet
-refused, left open and modified with its edit; the discard restoring the sheet, the file's
-content unchanged; save with discard refused). Offline 894/894, six of them new
-(`test_sandbox.py`, `ReloadDocumentToolTest`).
-
-Fixed in `7bb6578`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
-
-### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - BUILT 2026-12-05, proof: the scenario test
+### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-12-05
 
 On a board made by `add_project_document(create=True)` (origin at absolute 0, 0) the call
 returned the outline and box asked, `get_board_summary` agreed and the board was drawn
@@ -3259,48 +3130,96 @@ of them new (`test_project_setup.py`).
 
 Fixed in `98638f1`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
 
-### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - BUILT 2026-12-05, proof: the scenario test
+Failed 2026-12-05: the scenario test of build 0.8.0-20261205-162656 (findings 2026-12-05,
+second entry, point 3) held for the region and not for the title's symptom. The board's own
+region now follows every `set_board_shape`, read by script (area and points inside and
+outside): a saved board, 1994.63 mm² for the 50 x 40 mm shape with one 5 mm corner, then the
+same shape moved 10 mm from the origin; a board just made by `add_project_document(create=True)`,
+1994.66; a 30 x 20 mm shape from a mechanical layer, 600; kept after save and reopen. But
+`Board.BoardOutline`'s own polygon, what the entry of 2026-11-14 measured, is still wrong in
+the session after the call, reported success: on the board just made `AreaSize` 1486.63 mm²
+for 1994.63, (25, 20) mm outside and (60, 20) mm inside, that entry's very numbers; the
+second reshape of the saved board, and the first reshape of the new board after a save and
+reload, 2194.63 for 1994.63, with points left of and below the shape inside; the
+mechanical-layer shape 300 for 600. `UpdateBoardOutline` from a script changed nothing; a
+save and reload (`reload_document(save=true)`) healed it every time; Altium draws the shape
+right. The result's `outline_area` (1994.635 while `AreaSize` read 2194.63) is the asked
+outline's area, not Altium's, so the call cannot see it, and the live test reads the
+region's contour only. It matters for the server itself: `auto_place_silkscreen` keeps a
+label on the board by `BoardOutline.PointInPolygon`, so after a reshape in the same session
+it may take an off-board place for on-board or the reverse (not tried), and so may a script
+or a check reading the outline.
 
-Sorted out of the entry of 2026-12-01 ("a rule's scope tested", point 5), build `0.7.0-20261115-172812`.
-`modify_pcb_objects` with `new_net` on two vias with no net reported `changed` 2, and a script
-read them on the new net at once; after a save, close and reopen, `run_drc` and
-`delete_pcb_objects` both gave them no net. Whether the change was not registered for the
-save, or Altium drops the net of a via touching nothing when it opens a board, was not looked
-at. Reported success.
+Decided 2026-12-05 by the run, not the owner: the fix again (2), a probe first for what
+refreshes `Board.BoardOutline` in the session (the outline's own rebuild or invalidate
+calls, its contour set again, the board shape process Altium's own redefine runs, a board
+registration message); found, made inside `set_board_shape`; not found, the tool reads
+`BoardOutline.AreaSize` back and, when it differs from the shape, its result says so
+(`outline_area` Altium's, a warning that `reload_document(save=true)` heals it), never a
+save the caller did not ask; the live test reads `BoardOutline.AreaSize` and
+`PointInPolygon` too; because the result must be true and a silent save writes the user's
+file.
 
-Proposed: local; a live test first (vias touching nothing and vias on copper, saved and
-reopened), then a fix or a usage line.
+## Waiting
 
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 2), because the cause
-was left open and either way keeps the result true: a probe first; the change not
-registered for the save, fixed in the tool; Altium dropping the net of a via touching
-nothing at a load, one line in the description and the item closed as usage.
+### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
 
-Cause: the change was not registered for the save, and touching copper has nothing to do
-with it. The tool set the object's `Net` alone; for an object on no net Altium then reads
-it on the new net until the board is saved, closed and opened again, and after that it is
-on no net. Checked 2026-12-05 in AD25 on a copy of an example board, five vias on no net
-touching nothing, each set by script and the board saved (`SaveDoc`), its project closed and
-opened again (`DM_OpenProject`): `Net` set alone lost the net; `IPCB_Net.AddPCBObject` alone,
-both, and a via made on the net kept it. On the old code a via made on a net and moved to
-another net by the tool, or taken off it, kept that after the reopen; so did a polygon given
-another net, checked with the fix.
+It returns the Altium exe and the
+script path only, so a result cannot be tied to the code that ran. Until fixed, the release
+folder in `script_path` names the stamp, and its `BUILD.txt` the commit (`CLAUDE.md`,
+*Release and run*). Local: add the `manifest.json` version and the content of `BUILD.txt`
+when present; upstream PR for the version part.
+Fixed in `e2ecb5c`: the status adds `version` and `build` (the `BUILD.txt` line, `null` in a
+checkout); offline tests in `test_build_info.py`. Released in `build-20261112-101037`.
+Scenario test of that build held (2026-11-12, 1): `version` 0.7.0, `build` equal to the
+release folder's `BUILD.txt`, `script_path` in the same folder. Waits for the upstream PR
+for the version part.
 
-Fix: `EditPCBObjects` (`pcb_utils.pas`) also adds the object to the new net
-(`NewNet.AddPCBObject`) after setting its `Net`, between `PCBM_BeginModify` and
-`PCBM_EndModify`. No tool description changed.
+### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: the upstream PR, not sent yet
 
-Decided 2026-12-05 by the run, not the owner: the test's vias touching nothing stand above
-the board, because the example board is poured on both sides and has no spot inside its
-outline 2 mm clear of copper, and off the board they touch nothing at all.
+On a 2-layer
+board with a 60 mil FR-4 core and a 0.4 mil solder mask on each side it returns
+`total_layers` 2, `total_thickness_mils` 2.8 (the two coppers only) and "No Dielectric",
+height 0, on both copper layers. The script walks `Board.ElectricalLayerIterator` and reads
+`LayerObject.Dielectric` of each copper layer, which is empty on AD25; a walk of
+`Board.LayerStack_V7` with `First/Next(eLayerClass_Dielectric)` lists all three (core
+h=60 mil, er=4.8, FR-4; masks h=0.4 mil, er=3.5). Local: list the stack in order from
+`LayerStack_V7`, the dielectric layers as entries of their own, and sum the thickness from
+them; upstream PR, the code is upstream's. (2026-11-12, 2.)
+Fixed in `975fe36`: `layers` is the stack top to bottom from `LayerStack_V7`
+(`eLayerClass_Physical`), copper and dielectric entries told apart by `material_type`,
+overlays and pastes left out; `total_thickness_mils` sums both, `total_layers` still counts
+copper, `dielectric_layers` added. A dielectric with no type set reads `eNoDielectric` on
+AD25 and is given as "Dielectric". Live test `tests/test_live_layer_stackup.py`
+(`ALTIUM_LIVE=1`): a new board (16.2 mil) and a copy of the 16-layer Mini PC example
+(cores and prepregs in turn, 79.84 mil); 2/2 pass in AD25, 2/2 fail on the old script.
+Released in `build-20261112-120520`. Scenario test of that build held (2026-11-12, third
+entry, 1): mask 0.4 / copper 1.4 / core 60 (FR-4, er 4.8) / copper 1.4 / mask 0.4,
+`total_thickness_mils` 63.6, `dielectric_layers` 3, as a `LayerStack_V7` walk gives.
+Waits for the upstream PR.
 
-Test before (`server/tests/test_live_via_net.py`, new: six vias placed by script, read by
-script from Altium after the save and reopen): failed, `AssertionError: nets not kept after
-the reopen`: the two vias touching nothing and the two on a track of the net, each given
-that net by the tool (`changed` 1 each), on no net; the via moved to another net and the one
-taken off kept theirs. After: it passes (1/1); `test_live_unrouted` 4/4, which deletes through
-the same command; `test_live_drc` 4 of 14 passed, the other ten and a second run of the new
-test refused by the server's memory limit (Altium at 3.77 GB), left to group 2's live pass
-after a restart; offline 900/900.
+Run 2026-11-22: following upstream PR #113 was offered in its opening question and not
+taken; it stays the owner's choice.
 
-Fixed in `68219d7`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
+Run 2026-12-01: upstream merged its own fix of this fault (#113) before that run; closing A2 as fixed upstream was offered in its opening question and not taken. The update's merge keeps upstream's code where `ad25`'s live test passes on it, and says so here.
+
+The merge of 2026-12-01 (A84) keeps `ad25`'s read for the dielectrics, with upstream's `substack_count` and `thickness_without_soldermask_mils` added, because upstream's code failed `ad25`'s live test `test_new_board` (it gives the copper layers only). The 16-layer example of that test was not run on the merged code: memory (A84).
+
+Checked 2026-12-05 after the update (R1), code: the merged `pcb_utils.pas` (merge `7031abe`)
+walks `Board.LayerStack_V7`, `ad25`'s read, and adds upstream's `substack_count` and
+`thickness_without_soldermask_mils`, as the line above says. A2 stays as it stands.
+
+### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
+
+9.3k characters for 38 rules, the scope
+given in `descriptor` and again in `filter1`/`filter2`. Local: one of the two, and upstream
+PR. (2026-11-12, 6.)
+Fixed in `c011483`: `descriptor` is given as `constraint`, the scope cut from its end
+(kept whole when it does not end in the filters), and `filter2` is left out of a unary
+rule (`IPCB_Rule.IsUnary`; AD25 reports the Fanout rules binary). Offline tests in
+`test_pcb_rules.py`; live test `tests/test_live_pcb_rules.py` (a new board's default
+rules): 1/1 pass in AD25, fails on the old script. Released in `build-20261112-120520`.
+Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the scope once,
+`filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
+9 %): what is left is mostly the key names and indentation repeated on every rule.
+Waits for the upstream PR.

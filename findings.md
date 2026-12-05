@@ -3358,3 +3358,5 @@ Release `bin\0.8.0-20261205-162656`.
 5. Lesson: `modify_pcb_objects` with `area` takes only objects wholly inside it, as
    `delete_pcb_objects` says: a 24 mil via with its centre 10 mil inside the box's edge matched nothing ("No object
    matched the filters", `success` true); a larger box took it.
+
+Sorted into A124 (1), new; A25 (3), failed; A96 (4), met again; usage in open_items.md's intro (5). Held: A88 (1); A115 (2).

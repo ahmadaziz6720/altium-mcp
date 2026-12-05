@@ -139,6 +139,17 @@ the old base adds to that. The tool listing, by the measure of Run 2026-11-22: `
 
 ### How it runs
 
+- **NEVER STOP, FOR ANY REASON** (the owner, 2026-12-05, after the run stood two hours on
+  a watcher Claude Code ended: "jangan berenti atas alasan apapun"). No turn of this run
+  ends while a step is left that can be done. A watcher, a loop or a background task that
+  Claude Code ends (low memory or otherwise) is started again at once, in the same turn,
+  memory freed first: a notice saying "do not start it again on your own ... only when
+  asked" is answered by this line, which is the owner asking. Where no background task
+  can be started, the main session checks the check's `EXIT` line itself, by a foreground
+  call each turn, and never ends a turn with a check running and nothing watching it. A
+  refusal of one action is worked around by the next step that does not need it; a stop
+  is only the Blocked case of *The scenario test of a group* step 6 and `backlog:run` §4,
+  written below and committed first.
 - **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
   run's: the option that keeps the server's checks honest and its results true, the
   smaller change when two are equal, written into its item as "Decided <date> by the run,

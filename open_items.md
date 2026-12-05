@@ -609,6 +609,9 @@ stand where these do not change them):
 - [ ] Group 1: scenario test (session id: `34399e0c-04c0-4021-ad5c-2c1ae1529778`), its outcome sorted
   1592 MB free, Altium up since the restart (1158 MB, responding). Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-114339.ps1`, its output and errors beside it.
+  Started 11:46 as pid 20164. Its watcher (`watch.py`) was ended by Claude Code for low
+  memory at 11:53, the check itself still running and writing (1058 MB free); not started
+  again, as Claude Code's notice says, until the owner asks.
 - [x] A73: measured
   One Sonnet subagent beside group 1's scenario test, no Altium: 52,660 tokens, 1 minute, 11
   calls. Deferred: 3,993 tokens a turn for the names, about 2k per tool loaded.

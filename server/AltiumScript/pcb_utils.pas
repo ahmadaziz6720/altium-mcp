@@ -3274,12 +3274,45 @@ begin
     end;
 end;
 
+// Add the nets of Component's pads to Nets (name, with the net as its object)
+procedure AddComponentNets(Component: IPCB_Component; Nets: TStringList);
+var
+    GIt  : IPCB_GroupIterator;
+    Prim : IPCB_Primitive;
+begin
+    GIt := Component.GroupIterator_Create;
+    GIt.AddFilter_ObjectSet(MkSet(ePadObject));
+    Prim := GIt.FirstPCBObject;
+    while Prim <> nil do
+    begin
+        if (Prim.Net <> nil) and (Nets.IndexOf(Prim.Net.Name) < 0) then
+            Nets.AddObject(Prim.Net.Name, Prim.Net);
+        Prim := GIt.NextPCBObject;
+    end;
+    Component.GroupIterator_Destroy(GIt);
+end;
+
+// Bring the connection lines of the nets a move touched to the pads (A94).
+// A part moved by MoveToXY or MoveByXY between PCBM_BeginModify and
+// PCBM_EndModify kept its connections at its old place, and Net.Rebuild,
+// Board.ConnectivelyValidateNets and PCB:UpdateConnectivity left them there;
+// Board.CleanNet moves them, changes no copper and keeps open connections.
+// Called after PCBServer.PostProcess.
+procedure CleanMovedNets(Board: IPCB_Board; Nets: TStringList);
+var
+    i : Integer;
+begin
+    for i := 0 to Nets.Count - 1 do
+        Board.CleanNet(Nets.Objects[i]);
+end;
+
 // Set absolute position of a single component
 function SetComponentPosition(Designator: String; NewX, NewY: Float; Rotation: Float): String;
 var
     Board: IPCB_Board;
     Component: IPCB_Component;
     ResultProps: TStringList;
+    Nets: TStringList;
     xorigin, yorigin: TCoord;
 begin
     Board := GetBoardSafe(0);
@@ -3301,6 +3334,7 @@ begin
     yorigin := Board.YOrigin;
     
     ResultProps := TStringList.Create;
+    Nets := TStringList.Create;
     try
         PCBServer.PreProcess;
         PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
@@ -3315,6 +3349,8 @@ begin
         
         PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
         PCBServer.PostProcess;
+        AddComponentNets(Component, Nets);
+        CleanMovedNets(Board, Nets);
         
         Client.SendMessage('PCB:Zoom', 'Action=Redraw', 255, Client.CurrentView);
         
@@ -3328,6 +3364,7 @@ begin
         Result := '{"success": true, "result": ' + BuildJSONObject(ResultProps) + '}';
     finally
         ResultProps.Free;
+        Nets.Free;
     end;
 end;
 
@@ -3559,6 +3596,7 @@ var
     i              : Integer;
     MovedCount     : Integer;
     OutputLines    : TStringList;
+    Nets           : TStringList;
 begin
     // Retrieve the current board
     Board := GetBoardSafe(0);
@@ -3571,6 +3609,7 @@ begin
     // Create output properties
     ResultProps := TStringList.Create;
     MissingArray := TStringList.Create;
+    Nets := TStringList.Create;
     MovedCount := 0;
     
     try
@@ -3599,6 +3638,7 @@ begin
                 
                 // End modify
                 PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+                AddComponentNets(Component, Nets);
                 
                 MovedCount := MovedCount + 1;
             end
@@ -3611,6 +3651,7 @@ begin
         
         // End transaction
         PCBServer.PostProcess;
+        CleanMovedNets(Board, Nets);
         
         // Update PCB document
         Client.SendMessage('PCB:Zoom', 'Action=Redraw', 255, Client.CurrentView);
@@ -3635,6 +3676,7 @@ begin
     finally
         ResultProps.Free;
         MissingArray.Free;
+        Nets.Free;
     end;
 end;
 
@@ -4098,6 +4140,7 @@ var
     LayerStr         : String;
     LockStr          : String;
     MovedTexts       : TStringList;
+    Nets             : TStringList;
     Txt              : IPCB_Text;
     NewX, NewY       : Double;
     Rotation         : Double;
@@ -4119,6 +4162,7 @@ begin
     MissingArray := TStringList.Create;
     PlacedArray := TStringList.Create;
     MovedTexts := TStringList.Create;
+    Nets := TStringList.Create;
     PlacedCount := 0;
 
     try
@@ -4170,6 +4214,7 @@ begin
                         Component.Moveable := True;
 
                     PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+                    AddComponentNets(Component, Nets);
 
                     // Designator and comment text, when given (get_layout's form)
                     PlaceComponentText(Component, True, GetFieldFromPipeString(Entry, 6), xorigin, yorigin, MovedTexts);
@@ -4199,6 +4244,7 @@ begin
         end;
 
         PCBServer.PostProcess;
+        CleanMovedNets(Board, Nets);
 
         // Rebuild the stroke geometry of every text placed: batch DRC checks a
         // cached copy that scripted moves leave stale (see PlaceDesignatorsFromList)
@@ -4232,6 +4278,7 @@ begin
         MissingArray.Free;
         PlacedArray.Free;
         MovedTexts.Free;
+        Nets.Free;
     end;
 end;
 

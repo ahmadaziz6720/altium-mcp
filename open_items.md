@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93, A95 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
 2026-12-05, the fifth entry of 2026-12-05 (the scenario test of group 3 again (2)'s build,
 `build-20261205-201347`): A113 held and closed; A126, new, its refusals' wording, taken
 into group 4; A34, A96 and A125 met again. Sorted 2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
@@ -844,7 +844,13 @@ stand where these do not change them):
   beside A94, as decided: A113 held and closed; points 3 to 6 (the refusals' wording)
   A126, new, into group 4 by the run; A34, A96 and A125 met again. The release page's
   scenario line replaced. The release record in `6a03e14`.
-- [ ] A94: committed
+- [x] A94: committed
+  One default-model subagent, 139,817 tokens, 16 minutes, 81 calls in all, asked by the main
+  session before the commit whether `Board.CleanNet` strips the net from copper touching none of its pads (as
+  the GUI's Clean Net does): checked live, it keeps it, a fourth case added. Cause: a moved
+  part's connection objects stay at its old pads, `Net.Rebuild` makes them there again;
+  `Board.CleanNet` on the moved parts' nets moves them. New live module 4/4, offline
+  947/947; no description change. `place_components` fixed too (its "Decided").
 - [ ] A89: committed
 - [ ] A93: committed
 - [ ] A96: committed
@@ -994,21 +1000,6 @@ Proposed: local; each via's mask read from its dominant rule and tented vias lef
 `tented` value on the rule. Not decided.
 
 Decided 2026-12-01 in the plan, not the owner: the silk tools read each via's mask from its dominant rule and its own tenting; no `tented` value on `create_pcb_rule`, one line in its description that a negative expansion of at least the via's radius tents, because of the token rule and because the negative expansion held.
-
-### A94 - The ratsnest stays at parts' old places after a move by script - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-30 ("a board made smaller", point 2; "the owner's
-reading of the stale ratsnest", point 1), build `0.7.0-20261115-172812`. 73 parts moved by
-`run_altium_script` (`MoveToXY` between `PCBM_BeginModify` and `PCBM_EndModify`): the
-ratsnest lines on screen stayed at many parts' old places, also after
-`get_unrouted_connections`, `Net.Rebuild`, `ConnectivelyInValidate` on every net with
-`ConnectivelyValidateNets`, and a full redraw. The owner: the lines stay broken until a part
-is nudged by hand in the PCB editor, which brings that part's lines up to date.
-`set_component_position` and `move_components` move the same way (`pcb_utils.pas`), so
-likely the same; not checked through them. Closing and reopening not tried.
-
-Proposed: local; find what an interactive move does that the script does not. A test: move a
-part by the tool, then read the connection lines' end points against its pads. Not decided.
 
 ### A64 - No tool edits an existing footprint's primitives, pads or 3D body - OPEN 2026-11-22
 
@@ -3405,3 +3396,59 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
+
+### A94 - The ratsnest stays at parts' old places after a move by script - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entries of 2026-11-30 ("a board made smaller", point 2; "the owner's
+reading of the stale ratsnest", point 1), build `0.7.0-20261115-172812`. 73 parts moved by
+`run_altium_script` (`MoveToXY` between `PCBM_BeginModify` and `PCBM_EndModify`): the
+ratsnest lines on screen stayed at many parts' old places, also after
+`get_unrouted_connections`, `Net.Rebuild`, `ConnectivelyInValidate` on every net with
+`ConnectivelyValidateNets`, and a full redraw. The owner: the lines stay broken until a part
+is nudged by hand in the PCB editor, which brings that part's lines up to date.
+`set_component_position` and `move_components` move the same way (`pcb_utils.pas`), so
+likely the same; not checked through them. Closing and reopening not tried.
+
+Proposed: local; find what an interactive move does that the script does not. A test: move a
+part by the tool, then read the connection lines' end points against its pads. Not decided.
+
+The cause, found 2026-12-05 by a probe on a copy of an example board (one net's track
+deleted, its part moved by `move_components`, the connection object's ends read by script):
+the move leaves the net's connection objects at the pads' old centres, and none of these
+brought them to the pads: `Net.Rebuild` (it made them again at the old place, after
+`Board.AnalyzeNet` had removed them too), `Board.ConnectivelyValidateNets`,
+`Net.ConnectivelyInValidate` with it, `PCB:UpdateConnectivity` (`RebuildConnectivity`), a
+`MoveByXY(0, 0)` nudge between modify notices. `Board.AnalyzeNet` removed the connection
+(A3). `Board.CleanNet(Net)` moved it to the pads' new centres; run on every net of the
+board, it changed no track, arc or via (counts and positions the same) and kept the three
+open connections of a board with copper deleted. (`Board.ConnectivelyInValidate` does not
+exist: "Undeclared identifier".) Close and reopen not needed, not tried. Asked before the
+commit, as the GUI's "Clean Net" takes the net off copper that touches none of its pads:
+checked live, `Board.CleanNet` does not. A via given the net by `modify_pcb_objects`
+`new_net` and a track of the net, both touching nothing, kept the net after the part was
+moved by `move_components`, and the ratsnest joined them.
+
+Fixed 2026-12-05: `set_component_position`, `move_components` and `place_components` collect
+the nets of each moved part's pads and run `Board.CleanNet` on each after `PostProcess`
+(`AddComponentNets`, `CleanMovedNets` in `pcb_utils.pas`). No tool description changed (0
+characters). A script that moves parts itself does the same: `Board.CleanNet(Net)` on each
+net of the moved parts' pads, after its `PostProcess`.
+
+Decided 2026-12-05 by the run, not the owner: `place_components` is fixed too, because it
+moves parts by the same `MoveToXY` between modify notices and its result would otherwise
+leave the same stale lines; the layout duplicator and the script recipe are left as they
+are, as not named by the plan.
+
+Test before: `tests.test_live_move_ratsnest` (new), 3 tests, FAILED (failures=3), e.g.
+`test_move_components`: "the connection's ends are not at the pads' centres after the move
+(pads now {'R14-1': (797, 594), 'DS1-2': (797, 943)}, before {'DS1-2': (797, 943), 'R14-1':
+(797, 894)})", the connection still at (797, 894).
+
+A fourth test, `test_free_copper_keeps_its_net` (the via and track above), failed on the
+old scripts the same way ("a connection still ends at the old place": (797, 894)).
+
+Test after: `tests.test_live_move_ratsnest` 4/4, the offline list of `tests.yml` 947/947.
+No other live test calls the three tools. Read through the connection objects, not the
+screen: the scenario test moves a part by each tool and looks at its lines.
+
+Fixed in the commit that moves it here.

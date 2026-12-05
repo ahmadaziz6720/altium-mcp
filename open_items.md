@@ -897,7 +897,9 @@ stand where these do not change them):
   copied, venv built, registered in both projects, tag pushed, release page with no files.
   The listing: +56 characters (+0.03%). Waiting items given their commit and this build.
   A126 in `fe9d4a5`.
-- [ ] Group 4: scenario test (session id: ), its outcome sorted
+- [ ] Group 4: scenario test (session id: `1f311dad-890c-4a8a-bc8f-2599e6c23489`), its outcome sorted
+  Altium restarted (645 files unchanged, no dialog), 638 MB; 2373 MB free. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-234756.ps1` (`-Resume` for a resume).
 - [ ] A90: committed
 - [ ] A91: committed
 - [x] A48: committed

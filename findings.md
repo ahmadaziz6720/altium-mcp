@@ -3558,3 +3558,59 @@ Release: `bin\0.8.0-20261206-022148` (build `0.8.0-ad25-20261206-022148 ac50e63`
    closes its boards.
 
 Sorted into the run's lessons in open_items.md (2). Held: A126 (1).
+
+**2026-12-06: scenario test of a release refusing a view_type capture of another window's document (A90), reading an output's place in a container as Altium does (A91), and fixing the footprint batch's optional body offset (A127) and unknown layer names (A128), on a small 2-layer board and a new footprint library**
+Release: `bin\0.8.0-20261206-041220` (build `0.8.0-ad25-20261206-041220 9a2d8b6`).
+
+1. A90 held. Two sheets of two projects, one in Altium's main window, the other in a second,
+   smaller editor window (`Client:NewDocumentForm`) and focused there (read by script; the
+   windows' titles read from outside). `get_screenshot(view_type="sch")` refused: "Nothing was
+   captured: Altium has <second sheet> focused, but its main window, which a view_type capture
+   copies, shows <first sheet>; ... Capture a document of the main window with
+   target=\"document:<name>\" ...". With the first sheet focused in the main window the same
+   call captured it and named it. `target="document:<first sheet>"` captured the main
+   window's sheet (picture checked), switched and put the focused second sheet back
+   (`restored_document`, read by script after); `target="document:<second sheet>"` was
+   refused, "No visible editing area ... Visible documents: <first sheet>" (A120's split).
+2. Minor, A90: the refused `view_type="sch"` call leaves Altium's focus moved. Before it the
+   second window's sheet was focused (script); after the refusal ("Nothing was captured") the
+   main window's sheet was (script), twice out of two. A following `target="document:..."`
+   capture of the main window's sheet then reported `switched_document` false and
+   `restored_document` null, true for the state it met but not the state the user left.
+   Reported failure, with nothing about the focus.
+3. A91 held. An OutJob from `write_outjob`'s JLCPCB preset (Gerber, NC Drill, BOM, pick and
+   place in one generated-files container), added to the project, the output folder emptied
+   and read after each run: the Gerber's `OutputEnabled1_OutputMedium1` line removed by hand
+   with `OutputEnabled1=1`: `get_outjob_settings` connected, the run wrote the Gerbers
+   (`outjob_reloaded` false); `OutputEnabled1=0`: not connected (`enabled` false), no Gerbers
+   (`outjob_reloaded` true); flag 1 again and `edit_outjob` `set_output` `containers
+   {<container>: false}`: the file got `OutputEnabled1_OutputMedium1=0`, its summary
+   `containers []`, the run wrote no Gerbers; put back with `true`: the line became `5`, the
+   Gerbers written. Tool and folder agreed in all four.
+4. A127 held. A `MODEL3D` line with rotations and z offset and no x|y, in a new library: no
+   dialog, returned at once, `models_added` 1, the body at 0, 0 (`model_x`, `model_y`, and the
+   saved file's `MODEL.2D.X/Y=0mil`). With x|y given, 100 and -50 as given. Only met with a
+   board open in Altium, so the other path of the fix (no PCB server yet before the
+   library's `FPLIB` line) was not reached.
+5. A128 held. One footprint with a good and a bad line of every kind (pad, track, arc, fill,
+   via, region, text, body), bad names "Top", "TopOverlay", "Mechanical 15", "M13", a via's
+   "Mid 1", "Mech 15", "Top Silk", "Mechanical 13": the eight named in `problems` ("line n:
+   KIND: unknown layer name ... - nothing made for this line"), `models_added` 1. By script:
+   the footprint holds exactly the ten good lines, a lower-case "top overlay" among them, the
+   via Top/Bottom; after the save the tool's dump the same, one body.
+6. A64 (c) and A63 (c) held. The bodies above saved by `SaveDoc` and read by
+   `get_footprint_primitives`: `placement` "saved library file", rotations 90/0/270 and z
+   offset 10, and 0/0/45 and 5, as given and as the saved file's records hold them (read from
+   the file's bytes: bare `MODEL.NAME`, `ROTX/Y/Z`, `DZ`); `model_file` the full path. A text
+   given as `'.Designator'` at 360 read back as `.Designator` at 0.
+7. A48 held. A script removing a No-ERC marker with `RemoveSchObject` and no
+   `SCHM_PrimitiveRegistration` got `warnings` naming the line; the same with the notice
+   sent, none; a script with the name only in a comment, still warned (comments not read).
+8. Minor, A128: the batch takes a `VIA|x|y|size|hole|low|high` record (checked for both
+   layers, and given back by `get_footprint_primitives` as `type` "via"), but
+   `create_footprints_batch`'s description does not list it.
+9. Wasteful, A39 met again: `get_outjob_settings` on the preset's OutJob returns 8.8k
+   characters, most of them the Gerber's 55 plotted layers (30 mid layers and 16 planes on a
+   2-layer board); two reads to check one output's `connected_containers` cost 17.5k.
+   Session: 42 calls, 0 errors, 60.5k characters, 15 `run_altium_script` (open, focus,
+   window, save, check, A48, close).

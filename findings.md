@@ -3360,3 +3360,28 @@ Release `bin\0.8.0-20261205-162656`.
    matched the filters", `success` true); a larger box took it.
 
 Sorted into A124 (1), new; A25 (3), failed; A96 (4), met again; usage in open_items.md's intro (5). Held: A88 (1); A115 (2).
+
+**2026-12-05: scenario test of a release rebuilding Altium's board outline in `set_board_shape` (A25)**
+Release: `bin\0.8.0-20261205-170140` (build `0.8.0-ad25-20261205-170140 bb636d5`).
+
+1. A25 held. After every `set_board_shape` in the same session, `Board.BoardOutline.AreaSize`
+   and `PointInPolygon`, read by script, match the shape asked, on a grid of 1736 points 2 mm
+   apart with none on an edge (0 points wrong each time). A saved 2-layer board, five reshapes
+   in a row without a save: 50 x 40 mm with one 5 mm corner, the same moved 10 mm from the
+   origin (2194.63 in the last release), a 60 x 40 mm rectangle twice (5 vertices to 4), then
+   one 8 mm corner: 1994.63, 1994.63, 2400, 2400, 2386.25 mm². A board just made by
+   `add_project_document(create=True)`: the first reshape 1994.63 (1486.63 before), a second
+   without a save, a 30 x 20 mm shape from a mechanical layer 600 (300 before), and the first
+   reshape after `reload_document(save=true)` 1994.63 (2194.63 before). The board's own region
+   followed each time, and the result's `outline_area` equals the `AreaSize` read by script.
+2. `auto_place_silkscreen` after a reshape in the same session, on the board with the 8 mm
+   corner (not rectangular, so its `PointInPolygon` test runs), `unhide_all=true`: 14 of 16
+   placed, each label wholly inside the shape, one beside the rounded corner; the 2 failed
+   belong to parts the new edge left outside, restored. The off-board place the last entry
+   feared (its point 3) did not happen.
+3. Minor: with `unhide_all` false, `auto_place_silkscreen` counts a hidden designator as placed
+   without trying it (`APS_PlaceSilkscreen` returns true for `IsHidden`): on a board with 13 of
+   16 designators hidden it reported `placed_count` 16 and `failed` [], and one hidden label
+   was left lying across the new board edge. Harmless in print, but the count reads as 16
+   labels placed. Proposed: leave hidden ones out of `placed_count` and give them as a count
+   (A105 (e) already lists them by name).

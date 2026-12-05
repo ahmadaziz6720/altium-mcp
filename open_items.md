@@ -594,7 +594,11 @@ stand where these do not change them):
   (the Save None dialog at the restart).
   Done 2026-12-05: groups 1 to 8 as *Items* now reads, the opening answer of 2026-12-05
   above, A119 closed.
-- [ ] R1, the re-read (with the items of 2026-12-05): committed
+- [x] R1, the re-read (with the items of 2026-12-05): committed
+  One subagent, 209,424 tokens, 14 minutes, 102 calls. None to Waiting: sixteen narrowed,
+  eight not met, A2 as it stands. For group 2: `reload_document` reports success and keeps
+  an open project's sheet edits (A88). For group 8: upstream's lint already passes A53 (a)
+  and (c), so (c)'s planned test will not fail; (b) still refused.
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: scenario test (session id: ), its outcome sorted
 - [ ] A73: measured
@@ -643,7 +647,7 @@ stand where these do not change them):
 
 ## Open
 
-### A88 - No tool saves, closes or reopens a board or a library, and a scripted save once wrote nothing - OPEN 2026-12-01
+### A88 - No tool saves a board or a library, a scripted save once wrote nothing, and `reload_document` keeps a project sheet's edits - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-25 (sixth), point 3; (seventh), point 1; (ninth), point
 2; 2026-11-30 ("a four-layer board routed", point 2; "silkscreen of a dense four-layer
@@ -686,6 +690,20 @@ of the open documents with unsaved changes across projects, and a reload that wo
 project's documents. Upstream's `list_open_documents` and `reload_document` are merged in
 `ad25`, not released: whether that reload re-reads a sheet of an open project is for R1 and
 this item's test.
+
+Checked 2026-12-05 after the update (R1), on a copy of Altium's SpiritLevel-SL1 example, its
+project open: `list_open_documents` meets the list asked for, every document open in Altium
+across projects (16 then) with `kind`, `modified` (true for a sheet edited by script) and
+`active`. `reload_document` does not meet the reload, and reports success with a wrong
+result: a part's Comment on a sheet of that project changed by script from `120R` to a test
+value, `reload_document(discard_changes=true)` answered `success` true with the file's size
+and time (the file unchanged), and a script then read the test value back; `preview_eco`
+compiled it as a comment change and a screenshot of the sheet showed it. The tool does
+`SetModified(False)`, `Client.CloseDocument`, `Client.OpenDocument`, the way the entry of
+2026-12-01 found failing for a sheet of an open project. Not met either: a save (group 2's
+`save`). For group 2: the save's test reads the edit back after the reload, on a board and
+on a sheet of an open project; there the reload needs another way (the project closed and
+opened again served in that entry) or fails naming the document.
 
 ### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - OPEN 2026-11-14
 
@@ -770,6 +788,17 @@ captured the other window's sheet twice after a script had shown the one wanted,
 `captured_document` named the sheet it did capture: honest, and still no picture of the sheet
 wanted. Its cause is A120's.
 
+Checked 2026-12-05 after the update (R1): upstream's `get_screenshot(target="document:<name>")`
+meets the ask for a named document. On a copy of Altium's SpiritLevel-SL1 example, with one
+sheet shown by script in front, a capture of another sheet by name brought it to the front,
+picked the editing area whose window title is that name (`window_title`,
+`active_document_view`), captured it (the picture shows that sheet), and put the first sheet
+back in front (`restored_document`; `Client.CurrentView` read by script after). A name with no
+visible editing area in the main window is refused, naming the visible ones (code), so a sheet
+in a second editor window (A120) is refused, not mistaken. Not met: the old form
+`view_type='sch'`, the one the entries used, still takes `captured_document` from Altium's
+focused document, not from the window copied. A90 is narrowed to that form.
+
 ### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-25 ("BOM export", point 2) and 2026-11-30 ("fabrication
@@ -788,6 +817,13 @@ the result.
 
 Proposed: local; probe which, and make `get_outjob_settings`' "connected" the rule Altium
 applies. Not decided.
+
+Checked 2026-12-05 after the update (R1), code: upstream's `edit_outjob` disconnects an output
+by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whole with
+`remove_output`, and closes and reopens an OutJob open in Altium, so an edit made through it
+does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
+the merge, so a hand edit that removes only the medium line is still read unconnected and may
+still run. Group 5's probe stands.
 
 ### A92 - `run_drc` checks designators where they were before `set_designator_positions` until the board is reopened - OPEN 2026-12-01
 
@@ -1582,6 +1618,13 @@ polygon instead (`O.Net`, then its `GroupIterator` regions and their `Holes[]`) 
 boards of one project group read", point 8).
 (j) to (m) on build `0.7.0-20261115-172812`. Not decided.
 
+Checked 2026-12-05 after the update (R1), code: (a) met by upstream's sandbox helpers
+`FmtNum`, `FmtMM`, `ParseNum` and `ParseMM` and the description's "Numbers" line (the decimal
+separator named); (c) in part: a compile error inside the var block is now given at the
+caller's line (`"where": "var block"`), the array's compile error itself not looked at; (b),
+(d) (`Near` is not among the lint's reserved words) and (e) to (m) are named neither in the
+description nor by the lint.
+
 ### A53 - `run_altium_script`'s lint refuses scripts that run - OPEN 2026-11-22
 
 (a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
@@ -1619,6 +1662,16 @@ using `Result` refused ("'Result' is not declared"; "a board's nets named", poin
 the same lint: `Pin.DM_PartDesignator` refused with "use DM_LogicalPartDesignator", which was
 right. Upstream's lint, merged in `ad25` and not released, reads functions and procedures: R1
 says whether (a) is left.
+
+Checked 2026-12-05 after the update (R1): upstream's lint, merged, no longer refuses (a) or
+(c). Offline, through the lint as `run_altium_script` calls it: a `procedure` after the var
+block with its own `var` block passes, and so does a `function` using `Result` and a local; a
+leading `{ }`, `(* *)` or `//` comment before the var block passes, the block found after it.
+Live, on a copy of Altium's SpiritLevel-SL1 example, the procedure script ran (`success` true,
+its result 2). (b) is still refused: one `PreProcess` and two `PostProcess` in the text,
+balanced at run time, give "1 PreProcess but 2 PostProcess call(s)" (a pair inside a loop
+passes). For group 8: (c)'s offline test does not fail today, and (a) is met; (b) is what is
+left.
 
 ### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
 
@@ -1658,6 +1711,13 @@ opened without it. Not reported as success, but pointing at the sandbox. Propose
 entry: the result names a query-compiler dialog (its text holds no line of the caller's) as
 such. Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed.
 
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
+merged, still answers every Altium dialog after 6 s, (a) to (e) as above; it now saves each as
+a picture first (`dialog_snapshots`), which names it to a caller who opens the picture. (f):
+a query-compiler box is a `#32770` holding "Continue execution?", so it is taken as the
+script's error, and a line outside the script is given as "sandbox template"
+(`map_error_line`), as the entry found.
+
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
 `ForegroundGuard`
@@ -1678,6 +1738,10 @@ and 3): the resident bridge's start kept Altium's main window in front about 1.5
 `run_altium_script` closing one project and opening another 2.9 s (the closing script
 1.6 s), each with no foreground event, seen by the poll only.
 
+Checked 2026-12-05 after the update (R1), code: not met. The merge kept `ad25`'s
+`ForegroundGuard` (A84); upstream's guard (`foreground_guard.py`, not started on the fork)
+also does nothing when no window was in front at the start.
+
 ### A33 - An OK-only message open before a bridge call is neither pressed nor named - OPEN 2026-11-14
 
 The
@@ -1690,6 +1754,10 @@ the busy box was over it; the busy box first, then the message, closed both. Loc
 the launch, press a lone OK (the topmost box first) and say so, or refuse naming it, as for
 a message with choices; a live test with an OK message left open by a script. (2026-11-14,
 sixth entry, 7.) For the next run.
+
+Checked 2026-12-05 after the update (R1), code: not met. The merge brought no change to the
+launch: the OK-only Error and Information boxes are still closed only after a refused launch,
+and nothing is pressed or named before it.
 
 ### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
 
@@ -1875,7 +1943,16 @@ script, saved, the board reopened (A38): 2 violations of the rule, as expected. 
 False` set the same way read True after the reopen; `DRCEnabled` was saved. Proposed by the
 entry: a line saying the rules asked for were not reached before the limit.
 
-### A101 - No tool places a free pad or lists a board's free objects - OPEN 2026-12-01
+Checked 2026-12-05 after the update (R1): upstream's `check_objects_drc` checks the copper
+rules (width, hole size, clearance, short circuit, hole to hole) on chosen objects or a box
+without the batch DRC, so the Un-Routed Net limit cannot hide them: on a copy of Altium's
+SpiritLevel-SL1 example, a box over the whole board, 300 objects (its default limit,
+`truncated`) and 3533 pairs checked in 22.5 s. `which_rule` checks a component clearance,
+silk-to-silk or silk-to-mask rule for one pair (code). Not met: component clearance and the
+silk rules over a whole unrouted board, and `run_drc`'s line that the rules asked for were not
+reached.
+
+### A101 - No tool places or moves a free pad - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
 2026-11-25 (fifth), point 3; (eleventh), point 4, build `0.7.0-20261115-172812`: every
@@ -1893,6 +1970,11 @@ outline cut", point 1; "an existing four-layer board of about 260 parts", point 
 mounting holes placed by script as above; two moved by script after the outline was cut (no
 tool moves a free pad); two more by `Replicate` of an existing free hole, `Name`, `MoveToXY`,
 `AddPCBObject`, read back by `get_layout(include_pads)`.
+
+Checked 2026-12-05 after the update (R1), code: upstream's `objects_in_area` lists a box's
+pads, and every other kind, each with the component it belongs to, so a box over the board
+lists its free objects. Not met: placing or moving a free pad (`drag_copper` moves vias and
+tracks; `place_copper` takes no pad).
 
 ### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - OPEN 2026-12-01
 
@@ -1993,7 +2075,7 @@ decided.
 build `0.7.0-20261115-172812`. By script: `SchServer.FontManager.GetFontSpec` to read, `GetFontID(size, 0, ...)` for a
 new one, `FontId` set. Not decided.
 
-### A102 - No tool places or checks free silkscreen text and lines - OPEN 2026-12-01
+### A102 - No tool places free silkscreen text and lines, nor checks them all at once - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 5;
 "silkscreen and design rules", point 2), build `0.7.0-20261115-172812`. A board name,
@@ -2014,7 +2096,13 @@ a rotated stroke text's extent found by screenshot (at rotation 90 its body lies
 `XLocation`). And `view_silkscreen` draws a rotated free text unrotated beside a rotated box,
 so its place cannot be read from the image; `get_screenshot` showed it right.
 
-### A103 - No tool lists or makes net classes, differential pairs or rooms, nor reads what a scope matches - OPEN 2026-12-01
+Checked 2026-12-05 after the update (R1), code: upstream's `which_rule` with `rule_kind`
+`silk_to_silk` or `silk_to_mask` gives the dominant rule and Altium's `ActualCheck` for one
+pair, the entries' script check made one pair at a time (each object a query, narrowed by
+`area_a` / `area_b`); `check_objects_drc` leaves overlay out. Not met: placing free silk, and
+a check of all free silk at once.
+
+### A103 - No tool lists or makes net classes, differential pairs or rooms - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-25 (fourth), point 2; 2026-11-30 ("a placement of 138
 parts", point 2; "silkscreen and design rules", points 7 and 8), build
@@ -2051,6 +2139,14 @@ classes, component classes and differential pairs read by a script over `eClassO
 finding that mattered, classes and pairs emptied by an earlier board update and every width
 rule matching nothing, was visible only so.
 
+Checked 2026-12-05 after the update (R1): (d) met by upstream's `query_objects`, which runs a
+query expression through a temporary disabled rule carrying it as its scope and lists what it
+matches. On a copy of Altium's SpiritLevel-SL1 example, `IsPad` matched 642;
+`IsPad And InPad('X')` and `IsPad And IsFreePrimitive` were refused with Altium's message
+("Undeclared identifier: InPad at Line:2, Char:59."), not matched to every pad. (a) to (c)
+not met: nothing lists net classes (`create_net_class` makes one), makes a differential pair
+or removes a room (`query_objects` with `IsRoom` ran, the board having none).
+
 ### A104 - `write_outjob` writes every output of its preset, with a BOM column fixed by name - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-25 ("BOM export", point 1) and 2026-11-30 ("fabrication
@@ -2063,6 +2159,12 @@ a parameter's name gives its column. Reported success. The hand edit then met A9
 
 Proposed by the entries: an `outputs` list (which of the preset's to write), and the column
 named from the project's parameters. Not decided.
+
+Checked 2026-12-05 after the update (R1), code: upstream's `create_outjob` (a copy of an
+existing OutJob) and `edit_outjob` (`remove_output`, `set_output` with `containers`) make a
+BOM-only OutJob, or a fab OutJob without a BOM, with no hand edit. Not met: the BOM column
+named from the project's parameter (`set_output_setting` changes only a key already in the
+output's configuration).
 
 ### A65 - The symbol tools cannot set colours, Comment, parameters or text positions, nor move a pin - OPEN 2026-11-22
 
@@ -2231,6 +2333,14 @@ few pixels wide. On a build before (a)'s fix, but that fix fits a sheet whole an
 `zoom_to` on a sheet with a warning, so a zoom to an area stays missing. Proposed by the
 entries: a zoom target for `sch`. Not decided.
 
+Checked 2026-12-05 after the update (R1): (b) in part, by code: upstream's
+`get_screenshot(target="document:<library>.PcbLib")` captures a footprint library's editing
+area as Altium shows it; not a footprint chosen by name, nor in 3D. (c) in part: upstream's
+`render_sheet(sheet_path, bbox)` draws an area of a sheet from the saved file, Altium not
+touched; on a copy of Altium's SpiritLevel-SL1 example an area of 3500 x 1050 mil gave a
+525 x 158 picture at 150 dpi, its parts, pins and labels readable. Not met for (c): a zoom to
+parts by designator, and edits not yet saved (the file is drawn).
+
 ### A61 - `edit_schematic` leaves Altium's focus or selection changed - OPEN 2026-11-22
 
 2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
@@ -2394,7 +2504,14 @@ boards (932, 76, 79 and 143 pins), and before and after a sheet edit; `get_all_n
 `get_net_connections` read the board only. Upstream's `compare_netlist` is merged in `ad25`,
 not released: R1 says what it meets.
 
-### A59 - No tool places sheet symbols, ports, harness connectors or signal harnesses - OPEN 2026-11-22
+Checked 2026-12-05 after the update (R1): upstream's `compare_netlist` compiles the project and
+saves its netlist as a JSON file under the server's exchange folder (`netlists\`), designator
+and pin to net (`"C1-1": "5V"`; 600 pins and 209 nets on a copy of Altium's SpiritLevel-SL1
+example); its reply gives the changes between two snapshots, not the netlist, and does not
+name the file. That meets the before-and-after compares of the entries. Not met: pin names,
+and the netlist returned or its file named.
+
+### A59 - No tool places sheet symbols, sheet entries, harness connectors or signal harnesses - OPEN 2026-11-22
 
 2026-11-19 (second), point 1, and (fourteenth), point 3: making a schematic hierarchical
 (sheet symbols with entries, ports, harness connectors with entries, signal harnesses) went
@@ -2428,6 +2545,12 @@ and primary connection changed, by script (`SchObjectFactory(eHarnessEntry)`,
 adds, moves or resizes a harness entry or connector. Upstream's `edit_schematic` ops for sheet
 symbols and entries are merged in `ad25`, not released: R1 says what they meet.
 
+Checked 2026-12-05 after the update (R1), code: upstream's `edit_schematic` ops `add_port`
+(a port placed), `edit_sheet_symbol` (an existing sheet symbol moved, resized, recoloured, its
+texts placed) and `edit_sheet_entry` (an existing entry moved, renamed or retyped) meet ports
+and the edits of existing sheet symbols and entries. Not met: placing a sheet symbol or a
+sheet entry, harness connectors and their entries, and signal harnesses.
+
 ### A107 - No read gives a placed part's parameters, description or symbol - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-25, point 3, build `0.7.0-20261115-172812`, A67 (a)
@@ -2454,6 +2577,11 @@ for about 650 objects.
 
 Proposed by the entry: `place_copper`'s `dry_run` reports clearance against the board's
 copper by its rules. Not decided.
+
+Checked 2026-12-05 after the update (R1), code: upstream's `check_objects_drc` checks copper
+just placed (refs from `objects_in_area`, or a box) against the board's clearance,
+short-circuit, hole-to-hole and width rules by Altium's own check. Not met: a check before
+placing (`place_copper` has no dry run against the copper already there).
 
 ### A109 - A library's footprints cannot be read while the owner uses Altium - OPEN 2026-12-01
 
@@ -2554,6 +2682,11 @@ detected", found only by comparing every pad's net with the compiled netlist and
 server's; proposed by the entry: a tool for this item ends with that pad-against-netlist
 comparison, not the ECO's own marks.
 
+Checked 2026-12-05 after the update (R1): upstream's `preview_eco` meets the read of what an
+Update PCB would change, as data, nothing saved: on a copy of Altium's SpiritLevel-SL1 example
+it listed 3 parts to add, a comment change, a net to add and 4 renames in 1.5 s. Not met:
+running the update, and the pad-against-netlist comparison after it.
+
 ### A15 - Parts come from local `.SchLib` and `.PcbLib` files only - OPEN 2026-11-12
 
 `build_schematic` and
@@ -2571,6 +2704,9 @@ is A15 (b): the supplier lookup that fills the part number parameters (Altium's
 Manufacturer Part Search, a content vault, a supplier's catalogue such as LCSC's) and the
 import of a vendor's downloaded symbol and footprint. Not in the run of 2026-11-14 by its
 plan: an outside service and its terms are the owner's call.
+
+Checked 2026-12-05 after the update (R1), code: not met; upstream adds no supplier search and
+no vendor import.
 
 ### A105 - Results that return far more than a caller reads - OPEN 2026-12-01
 
@@ -2683,6 +2819,16 @@ foreground window's title and class and any dialog named in the wedge's result, 
 the recovery tries upstream's `dismiss_dialog` once where R1 found it meets that window; one
 line in the description.
 
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
+merged, names no window when it gives up: with Altium not responding, `executor_wedged` true
+and no recovery tried; else the debugger stopped (`recovery`). Upstream's `dismiss_dialog`
+closes one of Altium's own dialogs as its close box does (`WM_CLOSE`), a window
+`get_altium_windows` lists (class, title, modal), never the main window; a command waiting
+for a click (`PCB:Zoom` with no parameters) shows no dialog, so there it has nothing to close.
+The wedge was not run live (group 8's test). For group 8: `get_altium_windows`' list is what
+the wedge's result can name, and the recovery's `dismiss_dialog` meets a dialog only, not a
+command waiting for a click.
+
 ### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a mistaken ECO undone", point 3; "a rule's scope
@@ -2710,6 +2856,11 @@ or every object gives a warning; a scope Altium cannot compile is refused and th
 removed; the description's differential-pair example corrected to the form that matches on
 AD25. A probe first, whether `Scope1Includes` compiles (A103 (d)).
 
+Seen 2026-12-05 by R1 (A103 (d)), for group 3: upstream's `query_objects` asks the query
+engine through a temporary disabled rule carrying the expression as its scope; on a copy of
+an example board `InPad('X')` and `IsFreePrimitive` were refused with Altium's message, not
+matched to every pad. Its way may serve the count and the refusal here.
+
 ### A114 - The rule tools set no net scope, and none deletes a rule or changes an existing rule's scope or priority - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a rule's scope tested", point 4) and 2026-12-02 ("a
@@ -2727,6 +2878,12 @@ Decided 2026-12-05 by the owner (Run 2026-12-01, group 8): a recipe in `docs/rec
 no tool and no argument (the token rule): the net scope, a rule deleted, a scope changed,
 and the priority's exception and moves named. Closed as usage once written. R1 reads first
 whether upstream's tools meet any of it.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `which_rule` reads which
+rule Altium picks for an object or a pair, with its priority and scopes, so a scope or
+priority change can be checked after it; no upstream tool deletes a rule, changes an existing
+rule's scope or priority, or sets a net scope (`create_pcb_rule` takes none). The recipe
+stands.
 
 ### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - OPEN 2026-12-05
 
@@ -2762,7 +2919,7 @@ Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because
 was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
 footprint, else as now, and the op's result names the path linked.
 
-### A117 - No DRC read that writes nothing into the project folder - OPEN 2026-12-05
+### A117 - No DRC read of every rule that writes nothing into the project folder - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 5), build `0.7.0-20261115-172812`.
 `run_drc` writes (and deletes) a report in the project folder, so a session under a rule not
@@ -2773,6 +2930,14 @@ say.
 
 Not decided.
 
+Checked 2026-12-05 after the update (R1): upstream's `check_objects_drc` is such a read for the
+copper rules (width, hole size, clearance, short circuit, hole to hole): on a copy of Altium's
+SpiritLevel-SL1 example, a box over the whole board, 300 objects checked (its default limit),
+no violation, and the copy's folder, listed with each file's size and time before and after,
+unchanged. Not met: the other rules (component clearance, silk, un-routed; the connection
+lines are read by `get_unrouted_connections`), the board's saved violation markers, and a
+board of more than 300 copper objects in one call without a higher `limit`.
+
 ### A118 - No read gives a pad's paste or mask override, nor a placed 3D body's model - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 6),
@@ -2780,6 +2945,10 @@ build `0.7.0-20261115-172812`. A pad set to the paste rule at 0 mil, where a sol
 script; a placed body's `Identifier` read blank by script, so its model name was not found.
 
 Not decided.
+
+Checked 2026-12-05 after the update (R1): not met. Upstream's `query_objects` gives kind,
+name, net, layer and bounds only: on a copy of Altium's SpiritLevel-SL1 example a pad came
+with no paste or mask value, and a 3D body as `object 12` on "3D Body Top" with no model name.
 
 ### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - OPEN 2026-12-05
 
@@ -2800,6 +2969,13 @@ Proposed: a probe of what brings a document in a second window to the front firs
 
 Decided 2026-12-05 by the owner (Run 2026-12-01, group 6): taken, a probe first. Not found:
 stays Open with what was tried, and the op's error names the document Altium shows.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `list_open_documents`
+gives each open document's path, kind, `modified` and `active` (the document of
+`Client.CurrentView`, which named another document in the entry), not the editor window it is
+in. `get_screenshot(target="document:<name>")` finds a document's editing area by its window
+title among the main window's views and refuses one not visible there, naming those that are
+(A90): for group 6, a way the op's error can name the documents Altium shows.
 
 ## Waiting
 
@@ -2845,6 +3021,10 @@ taken; it stays the owner's choice.
 Run 2026-12-01: upstream merged its own fix of this fault (#113) before that run; closing A2 as fixed upstream was offered in its opening question and not taken. The update's merge keeps upstream's code where `ad25`'s live test passes on it, and says so here.
 
 The merge of 2026-12-01 (A84) keeps `ad25`'s read for the dielectrics, with upstream's `substack_count` and `thickness_without_soldermask_mils` added, because upstream's code failed `ad25`'s live test `test_new_board` (it gives the copper layers only). The 16-layer example of that test was not run on the merged code: memory (A84).
+
+Checked 2026-12-05 after the update (R1), code: the merged `pcb_utils.pas` (merge `7031abe`)
+walks `Board.LayerStack_V7`, `ad25`'s read, and adds upstream's `substack_count` and
+`thickness_without_soldermask_mils`, as the line above says. A2 stays as it stands.
 
 ### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
 

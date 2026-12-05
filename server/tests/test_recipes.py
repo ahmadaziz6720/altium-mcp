@@ -1,7 +1,9 @@
 """Offline tests of docs/recipes.md: run_altium_script's description names it
-by a path that exists, each script passes the sandbox's checks, and each is
-the script its proof ran in Altium. No Altium is touched: the live helpers are
-only asked for their script text, with the call that would run it replaced.
+by a path that exists, each script passes the sandbox's checks and raises none
+of its warnings, and each is the script its proof ran in Altium, unless its
+section says "Proved by: not run yet" (the scenario test runs those). No
+Altium is touched: the live helpers are only asked for their script text, with
+the call that would run it replaced.
 
 Run from server/:  python -m unittest tests.test_recipes -v
 """
@@ -24,18 +26,33 @@ RECIPES = Path(main.__file__).resolve().parent.parent / "docs" / "recipes.md"
 TEMPLATE = (Path(main.__file__).parent / "SandboxScript" / "Sandbox.pas").read_text(encoding="utf-8")
 # <...>, not {...}: braces are a comment in Pascal
 VALUES = {"<project>": r"C:\Work\Example.PrjPcb", "<sheet>": r"C:\Work\Example.SchDoc",
-          "<designator>": "U1", "<kind>": "eNoERC"}
+          "<designator>": "U1", "<kind>": "eNoERC", "<board>": r"C:\Work\Example.PcbDoc",
+          "<library>": r"C:\Work\Example.PcbLib", "<footprint>": "R0603", "<pcbkind>": "eRegionObject",
+          "<layer>": "eTopOverlay", "<rule>": "Clearance"}
+NOT_RUN = "Proved by: not run yet"
+
+
+def sections():
+    """[(key, text)] of the file's `## ` sections, the key being the heading before ' - '."""
+    return [(s.splitlines()[0].split(" - ")[0], s)
+            for s in re.split(r"(?m)^## ", RECIPES.read_text(encoding="utf-8"))[1:]]
 
 
 def scripts():
-    """{item code: script} of the file's sections that hold one."""
+    """{section key: script} of the file's sections that hold one."""
     out = {}
-    for section in re.split(r"(?m)^## ", RECIPES.read_text(encoding="utf-8"))[1:]:
+    for key, section in sections():
         blocks = re.findall(r"(?ms)^```pascal\n(.*?)^```", section)
-        assert len(blocks) <= 1, f"two scripts in one section: {section.splitlines()[0]}"
+        assert len(blocks) <= 1, f"two scripts in one section: {key}"
         if blocks:
-            out[section.split()[0]] = blocks[0].strip()
+            assert key not in out, f"two sections keyed {key}"
+            out[key] = blocks[0].strip()
     return out
+
+
+def not_run():
+    """Keys of the sections that say no live test has run their script yet."""
+    return {key for key, section in sections() if NOT_RUN in section}
 
 
 def sent(module, helper, *args, **kwargs):
@@ -54,7 +71,7 @@ def proved():
     return {
         "A52": removal,
         "A55": sent(test_live_pcblib_from_board, "project_state", "<project>"),
-        "A56": sent(test_live_symbol_footprint, "read_models", "<sheet>", "<designator>", in_library=False),
+        "A56 (b)": sent(test_live_symbol_footprint, "read_models", "<sheet>", "<designator>", in_library=False),
         "A62": sent(live_altium, "open_project", "<project>"),
     }
 
@@ -79,7 +96,11 @@ class DescriptionTest(unittest.TestCase):
 
 class RecipesTest(unittest.TestCase):
     def test_each_script_is_the_one_its_proof_ran(self):
-        self.assertEqual(scripts(), proved())
+        self.assertEqual({k: s for k, s in scripts().items() if k not in not_run()}, proved())
+
+    def test_a_section_not_run_yet_holds_a_script(self):
+        self.assertTrue(not_run())
+        self.assertLessEqual(not_run(), set(scripts()))
 
     def test_each_script_passes_the_sandbox_checks(self):
         for code, script in scripts().items():
@@ -91,6 +112,11 @@ class RecipesTest(unittest.TestCase):
                 names = sandbox.declared_names(split.decls)
                 self.assertEqual(sandbox.check_script(split.body, names, split.body_offset), [])
                 self.assertEqual(sandbox.lint_script(split.body, split.body_offset, split.decls), [])
+                # The warnings run_altium_script adds: a recipe must not trip them
+                lines = split.routines + split.body
+                self.assertEqual(sandbox.removal_notice_warnings(lines, split.routines_offset), [])
+                self.assertEqual(sandbox.iterator_modify_warnings(lines, split.routines_offset), [])
+                self.assertEqual(sandbox.unmatched_postprocess_warnings(lines), [])
                 self.assertIn("ResultText :=", sandbox.build_script(TEMPLATE, script, "log", "out").text)
 
     def test_a_script_that_removes_sends_the_notice(self):

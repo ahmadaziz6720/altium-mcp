@@ -1,20 +1,23 @@
 # Recipes for `run_altium_script`
 
-Jobs no tool does, by the codes of `open_items.md`. Every script here is, word for word
-but its placeholders, one that a live test ran through `run_altium_script` in Altium
-Designer 25 and passed with; each section names that test and what it did not show. No
-script here was composed from a list of API calls: where only the calls are known, there is
-no recipe (the list at the end). A section marked *No script* gives the step or tool call
-that was used instead.
+Jobs no tool does, by the codes of `open_items.md`. A script here is, word for word but its
+placeholders, one that a live test ran through `run_altium_script` in Altium Designer 25 and
+passed with, and its section names that test and what it did not show; or its section says
+*Proved by: not run yet*: composed from calls and results an item records, and not yet run
+as a whole, so read its result back before relying on it. Where an item records no such
+result there is no recipe (the list at the end). A section marked *No script* gives the step
+or tool call that was used instead.
 
 How to use one:
 
-- Put your values in place of `<project>`, `<sheet>`, `<designator>` and `<kind>`: full
-  long paths, and a quote inside a value doubled (`'` as `''`).
+- Put your values in place of `<project>`, `<sheet>`, `<designator>`, `<kind>`, `<board>`,
+  `<library>`, `<footprint>`, `<pcbkind>`, `<layer>` and `<rule>`: full long paths, and a
+  quote inside a value doubled (`'` as `''`). `<kind>` is a schematic object kind,
+  `<pcbkind>` a PCB object kind, `<layer>` a layer constant, as the section says.
 - Call `run_altium_script(script="<the script, filled in>")`. No other argument is needed.
-- A script that removes an object sends `SCHM_PrimitiveRegistration` naming that object,
-  one notice for each. Without it the project compile keeps the object, and the compile
-  tools report success with it (A48 b).
+- A script that removes a schematic object sends `SCHM_PrimitiveRegistration` naming that
+  object, one notice for each. Without it the project compile keeps the object, and the
+  compile tools report success with it (A48 b).
 
 ## A55 - a project's documents and unsaved flag, by path
 
@@ -184,10 +187,359 @@ the Designator and Comment. Compare the pins' nets after it.
 
 Proved by: sessions that swapped parts so, the netlist unchanged.
 
+## A100 (a), (b) - numbers: no decimal text, no wide MilsToCoord
+
+Reads nothing and changes nothing. Two faults that report success with a wrong number:
+
+- (a) `FloatToStr` and `FormatFloat` write the Windows decimal separator (`11566,496`), and
+  `StrToFloat('-130.73')` raises EConvertError where it is a comma. Carry coordinates as
+  integers (internal units, or hundredths of a mil), write text with `FmtNum` and `FmtMM`
+  and read it with `ParseNum` and `ParseMM`.
+- (b) `MilsToCoord(XC) / 100` with `XC` an integer above 214748 overflows the 32-bit
+  coordinate with no error (parts landed at x 325 where 4620 was asked, the script reporting
+  success). Divide inside the call: `MilsToCoord(XC / 100)`.
+
+Result: `46200000|4620.00`, the coordinate of 4620 mil and the same read back as text.
+
+Proved by: not run yet. The facts are the item's (A100 (a), (b)); the scenario test runs it.
+
+```pascal
+var
+    Hundredths, Coord : Integer;
+begin
+Hundredths := 462000;
+Coord := MilsToCoord(Hundredths / 100);
+ResultText := IntToStr(Coord) + '|' + FmtNum(CoordToMils(Coord), 2);
+end;
+```
+
+## A100 (e) - a board by its path, after `run_drc`
+
+After `run_drc` the report has the focus, so `PCBServer.GetCurrentPCBBoard` is nil and the
+first call on it stops with "Undeclared identifier: BoardIterator_Create". Take the board by
+its path. It must be open in Altium (nil if not). Reads only.
+
+Result: the number of tracks, e.g. `127 tracks`.
+
+Proved by: not run yet. The fact is the item's (A100 (e)); the scenario test runs it.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    It : IPCB_BoardIterator;
+    O : IPCB_Primitive;
+    N : Integer;
+begin
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+It := Brd.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eTrackObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+N := 0;
+O := It.FirstPCBObject;
+while O <> nil do
+begin
+  N := N + 1;
+  O := It.NextPCBObject;
+end;
+Brd.BoardIterator_Destroy(It);
+ResultText := IntToStr(N) + ' tracks';
+end;
+```
+
+## A100 (g) - a dot, as a full-circle arc
+
+A track with `X1 = X2` and `Y1 = Y2` added by script never reaches the board, the script
+reporting its count. A full-circle arc stands in: a dot of diameter D is an arc of radius D/4
+and width D/2, which covers the circle from the centre out to D/2 (D = 10 mil here).
+Changes the board and saves nothing: save it, or leave it unsaved on purpose. `<layer>` is a
+layer constant, e.g. `eTopOverlay`. Read the arcs' count back (the script above, with
+`eArcObject`).
+
+Result: `added`.
+
+Proved by: not run yet. The fault and the stand-in are the item's (A100 (g)); the radius and
+width are this recipe's arithmetic, not a measured result. The scenario test runs it.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    A : IPCB_Arc;
+begin
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+PCBServer.PreProcess;
+A := PCBServer.PCBObjectFactory(eArcObject, eNoDimension, eCreate_Default);
+A.Layer := <layer>;
+A.XCenter := MilsToCoord(1000);
+A.YCenter := MilsToCoord(1000);
+A.Radius := MilsToCoord(2.5);
+A.LineWidth := MilsToCoord(5);
+A.StartAngle := 0;
+A.EndAngle := 360;
+Brd.AddPCBObject(A);
+PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, A.I_ObjectAddress);
+PCBServer.PostProcess;
+ResultText := 'added';
+end;
+```
+
+## A100 (j) to (m) - what served where the first call did not
+
+*No script.* Each line is what a session met on build `0.7.0-20261115-172812` and what
+served. A call that finds nothing here reports success, so read a count back.
+
+- (j) `AddFilter_LayerSet(MkSet(eMultiLayer))` with `MkSet(ePadObject, eRegionObject)`
+  returned nothing on a board whose free pads and region read `Layer = 74`.
+  `AddFilter_LayerSet(AllLayers)` and, for a free pad, `not P.InComponent` found all five.
+  The first script ran its undo group on nothing and reported success.
+- (k) A `String` variable is a variant until it is assigned: `S := S + ...` before any
+  assignment stops the script with "Could not convert variant of type (OleStr) into type
+  (Double)". Write `S := '';` first. The step log points at the line only where
+  `SandboxLog` calls bracket it. The same message came, not isolated, from
+  `Comp.Rotation := StrToInt(F[3])` with `SendMessageToRobots(... PCBM_BeginModify ...)`
+  in a placement loop: read the fields into `Integer` variables first and use
+  `Comp.BeginModify` and `EndModify` (it moved 258 parts). Keep two lists by index, not
+  `Names` and `ValueFromIndex`. Whether a script stopped so left the undo history open was
+  not checked.
+- (l) Names undeclared on AD25, and what served: `Brd.BoardModified` and `Client.Documents`
+  (`Client.GetDocumentByPath(...).Modified` reads the flag); `IPCB_ObjectClass.MemberCount`
+  (`IsMember` over an iterator); `DM_SourceDocument` on a compiled component;
+  `IPCB_ObjectClass.RemoveMemberByName` (`RemoveMember`); `FontManager.GetFontName`;
+  `ComponentLocked` (`PinsMoveable := False` is the Lock Primitives box);
+  `eImplementationPCBModel`; `c_BroadcastID` (`c_BroadCast`); `REPLACEALL`, which is
+  `StringReplace`'s flag, not a function; `IPCB_Component.ParameterCount`. And
+  `PCBServer.PCBObjectFactory(eClassObject, ...)` returns nil (`PCBClassFactoryByClassMember`
+  works), while `AddMemberByName` adds a member already in the class a second time.
+- (m) The regions of a poured polygon come back from a board iterator with `Net = nil`.
+  Read by polygon instead: `O.Net`, then its `GroupIterator` regions and their `Holes[]`.
+
+## A64 (d) - an object removed from an existing library footprint
+
+Changes the library and saves it. The library must be open and in front (`RunProcess` acts
+on the document in front; `Client.OpenDocument` opens it and shows it). It removes the
+**last** object of `<pcbkind>` in the footprint's order, one per call. `<pcbkind>` is
+`eRegionObject`, the one kind removed so (a region on Mechanical 15, regions 2 to 1). A 3D
+body was not tried this way: bodies were deleted by hand, or the footprint was removed
+(`Lib.RemoveComponent`) and made again by `create_footprints_batch`.
+
+Why not the plain call: `Fp.RemovePCBObject` and `Lib.Board.RemovePCBObject`, with or
+without `PCBM_BoardRegisteration`, in or out of `PreProcess` and `PostProcess`, drop the
+object in the script and report success, and it is back after the save or in the next
+script. What held is the selection and `PCB:Clear` on the library's board, after
+`SetState_CurrentComponent`.
+
+To add a primitive, the same way round: `Lib.SetState_CurrentComponent(Fp)`, then
+`Lib.Board.AddPCBObject(T)` and `PCBServer.SendMessageToRobots(Lib.Board.I_ObjectAddress,
+c_Broadcast, PCBM_BoardRegisteration, T.I_ObjectAddress)`, in board units (the library
+origin included), then `SaveDoc`. A track added by `Fp.AddPCBObject(T)` is counted in the
+script, saved, and gone from the file.
+
+Read it back by `get_footprint_primitives`, not by the script's own count.
+
+Result: `removed`, or `NOT FOUND` when the footprint holds no such object.
+
+Proved by: not run yet. The calls are the item's (A64 (d)), which held first time on a second
+library in the session that found them; this script is composed from them. The scenario test
+runs it and reads the region count back.
+
+```pascal
+var
+    Lib : IPCB_Library;
+    Fp : IPCB_LibComponent;
+    Bd : IPCB_Board;
+    It : IPCB_GroupIterator;
+    O, Found : IPCB_Primitive;
+begin
+Client.OpenDocument('PCBLIB', '<library>');
+Lib := PCBServer.GetPCBLibraryByPath('<library>');
+Fp := Lib.GetComponentByName('<footprint>');
+Lib.SetState_CurrentComponent(Fp);
+Bd := Lib.Board;
+Found := nil;
+It := Fp.GroupIterator_Create;
+It.AddFilter_ObjectSet(MkSet(<pcbkind>));
+O := It.FirstPCBObject;
+while O <> nil do
+begin
+  Found := O;
+  O := It.NextPCBObject;
+end;
+Fp.GroupIterator_Destroy(It);
+if Found = nil then
+  ResultText := 'NOT FOUND'
+else
+begin
+  Bd.SelectedObjects_Clear;
+  Found.Selected := True;
+  ResetParameters;
+  RunProcess('PCB:Clear');
+  SaveDoc('<library>');
+  ResultText := 'removed';
+end;
+end;
+```
+
+## A92 - a text changed by script, then `run_drc`
+
+*No script.* A script that sets a text's `Size`, `Rotation`, `XLocation` and `YLocation`
+between `PCBM_BeginModify` and `PCBM_EndModify` leaves the text's `BoundingRectangle` at the
+old place (about 4 mm off in the probe), and the batch `run_drc` checks it there: 5
+violations where the board saved, closed and opened again gave 14.
+
+After the change, outside any iterator's loop (A99), on that text: `Txt.BeginModify;
+Txt.SetState_XSizeYSize; Txt.EndModify;`. The DRC then gave the 14.
+`set_designator_positions` does the same rebuild for the designators it moves. A move by
+`MoveByXY` between the notices, with no rebuild, stayed right. A free text changed by script
+and measured by `BoundingRectangle` or `PrimPrimDistance` is stale the same way.
+
+Proved by: a probe of the batch DRC against a reopened board (A92's record), not through
+this recipe.
+
+## A114 (a) - a rule's net scope, or its scope, changed
+
+Changes the board and saves nothing: save it, or leave it unsaved on purpose. `<rule>` is
+the rule's name. `create_pcb_rule` takes no net scope, and no tool changes an existing
+rule's scope. The statement in the script sets Any Net, which a rule on objects with no net
+needs (a clearance around unplated mounting holes caught nothing under the default
+Different Nets Only); `eNetScope_DifferentNets` and `eNetScope_SameNet` are the others. To
+change the scope expression instead, put `R.Scope1Expression := '<scope>';` in its place. A
+mistyped keyword may match every object, so read what the rule matches afterwards
+(`which_rule`, or a `run_drc` filtered to the rule).
+
+The last loop keeps the DRC's order right. The batch DRC orders a kind's rules by a value of
+its own, not by `Priority`, and a script that changes rules leaves that value as it was
+(A38). `SetState_Priority(Priority)` on each rule of the kind sets it to the `Priority` that
+`get_pcb_rules` reads and changes no `Priority`. A rule made by `create_pcb_rule` gets this
+step itself, so a new rule is better made there than by script.
+
+Result: the kind's rules as `name=priority;`. Compare it with `get_pcb_rules` read before: a
+scope change can move priorities (a rule changed went to 1 and the rule `create_pcb_rule`
+had put at 1 went to 2). If they moved, the order is not the one asked. `Rule.Priority :=
+n` raises an exception with an empty message and is no way to set it: remake the rule with
+`create_pcb_rule` (`replace`, `priority`).
+
+Proved by: not run yet. The calls are the item's (A114 (a), (b)): `Rule.NetScope :=
+eNetScope_AnyNet` saved and read back after a reopen, and three scopes changed by
+`Scope1Expression`; the priority step is A38's `RefreshRuleOrder`. The scenario test runs
+it.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    It : IPCB_BoardIterator;
+    O, R : IPCB_Rule;
+    S : String;
+begin
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+R := nil;
+It := Brd.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eRuleObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+O := It.FirstPCBObject;
+while O <> nil do
+begin
+  if O.Name = '<rule>' then R := O;
+  O := It.NextPCBObject;
+end;
+Brd.BoardIterator_Destroy(It);
+if R = nil then
+  ResultText := 'NOT FOUND'
+else
+begin
+  PCBServer.PreProcess;
+  PCBServer.SendMessageToRobots(R.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
+  R.NetScope := eNetScope_AnyNet;
+  PCBServer.SendMessageToRobots(R.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+  PCBServer.PostProcess;
+  S := '';
+  It := Brd.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eRuleObject));
+  It.AddFilter_LayerSet(AllLayers);
+  It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  while O <> nil do
+  begin
+    if O.RuleKind = R.RuleKind then
+    begin
+      O.SetState_Priority(O.Priority);
+      S := S + O.Name + '=' + IntToStr(O.Priority) + ';';
+    end;
+    O := It.NextPCBObject;
+  end;
+  Brd.BoardIterator_Destroy(It);
+  ResultText := S;
+end;
+end;
+```
+
+## A114 (b) - a rule deleted
+
+Changes the board and saves nothing. No tool deletes a rule. `<rule>` is the rule's name.
+The DRC-order step of the section above follows the removal, and the result is read the
+same way.
+
+Result: the kind's remaining rules as `name=priority;`, empty if none.
+
+Proved by: not run yet. The call is the item's (A114 (b)): three rules removed by
+`RemovePCBObject`; the notice and the priority step are as `create_pcb_rule`'s code has
+them. The scenario test runs it.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    It : IPCB_BoardIterator;
+    O, R : IPCB_Rule;
+    K : Integer;
+    S : String;
+begin
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+R := nil;
+It := Brd.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eRuleObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+O := It.FirstPCBObject;
+while O <> nil do
+begin
+  if O.Name = '<rule>' then R := O;
+  O := It.NextPCBObject;
+end;
+Brd.BoardIterator_Destroy(It);
+if R = nil then
+  ResultText := 'NOT FOUND'
+else
+begin
+  K := R.RuleKind;
+  PCBServer.PreProcess;
+  Brd.RemovePCBObject(R);
+  PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, R.I_ObjectAddress);
+  PCBServer.PostProcess;
+  S := '';
+  It := Brd.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eRuleObject));
+  It.AddFilter_LayerSet(AllLayers);
+  It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  while O <> nil do
+  begin
+    if O.RuleKind = K then
+    begin
+      O.SetState_Priority(O.Priority);
+      S := S + O.Name + '=' + IntToStr(O.Priority) + ';';
+    end;
+    O := It.NextPCBObject;
+  end;
+  Brd.BoardIterator_Destroy(It);
+  ResultText := S;
+end;
+end;
+```
+
 ## No proved script
 
 A47 (sheet size, title block, parameters), A54 (the netlist), A59 (sheet symbols, ports,
-harnesses), A63 (library parts copied, deleted, extracted), A64 (a footprint edited), A65
-(a symbol's colours, Comment, pins) and A69 (a) to (c). `open_items.md` keeps the calls
-sessions named for each, and what is missing. A script written from those calls is not
+harnesses), A63 (library parts copied, deleted, extracted), A64 (a footprint edited, except
+(d)), A65 (a symbol's colours, Comment, pins) and A69 (a) to (c). `open_items.md` keeps the
+calls sessions named for each, and what is missing. A script written from those calls is not
 proved: read its result back, from the saved file where it saves one.

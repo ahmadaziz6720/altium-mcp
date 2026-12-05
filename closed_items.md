@@ -3050,6 +3050,46 @@ reshapes, no save between) and a board just made (with a reshape after
 `AreaSize`. Point 2: `auto_place_silkscreen` after a reshape placed its labels inside the new
 shape; the off-board place feared above did not happen.
 
+### A114 - The rule tools set no net scope, and none deletes a rule or changes an existing rule's scope or priority - CLOSED 2026-12-05
+
+Sorted out of the entries of 2026-12-01 ("a rule's scope tested", point 4) and 2026-12-02 ("a
+board's nets named", point 6), build `0.7.0-20261115-172812`.
+(a) `create_pcb_rule` takes no net scope: a clearance keepout around unplated mounting holes
+(on no net) needs Any Net, and with Altium's default Different Nets Only it caught nothing.
+Set by script (`Rule.NetScope := eNetScope_AnyNet`), saved, read back after a reopen.
+(b) No tool deletes a rule or changes an existing one's scope or priority (`create_pcb_rule`
+with `replace` remakes it): three rules removed and three scopes changed by script
+(`RemovePCBObject`, `Scope1Expression`). `IPCB_Rule.Priority` set by script raised an exception
+with an empty message; a later `Scope1Expression` change on another rule of the kind moved
+that rule to priority 1 and the one `create_pcb_rule` had put at 1 to 2. Near A38.
+
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 8): a recipe in `docs/recipes.md`,
+no tool and no argument (the token rule): the net scope, a rule deleted, a scope changed,
+and the priority's exception and moves named. Closed as usage once written. R1 reads first
+whether upstream's tools meet any of it.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `which_rule` reads which
+rule Altium picks for an object or a pair, with its priority and scopes, so a scope or
+priority change can be checked after it; no upstream tool deletes a rule, changes an existing
+rule's scope or priority, or sets a net scope (`create_pcb_rule` takes none). The recipe
+stands.
+
+Closed 2026-12-05 as usage (Run 2026-12-01, group 8): the recipes are in `docs/recipes.md`,
+under "A114 (a) - a rule's net scope, or its scope, changed" and "A114 (b) - a rule
+deleted". They give the net scope (`Rule.NetScope := eNetScope_AnyNet`), a scope changed
+(`Scope1Expression`) and a rule deleted (`RemovePCBObject`), and say that
+`IPCB_Rule.Priority` set by script raises an exception with an empty message and that a
+scope change can move a kind's priorities. No tool, no argument. Each script is marked
+"Proved by: not run yet": BUILT in the commit that writes them, the scenario test runs
+them (A100's paragraph of 2026-12-05 keeps that proof).
+
+Decided 2026-12-05 by the run, not the owner: each A114 script ends with A38's step, each
+rule of the kind given `SetState_Priority` of its own `Priority`, and prints the kind's
+`name=priority;` list; the text says a new rule is better made by `create_pcb_rule`, which
+does that step itself, because the batch DRC orders a kind's rules by that value and not by
+`Priority`, so a script that adds, deletes or changes rules would leave the DRC's order as it
+was, and the step changes no `Priority` read back (A38).
+
 ## Not items
 
 ## Run 2026-11-14

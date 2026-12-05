@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A114, A116 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
@@ -809,7 +809,13 @@ stand where these do not change them):
   minutes, 39 calls. `test_sandbox` 129/129 (20 new), offline 938/938; no description
   change; joins A48's `warnings`. A known limit written into the item by the main session.
   A37 in `c1492b1`.
-- [ ] A100 (a), (b), (e), (g), (j) to (m), with A64 (d) and A114: committed
+- [x] A100 (a), (b), (e), (g), (j) to (m), with A64 (d) and A114: committed
+  One Sonnet subagent, offline only while group 3's restart is blocked: 169,108 tokens, 7
+  minutes, 62 calls. Eight recipes, each script marked "Proved by: not run yet" for group
+  8's scenario test; `test_recipes` 6/6 (lints each script, none of the run's three new
+  warnings), offline 946/946; no description change. A100 narrowed to (c), (d), (f), (h),
+  (i), (n); A114 closed as usage, as planned, its scripts unproved until that test. A53
+  in `ad34870`.
 - [x] A53: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 95,853 tokens, 3
   minutes, 28 calls. (a) and (c) met by the update, pinned by tests; (b) a warning when
@@ -1006,6 +1012,11 @@ deleted by hand, or the whole footprint removed (`Lib.RemoveComponent`) and made
 `Lib.Board` after `SetState_CurrentComponent`, remove by selection and `PCB:Clear`.
 Decided 2026-12-05 by the owner (Run 2026-12-01, group 8): that recipe written in
 `docs/recipes.md`.
+Written 2026-12-05 (Run 2026-12-01, group 8): "A64 (d) - an object removed from an existing
+library footprint" in `docs/recipes.md`, with the add's calls beside it, marked "Proved by:
+not run yet"; the scenario test runs it. (d) is a recipe now; A64 stays Open for its other
+points. Only `eRegionObject` is named, the one kind removed so; a 3D body by selection and
+`PCB:Clear` was not tried.
 
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
@@ -1350,6 +1361,25 @@ separator named); (c) in part: a compile error inside the var block is now given
 caller's line (`"where": "var block"`), the array's compile error itself not looked at; (b),
 (d) (`Near` is not among the lint's reserved words) and (e) to (m) are named neither in the
 description nor by the lint.
+
+Narrowed 2026-12-05 (Run 2026-12-01, group 8), BUILT in the commit that writes them, proof:
+the scenario test runs each snippet. Now recipes in `docs/recipes.md`: (a) and (b), "A100
+(a), (b) - numbers: no decimal text, no wide MilsToCoord", a script; (e), "A100 (e) - a board
+by its path, after `run_drc`", a script; (g), "A100 (g) - a dot, as a full-circle arc", a
+script; (j) to (m), "A100 (j) to (m) - what served where the first call did not", lines with
+no script. The tool's description already points to the file (one line, "Recipes for jobs no
+tool does"), so it is unchanged. Left: (c), (d), (f), (h), (i) and (n).
+
+Decided 2026-12-05 by the run, not the owner: a script composed from the calls and results
+an item records, and not yet run as a whole, is written in the recipes file with "Proved by:
+not run yet", and `test_recipes` does not ask for its live proof (it still asks that each
+script passes the sandbox's checks and raises none of its warnings), because the file's
+intro said every script had been run, and the plan has the scenario test run these.
+
+Decided 2026-12-05 by the run, not the owner: (a) and (b) share one script that shows the
+integer form, not two, because both are the same coordinate arithmetic; (g)'s stand-in is a
+10 mil dot, an arc of radius 2.5 mil and width 5 mil, its size the recipe's arithmetic and
+not a measured result, because the item names the full-circle arc and no size.
 
 ### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
 
@@ -2546,30 +2576,6 @@ so it could close the resident form (not tried): the recovery's `dismiss_dialog`
 that form. Near A34. The same entry, point 7 (A32), shows the recovery working by hand:
 `get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
 `dismiss_dialog("Confirm")` freed Altium.
-
-### A114 - The rule tools set no net scope, and none deletes a rule or changes an existing rule's scope or priority - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-01 ("a rule's scope tested", point 4) and 2026-12-02 ("a
-board's nets named", point 6), build `0.7.0-20261115-172812`.
-(a) `create_pcb_rule` takes no net scope: a clearance keepout around unplated mounting holes
-(on no net) needs Any Net, and with Altium's default Different Nets Only it caught nothing.
-Set by script (`Rule.NetScope := eNetScope_AnyNet`), saved, read back after a reopen.
-(b) No tool deletes a rule or changes an existing one's scope or priority (`create_pcb_rule`
-with `replace` remakes it): three rules removed and three scopes changed by script
-(`RemovePCBObject`, `Scope1Expression`). `IPCB_Rule.Priority` set by script raised an exception
-with an empty message; a later `Scope1Expression` change on another rule of the kind moved
-that rule to priority 1 and the one `create_pcb_rule` had put at 1 to 2. Near A38.
-
-Decided 2026-12-05 by the owner (Run 2026-12-01, group 8): a recipe in `docs/recipes.md`,
-no tool and no argument (the token rule): the net scope, a rule deleted, a scope changed,
-and the priority's exception and moves named. Closed as usage once written. R1 reads first
-whether upstream's tools meet any of it.
-
-Checked 2026-12-05 after the update (R1), code: not met. Upstream's `which_rule` reads which
-rule Altium picks for an object or a pair, with its priority and scopes, so a scope or
-priority change can be checked after it; no upstream tool deletes a rule, changes an existing
-rule's scope or priority, or sets a net scope (`create_pcb_rule` takes none). The recipe
-stands.
 
 ### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - OPEN 2026-12-05
 

@@ -715,8 +715,14 @@ stand where these do not change them):
   `PointCount` set before its new segments; set again after them. `outline_area` now
   Altium's `AreaSize`, a mismatch fails the call. Live `test_live_project_setup` 14/14,
   offline 902/902; `set_board_shape` +68 characters. The sort in `5f71af0`.
-- [ ] Group 2 again (2): tests and release (build: )
-- [ ] Group 2 again (2): scenario test (session id: ), its outcome sorted
+- [x] Group 2 again (2): tests and release (build: `0.8.0-20261205-170140`, `bb636d5`)
+  Decided 2026-12-05 by the run, not the owner: this round's pass is the offline set
+  (902/902) and the one live module the change touches (`test_live_project_setup` 14/14),
+  both run by A25's subagent on this commit, because only `set_board_shape` changed since
+  the full live pass on `68219d7`. Release steps 1 to 5 by the main session: pushed,
+  copied, venv built, registered in both projects, tag pushed, release page with no
+  files. The listing: +69 characters. A25 in `bb636d5`.
+- [ ] Group 2 again (2): scenario test (session id: `7eb1cdde-3b21-4579-a8d1-43607ed7ae0d`), its outcome sorted
 - [ ] A38: committed
 - [ ] A113: committed
 - [ ] A124: committed
@@ -3268,4 +3274,4 @@ made and never saved, three shapes in turn; a shape from a mechanical layer afte
 reshapes), each region check now with the outline's area and points; the old script fails
 `test_a_board_just_made` again. Offline 902/902, two new (`test_project_setup.py`).
 
-Fixed in the commit that moves it here.
+Fixed in `bb636d5`, released in `build-20261205-170140` (Run 2026-12-01, group 2 again (2)).

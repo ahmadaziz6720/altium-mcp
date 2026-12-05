@@ -262,6 +262,94 @@ class LintTest(unittest.TestCase):
             self.assertRegex(run, name + r"\.Free;")
 
 
+class RemovalNoticeTest(unittest.TestCase):
+    """A removal with no SCHM_PrimitiveRegistration in the script is warned of, not refused (A48)."""
+
+    NOTICE = ("SchServer.RobotManager.SendMessage(Obj1.I_ObjectAddress, c_BroadCast, "
+              "SCHM_PrimitiveRegistration, Obj2.I_ObjectAddress);")
+
+    def warnings(self, script):
+        sp = sandbox.split_var_block(script)
+        return sandbox.removal_notice_warnings(sp.routines + sp.body, sp.routines_offset)
+
+    def test_removal_without_notice_warns_naming_the_notice(self):
+        w = self.warnings("Obj1 := OpenSchDoc('C:\\x.SchDoc');\nObj1.RemoveSchObject(Obj2);")
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("line 2", w[0])
+        self.assertIn("SCHM_PrimitiveRegistration", w[0])
+        self.assertIn("RemoveSchObject", w[0])
+
+    def test_component_removal_without_notice_warns(self):
+        self.assertEqual(len(self.warnings("Obj1.RemoveSchComponent(Obj2);")), 1)
+
+    def test_many_removals_give_one_warning(self):
+        self.assertEqual(len(self.warnings("Obj1.RemoveSchObject(Obj2);\nObj1.RemoveSchObject(Obj3);")), 1)
+
+    def test_removal_with_notice_is_silent(self):
+        self.assertEqual(self.warnings("Obj1.RemoveSchObject(Obj2);\n" + self.NOTICE), [])
+        self.assertEqual(self.warnings(self.NOTICE + "\nObj1.RemoveSchComponent(Obj2);"), [])
+
+    def test_notice_in_a_comment_or_string_does_not_count(self):
+        self.assertEqual(len(self.warnings("Obj1.RemoveSchObject(Obj2);\n// SCHM_PrimitiveRegistration")), 1)
+        self.assertEqual(len(self.warnings("Obj1.RemoveSchObject(Obj2);\nS1 := 'SCHM_PrimitiveRegistration';")), 1)
+
+    def test_a_removal_in_a_comment_or_no_removal_is_silent(self):
+        self.assertEqual(self.warnings("// Obj1.RemoveSchObject(Obj2);\nS1 := 'RemoveSchObject';"), [])
+        self.assertEqual(self.warnings("Obj1.GraphicallyInvalidate;"), [])
+
+    def test_the_line_is_the_submitted_scripts_with_routines(self):
+        script = ("var\n    N : Integer;\nprocedure Drop(O : IDispatch);\nbegin\n"
+                  "    Obj1.RemoveSchObject(O);\nend;\nN := 1;")
+        w = self.warnings(script)
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("line 5", w[0])
+
+    def test_the_warning_does_not_refuse_the_script(self):
+        sp = sandbox.split_var_block("Obj1.RemoveSchObject(Obj2);")
+        self.assertEqual(sandbox.lint_script(sp.body, sp.body_offset, sp.decls), [])
+
+
+class RunScriptWarningTest(unittest.TestCase):
+    """main.run_altium_script with Altium faked: the warning rides in the result's "warnings"."""
+
+    def run_script(self, script, **kw):
+        import asyncio
+        import json
+        import tempfile
+        from unittest import mock
+        import main
+
+        async def ensure_paths(need_script=True):
+            return None
+
+        def launch(_self, files):
+            files.result.write_text("done", encoding="utf-8")
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(main, "SANDBOX_RUNS", Path(d)), \
+                mock.patch.object(main.altium_bridge, "ensure_paths", ensure_paths), \
+                mock.patch.object(main, "altium_limit_problem", lambda: None), \
+                mock.patch.object(sandbox, "altium_hung", lambda: False), \
+                mock.patch.object(sandbox, "altium_dialogs", lambda: []), \
+                mock.patch.object(sandbox.Sandbox, "launch", launch):
+            return json.loads(asyncio.run(main.run_altium_script(None, script, snapshot=[], **kw)))
+
+    def test_removal_without_notice_runs_and_warns(self):
+        r = self.run_script("Obj1.RemoveSchObject(Obj2);")
+        self.assertTrue(r["success"], r)
+        self.assertEqual(len(r["warnings"]), 1, r)
+        self.assertIn("SCHM_PrimitiveRegistration", r["warnings"][0])
+
+    def test_removal_with_notice_has_no_warnings(self):
+        r = self.run_script("Obj1.RemoveSchObject(Obj2);\n" + RemovalNoticeTest.NOTICE)
+        self.assertTrue(r["success"], r)
+        self.assertNotIn("warnings", r)
+
+    def test_skip_lint_skips_the_warning(self):
+        r = self.run_script("Obj1.RemoveSchObject(Obj2);", skip_lint=True)
+        self.assertTrue(r["success"], r)
+        self.assertNotIn("warnings", r)
+
+
 class BuildTest(unittest.TestCase):
     def test_paths_and_markers_filled(self):
         b = build("ResultText := 'ok';")

@@ -2226,6 +2226,7 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
             refused["note"] = ("Altium was not touched. Pass skip_lint=True only if a name is wrongly "
                                "listed as a reserved word.")
         return json.dumps(refused, indent=2)
+    warnings = []
     if not skip_lint:
         # The routines come straight before the statements, so one pass keeps
         # the line numbers and counts PreProcess/PostProcess across both
@@ -2238,6 +2239,7 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
                                "problems": problems,
                                "note": "Altium was not touched. Pass skip_lint=True only for a false positive.",
                                "executor_wedged": False}, indent=2)
+        warnings = sandbox.removal_notice_warnings(split.routines + split.body, split.routines_offset)
 
     problem = await altium_bridge.ensure_paths(need_script=False)
     if problem:
@@ -2247,7 +2249,7 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
         return json.dumps({"success": False, "error": ALTIUM_HUNG_ERROR, "executor_wedged": False}, indent=2)
 
     sb = _sandbox()
-    report = {}
+    report = {"warnings": warnings} if warnings else {}
     # A script-error dialog left open blocks every new run. Answer it only
     # when a script of ours is stuck; one from the user's own script is theirs.
     if any(d.is_script_error for d in sandbox.altium_dialogs()):

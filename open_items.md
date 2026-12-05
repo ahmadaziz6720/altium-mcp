@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A37, A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A112, A114, A116 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A37, A39, A42 to A44, A47, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A112, A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
@@ -780,7 +780,11 @@ stand where these do not change them):
 - [ ] Group 4: scenario test (session id: ), its outcome sorted
 - [ ] A90: committed
 - [ ] A91: committed
-- [ ] A48: committed
+- [x] A48: committed
+  One Sonnet subagent, offline only while group 3's restart is blocked: 95,442 tokens, 3
+  minutes, 25 calls. Taken before group 3's release and A90, A91, decided 2026-12-05 by the
+  run, not the owner, because it needs no Altium. `test_sandbox` 112/112 (11 new), offline
+  919/919; no description change; `warnings` in the result.
 - [ ] A64 (c) and A63 (c): committed
 - [ ] Group 5: tests and release (build: )
 - [ ] Group 5: scenario test (session id: ), its outcome sorted
@@ -880,283 +884,6 @@ by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whol
 does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
 the merge, so a hand edit that removes only the medium line is still read unconnected and may
 still run. Group 5's probe stands.
-
-### A48 - The project compile reads stale sheets after a script's edit - OPEN 2026-11-23
-
-Three sessions read in the compile what the saved sheets no longer held, each reported
-success, build `0.7.0-20261115-172812`:
-(a) 2026-11-18 (second), point 6: sheets set to A3 by script (`SheetStyle`, `SheetSizeX/Y`
-15500 x 11100, saved, drawn A3), then `get_erc_violations` gave 852 "Object not completely
-within sheet boundaries", all past A4's bounds, twice. In a new Altium session on the same
-saved sheets none came back (2026-11-19 (first), point 1).
-(b) 2026-11-19 (third), point 3: footprints set on five placed parts by script;
-`get_project_components` and a script's `DM_Compile` gave them an empty `footprint`, even
-after the sheet was saved, closed and reopened; only one more script edit with
-`SetModified(True)` made the compile give all five. A script that leaves `Modified` false
-also lets Save All skip the sheet. With `SaveDoc` right after the script it did not recur
-(2026-11-19 (seventh), point 1).
-(c) 2026-11-19 (fourteenth), point 4: harness objects placed by script gave 2 fatal "Missing
-Harness Type on Signal Harness", "Unconnected line", one "Multiple Harness Types on harness"
-and 16 "Invalid Connection to a Harness Connector", unchanged after `LineWidth` was set and
-saved; the project closed by script and reopened by `get_erc_violations(project_path)`: 0
-fatal, the netlist right. Which of the two changes was needed is not separated.
-Usage until fixed: after a script edits a sheet, mark it modified and save it; before
-trusting a compile, close and reopen the project.
-
-Proposed: local; a `reload` option on `get_erc_violations` and `get_project_components` (the
-project's sheets closed and reopened first), and a probe for the call that refreshes the
-compile. Not decided.
-
-Decided 2026-11-22 in the plan (the owner's token rule): no new argument; a probe first for a
-call that brings the compile up to date short of closing the project; found, made inside
-both tools before they compile.
-
-Cause: Altium's project compile keeps its own model of each sheet and updates it only from
-the change notices the schematic editor sends inside a process. A script that changes an
-object without notices on that object (a part's footprint renamed through its
-implementation, with the notices sent for the implementation only; a net label's text or a
-sheet's size set directly) leaves the model as it was. The modified flag plays no part, and
-saving the sheet and closing it does not reset the model either: the compile still read the
-old net name from a sheet saved with the new one and closed (as (b) found).
-
-Probe (sandbox scripts on a one-sheet copy of the SpiritLevel-SL1 example's power sheet, a
-diode's footprint renamed as in (b), then `get_project_components`), each call and what it
-did:
-- nothing (the control), `SetModified(True)`, `IDocument.DM_Compile` on the sheet,
-  `IDocument.DM_UpdateDateModified`, `RunProcess('WorkspaceManager:Compile')` with
-  `ObjectKind=Project` on the project made current, an empty `PreProcess`/`PostProcess`,
-  `SCHM_BeginModify`/`SCHM_EndModify` on the sheet object inside them, a broadcast of
-  `SCHM_SystemInvalid`/`SCHM_SystemValid`, and the notices on every part with no process
-  around them: the old footprint, each.
-- `DM_NeedsCompile` and `DM_ScrapCompile` (named in Altium's SDK library): not in AD25's
-  script interfaces (undeclared on `IDocument` and `IProject`).
-- `SaveDoc` then `IServerDocument.DoFileLoad`: the new footprint, but it saves, and a reload
-  from the file drops unsaved edits; not for a read tool.
-- `PreProcess`, begin and end notices on the part, `PostProcess`: the new footprint; on every
-  object of the sheet, a net label renamed with no notices also came through. But it leaves
-  a step in the sheet's undo history: one Undo after it no longer took back the edit before.
-  The same notices between broadcasts of `SCHM_ProcessStart` and `SCHM_ProcessEnd` instead:
-  also an undo step.
-- End notices only (`SCHM_EndModify`) on every object, between `SCHM_ProcessStart` and
-  `SCHM_ProcessEnd`: the new footprint and the new net name, and no undo step; without the
-  two broadcasts, still old. A sheet size set directly came through only with the end notice
-  for the sheet object as well (204 "Object not completely within sheet boundaries" on a
-  2000 x 2000 mil sheet, none without it). The notices set the modified flag;
-  `SetModified` puts it back. Time: 0.15 to 0.25 s for a sheet of 211 objects, 0.5 to 0.9 s
-  for one of 653.
-- For a sheet not open: saved and closed after the edit, still old; the file's time moved
-  forward, the compile read the file again and came through.
-
-Fix: `RefreshOpenSheets` (`other_utils.pas`), called by `GetProjectComponents` and by
-`GetERCViolations` when it compiles, before `DM_Compile`: for each sheet of the project open
-in Altium, an `SCHM_EndModify` for each of its first-level objects and for the sheet, between
-`SCHM_ProcessStart` and `SCHM_ProcessEnd`, the sheet's modified flag put back as found. No
-argument, no description changed.
-
-Decided 2026-11-22 by the run, not the owner: every open sheet of the project refreshed on
-every compile, not only the sheets marked modified, because a stale model shows no sign (the
-flag was true and false in the probes alike) and the refresh costs about 1 ms an object.
-
-Decided 2026-11-22 by the run, not the owner: end notices inside `SCHM_ProcessStart` and
-`SCHM_ProcessEnd`, not `PreProcess`/`PostProcess` with begin and end notices, because both
-bring the compile up to date and the latter put an empty step into each open sheet's undo
-history, its redo cleared, on every call of a read tool.
-
-Decided 2026-11-22 by the run, not the owner: a sheet not open in Altium is not refreshed,
-because the only ways found write to the user's file (its time moved) or open every closed
-sheet on each compile. Left, as usage: a sheet a script edited without notices on the
-objects it changed, then saved and closed, still compiles stale until it is opened again
-before the compile call or the project is closed and reopened.
-
-Seen on the way, not filed: a project file holding only `[Design]` `Version=1.0` and its
-document list compiled a sheet not open in Altium as empty (0 components, 0 violations,
-`DM_CompileEx(True, '')` too); with the example's own project settings it compiled. The test
-keeps the example's settings.
-
-Test before: `tests/test_live_compile_refresh.py` (new; a one-sheet project with the
-example's settings, its power sheet open), on the old code 2 of 3 fail:
-`test_a_footprint_a_script_set_is_compiled`: `AssertionError: 'DO214' != 'A48_NEW_FP' ... :
-the compile reads the footprint from before the script's edit`;
-`test_a_sheet_size_a_script_set_is_compiled`: `AssertionError: 0 not greater than 100 : the
-compile reads the sheet size from before the script's edit: {}`. The third,
-`test_the_users_last_undo_step_stays_the_last`, passes before and after (it guards the undo
-history). After: 3/3 pass in AD25, the modified flag as found (false, then true).
-`test_live_erc` and `test_live_drc`'s `LiveCompileFolderTest` 4/4 pass (A49: 207 listed, 69
-suppressed, 6 groups, 2,164 characters). Offline: the whole list of `tests.yml` 557/557 pass;
-the new module is live only, not in it. Tool listing: 80 tools, 164,841 characters before
-and after.
-
-Fixed in `891ee59`. Released in `build-20261123-001227`.
-
-Scenario test of build `0.7.0-20261123-001227` (findings 2026-11-23, point 4), held for edits: a
-placed part's current footprint renamed through its implementation by script, no notices,
-the modified flag left false: `get_project_components` gave the new name, where the control
-(the same edit read through a script's own `DM_Compile`) gave the old one; a custom sheet
-size of 2000 x 2000 mil set directly: `get_erc_violations` gave 100 "Object not completely
-within sheet boundaries". The sheet's and the project's modified flags stayed 0 through
-both tools.
-
-Failed on the same build (findings 2026-11-23, point 5), for objects a script removed: a
-no-ERC marker removed with `RemoveSchObject` inside `PreProcess`/`PostProcess`, no notice
-for the removed object, the sheet open: `get_erc_violations` still compiled it in, its
-violation still suppressed. At scale, 92 markers removed from four open sheets and the
-sheets saved: `suppressed` stayed 345 over two calls, and read 161 with 92 more listed only
-after the project was closed and reopened. Reported success with a stale result.
-`RefreshOpenSheets` sends end notices for the objects the sheet still holds, so a removed
-one is never named. A marker removed with `SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress,
-c_BroadCast, SCHM_PrimitiveRegistration, O.I_ObjectAddress)` after the removal came through
-at once.
-
-A48 (b), what is left (the part's name, apart from the three sessions' (a) to (c) above):
-the compile brought up to date after a script removed objects without a notice.
-
-Decided 2026-11-23 by the run, not the owner: A48 (b) taken into group 1 again, by the
-run's rule for a fix of the group not holding (*The scenario test of a group*, 7): a probe
-first for a sheet-level re-read that also drops removed objects; not found, the fallback: a
-short `stale_sheets` in `get_erc_violations`' and `get_project_components`' result (or the
-equivalent check of the compile's object count against the sheet's) and one line in
-`run_altium_script`'s description on sending `SCHM_PrimitiveRegistration` after a removal,
-because a stale compile must not pass silently and the token rule asks for the smaller
-change.
-
-Probed 2026-11-23 for A48 (b) by the run's subagent, stopped by the owner before a test or
-a fix (its report, not checked by the main session). Reproduced by a scratch probe only, on
-a temporary copy of an Altium example sheet: a marker removed by script with no notice, the
-sheet held 0 markers, and `get_erc_violations` still gave `total 0, suppressed 2`. The
-existing `test_live_compile_refresh.py` passed 3/3 before the probes; no other live test
-and no offline test was run.
-
-Tried, each leaving `suppressed 2` (in probes 9 and 10 the calls ran one after another on
-one stale sheet, so their effects add up):
-- probe 4, each on a fresh copy: `SCHM_PrimitiveRegistration` with an existing object, with
-  no data, with the sheet as data; `GraphicallyInvalidate`.
-- probe 8: the registration from nil with the sheet as data.
-- probe 9, compiles: `WorkspaceManager:Compile` (the document; Recompile on the project and
-  on the focused project), `DM_CompileEx(True)` and `(False)` on the project.
-- probe 9, the document model: `DM_LoadDocument`, `DM_SmartLoad`, `DM_DocumentLoaded`, the
-  project's `DM_LoadAllLogicalDocuments`, `DM_ResetLastCompileTimeForAllDocuments`,
-  `DM_Validate`, `DM_ClearViolations`.
-- probe 10, notices: CancelModify, SystemInvalid and SystemValid, Create, Begin and
-  EndModify on the sheet, a registration from the system and of a never-added object, a
-  border toggled and back, `UpdateDocumentProperties`, transient NoERC, CompileMask,
-  Parameter and SheetSymbol objects.
-- probe 10, re-reads: the document's `DM_ScrapCompile(True)` (callable, though the probe of
-  2026-11-22 above says undeclared), a load by path, the document opened again,
-  `SetFileModifiedDate`, `DM_UpdateDateModified`, the file's time touched, a save alone.
-
-Not usable or not finished:
-- Undeclared to scripts: `DM_Reload`, `DM_ResetCache`, `DM_SetNeedsUpdate`,
-  `DM_MainCompile`, `DM_InvalidateToolchain`, the document's `DM_CompileEx` and
-  `DM_SetModified`. `DM_ScrapCompileWithOptions` failed, its message not captured.
-- A script reading the message constants timed out at 180 s (Altium answered afterwards).
-- The document model gives counts of components, nets, pins, ports and sheet symbols; no
-  name tried gave its no-ERC markers (probes 3, 5, 7). Comparing the model's addresses
-  with the sheet's objects ended in a script cast error (probe 6).
-
-The one change seen: a save, then `DoFileLoad`, at the end of probe 10: `total 59, errors
-59, suppressed 1`. Not known to be the right result: 59 is also the sheet's component
-count, and 1 is still suppressed. The control, a registration notice naming the removed
-object, was not run by the subagent; only the scenario test saw it work.
-
-Inferred, not shown: the compiler keeps a list of registered objects that only a notice
-naming the object, or a reload, clears. Two cautions follow. A `stale_sheets` from object
-counts, the fallback decided above, would miss this very case, as the model's markers
-could not be counted. A `DoFileLoad` inside a read tool could lose unsaved edits, as the
-modified flag can be false after a script's edit.
-
-Next, in this order (taken since, below):
-1. The failing test, in `test_live_compile_refresh.py`.
-2. On fresh copies, the true numbers two ways (the notice after the removal; save, close
-   and reopen the project), against a save and `DoFileLoad` alone.
-3. No safe reload shown: the fallback, its description line as decided, and what
-   `stale_sheets` can honestly detect settled before it is built.
-
-The probe scripts are not kept in the repo. Until Windows clears it they are in
-`%TEMP%\claude\ffb01ff0902fa28f\d905e04e-513a-472f-9bcf-90e44f580c42\scratchpad`
-(`probe_common.py`, `probe1.py` to `probe10.py`, the output of probes 9 and 10).
-
-Taken 2026-11-23 for A48 (b), the list above in its order, in AD25, each probe on a fresh
-copy of the one-sheet project: still open, the fallback built only as far as it holds.
-
-Test before, on the code of `891ee59` (a test point off its wire under a no-ERC marker, the
-marker then removed by script with no notice; a placed part removed the same way):
-`test_a_marker_a_script_removed_is_not_compiled`: `AssertionError: Tuples differ: (2, 0) !=
-(0, 2) : the compile still holds the marker the script removed` (suppressed, total);
-`test_a_part_a_script_removed_is_not_compiled`: `AssertionError: 59 != 58 : the compile
-still holds the part the script removed`. So `get_project_components` is stale too, for a
-removed part. A parameter removed from a part came through (14, then 13), so the gap seen is for
-objects of the sheet itself.
-
-The true numbers, both ways the same, `total 2` (one floating input pin, one unconnected
-object), `suppressed 0`:
-- the notice naming the marker after its removal: right at once;
-- saved, the project closed and reopened: right, also for a marker the sheet's file held
-  when it was opened.
-A third gave them too: saved, the sheet closed and opened again. Saved and closed alone was
-still stale (`total 0, suppressed 2`).
-
-`DoFileLoad` is no re-read (this corrects the two notes on it above, of 2026-11-22 and
-2026-11-23): on a sheet edited and saved in the session, with nothing left unsaved, it
-doubled the sheet's objects in the editor (59 parts, then 118), so the compile gave 59
-"Duplicate part designators" and `suppressed 1`, the `total 59` seen in probe 10. After the
-marker's removal and a save it gave `total 60, suppressed 0`. Closed unsaved and opened
-again in the same Altium session the sheet still held 118, the file's size unchanged. A
-sheet only opened, not edited, kept its 59.
-
-No safe re-read shown: the three ways that work need the removed object, which is no longer
-the sheet's, or a save and a close, which write the user's file or lose edits (the modified
-flag can be false after a script's edit).
-
-What `stale_sheets` could detect: the removed marker is in none of the sheet's iterators
-(plain, all levels, by area) nor in its hit test, and the document model shows no markers,
-so nothing found to read differs from a sheet that never had it. A removed part does show (59 in
-the document model, 58 on the sheet).
-
-Decided 2026-11-23 by the run, not the owner: no `stale_sheets`, in neither tool, the
-part count included, because it would read clean on the case this part was opened for, a
-removed marker, and a field that reads clean on a stale compile is worse than none.
-
-Decided 2026-11-23 by the run, not the owner: the line in `run_altium_script`'s description
-put into its sentence on change notices ("naming an object just added or removed, else the
-compile keeps a removed one"), because that is where a script's author reads which notice
-to send, and it costs less than a point of its own.
-
-Decided 2026-11-23 by the run, not the owner: the two failing tests kept as expected
-failures, not deleted or left failing, because the defect stays stated and a fix shows as
-two unexpected successes, while the module's other tests still say whether A48's fix holds.
-
-Built, partly: that description line, a comment at `RefreshOpenSheets` on what it cannot
-name and against `DoFileLoad`, and four tests: the two above and two that the notice the
-line names works, for a marker and for a part. Tests after, in AD25:
-`test_live_compile_refresh` 5 pass and 2 fail as expected, of 7; `test_live_erc` and
-`test_live_drc`'s `LiveCompileFolderTest` 4/4 pass. Offline: the whole list of `tests.yml`
-557/557 pass. Tool listing (names, descriptions, `json.dumps` of the schemas): 80 tools,
-157,905 characters before, 157,971 after.
-
-Left, so this stays Open: both tools still report success with a stale result after a
-script removed an object without the notice. Usage: send the notice with the removal;
-after a removal made without it, save the sheet, close it and open it again, or the
-project, before trusting a compile (the reopening probed for a marker, not for a part).
-Not tried, for whoever takes it next: prevention where
-the removal is written, `run_altium_script` warning of a `RemoveSchObject` with no
-`SCHM_PrimitiveRegistration` in the same script; it is outside what the plan decided.
-
-The part built: `71514df`, released in `build-20261123-031122`.
-
-Checked 2026-11-23 by the run's check: the scenario test of build `0.7.0-20261123-031122`
-(findings 2026-11-23, second entry, points 2 to 4): the part built held, the notice the
-description names, for markers (92 removed from four open sheets, nothing saved, the next
-compile following each time: `suppressed` 345, 337, 161; the same lists after a save and a
-reopened project) and for a removed part (gone from `get_project_components` at once).
-Without the notice still stale, as written, reported success: the marker's violation still
-suppressed, the part still listed (15 components where the sheet held 14). The usage (save
-the sheet, close it and open it again) cured both, so for a part too: the caveat above,
-"probed for a marker, not for a part", is settled. The server's own removals show no gap:
-`edit_schematic`'s `delete_at` of a marker and `delete_component`, unsaved, were both in
-the next compile. The refresh for edits held again (a footprint and a sheet size set with
-no notice, the modified flags still 0).
-
-Decided 2026-12-01 in the plan, not the owner: what the last part named as not tried taken into the run of 2026-12-01: `run_altium_script`'s lint warns on a removal with no `SCHM_PrimitiveRegistration` in the same script; then Waiting, its proof the scenario test.
 
 ### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - OPEN 2026-12-01
 
@@ -3321,5 +3048,320 @@ warning. `test_live_create_pcb_rule` 8/8 (in parts) and `test_live_pcb_rules` 1/
 only, as the board has no VCC net and the new warning on it is true. Offline 908/908, three
 of them new (`CreateRuleToolTest` in `test_fab_presets`, whose fake bridge now takes the
 query watcher).
+
+Fixed in the commit that moves it here.
+
+### A48 - The project compile reads stale sheets after a script's edit - BUILT 2026-12-05, proof: the scenario test
+
+Three sessions read in the compile what the saved sheets no longer held, each reported
+success, build `0.7.0-20261115-172812`:
+(a) 2026-11-18 (second), point 6: sheets set to A3 by script (`SheetStyle`, `SheetSizeX/Y`
+15500 x 11100, saved, drawn A3), then `get_erc_violations` gave 852 "Object not completely
+within sheet boundaries", all past A4's bounds, twice. In a new Altium session on the same
+saved sheets none came back (2026-11-19 (first), point 1).
+(b) 2026-11-19 (third), point 3: footprints set on five placed parts by script;
+`get_project_components` and a script's `DM_Compile` gave them an empty `footprint`, even
+after the sheet was saved, closed and reopened; only one more script edit with
+`SetModified(True)` made the compile give all five. A script that leaves `Modified` false
+also lets Save All skip the sheet. With `SaveDoc` right after the script it did not recur
+(2026-11-19 (seventh), point 1).
+(c) 2026-11-19 (fourteenth), point 4: harness objects placed by script gave 2 fatal "Missing
+Harness Type on Signal Harness", "Unconnected line", one "Multiple Harness Types on harness"
+and 16 "Invalid Connection to a Harness Connector", unchanged after `LineWidth` was set and
+saved; the project closed by script and reopened by `get_erc_violations(project_path)`: 0
+fatal, the netlist right. Which of the two changes was needed is not separated.
+Usage until fixed: after a script edits a sheet, mark it modified and save it; before
+trusting a compile, close and reopen the project.
+
+Proposed: local; a `reload` option on `get_erc_violations` and `get_project_components` (the
+project's sheets closed and reopened first), and a probe for the call that refreshes the
+compile. Not decided.
+
+Decided 2026-11-22 in the plan (the owner's token rule): no new argument; a probe first for a
+call that brings the compile up to date short of closing the project; found, made inside
+both tools before they compile.
+
+Cause: Altium's project compile keeps its own model of each sheet and updates it only from
+the change notices the schematic editor sends inside a process. A script that changes an
+object without notices on that object (a part's footprint renamed through its
+implementation, with the notices sent for the implementation only; a net label's text or a
+sheet's size set directly) leaves the model as it was. The modified flag plays no part, and
+saving the sheet and closing it does not reset the model either: the compile still read the
+old net name from a sheet saved with the new one and closed (as (b) found).
+
+Probe (sandbox scripts on a one-sheet copy of the SpiritLevel-SL1 example's power sheet, a
+diode's footprint renamed as in (b), then `get_project_components`), each call and what it
+did:
+- nothing (the control), `SetModified(True)`, `IDocument.DM_Compile` on the sheet,
+  `IDocument.DM_UpdateDateModified`, `RunProcess('WorkspaceManager:Compile')` with
+  `ObjectKind=Project` on the project made current, an empty `PreProcess`/`PostProcess`,
+  `SCHM_BeginModify`/`SCHM_EndModify` on the sheet object inside them, a broadcast of
+  `SCHM_SystemInvalid`/`SCHM_SystemValid`, and the notices on every part with no process
+  around them: the old footprint, each.
+- `DM_NeedsCompile` and `DM_ScrapCompile` (named in Altium's SDK library): not in AD25's
+  script interfaces (undeclared on `IDocument` and `IProject`).
+- `SaveDoc` then `IServerDocument.DoFileLoad`: the new footprint, but it saves, and a reload
+  from the file drops unsaved edits; not for a read tool.
+- `PreProcess`, begin and end notices on the part, `PostProcess`: the new footprint; on every
+  object of the sheet, a net label renamed with no notices also came through. But it leaves
+  a step in the sheet's undo history: one Undo after it no longer took back the edit before.
+  The same notices between broadcasts of `SCHM_ProcessStart` and `SCHM_ProcessEnd` instead:
+  also an undo step.
+- End notices only (`SCHM_EndModify`) on every object, between `SCHM_ProcessStart` and
+  `SCHM_ProcessEnd`: the new footprint and the new net name, and no undo step; without the
+  two broadcasts, still old. A sheet size set directly came through only with the end notice
+  for the sheet object as well (204 "Object not completely within sheet boundaries" on a
+  2000 x 2000 mil sheet, none without it). The notices set the modified flag;
+  `SetModified` puts it back. Time: 0.15 to 0.25 s for a sheet of 211 objects, 0.5 to 0.9 s
+  for one of 653.
+- For a sheet not open: saved and closed after the edit, still old; the file's time moved
+  forward, the compile read the file again and came through.
+
+Fix: `RefreshOpenSheets` (`other_utils.pas`), called by `GetProjectComponents` and by
+`GetERCViolations` when it compiles, before `DM_Compile`: for each sheet of the project open
+in Altium, an `SCHM_EndModify` for each of its first-level objects and for the sheet, between
+`SCHM_ProcessStart` and `SCHM_ProcessEnd`, the sheet's modified flag put back as found. No
+argument, no description changed.
+
+Decided 2026-11-22 by the run, not the owner: every open sheet of the project refreshed on
+every compile, not only the sheets marked modified, because a stale model shows no sign (the
+flag was true and false in the probes alike) and the refresh costs about 1 ms an object.
+
+Decided 2026-11-22 by the run, not the owner: end notices inside `SCHM_ProcessStart` and
+`SCHM_ProcessEnd`, not `PreProcess`/`PostProcess` with begin and end notices, because both
+bring the compile up to date and the latter put an empty step into each open sheet's undo
+history, its redo cleared, on every call of a read tool.
+
+Decided 2026-11-22 by the run, not the owner: a sheet not open in Altium is not refreshed,
+because the only ways found write to the user's file (its time moved) or open every closed
+sheet on each compile. Left, as usage: a sheet a script edited without notices on the
+objects it changed, then saved and closed, still compiles stale until it is opened again
+before the compile call or the project is closed and reopened.
+
+Seen on the way, not filed: a project file holding only `[Design]` `Version=1.0` and its
+document list compiled a sheet not open in Altium as empty (0 components, 0 violations,
+`DM_CompileEx(True, '')` too); with the example's own project settings it compiled. The test
+keeps the example's settings.
+
+Test before: `tests/test_live_compile_refresh.py` (new; a one-sheet project with the
+example's settings, its power sheet open), on the old code 2 of 3 fail:
+`test_a_footprint_a_script_set_is_compiled`: `AssertionError: 'DO214' != 'A48_NEW_FP' ... :
+the compile reads the footprint from before the script's edit`;
+`test_a_sheet_size_a_script_set_is_compiled`: `AssertionError: 0 not greater than 100 : the
+compile reads the sheet size from before the script's edit: {}`. The third,
+`test_the_users_last_undo_step_stays_the_last`, passes before and after (it guards the undo
+history). After: 3/3 pass in AD25, the modified flag as found (false, then true).
+`test_live_erc` and `test_live_drc`'s `LiveCompileFolderTest` 4/4 pass (A49: 207 listed, 69
+suppressed, 6 groups, 2,164 characters). Offline: the whole list of `tests.yml` 557/557 pass;
+the new module is live only, not in it. Tool listing: 80 tools, 164,841 characters before
+and after.
+
+Fixed in `891ee59`. Released in `build-20261123-001227`.
+
+Scenario test of build `0.7.0-20261123-001227` (findings 2026-11-23, point 4), held for edits: a
+placed part's current footprint renamed through its implementation by script, no notices,
+the modified flag left false: `get_project_components` gave the new name, where the control
+(the same edit read through a script's own `DM_Compile`) gave the old one; a custom sheet
+size of 2000 x 2000 mil set directly: `get_erc_violations` gave 100 "Object not completely
+within sheet boundaries". The sheet's and the project's modified flags stayed 0 through
+both tools.
+
+Failed on the same build (findings 2026-11-23, point 5), for objects a script removed: a
+no-ERC marker removed with `RemoveSchObject` inside `PreProcess`/`PostProcess`, no notice
+for the removed object, the sheet open: `get_erc_violations` still compiled it in, its
+violation still suppressed. At scale, 92 markers removed from four open sheets and the
+sheets saved: `suppressed` stayed 345 over two calls, and read 161 with 92 more listed only
+after the project was closed and reopened. Reported success with a stale result.
+`RefreshOpenSheets` sends end notices for the objects the sheet still holds, so a removed
+one is never named. A marker removed with `SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress,
+c_BroadCast, SCHM_PrimitiveRegistration, O.I_ObjectAddress)` after the removal came through
+at once.
+
+A48 (b), what is left (the part's name, apart from the three sessions' (a) to (c) above):
+the compile brought up to date after a script removed objects without a notice.
+
+Decided 2026-11-23 by the run, not the owner: A48 (b) taken into group 1 again, by the
+run's rule for a fix of the group not holding (*The scenario test of a group*, 7): a probe
+first for a sheet-level re-read that also drops removed objects; not found, the fallback: a
+short `stale_sheets` in `get_erc_violations`' and `get_project_components`' result (or the
+equivalent check of the compile's object count against the sheet's) and one line in
+`run_altium_script`'s description on sending `SCHM_PrimitiveRegistration` after a removal,
+because a stale compile must not pass silently and the token rule asks for the smaller
+change.
+
+Probed 2026-11-23 for A48 (b) by the run's subagent, stopped by the owner before a test or
+a fix (its report, not checked by the main session). Reproduced by a scratch probe only, on
+a temporary copy of an Altium example sheet: a marker removed by script with no notice, the
+sheet held 0 markers, and `get_erc_violations` still gave `total 0, suppressed 2`. The
+existing `test_live_compile_refresh.py` passed 3/3 before the probes; no other live test
+and no offline test was run.
+
+Tried, each leaving `suppressed 2` (in probes 9 and 10 the calls ran one after another on
+one stale sheet, so their effects add up):
+- probe 4, each on a fresh copy: `SCHM_PrimitiveRegistration` with an existing object, with
+  no data, with the sheet as data; `GraphicallyInvalidate`.
+- probe 8: the registration from nil with the sheet as data.
+- probe 9, compiles: `WorkspaceManager:Compile` (the document; Recompile on the project and
+  on the focused project), `DM_CompileEx(True)` and `(False)` on the project.
+- probe 9, the document model: `DM_LoadDocument`, `DM_SmartLoad`, `DM_DocumentLoaded`, the
+  project's `DM_LoadAllLogicalDocuments`, `DM_ResetLastCompileTimeForAllDocuments`,
+  `DM_Validate`, `DM_ClearViolations`.
+- probe 10, notices: CancelModify, SystemInvalid and SystemValid, Create, Begin and
+  EndModify on the sheet, a registration from the system and of a never-added object, a
+  border toggled and back, `UpdateDocumentProperties`, transient NoERC, CompileMask,
+  Parameter and SheetSymbol objects.
+- probe 10, re-reads: the document's `DM_ScrapCompile(True)` (callable, though the probe of
+  2026-11-22 above says undeclared), a load by path, the document opened again,
+  `SetFileModifiedDate`, `DM_UpdateDateModified`, the file's time touched, a save alone.
+
+Not usable or not finished:
+- Undeclared to scripts: `DM_Reload`, `DM_ResetCache`, `DM_SetNeedsUpdate`,
+  `DM_MainCompile`, `DM_InvalidateToolchain`, the document's `DM_CompileEx` and
+  `DM_SetModified`. `DM_ScrapCompileWithOptions` failed, its message not captured.
+- A script reading the message constants timed out at 180 s (Altium answered afterwards).
+- The document model gives counts of components, nets, pins, ports and sheet symbols; no
+  name tried gave its no-ERC markers (probes 3, 5, 7). Comparing the model's addresses
+  with the sheet's objects ended in a script cast error (probe 6).
+
+The one change seen: a save, then `DoFileLoad`, at the end of probe 10: `total 59, errors
+59, suppressed 1`. Not known to be the right result: 59 is also the sheet's component
+count, and 1 is still suppressed. The control, a registration notice naming the removed
+object, was not run by the subagent; only the scenario test saw it work.
+
+Inferred, not shown: the compiler keeps a list of registered objects that only a notice
+naming the object, or a reload, clears. Two cautions follow. A `stale_sheets` from object
+counts, the fallback decided above, would miss this very case, as the model's markers
+could not be counted. A `DoFileLoad` inside a read tool could lose unsaved edits, as the
+modified flag can be false after a script's edit.
+
+Next, in this order (taken since, below):
+1. The failing test, in `test_live_compile_refresh.py`.
+2. On fresh copies, the true numbers two ways (the notice after the removal; save, close
+   and reopen the project), against a save and `DoFileLoad` alone.
+3. No safe reload shown: the fallback, its description line as decided, and what
+   `stale_sheets` can honestly detect settled before it is built.
+
+The probe scripts are not kept in the repo. Until Windows clears it they are in
+`%TEMP%\claude\ffb01ff0902fa28f\d905e04e-513a-472f-9bcf-90e44f580c42\scratchpad`
+(`probe_common.py`, `probe1.py` to `probe10.py`, the output of probes 9 and 10).
+
+Taken 2026-11-23 for A48 (b), the list above in its order, in AD25, each probe on a fresh
+copy of the one-sheet project: still open, the fallback built only as far as it holds.
+
+Test before, on the code of `891ee59` (a test point off its wire under a no-ERC marker, the
+marker then removed by script with no notice; a placed part removed the same way):
+`test_a_marker_a_script_removed_is_not_compiled`: `AssertionError: Tuples differ: (2, 0) !=
+(0, 2) : the compile still holds the marker the script removed` (suppressed, total);
+`test_a_part_a_script_removed_is_not_compiled`: `AssertionError: 59 != 58 : the compile
+still holds the part the script removed`. So `get_project_components` is stale too, for a
+removed part. A parameter removed from a part came through (14, then 13), so the gap seen is for
+objects of the sheet itself.
+
+The true numbers, both ways the same, `total 2` (one floating input pin, one unconnected
+object), `suppressed 0`:
+- the notice naming the marker after its removal: right at once;
+- saved, the project closed and reopened: right, also for a marker the sheet's file held
+  when it was opened.
+A third gave them too: saved, the sheet closed and opened again. Saved and closed alone was
+still stale (`total 0, suppressed 2`).
+
+`DoFileLoad` is no re-read (this corrects the two notes on it above, of 2026-11-22 and
+2026-11-23): on a sheet edited and saved in the session, with nothing left unsaved, it
+doubled the sheet's objects in the editor (59 parts, then 118), so the compile gave 59
+"Duplicate part designators" and `suppressed 1`, the `total 59` seen in probe 10. After the
+marker's removal and a save it gave `total 60, suppressed 0`. Closed unsaved and opened
+again in the same Altium session the sheet still held 118, the file's size unchanged. A
+sheet only opened, not edited, kept its 59.
+
+No safe re-read shown: the three ways that work need the removed object, which is no longer
+the sheet's, or a save and a close, which write the user's file or lose edits (the modified
+flag can be false after a script's edit).
+
+What `stale_sheets` could detect: the removed marker is in none of the sheet's iterators
+(plain, all levels, by area) nor in its hit test, and the document model shows no markers,
+so nothing found to read differs from a sheet that never had it. A removed part does show (59 in
+the document model, 58 on the sheet).
+
+Decided 2026-11-23 by the run, not the owner: no `stale_sheets`, in neither tool, the
+part count included, because it would read clean on the case this part was opened for, a
+removed marker, and a field that reads clean on a stale compile is worse than none.
+
+Decided 2026-11-23 by the run, not the owner: the line in `run_altium_script`'s description
+put into its sentence on change notices ("naming an object just added or removed, else the
+compile keeps a removed one"), because that is where a script's author reads which notice
+to send, and it costs less than a point of its own.
+
+Decided 2026-11-23 by the run, not the owner: the two failing tests kept as expected
+failures, not deleted or left failing, because the defect stays stated and a fix shows as
+two unexpected successes, while the module's other tests still say whether A48's fix holds.
+
+Built, partly: that description line, a comment at `RefreshOpenSheets` on what it cannot
+name and against `DoFileLoad`, and four tests: the two above and two that the notice the
+line names works, for a marker and for a part. Tests after, in AD25:
+`test_live_compile_refresh` 5 pass and 2 fail as expected, of 7; `test_live_erc` and
+`test_live_drc`'s `LiveCompileFolderTest` 4/4 pass. Offline: the whole list of `tests.yml`
+557/557 pass. Tool listing (names, descriptions, `json.dumps` of the schemas): 80 tools,
+157,905 characters before, 157,971 after.
+
+Left, so this stays Open: both tools still report success with a stale result after a
+script removed an object without the notice. Usage: send the notice with the removal;
+after a removal made without it, save the sheet, close it and open it again, or the
+project, before trusting a compile (the reopening probed for a marker, not for a part).
+Not tried, for whoever takes it next: prevention where
+the removal is written, `run_altium_script` warning of a `RemoveSchObject` with no
+`SCHM_PrimitiveRegistration` in the same script; it is outside what the plan decided.
+
+The part built: `71514df`, released in `build-20261123-031122`.
+
+Checked 2026-11-23 by the run's check: the scenario test of build `0.7.0-20261123-031122`
+(findings 2026-11-23, second entry, points 2 to 4): the part built held, the notice the
+description names, for markers (92 removed from four open sheets, nothing saved, the next
+compile following each time: `suppressed` 345, 337, 161; the same lists after a save and a
+reopened project) and for a removed part (gone from `get_project_components` at once).
+Without the notice still stale, as written, reported success: the marker's violation still
+suppressed, the part still listed (15 components where the sheet held 14). The usage (save
+the sheet, close it and open it again) cured both, so for a part too: the caveat above,
+"probed for a marker, not for a part", is settled. The server's own removals show no gap:
+`edit_schematic`'s `delete_at` of a marker and `delete_component`, unsaved, were both in
+the next compile. The refresh for edits held again (a footprint and a sheet size set with
+no notice, the modified flags still 0).
+
+Decided 2026-12-01 in the plan, not the owner: what the last part named as not tried taken into the run of 2026-12-01: `run_altium_script`'s lint warns on a removal with no `SCHM_PrimitiveRegistration` in the same script; then Waiting, its proof the scenario test.
+
+Fixed 2026-12-05 (the run of 2026-12-01): `run_altium_script` warns, and still runs, a
+script that calls `RemoveSchObject` or `RemoveSchComponent` with no
+`SCHM_PrimitiveRegistration` in the same script (`sandbox.removal_notice_warnings`, run
+after the refusing lint, so `skip_lint=True` skips it as it skips the rest). One warning for
+the script, at its first removal, ignoring strings and comments, as the lint does; it names
+the line and the notice to send, in the words of the description's sentence. It rides in the
+result of a run that started as `warnings`, a list of strings as `route_track` and others
+give theirs; no new tool, no new argument. The description is unchanged (0 characters): the
+sentence it has on the notice is the one the warning quotes.
+
+Decided 2026-12-05 by the run, not the owner: the warning in a `warnings` list, not in
+`undo_warning`'s shape, because that key is the undo group's and a second meaning would make
+both untrue; `warnings` is the key other tools of the server already use for a result that
+ran with a caveat.
+
+Decided 2026-12-05 by the run, not the owner: one warning per script and a script-wide
+look for the notice (any `SCHM_PrimitiveRegistration` outside strings and comments silences
+it), not one per removal matched with a notice after it, because a script cannot be checked
+for which object each notice names without parsing it, and a warning that is wrong when a
+notice is there would teach sessions to ignore it.
+
+Decided 2026-12-05 by the run, not the owner: the description left as it is, because it
+already names the notice and the removal and the warning is where a session that missed it
+reads it.
+
+Test before: `tests.test_sandbox`, the new `RemovalNoticeTest` (8) and `RunScriptWarningTest`
+(3; `run_altium_script` with Altium faked), 112 tests, FAILED (errors=8):
+`AttributeError: module 'sandbox' has no attribute 'removal_notice_warnings'` (7) and, for
+the run with a removal and no notice, `KeyError: 'warnings'`. The three that passed guard
+what must not change: a removal does not make the lint refuse, and a removal with the notice
+or with `skip_lint=True` gives no `warnings`.
+
+Test after: `tests.test_sandbox` 112/112; the whole list of `tests.yml` 919/919. Offline
+only, nothing run in Altium: the scenario test shows a removal without the notice warned and
+one with it not.
 
 Fixed in the commit that moves it here.

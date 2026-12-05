@@ -609,6 +609,26 @@ def lint_script(body_lines: List[str], line_offset: int = 0, decls: List[str] = 
     return problems
 
 
+_REMOVAL_RE = re.compile(r"\.\s*(RemoveSchObject|RemoveSchComponent)\b", re.IGNORECASE)
+
+
+def removal_notice_warnings(body_lines: List[str], line_offset: int = 0) -> List[str]:
+    """Warnings, not refusals, for a script that removes a schematic object
+    and never sends SCHM_PrimitiveRegistration: the project compile keeps the
+    removed object, and the compile tools report success with it (A48).
+    One warning, at the first removal. Strings and comments are ignored."""
+    code = strip_strings_and_comments("\n".join(body_lines))
+    if re.search(r"\bSCHM_PrimitiveRegistration\b", code, re.IGNORECASE):
+        return []
+    for lineno, line in enumerate(code.splitlines(), 1):
+        m = _REMOVAL_RE.search(line)
+        if m:
+            return [f"line {lineno + line_offset}: {m.group(1)} with no SCHM_PrimitiveRegistration in the "
+                    "script: the project compile keeps a removed object. Report it to the robot manager, "
+                    "SCHM_PrimitiveRegistration naming the object just removed"]
+    return []
+
+
 @dataclass
 class BuiltScript:
     text: str

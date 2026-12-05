@@ -3536,3 +3536,23 @@ Release: `bin\0.8.0-20261205-234756` (build `0.8.0-ad25-20261205-234756 fe9d4a5`
    `from_pad`/`to_pad` null for ends that are pads.
 
 Sorted into A126 (6), failed; A126 (7), a line; A23 (8), met again. Held: A94 (1), A89 (2), A93 (3), A96 (4), A123 (5).
+
+**2026-12-06: scenario test of a release answering the boxes a stopped scope count raises (A126 again (2)), on a small 2-layer board**
+Release: `bin\0.8.0-20261206-022148` (build `0.8.0-ad25-20261206-022148 ac50e63`).
+
+1. A126 held. `create_pcb_rule clearance` with both scopes bad, each alone with nothing in
+   between: `InPad('X')`/`InPad('Y')` gave "No rule was made: Altium could not evaluate scope1
+   InPad('X'): Undeclared identifier: InPad."; a syntax error in each (`InNet('A'`/`InNet('B'`)
+   "... scope1 InNet('A': ) expected."; mixed, undeclared in scope1 and syntax in scope2, and
+   the other way round, each named scope1 with its own message. After every refusal
+   `answer_altium_message` listed no open message and `get_altium_windows` only the resident
+   script form. One bad scope still right: a good scope1 with `InPad('Y')` named scope2, a
+   bad scope1 with a good scope2 named scope1. No `Line:n, Char:m` in any of them.
+   `query_objects("InPad('X')")` and `query_objects("InNet('GND'")` refused without the
+   position ("Altium could not evaluate the expression: ) expected."). A good clearance right
+   after was made (`scope_matches` 11 and 35 of 485); the board's rules read by script: the
+   38 it had plus that one, no temporary rule. 20 calls, 7.4k characters, no call refused.
+2. Lesson: at the session's start two boards from temporary `a126probe_*` folders were still
+   open in Altium (not modified), left by the probe that found the cause. Harmless here, but
+   a later `board_path`-less call takes the focused board, and they hold memory: a probe
+   closes its boards.

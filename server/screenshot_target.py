@@ -211,6 +211,21 @@ def pick_document_view(children: Sequence[Win], document: str) -> Optional[Win]:
     return None
 
 
+def view_type_refusal(children: Sequence[Win], focused: str) -> Optional[str]:
+    """Why a view_type capture is refused, or None. It copies Altium's main
+    window, and Altium names the document it has focused: with the documents
+    split over two editor windows that one can be in the other window (A90).
+    children are the main window's; no focused document, nothing to check."""
+    if not focused or pick_document_view(children, focused) is not None:
+        return None
+    shown = ", ".join(view_document(v.text) for v in document_views(children)) or "no document"
+    name = _file_name(focused)
+    return (f"Nothing was captured: Altium has {name} focused, but its main window, which a "
+            f"view_type capture copies, shows {shown}; {name} is in another editor window. "
+            f"Capture a document of the main window with target=\"document:<name>\", or bring "
+            f"{name} into the main window, and try again.")
+
+
 def focus_params(t: Target, zoom_to, open_if_closed: bool) -> Dict:
     """The focus_document request for a document target. The path goes the way
     Altium writes it: as written, an open document may not be recognised, and

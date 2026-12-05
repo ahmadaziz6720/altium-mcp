@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125.** Sorted
 2026-12-06, the entry of 2026-12-06 (the scenario test of group 4 again (2)'s build,
 `build-20261206-022148`): A126 held and closed; a probe's boards left open in Altium, a
 lesson in the run's section. Sorted
@@ -949,7 +949,14 @@ stand where these do not change them):
   run: their proof is group 5's check. Sorted by one default-model subagent beside A90, as
   decided: A126 held and closed; point 2 (a probe's boards left open) a lesson above. The
   release page's scenario line replaced. The release record in `33401f8`.
-- [ ] A90: committed
+- [x] A90: committed
+  One default-model subagent beside the check's sort (told not to edit the item files; its
+  text written in by the main session), 154,967 tokens, 17 minutes, 59 calls. Cause: the
+  old form copies the main editor window but named Altium's focused document, which a
+  second editor window can hold. It now refuses, naming both. New live test 1/1,
+  `test_screenshot_target` 30/30, offline 981/981; no description change. Two unmodified
+  probe boards of A126 again (2)'s, open in Altium since, closed by the main session.
+  The sort in `ae178d4`.
 - [ ] A91: committed
 - [x] A48: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 95,442 tokens, 3
@@ -1004,40 +1011,6 @@ stand where these do not change them):
 - [ ] The report
 
 ## Open
-
-### A90 - `get_screenshot` of a sheet returns another document than the one it names - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-25, point 2, and 2026-11-25 (third), point 5, build
-`0.7.0-20261115-172812`, older than A60 (a)'s fix (`build-20261123-140004`), which does not
-bring a sheet to the front. `get_screenshot(view_type='sch')` returned the schematic library
-editor (once) or another project's sheet (once), twice each, while the result said
-`captured_kind` `SCH`, `captured_document` the sheet asked for, `foreground_confirmed` true.
-Before each, a script had shown the sheet (`WorkspaceManager:OpenObject`, or
-`Client.ShowDocument` and `Sch:Zoom` `Action=Document`), and
-`Client.CurrentView.OwnerDocument.FileName` named it, yet in one case the sheet had no tab
-in Altium's window. Reported success with a picture of another document; the sheets were
-checked by `check_schematic` instead.
-
-Proposed: local; the capture reads the document from the window it copied and refuses, or
-shows the sheet visibly, when they differ. Not decided; whether the new build still does it
-not known.
-
-Met again 2026-12-02, with a difference (findings 2026-12-02, "parts added to two existing sheets", point
-2), build `0.7.0-20261115-172812`: with the documents split over two editor windows, `get_screenshot(view_type='sch')`
-captured the other window's sheet twice after a script had shown the one wanted, and
-`captured_document` named the sheet it did capture: honest, and still no picture of the sheet
-wanted. Its cause is A120's.
-
-Checked 2026-12-05 after the update (R1): upstream's `get_screenshot(target="document:<name>")`
-meets the ask for a named document. On a copy of Altium's SpiritLevel-SL1 example, with one
-sheet shown by script in front, a capture of another sheet by name brought it to the front,
-picked the editing area whose window title is that name (`window_title`,
-`active_document_view`), captured it (the picture shows that sheet), and put the first sheet
-back in front (`restored_document`; `Client.CurrentView` read by script after). A name with no
-visible editing area in the main window is refused, naming the visible ones (code), so a sheet
-in a second editor window (A120) is refused, not mistaken. Not met: the old form
-`view_type='sch'`, the one the entries used, still takes `captured_document` from Altium's
-focused document, not from the window copied. A90 is narrowed to that form.
 
 ### A91 - `run_output_jobs` runs outputs that `get_outjob_settings` reads as unconnected - OPEN 2026-12-01
 
@@ -3433,3 +3406,68 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
+
+### A90 - `get_screenshot` of a sheet returns another document than the one it names - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entries of 2026-11-25, point 2, and 2026-11-25 (third), point 5, build
+`0.7.0-20261115-172812`, older than A60 (a)'s fix (`build-20261123-140004`), which does not
+bring a sheet to the front. `get_screenshot(view_type='sch')` returned the schematic library
+editor (once) or another project's sheet (once), twice each, while the result said
+`captured_kind` `SCH`, `captured_document` the sheet asked for, `foreground_confirmed` true.
+Before each, a script had shown the sheet (`WorkspaceManager:OpenObject`, or
+`Client.ShowDocument` and `Sch:Zoom` `Action=Document`), and
+`Client.CurrentView.OwnerDocument.FileName` named it, yet in one case the sheet had no tab
+in Altium's window. Reported success with a picture of another document; the sheets were
+checked by `check_schematic` instead.
+
+Proposed: local; the capture reads the document from the window it copied and refuses, or
+shows the sheet visibly, when they differ. Not decided; whether the new build still does it
+not known.
+
+Met again 2026-12-02, with a difference (findings 2026-12-02, "parts added to two existing sheets", point
+2), build `0.7.0-20261115-172812`: with the documents split over two editor windows, `get_screenshot(view_type='sch')`
+captured the other window's sheet twice after a script had shown the one wanted, and
+`captured_document` named the sheet it did capture: honest, and still no picture of the sheet
+wanted. Its cause is A120's.
+
+Checked 2026-12-05 after the update (R1): upstream's `get_screenshot(target="document:<name>")`
+meets the ask for a named document. On a copy of Altium's SpiritLevel-SL1 example, with one
+sheet shown by script in front, a capture of another sheet by name brought it to the front,
+picked the editing area whose window title is that name (`window_title`,
+`active_document_view`), captured it (the picture shows that sheet), and put the first sheet
+back in front (`restored_document`; `Client.CurrentView` read by script after). A name with no
+visible editing area in the main window is refused, naming the visible ones (code), so a sheet
+in a second editor window (A120) is refused, not mistaken. Not met: the old form
+`view_type='sch'`, the one the entries used, still takes `captured_document` from Altium's
+focused document, not from the window copied. A90 is narrowed to that form.
+
+Cause: the old form copies Altium's main window, the largest of its editor
+windows, and took `captured_document` from `Client.CurrentView`. With a sheet
+shown in a second, smaller editor window (`Client:NewDocumentForm`), Altium
+focused that sheet while the copy was of the main window, which showed
+another: `success` true, `captured_kind` SCH, the focused sheet named, the
+picture of the other one. A library editor in front did not do it here; the
+second window did (A120's split).
+
+Fix: after the copy, the main window's visible editing areas are read (as the
+`target="document:<name>"` path does, by their window titles); when none is
+the focused document the capture is refused, naming the focused document and
+the ones the window shows, and pointing to `target="document:<name>"`
+(`screenshot_target.view_type_refusal`, called in `_view_type_screenshot`).
+No new key, no description change.
+
+Decided 2026-12-06 by the run, not the owner: the old form refuses, naming
+both documents, when the main window it copies does not show the document
+Altium has focused, rather than naming the copied one, because under
+view_type 'sch' the copied view can be a library editor, and the refusal is
+one check with no new key in the result.
+
+Test before: `test_live_screenshot_view_document` (two copies of an Altium
+example's sheets, the second in a smaller second editor window; the copied
+window told by the image's size, its document by that window's title, the
+focus by script) failed: "'SecondWin.SchDoc' != 'MainWin.SchDoc' : the
+2400x1290 picture is of the editor window showing MainWin.SchDoc, the result
+names SecondWin.SchDoc". After: 1/1, refused naming both;
+`test_screenshot_target` 30/30; offline 981/981; `test_live_unrouted` 4/4;
+`test_live_screenshot_fit` 0/2 as before (A84), past its `captured_document`
+check. Fixed in the commit that moves it here.

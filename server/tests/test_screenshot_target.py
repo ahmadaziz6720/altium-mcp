@@ -117,6 +117,21 @@ class PickTest(unittest.TestCase):
             self.assertIsNotNone(st.pick_document_view(modified, "PCB1.PcbDoc"), title)
         self.assertIsNone(st.pick_document_view(pcb, "CB1.PcbDoc"))
 
+    def test_view_type_refusal(self):
+        # The main window shows the focused document: captured (A90)
+        self.assertIsNone(st.view_type_refusal(CHILDREN, r"C:\x\PD_Mon.SchDoc"))
+        self.assertIsNone(st.view_type_refusal(CHILDREN, ""))   # nothing named, nothing to check
+        split = CHILDREN + [win("TViewComponent", "Board.PcbDoc *", (10, 10, 900, 900), "TdxTabSheet")]
+        self.assertIsNone(st.view_type_refusal(split, "Board.PcbDoc"))
+        # The focused document is in another editor window: refused, naming both
+        why = st.view_type_refusal(CHILDREN, r"C:\x\Other.SchDoc")
+        self.assertIn("Other.SchDoc", why)
+        self.assertIn("shows PD_Mon.SchDoc;", why)
+        self.assertTrue(why.startswith("Nothing was captured"), why)
+        lib = [win("TViewComponent", "Parts.SchLib", (0, 0, 900, 900), "TdxTabSheet")]
+        self.assertIn("shows Parts.SchLib;", st.view_type_refusal(lib, "Sheet.SchDoc"))
+        self.assertIn("shows no document;", st.view_type_refusal(CHILDREN[2:], "Sheet.SchDoc"))
+
     def test_is_blank(self):
         from PIL import Image
         self.assertTrue(st.is_blank(Image.new("RGB", (20, 10), (0, 0, 0))))

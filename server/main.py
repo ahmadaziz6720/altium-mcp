@@ -7990,6 +7990,12 @@ async def _view_type_screenshot(view_type: str, zoom_to: list = None):
                         refusal = covering_refusal()
                         if refusal:
                             return refusal
+                        # The window copied must show the document Altium
+                        # names, or the picture is of another one (A90)
+                        refusal = screenshot_target.view_type_refusal(
+                            _visible_children(hwnd), focused_document)
+                        if refusal:
+                            return {"success": False, "error": refusal}
                     finally:
                         # Not when the user has already moved on by themselves
                         if previous_pid not in (0, altium_pid) and altium_is_foreground():

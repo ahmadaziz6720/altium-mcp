@@ -684,6 +684,10 @@ stand where these do not change them):
   session: pushed, copied, venv built, registered in both projects, tag pushed, release
   page with no files. The listing: +473 characters (+0.2%). A115 in `68219d7`.
 - [ ] Group 2: scenario test (session id: `7e14ebcd-7ccb-438e-b23b-417605eb6dba`), its outcome sorted
+  Altium restarted (611 files unchanged), 1129 MB; 1825 MB free. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-162656.ps1` (`-Resume` for a resume),
+  its output and errors beside it. Started 16:29 as pid 9044, its transcript written at
+  once; watched by `watch.py` from the main session.
 - [ ] A38: committed
 - [ ] A113: committed
 - [ ] Group 3: tests and release (build: )

@@ -5933,7 +5933,14 @@ begin
                             else
                                 BadSize := BadSize + 1;
                         end;
-                        if SetNet then begin Prim.Net := NewNet; Did := True; end;
+                        if SetNet then
+                        begin
+                            // The net set alone is not saved for an object that
+                            // had none (A115): the net must hold it as well
+                            Prim.Net := NewNet;
+                            if NewNet <> nil then NewNet.AddPCBObject(Prim);
+                            Did := True;
+                        end;
                         if (NewLayer <> eNoLayer) and ((Kind = 'track') or (Kind = 'arc') or (Kind = 'fill') or (Kind = 'region')) then
                         begin
                             Prim.Layer := NewLayer;

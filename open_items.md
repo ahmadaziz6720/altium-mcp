@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
 to upstream 0.8.0): A84 held and closed; A121 (`render_pcb` paints a non-copper region over
 the board, reported success) and A122 (`route_path` placed a via with no ring), new, for the
@@ -671,7 +671,11 @@ stand where these do not change them):
   item's move. Not reproduced: `run_drc` measured every designator the tool moved, rotated,
   resized or hid at its new place; closed by the run's rule, its script lesson into A100's
   recipes (group 8); A123, new, into group 4. No code changed. A25 in `98638f1`.
-- [ ] A115: committed
+- [x] A115: committed
+  One default-model subagent, 161,314 tokens, 22 minutes, 80 calls. Cause: `Net` set alone
+  is not saved for an object that had none; the tool now adds it to the net too. New live
+  test 1/1, `test_live_unrouted` 4/4, offline 900/900; `test_live_drc` cut short by the
+  memory limit (Altium at 3.77 GB again), left to group 2's live pass. A92 in `353cae0`.
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: scenario test (session id: ), its outcome sorted
 - [ ] A38: committed
@@ -2868,23 +2872,6 @@ priority change can be checked after it; no upstream tool deletes a rule, change
 rule's scope or priority, or sets a net scope (`create_pcb_rule` takes none). The recipe
 stands.
 
-### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-01 ("a rule's scope tested", point 5), build `0.7.0-20261115-172812`.
-`modify_pcb_objects` with `new_net` on two vias with no net reported `changed` 2, and a script
-read them on the new net at once; after a save, close and reopen, `run_drc` and
-`delete_pcb_objects` both gave them no net. Whether the change was not registered for the
-save, or Altium drops the net of a via touching nothing when it opens a board, was not looked
-at. Reported success.
-
-Proposed: local; a live test first (vias touching nothing and vias on copper, saved and
-reopened), then a fix or a usage line.
-
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 2), because the cause
-was left open and either way keeps the result true: a probe first; the change not
-registered for the save, fixed in the tool; Altium dropping the net of a via touching
-nothing at a load, one line in the description and the item closed as usage.
-
 ### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
@@ -3259,5 +3246,51 @@ After: both pass in AD25 (a 50 x 40 mm shape with a 5 mm corner, then a 30 x 20 
 away from the origin; area, and containment at two points inside and two outside, from the
 region's contour read by script); `test_live_project_setup.py` 12/12; offline 900/900, six
 of them new (`test_project_setup.py`).
+
+Fixed in the commit that moves it here.
+
+### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entry of 2026-12-01 ("a rule's scope tested", point 5), build `0.7.0-20261115-172812`.
+`modify_pcb_objects` with `new_net` on two vias with no net reported `changed` 2, and a script
+read them on the new net at once; after a save, close and reopen, `run_drc` and
+`delete_pcb_objects` both gave them no net. Whether the change was not registered for the
+save, or Altium drops the net of a via touching nothing when it opens a board, was not looked
+at. Reported success.
+
+Proposed: local; a live test first (vias touching nothing and vias on copper, saved and
+reopened), then a fix or a usage line.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 2), because the cause
+was left open and either way keeps the result true: a probe first; the change not
+registered for the save, fixed in the tool; Altium dropping the net of a via touching
+nothing at a load, one line in the description and the item closed as usage.
+
+Cause: the change was not registered for the save, and touching copper has nothing to do
+with it. The tool set the object's `Net` alone; for an object on no net Altium then reads
+it on the new net until the board is saved, closed and opened again, and after that it is
+on no net. Checked 2026-12-05 in AD25 on a copy of an example board, five vias on no net
+touching nothing, each set by script and the board saved (`SaveDoc`), its project closed and
+opened again (`DM_OpenProject`): `Net` set alone lost the net; `IPCB_Net.AddPCBObject` alone,
+both, and a via made on the net kept it. On the old code a via made on a net and moved to
+another net by the tool, or taken off it, kept that after the reopen; so did a polygon given
+another net, checked with the fix.
+
+Fix: `EditPCBObjects` (`pcb_utils.pas`) also adds the object to the new net
+(`NewNet.AddPCBObject`) after setting its `Net`, between `PCBM_BeginModify` and
+`PCBM_EndModify`. No tool description changed.
+
+Decided 2026-12-05 by the run, not the owner: the test's vias touching nothing stand above
+the board, because the example board is poured on both sides and has no spot inside its
+outline 2 mm clear of copper, and off the board they touch nothing at all.
+
+Test before (`server/tests/test_live_via_net.py`, new: six vias placed by script, read by
+script from Altium after the save and reopen): failed, `AssertionError: nets not kept after
+the reopen`: the two vias touching nothing and the two on a track of the net, each given
+that net by the tool (`changed` 1 each), on no net; the via moved to another net and the one
+taken off kept theirs. After: it passes (1/1); `test_live_unrouted` 4/4, which deletes through
+the same command; `test_live_drc` 4 of 14 passed, the other ten and a second run of the new
+test refused by the server's memory limit (Altium at 3.77 GB), left to group 2's live pass
+after a restart; offline 900/900.
 
 Fixed in the commit that moves it here.

@@ -770,6 +770,9 @@ stand where these do not change them):
   Altium left running as it was (1.5 GB). Steps that need no Altium go on: A48, A37, A99,
   A53 and A100's recipes, offline. The owner: look at the five documents in Altium, save
   or close them as wanted (or say "Save None"), then the run goes on from this step.
+  By 19:25 those five went (`f683a9a` to `7ad5e77`); every step left needs Altium. The
+  live pass is not run on the Altium as it stands either: the live tests that make a new
+  board join it to the focused project, here the owner's (A26, A34). The run stops here.
 - [ ] Group 3: scenario test (session id: ), its outcome sorted
 - [ ] A94: committed
 - [ ] A89: committed

@@ -8427,7 +8427,8 @@ async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, sco
                        replace: bool, board_path: str, priority: int, count_scopes: bool = True) -> dict:
     """create_pcb_rule's work, its result as a dict: checked, sent, read back.
     The scopes are counted first (count_scopes), and one Altium cannot
-    compile refuses the rule before it is added (A113)."""
+    compile refuses the rule before it is added (A113); a name taken or a
+    priority out of range is refused before the count."""
     import pcb_rules
 
     encoded, error = pcb_rules.encode_values(rule_type, values)
@@ -8443,7 +8444,8 @@ async def _create_rule(rule_type: str, name: str, values: dict, scope1: str, sco
     if count_scopes:
         counts, error = await _run_query("count_rule_scopes", {
             "scope1": scope1, "scope2": scope2 if rule_type in pcb_rules.BINARY_KINDS else "",
-            "board_path": board_path})
+            "rule_kind": rule_type, "rule_name": name.strip(), "replace": "true" if replace else "false",
+            "priority": priority, "board_path": board_path})
         if counts is None:
             return {"success": False, "error": f"No rule was made: {error}"}
     logger.info(f"Creating {rule_type} rule {name}")

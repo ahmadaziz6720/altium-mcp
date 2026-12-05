@@ -2112,8 +2112,8 @@ begin
     Result := Values.IndexOfName(Key) >= 0;
 end;
 
-// How many rules of Kind are on Board besides Rule
-function OtherRulesOfKind(Board: IPCB_Board; Rule: IPCB_Rule): Integer;
+// How many rules of Kind are on Board besides the one called Name
+function RulesOfKindBesides(Board: IPCB_Board; Kind: Integer; Name: String): Integer;
 var
     Iterator : IPCB_BoardIterator;
     Other    : IPCB_Rule;
@@ -2126,11 +2126,52 @@ begin
     Other := Iterator.FirstPCBObject;
     while Other <> nil do
     begin
-        if (Other.RuleKind = Rule.RuleKind) and (UpperCase(Other.Name) <> UpperCase(Rule.Name)) then
+        if (Other.RuleKind = Kind) and (UpperCase(Other.Name) <> UpperCase(Name)) then
             Result := Result + 1;
         Other := Iterator.NextPCBObject;
     end;
     Board.BoardIterator_Destroy(Iterator);
+end;
+
+// How many rules of Rule's kind are on Board besides Rule
+function OtherRulesOfKind(Board: IPCB_Board; Rule: IPCB_Rule): Integer;
+begin
+    Result := RulesOfKindBesides(Board, Rule.RuleKind, Rule.Name);
+end;
+
+// The refusal of a priority past the kind's rules ('' when it is in range);
+// Priority 0 is 1
+function RulePriorityError(Priority: Integer; Others: Integer): String;
+begin
+    Result := '';
+    if Priority = 0 then Priority := 1;
+    if (Priority < 1) or (Priority > Others + 1) then
+        Result := 'ERROR: priority ' + IntToStr(Priority) + ' is out of range: 1 (the highest) to ' +
+                  IntToStr(Others + 1) + ' for this kind, which has ' + IntToStr(Others) + ' other rule(s)';
+end;
+
+// The eRule_ kind of a create_pcb_rule rule_type, or -1
+function RuleKindOfType(RuleType: String): Integer;
+begin
+    Result := -1;
+    if RuleType = 'clearance' then Result := eRule_Clearance
+    else if RuleType = 'width' then Result := eRule_MaxMinWidth
+    else if RuleType = 'hole_size' then Result := eRule_MaxMinHoleSize
+    else if RuleType = 'routing_via' then Result := eRule_RoutingViaStyle
+    else if RuleType = 'solder_mask_expansion' then Result := eRule_SolderMaskExpansion
+    else if RuleType = 'paste_mask_expansion' then Result := eRule_PasteMaskExpansion
+    else if RuleType = 'polygon_connect' then Result := eRule_PolygonConnectStyle
+    else if RuleType = 'differential_pair' then Result := eRule_DifferentialPairsRouting
+    else if RuleType = 'length' then Result := eRule_MaxMinLength
+    else if RuleType = 'matched_length' then Result := eRule_MatchedLengths
+    else if RuleType = 'routing_layers' then Result := eRule_RoutingLayers
+    else if RuleType = 'plane_connect' then Result := eRule_PowerPlaneConnectStyle
+    else if RuleType = 'component_clearance' then Result := eRule_ComponentClearance
+    else if RuleType = 'silk_to_solder_mask' then Result := eRule_SilkToSolderMaskClearance
+    else if RuleType = 'silk_to_silk' then Result := eRule_SilkToSilkClearance
+    else if RuleType = 'hole_to_hole' then Result := eRule_HoleToHoleClearance
+    else if RuleType = 'annular_ring' then Result := eRule_MinimumAnnularRing
+    else if RuleType = 'solder_mask_sliver' then Result := eRule_MinimumSolderMaskSliver;
 end;
 
 // The rule named Name on Board, or nil
@@ -2512,12 +2553,8 @@ begin
     // The rules of this kind it joins: a replaced one is not among them
     Others := OtherRulesOfKind(Board, Rule);
     if Priority = 0 then Priority := 1;
-    if (Priority < 1) or (Priority > Others + 1) then
-    begin
-        Result := 'ERROR: priority ' + IntToStr(Priority) + ' is out of range: 1 (the highest) to ' +
-                  IntToStr(Others + 1) + ' for this kind, which has ' + IntToStr(Others) + ' other rule(s)';
-        Exit;
-    end;
+    Result := RulePriorityError(Priority, Others);
+    if Result <> '' then Exit;
 
     // PostProcess must run whatever happens, or Altium's undo stays broken
     PCBServer.PreProcess;
@@ -6133,6 +6170,20 @@ begin
         if Doc.Modified <> (Flag = 'True') then Doc.Modified := (Flag = 'True');
 end;
 
+// Expr as the temporary rule's scope, made a text Altium has not compiled
+// before (A113). Altium keeps each expression it compiles, per open board,
+// and reports a compile error only the first time: the same text again
+// raised no dialog, and the engine then matched almost every object (an
+// unknown name) or none (a syntax error). Spaces added around it are not
+// enough; an always-true comparison of a text made from the time is.
+function QueryFreshExpression(Expr: String): String;
+var
+    Tag : String;
+begin
+    Tag := 'mcp' + FormatDateTime('yymmddhhnnsszzz', Now);
+    Result := '(' + Expr + ') And (''' + Tag + ''' = ''' + Tag + ''')';
+end;
+
 // The temporary rule with Expr as its scope, on the board; nil, with
 // Altium's message in Errors, when Altium does not take the expression. The
 // scope is only compiled when the rule goes on the board between PreProcess
@@ -6148,7 +6199,7 @@ begin
         Rule := PCBServer.PCBRuleFactory(eRule_MaxMinWidth);
         Rule.Name := QueryRuleName(0);
         Rule.Enabled := False;
-        Rule.Scope1Expression := Expr;
+        Rule.Scope1Expression := QueryFreshExpression(Expr);
         Board.AddPCBObject(Rule);
         PCBServer.PostProcess;
         Result := Rule;
@@ -6608,18 +6659,36 @@ end;
 
 // count_rule_scopes: create_pcb_rule's check of a rule's scopes before it
 // adds the rule (A113). Scope2 '' for a rule of one scope. The board's
-// modified flag is put back.
-function CountRuleScopes(Scope1: String; Scope2: String): String;
+// modified flag is put back. A name already taken (without Replace) and a
+// priority past the kind's rules are refused first, as create_pcb_rule
+// refuses them, so no scope is counted for a rule that cannot be made.
+function CountRuleScopes(Scope1: String; Scope2: String; RuleType: String; Name: String; Replace: Boolean;
+                         Priority: Integer): String;
 var
-    Board : IPCB_Board;
-    Props : TStringList;
+    Board    : IPCB_Board;
+    Existing : IPCB_Rule;
+    Props    : TStringList;
     First, Second, Flag : String;
+    Kind     : Integer;
 begin
     Board := GetBoardSafe(0);
     if Board = nil then
     begin
         Result := 'ERROR: No PCB document is focused';
         Exit;
+    end;
+    Kind := RuleKindOfType(RuleType);
+    if Kind >= 0 then
+    begin
+        Existing := FindRuleByName(Board, Name);
+        if (Existing <> nil) and (not Replace) then
+        begin
+            Result := 'ERROR: A rule named ' + Name + ' already exists (' + Existing.Descriptor +
+                      '). Pass replace=true to replace it, or choose another name';
+            Exit;
+        end;
+        Result := RulePriorityError(Priority, RulesOfKindBesides(Board, Kind, Name));
+        if Result <> '' then Exit;
     end;
     Flag := QueryModifiedFlag(Board);
     Props := TStringList.Create;

@@ -1020,7 +1020,10 @@ begin
                             RequestText(RequestData, 'rule_kind', 'clearance'),
                             RequestText(RequestData, 'area_a', ''), RequestText(RequestData, 'area_b', ''))
     else if CommandName = 'count_rule_scopes' then
-        Result := CountRuleScopes(RequestText(RequestData, 'scope1', 'All'), RequestText(RequestData, 'scope2', ''))
+        Result := CountRuleScopes(RequestText(RequestData, 'scope1', 'All'), RequestText(RequestData, 'scope2', ''),
+                                  RequestText(RequestData, 'rule_kind', ''), RequestText(RequestData, 'rule_name', ''),
+                                  RequestText(RequestData, 'replace', 'false') = 'true',
+                                  StrToIntDef(RequestText(RequestData, 'priority', '0'), 0))
     else
         Result := QueryRestore(0);
 end;

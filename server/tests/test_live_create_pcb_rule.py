@@ -520,6 +520,51 @@ class LiveRuleScopeTest(unittest.TestCase):
             self.assertIn("Undeclared identifier", out.get("error", ""), f"{scope}: Altium's message")
             self.assertEqual(rules_on(self.board), before, f"{scope}: nothing left on the board")
 
+    def test_scope_altium_cannot_compile_is_refused_every_time(self):
+        # A113, round 2: the same bad scope given again in one Altium session
+        # passed the count and the rule was made; a bad rule on the board then
+        # failed every later call
+        good = tool(main.create_pcb_rule(None, "width", "A113_Good", WIDTH, scope1="IsVia", board_path=self.board,
+                                         priority=2))
+        self.assertTrue(good.get("success"), good)
+        before = rules_on(self.board)
+        for scope in ("InPad('Z')", "IsFreePrimitive", "(HoleSize > 2mm)"):
+            for attempt in (1, 2):
+                out = tool(main.create_pcb_rule(None, "width", "A113_Bad", WIDTH, scope1=scope,
+                                                board_path=self.board, priority=2))
+                self.assertFalse(out.get("success"), f"{scope}, attempt {attempt}: {out}")
+                self.assertIn("No rule was made", out.get("error", ""), f"{scope}, attempt {attempt}")
+                self.assertEqual(rules_on(self.board), before, f"{scope}, attempt {attempt}: nothing left on the board")
+        # A third time, through replace=true over a good rule: that rule stays
+        out = tool(main.create_pcb_rule(None, "width", "A113_Good", WIDTH, scope1="InPad('Z')", replace=True,
+                                        board_path=self.board, priority=2))
+        self.assertFalse(out.get("success"), f"replace: {out}")
+        self.assertEqual(rules_on(self.board), before, "replace: the good rule is kept as it was")
+        # query_objects shares the temporary rule: refused each time too
+        for attempt in (1, 2):
+            out = tool(main.query_objects(None, "InPad('Z')", limit=0, board_path=self.board))
+            self.assertFalse(out.get("success"), f"query_objects, attempt {attempt}: {out}")
+        # A good scope still works after the refusals
+        out = tool(main.create_pcb_rule(None, "width", "A113_After", WIDTH, scope1="IsVia", board_path=self.board,
+                                        priority=2))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(rules_on(self.board)["A113_After"]["scope1"], "IsVia")
+
+    def test_priority_and_name_refused_before_the_scope(self):
+        # A113 point 6: a rule that cannot be made is refused before its scope
+        # is counted, so a bad scope's message does not come first
+        before = rules_on(self.board)
+        out = tool(main.create_pcb_rule(None, "width", "A113_Far", WIDTH, scope1="InPad('W')", board_path=self.board,
+                                        priority=99))
+        self.assertFalse(out.get("success"), out)
+        self.assertIn("priority 99 is out of range", out.get("error", ""), out)
+        self.assertNotIn("Undeclared", out.get("error", ""), out)
+        taken = next(iter(before))
+        out = tool(main.create_pcb_rule(None, "width", taken, WIDTH, scope1="InPad('W')", board_path=self.board))
+        self.assertFalse(out.get("success"), out)
+        self.assertIn("already exists", out.get("error", ""), out)
+        self.assertEqual(rules_on(self.board), before)
+
     def test_description_pair_example_matches_the_pair(self):
         example = re.search(r"InDifferentialPairClass\('[^']*'\)", main.create_pcb_rule.__doc__).group(0)
         out = tool(main.create_pcb_rule(None, "differential_pair", "A113_Pair", PAIR, scope1=example,

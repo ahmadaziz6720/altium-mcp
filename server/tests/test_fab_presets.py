@@ -180,8 +180,10 @@ class CreateRuleToolTest(unittest.TestCase):
     def test_scope_matches_given(self):
         out, calls = run(main.create_pcb_rule, [counted(100, 12), made], rule_type="width", name="W",
                          values={"min_mils": 5, "max_mils": 50, "preferred_mils": 10}, scope1="IsTrack")
-        self.assertEqual(calls[0], ("count_rule_scopes", {"scope1": "IsTrack", "scope2": "", "board_path": ""}),
-                         "a one-scope kind's scope2 is not counted")
+        self.assertEqual(calls[0], ("count_rule_scopes", {"scope1": "IsTrack", "scope2": "", "rule_kind": "width",
+                                                          "rule_name": "W", "replace": "false", "priority": 0,
+                                                          "board_path": ""}),
+                         "a one-scope kind's scope2 is not counted; the name and priority go along, checked first")
         self.assertEqual(out["scope_matches"], "12 of 100")
         self.assertNotIn("warning", out)
         out, calls = run(main.create_pcb_rule, [counted(100, 12, 100), lambda p: made(p, priority=2)],
@@ -216,6 +218,19 @@ class CreateRuleToolTest(unittest.TestCase):
         self.assertIn("No rule was made", out["error"])
         self.assertIn("InPad('X'): boom", out["error"])
         self.assertEqual([c[0] for c in calls], ["count_rule_scopes"], "create_pcb_rule is not sent")
+
+    def test_priority_out_of_range_refused_by_the_count_call(self):
+        # A113 point 6: the count call refuses it before any scope is counted
+        refused = {"success": True, "result": "ERROR: priority 7 is out of range: 1 (the highest) to 3 for this "
+                                              "kind, which has 2 other rule(s)"}
+        out, calls = run(main.create_pcb_rule, [refused], rule_type="width", name=" W ", replace=True, priority=7,
+                         values={"min_mils": 5, "max_mils": 50, "preferred_mils": 10}, scope1="IsTrack")
+        self.assertFalse(out["success"])
+        self.assertIn("No rule was made", out["error"])
+        self.assertIn("priority 7 is out of range", out["error"])
+        self.assertEqual([c[0] for c in calls], ["count_rule_scopes"], "create_pcb_rule is not sent")
+        self.assertEqual((calls[0][1]["rule_name"], calls[0][1]["replace"], calls[0][1]["priority"]),
+                         ("W", "true", 7))
 
 
 class PresetToolTest(unittest.TestCase):

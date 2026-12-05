@@ -2825,7 +2825,8 @@ async def create_footprints_batch(ctx: Context, spec_file: str) -> str:
     Returns:
         str: JSON with created and edited counts, models_added,
              primitive_errors, failed names and problems (e.g. a missing
-             model file, mask mode 0, an unknown text justification, a
+             model file, an unknown layer name (nothing made for that
+             line), mask mode 0, an unknown text justification, a
              record EDITFOOTPRINT ignores)
     """
     logger.info(f"Creating footprints batch from {spec_file}")

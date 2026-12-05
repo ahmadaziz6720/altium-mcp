@@ -466,6 +466,8 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     `server/main.py`, tests.
   - A127, taken in from the group's live pass (2026-12-06): the A64 (c) live test's
     `MODEL3D` line without x|y stopped Altium behind a dialog, and that test is A64 (c)'s proof.
+  - A128, met by A127's fix (2026-12-06): a batch line with a layer name Altium does not
+    know was counted as made and dropped, a success with a wrong result, in the group's files.
 - **Group 6, schematic placement** (`server/main.py` `edit_schematic` and
   `get_schematic_data`, the schematic `.pas`): A116, A120, A67 (g). Cost: three subagents
   (two probes), a release, a scenario test.
@@ -984,6 +986,12 @@ stand where these do not change them):
   far), `build_footprint` 5/5, `library_reads` 7/7, offline 985/985; no description
   change. Met on the way: a MODEL3D layer name Altium does not know put the body on no
   layer, lost at the save with `models_added` 1: A128, below. A91 in `4eba811`.
+- [x] A128: committed
+  One default-model subagent, 125,215 tokens, 9 minutes, 46 calls. Cause: every line kind
+  of the batch set its layer by an unchecked `String2Layer` (0 for an unknown name); the
+  object dropped or, a via, put on Bottom, and counted as made. Such a line is now refused
+  and named in `problems`. New live test 4/4, the library modules 15/15, offline 985/985;
+  `create_footprints_batch` +61 characters. A127 in `ba7a91c`.
 - [ ] Group 5: tests and release (build: )
 - [ ] Group 5: scenario test (session id: ), its outcome sorted
 - [ ] A116: committed
@@ -3579,6 +3587,7 @@ gives), not the server, because the test's name was wrong. Met on the way, not f
 `MODEL3D` layer `String2Layer` does not know (as "Mechanical 13") puts the body on no layer
 (read by script: `Layer` 0), counted in `models_added` with no problem, and the body is gone
 from the footprint at the next switch and from the saved file, the call reporting success.
+Taken as A128.
 
 Test before: the live pass's run above (`setUpClass` error, 0 tests ran, 127 s). After the
 field fix, on Altium just restarted: the same error after 125 s, the dialog "Undeclared
@@ -3588,3 +3597,47 @@ saved file and in `bodies_3d`: the layer above). After the test's layer: 3/3, th
 also reading `model_x`, `model_y` 0, 0; `test_live_footprint_body_placement`,
 `test_live_build_footprint` and `test_live_library_reads` 15/15; offline 985/985. Fixed in
 the commit that moves it here.
+
+### A128 - `create_footprints_batch` counts a line whose layer name Altium does not know as made, and Altium drops it - BUILT 2026-12-06, proof: the scenario test
+
+Met 2026-12-06 by A127's fix in group 5 of Run 2026-12-01 (its "Met on the way"): a
+`MODEL3D` line with the layer "Mechanical 13" (Altium's name is "Mechanical Layer 13") made
+a body on no layer, counted in `models_added` with no problem, and the body was gone from
+the saved file. Reported success with a wrong result.
+
+Cause: `CreateFootprintsBatch` (`server/AltiumScript/pcb_utils.pas`) set every line's layer
+with `String2Layer` unchecked, and `String2Layer` gives 0, no layer, for a name it does not
+know. Every line kind with a layer shares it: `PAD`, `TRACK`, `ARC`, `FILL`, `VIA` (two
+layers), `REGION`, `TEXT` and `MODEL3D`. Found by the test below: a pad, track, arc, fill,
+region, text or body on layer 0 is dropped by Altium, and a via with an unknown high layer
+was kept with the Bottom Layer instead, all with no problem. Probed by script, what
+`String2Layer` takes: Altium's names in any case ("mechanical layer 13", "Mechanical Layer
+17", "Top Overlay", "Multi Layer", "Mid Layer 1"); not "Mechanical 13", "M13", "Mech13",
+"Mechanical13", "TopOverlay", "MultiLayer", "Top Assembly", "" or "No Layer". Altium has no
+short form it takes.
+
+Fix: `BatchLayerUnknown` beside `CreateFootprintsBatch`: a line whose layer name (a via's
+two) `String2Layer` does not know is refused before anything is made for it, and named in
+`problems`: `<footprint>: line <n>: <KIND>: unknown layer name "<name>" (Altium's names, as
+get_footprint_primitives gives them, e.g. "Mechanical Layer 13") - nothing made for this
+line`; not counted in `models_added`. The other lines are made as before. Under
+`EDITFOOTPRINT` only `MODEL3D` is checked, the other records being ignored there as before.
+`create_footprints_batch`'s description names the problem: +61 characters. No new tool or
+argument.
+
+Decided 2026-12-06 by the run, not the owner: a new item taken into group 5, test first,
+because it reports success with a wrong result, is small and in the group's files.
+Decided 2026-12-06 by the run, not the owner: no name guessing ("Mechanical 13" refused,
+not read as "Mechanical Layer 13"), only Altium's own names as `String2Layer` takes them,
+because the batch's layer fields are the names `get_footprint_primitives` gives, and the
+scripts have no shared resolver for every layer kind (`ResolveBoardLayer` knows copper
+layers only; `BoardShapeLayer`'s "Mechanical N" is `board_layer_shapes`' own, mechanical
+layers 1 to 16 only); every line kind with a layer checked, because they share the same
+unchecked call.
+
+Test before: new `test_live_footprint_layer_names` (a footprint with good and bad lines
+of each kind, saved; the footprint read by script, the bodies from the saved file): 3 of 4
+failed, "AssertionError: 3 != 1" for `models_added` against the saved file's one body, no
+problem for any of the 9 bad lines ("0 != 9"), and the via kept on a layer it was not
+given. After: 4/4; `test_live_footprint_body_placement`, `test_live_build_footprint` and
+`test_live_library_reads` 15/15; offline 985/985. Fixed in the commit that moves it here.

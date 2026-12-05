@@ -85,6 +85,52 @@ begin
     LibComp.GroupIterator_Destroy(Iter);
 end;
 
+// Whether a CreateFootprintsBatch line names a layer String2Layer does not
+// know ("Mechanical 13" for "Mechanical Layer 13", "" or "No Layer"): it gives
+// 0, and an object put there is dropped by Altium (a via's layer is changed),
+// the line counted as made (A128). Such a line is named in Problems.
+function BatchLayerUnknown(Line, Kind: String; LineNo: Integer; FpName: String; Problems: TStringList): Boolean;
+var
+    F1, F2 : Integer;
+    LName  : String;
+    Bad    : String;
+begin
+    F1 := -1;
+    F2 := -1;
+    if (Kind = 'PAD') then F1 := 5
+    else if (Kind = 'TRACK') or (Kind = 'FILL') or (Kind = 'TEXT') then F1 := 6
+    else if (Kind = 'ARC') then F1 := 7
+    else if (Kind = 'REGION') then F1 := 1
+    else if (Kind = 'MODEL3D') then F1 := 2
+    else if (Kind = 'VIA') then
+    begin
+        F1 := 5;
+        F2 := 6;
+    end;
+    Bad := '';
+    if (F1 >= 0) then
+    begin
+        LName := Trim(GetFieldFromPipeString(Line, F1));
+        if (String2Layer(LName) = eNoLayer) then
+            Bad := '"' + LName + '"';
+    end;
+    if (F2 >= 0) then
+    begin
+        LName := Trim(GetFieldFromPipeString(Line, F2));
+        if (String2Layer(LName) = eNoLayer) then
+        begin
+            if (Bad <> '') then
+                Bad := Bad + ', ';
+            Bad := Bad + '"' + LName + '"';
+        end;
+    end;
+    Result := (Bad <> '');
+    if Result then
+        Problems.Add('"' + JSONEscapeString(FpName + ': line ' + IntToStr(LineNo) + ': ' + Kind +
+            ': unknown layer name ' + Bad + ' (Altium''s names, as get_footprint_primitives gives them,' +
+            ' e.g. "Mechanical Layer 13") - nothing made for this line') + '"');
+end;
+
 // Create many footprints in a single script run from a spec file (plain
 // text, pipe-delimited; coords in mils, layers as names, shapes/hole types
 // as raw enum ints - symmetric with get_footprint_primitives):
@@ -132,6 +178,7 @@ var
     NeedSnap    : Boolean;
     Matched     : Boolean;
     Shown       : Boolean;
+    Refused     : Boolean;
     Problems    : TStringList;
 
 
@@ -185,6 +232,13 @@ begin
             Kind := UpperCase(Trim(GetFieldFromPipeString(Line, 0)));
 
             try
+                // A line whose layer name Altium does not know is refused,
+                // named in problems (A128); EDITFOOTPRINT ignores all but MODEL3D
+                Refused := False;
+                if (LibComp <> nil) then
+                    if (Kind = 'MODEL3D') or (CurMode <> 'EDITFOOTPRINT') then
+                        Refused := BatchLayerUnknown(Line, Kind, i + 1, LibComp.Name, Problems);
+
                 if (Kind = 'FPLIB') then
                 begin
                     // Stop unless that library is now the focused one -
@@ -261,6 +315,10 @@ begin
                         PCBServer.SendMessageToRobots(PcbLib.Board.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, LibComp.I_ObjectAddress);
                         CreatedCount := CreatedCount + 1;
                     end;
+                end
+                else if Refused then
+                begin
+                    // nothing made for the line
                 end
                 else if (LibComp <> nil) and (Kind = 'MODEL3D') then
                 begin

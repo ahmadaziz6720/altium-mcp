@@ -2568,6 +2568,31 @@ Built in build `0.7.0-20261123-140004` (tag `build-20261123-140004`), commit `04
 
 Held 2026-11-23: the scenario test of build 0.7.0-20261123-140004 (findings 2026-11-23, the group 3 entry, point 8): A52's section now says the script marks the sheet modified; run on a saved sheet with one no-ERC marker, the flag went 0 to -1, the sheet was listed in `unsaved_in_altium`, `suppressed` 1 to 0.
 
+### A119 - Sessions registered on an old release keep meeting closed items, and `get_server_status` does not say a newer one exists - CLOSED 2026-12-05
+
+Sorted out of the entry of 2026-12-02 ("a board's nets named", point 1). A design project's
+own `altium-mcp` registration still pointed at `0.7.0-20261115-172812` while four later
+releases stood in the release folder, A50's fix among them: `get_erc_violations` gave 6 errors
+and 12 warnings on pins under active no-ERC markers, which a script read as 18 suppressed and
+0 errors; an earlier audit had asked for markers already there, and this session removed and
+placed one again before finding the cause. All eighteen entries of 2026-12-01 and 2026-12-02
+ran that release. Moving the registration is the owner's; the server could say it.
+
+Proposed by the entry: `get_server_status` says when a newer release than its own exists. Not
+decided.
+
+Cause, found 2026-12-05: `CLAUDE.md`'s *Release and run* step 4 re-registered `altium-mcp`
+in the owner's test project only. Each release since 2026-11-15 moved that one, and the
+design project's own local registration, made once on `0.7.0-20261115-172812`, was never
+moved. Done 2026-12-05 on the owner's word ("benerin"): that registration moved to the
+latest release, `0.7.0-20261123-140004` (`claude mcp get` reads it back, connected), and step
+4 now lists every project registering `altium-mcp` from `~/.claude.json` and moves each, the
+listing run again to show none left behind. The server's part, a word in
+`get_server_status`, stays not decided: with the step fixed it may be taken as not needed,
+by the owner's token rule.
+
+Closed 2026-12-05 by the owner at the re-plan of Run 2026-12-01 ("Tutup A119"): the cause is fixed in `CLAUDE.md`'s step 4, which held (the design project's registration moved and read back connected); the server's part, a word in `get_server_status`, is not taken, by the token rule.
+
 ## Not items
 
 ## Run 2026-11-14

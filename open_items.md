@@ -12,7 +12,8 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A120.** Sorted
+**Open: A11, A15, A23, A25, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A118, A120.** A119
+closed 2026-12-05 at the re-plan of the run of 2026-12-01, its cause fixed in `CLAUDE.md`. Sorted
 2026-12-05, the eighteen entries of 2026-12-01 and 2026-12-02 (design sessions: a second
 board and its library, outlines and mounting holes, footprint bodies and courtyards, rule
 scopes, free silk, sheet edits, an audit, an Update PCB read back), all on
@@ -57,7 +58,7 @@ of the new items are tools missing for schematic and library work; those that re
 with a wrong result are A45, A48, A50, A66 and A71, and A63 (c) and A64 (a) lost work
 silently.
 
-A run of 2026-12-01 is planned, its section before Open: the update to upstream, then the items that report success with a wrong result or lose work, in the order above, and two groups of what misleads a session.
+A run of 2026-12-01 is planned, its section before Open: the update to upstream, then the items that report success with a wrong result or lose work, in the order above, and two groups of what misleads a session; re-planned 2026-12-05 to take in the items sorted that day, in eight groups.
 
 The owner, 2026-11-22, on the items above: "gw gamau bikin fitur tapi terus2an dan konsumsi
 token tambah gede" (no stream of features that keeps growing token use). Every tool and
@@ -112,10 +113,16 @@ flow needs that no tool does (2026-11-12). They are features, not faults.
 Planned 2026-12-01 in the owner's order of importance (the Open paragraph above): the
 update to upstream first, then the items that report success with a wrong result or lose
 work, A88 to A96 in that order; then, by the opening answer, two groups of what misleads a
-session (group 5, small results; group 6, `run_altium_script`'s pitfalls) and a measure of
-the listing (A73). Twenty-two points in six groups, phase 2 unattended after the opening
-answer, across as many sessions as it needs, from the first step not ticked below. The
-rest of `## Open` is out of this run (*Items*).
+session (small results, and `run_altium_script`'s pitfalls: groups 7 and 8 since the
+re-plan) and a measure of
+the listing (A73). Re-planned 2026-12-05 on the owner's word ("gabungkan run yang lama
+dengan semua item yang hari ini anda sort"): the items the sort of 2026-12-05 made or
+changed taken in by the second opening answer, A115 into group 2, a group of rules (A38,
+A113), a group of schematic placement (A116, A120, A67 (g)), A112 and A32 (f) into the
+script group, A64 (d) and A114 as recipes, and R1 reading the rest against upstream's
+tools. Thirty points in eight groups, phase 2 unattended after the opening answers, across
+as many sessions as it needs, from the first step not ticked below. The rest of `## Open`
+is out of this run (*Items*).
 
 Why the update comes first, against its place at the end of the order: `upstream/main`
 (0.8.0) is 92 commits past `ad25`'s base, with 20 tools `ad25` lacks, among them
@@ -149,10 +156,10 @@ the old base adds to that. The tool listing, by the measure of Run 2026-11-22: `
   first.
 - **One subagent per item**, the main session thin; serial (`serial: true`, one Altium):
   one at a time in the main tree on `ad25`, never beside a live test or a scenario test.
-  Models: Sonnet for A25, A96, A48, groups 5 and 6, A73 and each group's tests and
-  release; the default model
-  for the update, the re-read, the probes (A88, A92, A38, A94, A89, A93, A90, A91, the
-  library reads) and every check's sort.
+  Models: Sonnet for A25, A96, A48, A67 (g), group 7, A99, A100's recipes, A53, A73 and
+  each group's tests and release; the default model for the update, the re-read, the
+  probes (A88, A92, A38, A115, A113, A94, A89, A93, A90, A91, the library reads, A116,
+  A120, A112, A32 (f)) and every check's sort.
 - **A subagent's brief**: its item as written below and in the item, the decision, the
   files likely touched, the lessons below, and these rules: read `CLAUDE.md`, `README.md`,
   `dev/README.md`; never switch branches, commit, push, tag or reset; a stash only by name
@@ -171,9 +178,11 @@ the old base adds to that. The tool listing, by the measure of Run 2026-11-22: `
   lines, a commit subject and body. Nothing that names where a finding came from
   (`findings.md`'s top).
 - **Per group**: the offline tests and every `test_live_*` once, Altium restarted first
-  (the open projects' files hashed before and compared after, the intro); the release,
+  (the open projects' files hashed before and compared after, the intro; Altium's save
+  dialog at that restart answered Save None for the documents with no path the live tests
+  made, by the opening answer of 2026-12-05, the hashes compared after); the release,
   `CLAUDE.md` *Release and run* steps 1 to 5 (push `ad25`, copy, venv, re-register
-  `altium-mcp` from `C:\Users\Ahmad Aziz\Data\Project\claude_altium`, tag, release page);
+  `altium-mcp` in every project that registers it, as step 4 lists them, tag, release page);
   the scenario test (below), its entry committed alone unasked and sorted by a subagent,
   the release page's line updated (step 7). The main session puts each Waiting item's SHA
   and build in after the release, and reads what leaves the machine before it goes.
@@ -250,7 +259,15 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     left, a `Checked 2026-12-xx after the update` line. Not met: one line saying so. A2
     stays as it stands (the opening answer did not take its closure); the merge's choice
     for its code is written into it. A53 (a) and (b): whether upstream's wider lint runs
-    them, written for group 6. The scenario test of group 1 then runs those in Waiting.
+    them, written for group 8. The items new on 2026-12-05 are read too, each against the
+    upstream tool named: A117 (`check_objects_drc`, a DRC that writes nothing into the
+    project folder), A118 (`query_objects`, a pad's paste or mask override, a body's
+    model), A60 (c) (`render_sheet`, a sheet zoomed to an area), A114 (`which_rule`, and
+    whether a tool deletes a rule or changes its scope), A112 and A32 (f)
+    (`dismiss_dialog`, and upstream's `run_altium_script` on a wedge and on a dialog it did
+    not raise), A120 (`list_open_documents`, a document in a second editor window): what
+    each meets written into its item for the group that takes it (A112, A32 (f) and A120
+    for groups 6 and 8). The scenario test of group 1 then runs those in Waiting.
   - A73 (Sonnet, no Altium, after group 1's release): what a session is sent. In
     `claude_altium`, `claude -p "Balas: ok" --output-format json` once as registered and
     once with `--strict-mcp-config` and no server, their input tokens (cache creation and
@@ -259,7 +276,7 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     A73, the item left Open for the trim, a later run's.
 - **Group 2, a board's state after a script or a tool** (`server/AltiumScript/pcb_layout.pas`,
   `pcb_utils.pas`, `server/project_setup.py`, `server/main.py`, `server/drc.py`): A88, A25,
-  A92, A38. Cost: four subagents (three probes), a release, a scenario test.
+  A92, A115. Cost: four subagents (three probes), a release, a scenario test.
   - A88: `save` on `reload_document` (the opening answer; one new argument): the document
     saved (`SaveDoc`, the way that wrote in five sessions), the file's time and size read
     before and after; written, it closes and opens again as now; not written, or Altium's
@@ -287,6 +304,20 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     designator moved onto a pad and hidden by the tool; `run_drc` with the silk rules
     measures it at its old place today. Not found: stays Open, what was tried written.
     Files: `pcb_utils.pas`, `server/silkscreen.py`, tests.
+  - A115, a probe first: why a via's net set by `modify_pcb_objects` `new_net` is gone
+    after a save and reopen. Test first: on a board copy, two vias touching nothing and two
+    on copper of a net, each with no net, given a net by the tool, `SaveDoc`, closed and
+    opened again (`DM_OpenProject`, the intro), their nets read by script; the two touching
+    nothing on no net today (the entry; whether those on copper keep it is the probe's).
+    Found, the change not registered for the save (a `PCBM_BeginModify`/`EndModify` or
+    board registration missing): made in the tool's modify code, the test read back after
+    the reopen. Found, Altium drops the net of a via touching nothing when it opens a
+    board: no code; one line in the tool's description, the item closed as usage. Decided
+    2026-12-05 in the plan, not the owner, because the entry left the cause open and either
+    way keeps the result true. Files: `server/main.py` (`modify_pcb_objects`), its `.pas`,
+    tests.
+- **Group 3, rules** (`server/main.py` `create_pcb_rule` and the rule tools, their `.pas`):
+  A38, A113. Cost: two default-model subagents (two probes), a release, a scenario test.
   - A38, a probe first: what refreshes the batch DRC's rule order short of a reopen (what
     the rules editor's OK does). Not found, the way out: the tools that set a priority
     remove and add again the board's rules of that kind in priority order, so the order
@@ -294,7 +325,22 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     added. Test first: `create_pcb_rules_preset`'s via ring rule case, 14 violations
     today where the rule at 1 gives 0. Neither: stays Open. Files: `pcb_utils.pas` or the
     rules' `.pas`, `server/main.py`, tests.
-- **Group 3, routing, silkscreen and the DRC report** (`server/router.py`,
+  - A113, a probe first: whether `IPCB_Rule.Scope1Includes` compiles in a script on AD25
+    (it held in one session and was "Undeclared" in another, A103 (d)). Found: after
+    `create_pcb_rule` makes a rule, the tool counts the objects of the rule's kind for
+    which its scope (and the second scope, for a binary rule) is true, and the result
+    carries `scope_matches` (matched of total); a scope other than `All` that matches none
+    or every object gives a `warning`, the rule kept (decided 2026-12-05 by the owner); a
+    scope Altium cannot compile (the query compiler's error, or the count failing on it) is
+    refused, the rule removed, the call failing with Altium's message. The description's
+    `differential_pair` example replaced by the form a live test shows matching a pair on
+    AD25 (`InDifferentialPairClass('All Differential Pairs')` by the entry, `'All'` tried
+    too). Test first: on a board copy with a differential pair (one of Altium's examples
+    that has one, the subagent's to find), rules with `InPad('X')`, `IsFreePrimitive` and
+    the description's example: each reported success with no word today. Not found: the
+    example corrected alone, (a) and (b) stay Open with what was tried. Files:
+    `server/main.py` (`create_pcb_rule`), its `.pas`, tests.
+- **Group 4, routing, silkscreen and the DRC report** (`server/router.py`,
   `server/silkscreen.py`, `server/drc.py`, `server/main.py`): A94, A89, A93, A96. Cost:
   four subagents (two probes), a release, a scenario test.
   - A94, a probe first: what an interactive move does that `MoveToXY` between
@@ -322,7 +368,7 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     "restores" it as the user's; one left says so in the result. Test first: two calls
     with the report open in Altium; the second answers `"restored": true` today. Files:
     `server/drc.py`, tests.
-- **Group 4, outputs, screenshots, scripts and library reads** (`server/main.py`,
+- **Group 5, outputs, screenshots, scripts and library reads** (`server/main.py`,
   `server/window_capture.py` and the screenshot code, `server/outjob_parser.py`,
   `server/sandbox.py`, `server/pcblib_file.py`): A90, A91, A48, A64 (c) with A63 (c).
   Cost: four subagents (two probes), a release, a scenario test.
@@ -350,7 +396,32 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     0. Test first: a footprint made by `create_footprints_batch` with `MODEL3D`, saved by
     `SaveDoc`; placement null and the quoted text today. Files: `server/pcblib_file.py`,
     `server/main.py`, tests.
-- **Group 5, small results that mislead** (by the opening answer; `server/main.py`, the
+- **Group 6, schematic placement** (`server/main.py` `edit_schematic` and
+  `get_schematic_data`, the schematic `.pas`): A116, A120, A67 (g). Cost: three subagents
+  (two probes), a release, a scenario test.
+  - A116: `edit_schematic` `place_component` from a `.SchLib` links the part's footprint to
+    the `.PcbLib` beside that `.SchLib` when it holds the footprint
+    (`ClearAllDatafileLinks`, `AddDataFileLink(name, path, 'PCBLib')`, A69 (d)'s way), else
+    as today; the op's result names the `.PcbLib` path linked. Decided 2026-12-05 in the
+    plan, not the owner: both of the entry's proposals, the path one short field, because
+    the link was wrong and silent. Test first: a `.SchLib` with a `.PcbLib` beside it and
+    a `.PcbLib` of the same name in another folder the project or its search path reaches;
+    the placed part's `PCBLIB` implementation read by script names the other folder today.
+    An `.IntLib` part left as it is. Files: `server/main.py`, the schematic `.pas`, tests.
+  - A120, a probe first (R1 may have written what `list_open_documents` gives): what brings
+    a sheet in Altium's second editor window to the front for `place_component` from an
+    `.IntLib` (`Client.ShowDocument` then the window's activation, the workspace's
+    document focus, a split undone). Test first: documents split over two editor windows,
+    the sheet in the second; `place_component` fails "could not bring the sheet to the
+    front" today. Found: made in `edit_schematic`'s bring-to-front. Not found: stays Open,
+    what was tried written, and the op's error names the document `Client.CurrentView`
+    shows. Files: `server/main.py`, the schematic `.pas`, tests.
+  - A67 (g) (Sonnet): `get_schematic_data`'s "No schematic data found" says what it read:
+    the project and whether its sheets were open, and that the sheets must be open or the
+    project focused. No new argument. Test first: a project compiled by
+    `get_erc_violations(project_path)` with its sheets closed; the bare message today.
+    Files: `server/main.py`, tests.
+- **Group 7, small results that mislead** (by the opening answer; `server/main.py`, the
   stackup, schematic and routing modules and their `.pas`): A37, A68, A42, A36, A23. Cost:
   five Sonnet subagents, a release, a scenario test.
   - A37: `set_pcb_layer_stackup`'s dry run lists in `would_change` every value the call
@@ -371,9 +442,10 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
   - A23: a connection's end named as a pad whenever it lies on a pad's centre, whatever
     the call was given. Test first: a read by `nets` and a whole-board read; `from_pad`
     and `to_pad` null today.
-- **Group 6, `run_altium_script`'s pitfalls** (by the opening answer; `server/sandbox.py`
-  or the lint's module after the update, `docs/recipes.md`, the tool's description): A99,
-  A100, A53. Cost: three Sonnet subagents, a release, a scenario test.
+- **Group 8, `run_altium_script`'s pitfalls** (by the opening answer; `server/sandbox.py`
+  or the lint's module after the update, `server/main.py`'s wedge and error reports,
+  `docs/recipes.md`, the tool's description): A99, A100 with A64 (d) and A114, A53, A112,
+  A32 (f). Cost: three Sonnet and two default-model subagents, a release, a scenario test.
   - A99: the lint warns, not refuses, on a modify (`BeginModify`, `MoveToXY`, a property
     set between modify notices) inside a loop driven by a `BoardIterator`'s `Next`,
     naming the workaround (collect first, destroy the iterator, then change). Not
@@ -383,22 +455,52 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     and one pointer in the tool's description, not four lines (the token rule): decided
     2026-12-01 in the plan, not the owner, because the recipes file is read only when
     needed. The item narrowed to (c), (d), (f), (h), (i). Test: `test_recipes`' check of
-    the file; the scenario test runs each snippet.
+    the file; the scenario test runs each snippet. Taken by the same subagent, by the
+    opening answer of 2026-12-05: A100 (j) to (m), each a recipe's line with what served;
+    A64 (d), a recipe for removing an object from an existing library footprint (add on
+    `Lib.Board` after `SetState_CurrentComponent`; remove by selection and `PCB:Clear`,
+    then `SaveDoc`, read back by `get_footprint_primitives`), A64 left Open for its other
+    points; A114 as a recipe, no tool and no argument: a rule's net scope
+    (`Rule.NetScope := eNetScope_AnyNet`), a rule deleted (`RemovePCBObject`), a scope
+    changed (`Scope1Expression`), and that setting `IPCB_Rule.Priority` by script raised an
+    empty exception and that a scope change can move priorities (near A38); A114 closed as
+    usage.
   - A53 (c): the lint finds the leading `var` block after leading comments (`{ }`,
     `(* *)`, `//`). Offline test, failing today. (a) and (b) as R1 left them: still
     refused after the update, each made a test and fixed here as the item proposes; run,
     closed with group 1.
+  - A112 (default model): when `run_altium_script` reports `executor_wedged`, its result
+    names what Altium shows: the foreground window's title and class, and any dialog of
+    Altium's the server can read (no picture, the token rule); its recovery, where R1
+    found upstream's `dismiss_dialog` meets that window, tries it once before giving up.
+    One line in the tool's description: a process that waits for a click
+    (`RunProcess('PCB:Zoom')` with no parameters) hangs the script;
+    `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` does not. Decided 2026-12-05 in the
+    plan, not the owner, as the item proposes. Test first: a script with
+    `RunProcess('PCB:Zoom')` and no parameters on a board copy; wedged today with no window
+    named. Altium restarted by the main session after it if the recovery fails (the grant).
+    Files: `server/main.py`, tests.
+  - A32 (f) (default model): a dialog of Altium's query compiler raised while a script
+    opens a board (its text holds no line of the caller's; the error maps to the sandbox
+    template) is named as such in the result: "Altium's query compiler, on a rule scope of
+    the board, not this script", its text given. Test first: a board copy with a rule scope
+    `(HoleSize > 2mm)`, a script that only opens it; `run-time error` at "sandbox
+    template", line 2, today. Files: `server/sandbox.py` (`map_error_line`),
+    `server/main.py`, tests.
 - **For the owner, prepared**: A1 and A7, Waiting for upstream pull requests not sent; once
   the update is in, the PR branches are cut from the new `upstream/main` (CLAUDE.md), the
   owner's to ask for.
 - **Out of this run**: A72, A79, A80, A82, A76, A81, A106, A32, A31, A33, A34, A86, A85,
   A44, A87 (what blocks or misleads; the next run, R1 writing what upstream's code meets
   of A31 to A33), A100's other points, A63 and A64's other points, A98, A97, A95, A101,
-  A111, A69, A102, A103, A104, A65, A67, A60, A61, A62, A47, A51, A52, A54, A59, A107, A110,
-  A109, A11, A15 (missing tools: the re-read writes what upstream's tools now meet; the
-  rest after it), A105, A39, A83, A108, A43 (result size: the next run), A73's trim (its
-  measure is in group 1). A2 as it stands. A48 (b)'s stale compile after a removal without notice stays
-  as decided 2026-11-23, prevented by the warning above.
+  A111, A69, A102, A103, A104, A65, A67's other points, A60, A61, A62, A47, A51, A52, A54,
+  A59, A107, A110, A109, A11, A15, A117, A118 (missing tools: the re-read writes what
+  upstream's tools now meet; the rest after it; A69 (f) and (g), A60 (c), A117 and A118
+  among them, their recipes not taken by the opening answer of 2026-12-05), A105 (its (g)
+  a new argument), A39, A83, A108, A43 (result size: the next run), A73's trim (its
+  measure is in group 1). A119 closed by the opening answer of 2026-12-05. A2 as it
+  stands. A48 (b)'s stale compile after a removal without notice stays as decided
+  2026-11-23, prevented by the warning above.
 
 ### Lessons
 
@@ -416,6 +518,11 @@ From Run 2026-11-14 and Run 2026-11-22, for every brief:
   nothing in about 150k is stopped and written as such.
 - A subagent's `Stop-Process` on Altium was denied once by the auto mode classifier: the
   restart is the main session's, under the grant.
+
+From this run (2026-12-01): the live tests that make a new board leave it in Altium with
+no path (`PCB1` to `PCB3`), and the focused project modified with them, so a restart after
+a live pass meets the save dialog. A live test closes the boards it made unsaved; the
+restart answers what is left Save None, under the grant, hashes compared after.
 
 ### Opening answer
 
@@ -438,6 +545,26 @@ The owner, 2026-12-01, in one question of four:
 No other plugin's hook asked a question at this session's start; no timer is kept in this
 repo.
 
+The owner, 2026-12-05, at the re-plan, in one question of four (the answers of 2026-12-01
+stand where these do not change them):
+
+- Grants: "Semua + Save None, fase 2 sesi baru", the option that read: per group, push
+  `ad25`, the release folder and venv, re-register `altium-mcp` in every project that
+  registers it, the `build-*` tag, the release page on the fork, the scenario test
+  headless (`claude -p` by `Start-Process`, `--resume` / `Stop-Process` when stuck), commit
+  the scenario test's entry unasked, restart `X2.EXE` when it hangs or memory is short; at
+  a restart, Altium's save dialog answered Save None for the documents with no path the
+  live tests made, the open projects' files hashed before and after; no pull request;
+  phase 2 in a new session.
+- Grouping: "Semua yang bisa, 8 grup": A115 into group 2; group 3, rules (A38, A113);
+  group 6, schematic placement (A116, A120 with a probe first, A67 (g)); A112 and A32 (f)
+  into group 8; A64 (d) and A114 as recipes in `docs/recipes.md`; R1 reading A117, A118,
+  A60 (c), A112, A114 and A120 against upstream's tools.
+- A113: "Peringatan, rule tetap dibuat": the scope's match count in the result, a warning
+  for none or every object with a scope other than `All`, a scope Altium cannot compile
+  refused and the rule removed, the description's differential-pair example corrected.
+- Extras: "Tutup A119". Not taken: the recipes of A69 (f), (g) and A118.
+
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered (2026-12-01)
@@ -454,7 +581,10 @@ repo.
   the auto mode classifier ("Destructive or Unwanted Actions"); the dialog is left open,
   nothing pressed. The 292 files of the projects open then are unchanged (hashes). The
   owner presses Save None, or adds the permission rule, then the run goes on.
-- [ ] Re-plan, the owner's word of 2026-12-05 ("gabungkan run yang lama dengan semua item
+  2026-12-05: Altium not running at the re-plan (how the dialog was closed is not
+  recorded); the opening answer of 2026-12-05 grants Save None at a restart. The live pass
+  starts on a fresh Altium.
+- [x] Re-plan, the owner's word of 2026-12-05 ("gabungkan run yang lama dengan semua item
   yang hari ini anda sort"): the items the sort of 2026-12-05 made or changed taken into
   this run, by `backlog:plan` in a new session, before R1: A112 to A120, new; the new
   parts A32 (f), A60 (c), A64 (d), A67 (g), A69 (f) and (g), A100 (j) to (m), A105 (g);
@@ -462,40 +592,53 @@ repo.
   this checklist rewritten for them, the steps already ticked kept; the opening question
   asked again for what the new items need decided. The Blocked line above still stands
   (the Save None dialog at the restart).
-- [ ] R1, the re-read: committed
+  Done 2026-12-05: groups 1 to 8 as *Items* now reads, the opening answer of 2026-12-05
+  above, A119 closed.
+- [ ] R1, the re-read (with the items of 2026-12-05): committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: scenario test (session id: ), its outcome sorted
 - [ ] A73: measured
 - [ ] A88: committed
 - [ ] A25: committed
 - [ ] A92: committed
-- [ ] A38: committed
+- [ ] A115: committed
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: scenario test (session id: ), its outcome sorted
+- [ ] A38: committed
+- [ ] A113: committed
+- [ ] Group 3: tests and release (build: )
+- [ ] Group 3: scenario test (session id: ), its outcome sorted
 - [ ] A94: committed
 - [ ] A89: committed
 - [ ] A93: committed
 - [ ] A96: committed
-- [ ] Group 3: tests and release (build: )
-- [ ] Group 3: scenario test (session id: ), its outcome sorted
+- [ ] Group 4: tests and release (build: )
+- [ ] Group 4: scenario test (session id: ), its outcome sorted
 - [ ] A90: committed
 - [ ] A91: committed
 - [ ] A48: committed
 - [ ] A64 (c) and A63 (c): committed
-- [ ] Group 4: tests and release (build: )
-- [ ] Group 4: scenario test (session id: ), its outcome sorted
+- [ ] Group 5: tests and release (build: )
+- [ ] Group 5: scenario test (session id: ), its outcome sorted
+- [ ] A116: committed
+- [ ] A120: committed
+- [ ] A67 (g): committed
+- [ ] Group 6: tests and release (build: )
+- [ ] Group 6: scenario test (session id: ), its outcome sorted
 - [ ] A37: committed
 - [ ] A68: committed
 - [ ] A42: committed
 - [ ] A36: committed
 - [ ] A23: committed
-- [ ] Group 5: tests and release (build: )
-- [ ] Group 5: scenario test (session id: ), its outcome sorted
+- [ ] Group 7: tests and release (build: )
+- [ ] Group 7: scenario test (session id: ), its outcome sorted
 - [ ] A99: committed
-- [ ] A100 (a), (b), (e), (g): committed
+- [ ] A100 (a), (b), (e), (g), (j) to (m), with A64 (d) and A114: committed
 - [ ] A53: committed
-- [ ] Group 6: tests and release (build: )
-- [ ] Group 6: scenario test (session id: ), its outcome sorted
+- [ ] A112: committed
+- [ ] A32 (f): committed
+- [ ] Group 8: tests and release (build: )
+- [ ] Group 8: scenario test (session id: ), its outcome sorted
 - [ ] The report
 
 ## Open
@@ -1075,8 +1218,9 @@ and after `SetBoardToComponentByName` too. A region (Mechanical 15) the same:
 then `SaveDoc`, read back (regions 2 to 1), first time on a second library. The bodies were
 deleted by hand, or the whole footprint removed (`Lib.RemoveComponent`) and made again by
 `create_footprints_batch`. A candidate for this item's recipe, by the entry: add on
-`Lib.Board` after `SetState_CurrentComponent`, remove by selection and `PCB:Clear`. Not
-decided.
+`Lib.Board` after `SetState_CurrentComponent`, remove by selection and `PCB:Clear`.
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 8): that recipe written in
+`docs/recipes.md`.
 
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
@@ -1512,7 +1656,7 @@ query compiler on a rule scope holding `(HoleSize > 2mm)`, compiled when the boa
 first session took it for a doubled quote in its own script. With the scope in mil the board
 opened without it. Not reported as success, but pointing at the sandbox. Proposed by the
 entry: the result names a query-compiler dialog (its text holds no line of the caller's) as
-such. Not decided.
+such. Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
@@ -2010,7 +2154,10 @@ name the board they read, or take `board_path`, and (e)'s list gains them.
 once with only a library focused and once right after `get_erc_violations(project_path)` had
 compiled the project with its sheets closed; the message does not say the sheets must be open
 or the project focused, so it reads as "no such designators" (findings 2026-12-02, "a jumper put in series",
-point 1), build `0.7.0-20261115-172812`. Worked around by reading the sheet file offline and by script. Not decided.
+point 1), build `0.7.0-20261115-172812`. Worked around by reading the sheet file offline and by script. Decided 2026-12-05
+in the plan, not the owner (Run 2026-12-01, group 6): the message says the project it read
+and whether its sheets were open, and that they must be open or the project focused; no new
+argument.
 
 ### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
 
@@ -2529,7 +2676,12 @@ Not reported as success. `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` did
 
 Proposed: local; the wedge's report names what Altium shows (its foreground window, a command
 waiting for a click), and a usage line that a process waiting for input (`PCB:Zoom` with no
-parameters) hangs the script. Not decided.
+parameters) hangs the script.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed: the
+foreground window's title and class and any dialog named in the wedge's result, no picture;
+the recovery tries upstream's `dismiss_dialog` once where R1 found it meets that window; one
+line in the description.
 
 ### A113 - `create_pcb_rule` accepts a scope Altium cannot compile or that matches everything, and its differential-pair example matches no pair - OPEN 2026-12-05
 
@@ -2550,7 +2702,13 @@ Reported success each time.
 
 Proposed by the entries: the description's example corrected, and the tool reading back how
 many objects the scope matches, refusing or flagging a scope that matches everything or
-nothing. Not decided. Bears on A103 (d).
+nothing. Bears on A103 (d).
+
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 3): a warning, the rule kept. The
+result gives how many objects the scope matches; a scope other than `All` that matches none
+or every object gives a warning; a scope Altium cannot compile is refused and the rule
+removed; the description's differential-pair example corrected to the form that matches on
+AD25. A probe first, whether `Scope1Includes` compiles (A103 (d)).
 
 ### A114 - The rule tools set no net scope, and none deletes a rule or changes an existing rule's scope or priority - OPEN 2026-12-05
 
@@ -2565,7 +2723,10 @@ with `replace` remakes it): three rules removed and three scopes changed by scri
 with an empty message; a later `Scope1Expression` change on another rule of the kind moved
 that rule to priority 1 and the one `create_pcb_rule` had put at 1 to 2. Near A38.
 
-Not decided.
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 8): a recipe in `docs/recipes.md`,
+no tool and no argument (the token rule): the net scope, a rule deleted, a scope changed,
+and the priority's exception and moves named. Closed as usage once written. R1 reads first
+whether upstream's tools meet any of it.
 
 ### A115 - `modify_pcb_objects`' `new_net` on vias with no net does not survive a save and reopen - OPEN 2026-12-05
 
@@ -2577,7 +2738,12 @@ save, or Altium drops the net of a via touching nothing when it opens a board, w
 at. Reported success.
 
 Proposed: local; a live test first (vias touching nothing and vias on copper, saved and
-reopened), then a fix or a usage line. Not decided.
+reopened), then a fix or a usage line.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 2), because the cause
+was left open and either way keeps the result true: a probe first; the change not
+registered for the save, fixed in the tool; Altium dropping the net of a via touching
+nothing at a load, one line in the description and the item closed as usage.
 
 ### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - OPEN 2026-12-05
 
@@ -2590,7 +2756,11 @@ sibling parts on the sheet use. Reported success; seen only by reading the place
 it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
 
 Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
-linked path returned. Not decided.
+linked path returned.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because the link
+was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
+footprint, else as now, and the op's result names the path linked.
 
 ### A117 - No DRC read that writes nothing into the project folder - OPEN 2026-12-05
 
@@ -2611,29 +2781,6 @@ script; a placed body's `Identifier` read blank by script, so its model name was
 
 Not decided.
 
-### A119 - Sessions registered on an old release keep meeting closed items, and `get_server_status` does not say a newer one exists - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-02 ("a board's nets named", point 1). A design project's
-own `altium-mcp` registration still pointed at `0.7.0-20261115-172812` while four later
-releases stood in the release folder, A50's fix among them: `get_erc_violations` gave 6 errors
-and 12 warnings on pins under active no-ERC markers, which a script read as 18 suppressed and
-0 errors; an earlier audit had asked for markers already there, and this session removed and
-placed one again before finding the cause. All eighteen entries of 2026-12-01 and 2026-12-02
-ran that release. Moving the registration is the owner's; the server could say it.
-
-Proposed by the entry: `get_server_status` says when a newer release than its own exists. Not
-decided.
-
-Cause, found 2026-12-05: `CLAUDE.md`'s *Release and run* step 4 re-registered `altium-mcp`
-in the owner's test project only. Each release since 2026-11-15 moved that one, and the
-design project's own local registration, made once on `0.7.0-20261115-172812`, was never
-moved. Done 2026-12-05 on the owner's word ("benerin"): that registration moved to the
-latest release, `0.7.0-20261123-140004` (`claude mcp get` reads it back, connected), and step
-4 now lists every project registering `altium-mcp` from `~/.claude.json` and moves each, the
-listing run again to show none left behind. The server's part, a word in
-`get_server_status`, stays not decided: with the step fixed it may be taken as not needed,
-by the owner's token rule.
-
 ### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.
@@ -2649,8 +2796,10 @@ Workaround: 11 parts by script, `Replicate` of a part of the same symbol on the 
 got a new `UniqueId`, kept the library link and compiled right. Near A61, and A90's
 second-window case is this one's.
 
-Proposed: a probe of what brings a document in a second window to the front first. Not
-decided.
+Proposed: a probe of what brings a document in a second window to the front first.
+
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 6): taken, a probe first. Not found:
+stays Open with what was tried, and the op's error names the document Altium shows.
 
 ## Waiting
 

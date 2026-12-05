@@ -212,6 +212,17 @@ class EvaluateTests(unittest.TestCase):
         problems = ss.evaluate(b, {"R1": (same, 0), "R2": (same, 0)})
         self.assertIn("overlaps designator R2", problems["R1"])
 
+    def test_via_with_a_closed_mask_is_not_open(self):
+        # A93: a rule's negative expansion of the via's radius or more closes
+        # its mask; an opening of no size is no opening
+        b = ss.Board(board_text(*resistor("R1", 1000, 1000), "MV|T||1000|1080|0", "MV|T||1000|1080|-36"))
+        box = (955, 1060, 1045, 1100)
+        self.assertFalse([p for p in ss.evaluate(b, {"R1": (box, 0)})["R1"] if "via" in p])
+        self.assertFalse([p for p in ss.evaluate(b, {"R1": (box, 0)}, geometry=False)["R1"] if "via" in p])
+        # A negative expansion short of the radius leaves a smaller opening
+        b = ss.Board(board_text(*resistor("R1", 1000, 1000), "MV|T||1000|1080|20"))
+        self.assertIn("over 1 open via", ss.evaluate(b, {"R1": (box, 0)}, geometry=False)["R1"])
+
     def test_upside_down_and_misleading(self):
         b = ss.Board(board_text(*(resistor("R1", 1000, 1000) + resistor("R2", 1110, 1000))))
         rect = (1065, 1017, 1155, 1057)                  # right above R2

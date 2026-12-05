@@ -4380,7 +4380,7 @@ end;
 //                                            free text adds |text
 //   SB|side|owner|l|b|r|t                    silk fill / region extent
 //   MP|side|owner|pin|x|y|rot|shape|xs|ys|l|b|r|t|shifted   pad solder mask opening
-//   MV|side|owner|x|y|diameter               untented via opening
+//   MV|side|owner|x|y|diameter               via mask opening (none when closed)
 //   MT|side|owner|x1|y1|x2|y2|w, MB|side|owner|l|b|r|t   solder mask layer objects
 function ExportSilkscreenData(ROOT_DIR: String): String;
 var
@@ -4408,6 +4408,9 @@ var
     IsSilk    : Boolean;
     IsMask    : Boolean;
     Diameter  : Integer;
+    TentTop   : Boolean;
+    TentBot   : Boolean;
+    Rule      : IPCB_Rule;
 begin
     Board := GetBoardSafe(0);
     if (Board = nil) then
@@ -4623,13 +4626,27 @@ begin
             end
             else if (ObjId = eViaObject) then
             begin
-                Diameter := Prim.Size;
-                if (Prim.SolderMaskExpansion > 0) then
-                    Diameter := Diameter + 2 * Prim.SolderMaskExpansion;
-                if Prim.IntersectLayer(eTopLayer) and (not Prim.IsTenting_Top) then
+                // SolderMaskExpansion is the one Altium applies: the dominant
+                // rule's in rule mode (seen live), the via's own in manual. A
+                // negative one shrinks the opening; at the via's radius or
+                // more it closes it, as tenting does
+                Diameter := Prim.Size + 2 * Prim.SolderMaskExpansion;
+                TentTop := Prim.IsTenting_Top;
+                TentBot := Prim.IsTenting_Bottom;
+                if (Diameter > 0) and (Prim.SolderMaskExpansionMode = 1) then    // 1 = rule
+                begin
+                    // The rule's own tenting, in case the via's flags do not follow it
+                    Rule := Board.FindDominantRuleForObject(Prim, eRule_SolderMaskExpansion);
+                    if (Rule <> nil) then
+                    begin
+                        if Rule.IsTenting_Top then TentTop := True;
+                        if Rule.IsTenting_Bottom then TentBot := True;
+                    end;
+                end;
+                if (Diameter > 0) and Prim.IntersectLayer(eTopLayer) and (not TentTop) then
                     Lines.Add('MV|T|' + Owner + '|' + SilkLen(Prim.x - XO) + '|' + SilkLen(Prim.y - YO) + '|' +
                         SilkLen(Diameter));
-                if Prim.IntersectLayer(eBottomLayer) and (not Prim.IsTenting_Bottom) then
+                if (Diameter > 0) and Prim.IntersectLayer(eBottomLayer) and (not TentBot) then
                     Lines.Add('MV|B|' + Owner + '|' + SilkLen(Prim.x - XO) + '|' + SilkLen(Prim.y - YO) + '|' +
                         SilkLen(Diameter));
             end

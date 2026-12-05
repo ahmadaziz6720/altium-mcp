@@ -8500,7 +8500,8 @@ async def create_pcb_rule(ctx: Context, rule_type: str, name: str, values: dict,
       hole_size              min_mils, max_mils
       routing_via            min/max/preferred_diameter_mils,
                              min/max/preferred_hole_mils
-      solder_mask_expansion  expansion_mils (negative shrinks the opening)
+      solder_mask_expansion  expansion_mils (negative shrinks the opening;
+                             a via's radius or more tents it)
       paste_mask_expansion   expansion_mils
       polygon_connect        connect_style ("relief", "direct", "none"), and
                              optionally conductor_width_mils, air_gap_mils,

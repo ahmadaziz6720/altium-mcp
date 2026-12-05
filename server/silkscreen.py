@@ -411,6 +411,8 @@ class Board:
                 self.mask.append((f[1], self._pad_obstacle(f)))
             elif tag == "MV":
                 x, y, d = _f(f[3]), _f(f[4]), _f(f[5])
+                if d <= 0:
+                    continue    # a negative expansion of its radius or more closes the mask
                 r = d / 2
                 self.mask.append((f[1], Obstacle((x - r, y - r, x + r, y + r), CIRCLE, (x, y, r), MASK, "", "via")))
             elif tag == "MT":

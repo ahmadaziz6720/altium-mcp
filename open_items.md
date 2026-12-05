@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A93, A95 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
 2026-12-05, the fifth entry of 2026-12-05 (the scenario test of group 3 again (2)'s build,
 `build-20261205-201347`): A113 held and closed; A126, new, its refusals' wording, taken
 into group 4; A34, A96 and A125 met again. Sorted 2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
@@ -861,7 +861,11 @@ stand where these do not change them):
   a pad; pad centres off the grid left stubs. New live module 3/3, offline 954/954;
   `route_connections` +5 characters. Its "Decided": a stub kept where the centre would
   break the clearance (1 of 34 ends). A94 in `c6374bd`.
-- [ ] A93: committed
+- [x] A93: committed
+  One default-model subagent, 170,435 tokens, 9 minutes, 70 calls. Cause: the silk export
+  dropped a via's negative mask expansion. New live module 5/5, offline 955/955;
+  `create_pcb_rule` +62 characters. Its "Decided": a rule's tenting read too, not proven
+  live (a script cannot tent a rule). A89 in `47be2df`.
 - [ ] A96: committed
 - [ ] A123: committed
 - [ ] A126: committed
@@ -977,24 +981,6 @@ by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whol
 does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
 the merge, so a hand edit that removes only the medium line is still read unconnected and may
 still run. Group 5's probe stands.
-
-### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - OPEN 2026-12-01
-
-Sorted out of the entry of 2026-11-30 ("silkscreen of a dense four-layer board", points 2
-and 3), build `0.7.0-20261115-172812`. Vias closed by a `create_pcb_rule`
-`solder_mask_expansion` rule (scope `IsVia`, `expansion_mils: -30`, dominant on each via by
-`FindDominantRuleForObject`): `check_silkscreen`, `view_silkscreen`,
-`get_designator_options` and `set_designator_positions` (its verify), with `refresh: true`,
-still reported "over 1 open via" and "3.0 mil from via (needs 10.1)" and steered the options
-around vias, though Altium's own Silk To Solder Mask rule (scope `IsPad`) does not check
-vias and its DRC gave 0. Reported as problems that are not. The rule kind takes
-`expansion_mils` only, not tented top and bottom; a negative expansion stood in (the via's
-own tenting setters are ignored from a script, A100 (h)).
-
-Proposed: local; each via's mask read from its dominant rule and tented vias left out; a
-`tented` value on the rule. Not decided.
-
-Decided 2026-12-01 in the plan, not the owner: the silk tools read each via's mask from its dominant rule and its own tenting; no `tented` value on `create_pcb_rule`, one line in its description that a negative expansion of at least the via's radius tents, because of the token rule and because the negative expansion held.
 
 ### A64 - No tool edits an existing footprint's primitives, pads or 3D body - OPEN 2026-11-22
 
@@ -3506,5 +3492,58 @@ Test after: `tests.test_live_route_layers` 3/3 (364 s); the offline list of `tes
 954/954. No other live test calls `route_connections` or `fanout_pads`. On the probe's case,
 Top Layer only: 40 tracks, all on Top Layer, no via, 0 segments under 2.5 mil, the nets it
 could not route there failed by name.
+
+Fixed in the commit that moves it here.
+
+### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entry of 2026-11-30 ("silkscreen of a dense four-layer board", points 2
+and 3), build `0.7.0-20261115-172812`. Vias closed by a `create_pcb_rule`
+`solder_mask_expansion` rule (scope `IsVia`, `expansion_mils: -30`, dominant on each via by
+`FindDominantRuleForObject`): `check_silkscreen`, `view_silkscreen`,
+`get_designator_options` and `set_designator_positions` (its verify), with `refresh: true`,
+still reported "over 1 open via" and "3.0 mil from via (needs 10.1)" and steered the options
+around vias, though Altium's own Silk To Solder Mask rule (scope `IsPad`) does not check
+vias and its DRC gave 0. Reported as problems that are not. The rule kind takes
+`expansion_mils` only, not tented top and bottom; a negative expansion stood in (the via's
+own tenting setters are ignored from a script, A100 (h)).
+
+Proposed: local; each via's mask read from its dominant rule and tented vias left out; a
+`tented` value on the rule. Not decided.
+
+Decided 2026-12-01 in the plan, not the owner: the silk tools read each via's mask from its dominant rule and its own tenting; no `tented` value on `create_pcb_rule`, one line in its description that a negative expansion of at least the via's radius tents, because of the token rule and because the negative expansion held.
+
+The cause, found 2026-12-05 on a copy of an example board: the four tools read vias from one
+board export (`ExportSilkscreenData`, `pcb_utils.pas`), which added a via's
+`SolderMaskExpansion` to its size only when positive. In rule mode
+(`SolderMaskExpansionMode` 1, a placed via's default) a via reports its dominant rule's
+expansion there (read live: 4 mil before, -30 after an `IsVia` rule at -30), so the negative
+expansion was dropped and the opening went out at the via's full size. The via's own tenting
+flags were read already (an example board's tented vias were left out).
+
+Fixed 2026-12-05: the export takes the via's size plus twice its expansion, negative too,
+and leaves the via out on a side where that is 0 or less or where it is tented; a smaller
+opening goes out at its smaller size. In rule mode it also reads the dominant rule's
+`IsTenting_Top` and `IsTenting_Bottom`. `silkscreen.py` drops a via opening of no size.
+`create_pcb_rule`'s `solder_mask_expansion` line adds "a via's radius or more tents it" (62
+characters).
+
+Decided 2026-12-05 by the run, not the owner: the dominant rule's own tenting is read too, in
+rule mode, because a rule tented in Altium's editor may not show in the via's flags and the
+item asks for the rule's mask; it is not proven live, as a script's `IsTenting_Top` and
+`Expansion` setters on the rule were ignored (the values read back unchanged), so no test
+could tent a rule; reading it gave False on an untented rule.
+
+Test before: `tests.test_live_silk_vias` (new; a 24 mil and an 80 mil via placed at two
+designators' centres, an `IsVia` rule at -30 by `create_pcb_rule`, the vias' size and
+expansion read by script), 5 tests, FAILED (failures=4): `check_silkscreen` "Lists differ:
+['over 1 open via'] != []", `view_silkscreen` and `get_designator_options` "['overlaps
+via']" (its options `blocked_by` "via"), `set_designator_positions`' verify "['over 1 open
+via']", all on the closed via. A new offline test in `tests.test_silkscreen` (a via opening
+of 0 and of -36 mil) failed on the old code ("['overlaps via'] is not false").
+
+Test after: `tests.test_live_silk_vias` 5/5 (the 80 mil via, its 20 mil opening, still
+reported by `check_silkscreen` and `get_designator_options`); the offline list of
+`tests.yml` 955/955. No other live test calls the four tools.
 
 Fixed in the commit that moves it here.

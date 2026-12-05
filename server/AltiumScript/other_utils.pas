@@ -536,7 +536,8 @@ begin
        (CommandName = 'get_eco_source') or
        (CommandName = 'get_eco_target') or
        (CommandName = 'list_open_documents') or
-       (CommandName = 'reload_document') then
+       (CommandName = 'reload_document') or
+       (CommandName = 'close_report_document') then
     begin
         Result := True;
         Exit;

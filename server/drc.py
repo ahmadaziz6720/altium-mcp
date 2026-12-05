@@ -384,6 +384,8 @@ def narrow_report(report: dict, rules, violations=()) -> dict:
 
 
 REPORT_SUFFIXES = (".drc", ".html")
+# How long a report Altium still holds is tried again before it is left
+DELETE_WAIT = 6.0
 
 
 def report_names(board_stem: str) -> List[str]:
@@ -440,17 +442,48 @@ class ReportSnapshot:
     files: Dict[str, Tuple[bytes, int, int]]        # an earlier report: bytes, atime_ns, mtime_ns
 
 
+# What a call that could not delete its report left: a file by its size and
+# time as left, and a folder it made. A later call takes them for its own to
+# clear, never for the user's: a file the user changed or a folder holding
+# anything else is the user's again (A96). Kept for the server's life.
+_left_files: Dict[str, Tuple[int, int]] = {}
+_left_folders: Set[str] = set()
+
+
+def _is_left_file(p: Path) -> bool:
+    try:
+        st = p.stat()
+    except OSError:
+        return False
+    return _left_files.get(_key(p)) == (st.st_size, st.st_mtime_ns)
+
+
+def _is_left_folder(folder: Path) -> bool:
+    if _key(folder) not in _left_folders:
+        return False
+    try:
+        return all(c.is_file() and _is_left_file(c) for c in folder.iterdir())
+    except OSError:
+        return False
+
+
 def snapshot_reports(board_path: str) -> Optional[ReportSnapshot]:
     """The folders a check may write the board's report into and the report
-    files already there, so remove_report can leave them as they were."""
+    files already there, so remove_report can leave them as they were. A
+    folder or file an earlier call left (see _left_files) is not recorded: it
+    is not the user's, and goes with this call's report."""
     root = Path(board_path).parent
     if not root.is_dir():
         return None
     folders, files = set(), {}
     for folder in _report_folders(root):
+        if folder != root and _is_left_folder(folder):
+            continue
         folders.add(_key(folder))
         for name in report_names(Path(board_path).stem):
             p = folder / name
+            if _is_left_file(p):
+                continue
             try:
                 st = p.stat()
                 files[_key(p)] = (p.read_bytes(), st.st_atime_ns, st.st_mtime_ns)
@@ -459,13 +492,16 @@ def snapshot_reports(board_path: str) -> Optional[ReportSnapshot]:
     return ReportSnapshot(board_path, root, folders, files)
 
 
-def remove_report(report: Path, snap: Optional[ReportSnapshot]) -> dict:
+def remove_report(report: Path, snap: Optional[ReportSnapshot], wait: float = 0.0) -> dict:
     """Leave the folder as `snap` found it: the report this check wrote and its
     page are deleted, or, where an earlier report was, put back as it was;
     then the folders the check made for them, when empty. {"deleted": True},
     with "restored" when an earlier report was put back and "folder_left"
     when a folder the check made held something else; {"deleted": False,
-    "delete_error": why} when the report stays."""
+    "delete_error": why} when the report stays. A file Altium still holds
+    (WinError 32) is tried again for up to `wait` seconds; one that stays is
+    marked, with the folders made for it, so the next call clears it instead
+    of putting it back as the user's (A96), and the result says so."""
     if snap is None:
         return {"deleted": False, "delete_error": "what the folder held before the check is not known"}
     root = _key(snap.root)
@@ -477,25 +513,56 @@ def remove_report(report: Path, snap: Optional[ReportSnapshot]) -> dict:
         if _key(folder) not in snap.folders:
             made.append(folder)
         folder = folder.parent
-    out = {"deleted": True}
-    try:
-        for suffix in REPORT_SUFFIXES:
-            p = report.with_suffix(suffix)
-            earlier = snap.files.get(_key(p))
-            if earlier is not None:
-                data, atime, mtime = earlier
-                if not p.is_file() or p.read_bytes() != data:
-                    p.write_bytes(data)
-                os.utime(p, ns=(atime, mtime))
-                out["restored"] = True
-            elif p.exists():
-                p.unlink()
-    except OSError as e:
-        return {"deleted": False, "delete_error": str(e)}
+    deadline = time.monotonic() + wait
+    while True:
+        out = {"deleted": True}
+        try:
+            for suffix in REPORT_SUFFIXES:
+                p = report.with_suffix(suffix)
+                earlier = snap.files.get(_key(p))
+                if earlier is not None:
+                    data, atime, mtime = earlier
+                    if not p.is_file() or p.read_bytes() != data:
+                        p.write_bytes(data)
+                    os.utime(p, ns=(atime, mtime))
+                    out["restored"] = True
+                elif p.exists():
+                    p.unlink()
+            break
+        except OSError as e:
+            if time.monotonic() >= deadline:
+                return _mark_left(report, snap, made, str(e))
+            time.sleep(0.5)
     for folder in made:   # the deepest first
         try:
             folder.rmdir()
         except OSError:
             out["folder_left"] = str(folder)
             break
+    for suffix in REPORT_SUFFIXES:
+        _left_files.pop(_key(report.with_suffix(suffix)), None)
+    for folder in made:
+        _left_folders.discard(_key(folder))
     return out
+
+
+def _mark_left(report: Path, snap: ReportSnapshot, made: List[Path], why: str) -> dict:
+    """The result of a report that could not be deleted; what this call wrote
+    is marked as its own, to be cleared by the next call."""
+    left = []
+    for suffix in REPORT_SUFFIXES:
+        p = report.with_suffix(suffix)
+        if _key(p) in snap.files:
+            continue   # the user's earlier report: not marked
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        _left_files[_key(p)] = (st.st_size, st.st_mtime_ns)
+        left.append(p)
+    for folder in made:
+        _left_folders.add(_key(folder))
+    where = made[-1] if made else (left[0].parent if left else report.parent)
+    return {"deleted": False,
+            "delete_error": f"{why}. What this call wrote is left in {where}: the next run_drc "
+                            "on this board removes it, not as an earlier report."}

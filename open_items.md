@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A95, A97, A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
 2026-12-05, the fifth entry of 2026-12-05 (the scenario test of group 3 again (2)'s build,
 `build-20261205-201347`): A113 held and closed; A126, new, its refusals' wording, taken
 into group 4; A34, A96 and A125 met again. Sorted 2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
@@ -866,7 +866,13 @@ stand where these do not change them):
   dropped a via's negative mask expansion. New live module 5/5, offline 955/955;
   `create_pcb_rule` +62 characters. Its "Decided": a rule's tenting read too, not proven
   live (a script cannot tent a rule). A89 in `47be2df`.
-- [ ] A96: committed
+- [x] A96: committed
+  One Sonnet subagent, 176,938 tokens, 23 minutes, 107 calls (seven idle wait loops of its
+  own stopped after). Cause: the report's page left open in Altium as a `file:///`
+  document, and a folder left was later taken for the user's. A new bridge command closes
+  it, the delete retried 6 s, a leftover marked in memory. `test_live_drc` 17/17,
+  `test_live_create_pcb_rule` 9/9, offline 961/961; no description change. The live pass's
+  failing case not reproduced (written into the item). A93 in `73854dd`.
 - [ ] A123: committed
 - [ ] A126: committed
 - [ ] Group 4: tests and release (build: )
@@ -1131,44 +1137,6 @@ file. Not decided.
 `IntegratedLibraryManager.ExtractSources(path)` extracted an `.IntLib` beside it, the folder
 read back with its `.PcbLib` and `.SchLib`, and `get_footprint_primitives` read the extracted
 library: the run its record lacked. The script itself is not in the entry.
-
-### A96 - `run_drc` leaves its report folder when Altium holds the `.html`, and later puts it back as the user's - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 2) and 2026-11-30
-("a four-layer board routed", point 4; "silkscreen of a dense four-layer board", point 7),
-build `0.7.0-20261115-172812`, which has A5's fix (closed, `build-20261114-163431`). The
-first call made the output folder ("Project Outputs for <project>") and answered `"deleted":
-false`, `delete_error` "[WinError 32] The process cannot access the file ... Design Rule
-Check - <board>.html" (Altium had the report open); folder and `.html` were left. A later
-call reported `"deleted": true, "restored": true`: it put back the first call's leftover as
-if it were an earlier report of the user's. Reported success each time; removed by hand.
-
-Proposed by the entries: close the report document before deleting it, or retry, and say in
-the result that the folder the call made is left. Not decided.
-
-Met again 2026-12-01 (findings 2026-12-01, "a rule's scope tested", point 6), build `0.7.0-20261115-172812`: the folder and `.html`
-left once (WinError 32), a later run `"restored": true`.
-
-Met again 2026-12-05 (findings 2026-12-05, point 6), the scenario test of build
-`0.8.0-20261205-114339`, a cause seen: `run_drc` deleted its report each time (`"deleted":
-true`, folder as before), but Altium kept the report's `.html` open as a document:
-`list_open_documents` gave one per board checked, kind `PICKATASK`, path `file:///…\Design
-Rule Check - <board>.html`, after the file was gone. `Client.CloseDocument` by script closed
-it. Closing it in `run_drc` may also settle the WinError 32 above.
-
-Met again 2026-12-05 (findings 2026-12-05, second entry, point 4), the scenario test of build
-`0.8.0-20261205-162656`, nothing new: after one `run_drc` on a board its report's `.html`
-stayed open in Altium (`list_open_documents`, kind `PICKATASK`) when the file was gone;
-closed by script. Still for group 4.
-
-Met 2026-12-05 in group 3's live pass on `5465a99`, the run's own: `test_live_drc`'s
-`LiveDrcProjectTest.test_an_existing_outputs_folder_and_report_stay` failed in the full pass
-("the check did not leave the folder as found": the report's `.html` still in the outputs
-folder, an extra `.PCBDwf`, the test's own `other.txt` gone) and passed run alone, so it
-depends on what ran before. For group 4's subagent to reproduce first.
-
-Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
-`0.8.0-20261205-201347`: the DRC report's tab left open in Altium after `run_drc`.
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 
@@ -3545,5 +3513,98 @@ of 0 and of -36 mil) failed on the old code ("['overlaps via'] is not false").
 Test after: `tests.test_live_silk_vias` 5/5 (the 80 mil via, its 20 mil opening, still
 reported by `check_silkscreen` and `get_designator_options`); the offline list of
 `tests.yml` 955/955. No other live test calls the four tools.
+
+Fixed in the commit that moves it here.
+
+### A96 - `run_drc` leaves its report folder when Altium holds the `.html`, and later puts it back as the user's - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 2) and 2026-11-30
+("a four-layer board routed", point 4; "silkscreen of a dense four-layer board", point 7),
+build `0.7.0-20261115-172812`, which has A5's fix (closed, `build-20261114-163431`). The
+first call made the output folder ("Project Outputs for <project>") and answered `"deleted":
+false`, `delete_error` "[WinError 32] The process cannot access the file ... Design Rule
+Check - <board>.html" (Altium had the report open); folder and `.html` were left. A later
+call reported `"deleted": true, "restored": true`: it put back the first call's leftover as
+if it were an earlier report of the user's. Reported success each time; removed by hand.
+
+Proposed by the entries: close the report document before deleting it, or retry, and say in
+the result that the folder the call made is left. Not decided.
+
+Met again 2026-12-01 (findings 2026-12-01, "a rule's scope tested", point 6), build `0.7.0-20261115-172812`: the folder and `.html`
+left once (WinError 32), a later run `"restored": true`.
+
+Met again 2026-12-05 (findings 2026-12-05, point 6), the scenario test of build
+`0.8.0-20261205-114339`, a cause seen: `run_drc` deleted its report each time (`"deleted":
+true`, folder as before), but Altium kept the report's `.html` open as a document:
+`list_open_documents` gave one per board checked, kind `PICKATASK`, path `file:///…\Design
+Rule Check - <board>.html`, after the file was gone. `Client.CloseDocument` by script closed
+it. Closing it in `run_drc` may also settle the WinError 32 above.
+
+Met again 2026-12-05 (findings 2026-12-05, second entry, point 4), the scenario test of build
+`0.8.0-20261205-162656`, nothing new: after one `run_drc` on a board its report's `.html`
+stayed open in Altium (`list_open_documents`, kind `PICKATASK`) when the file was gone;
+closed by script. Still for group 4.
+
+Met 2026-12-05 in group 3's live pass on `5465a99`, the run's own: `test_live_drc`'s
+`LiveDrcProjectTest.test_an_existing_outputs_folder_and_report_stay` failed in the full pass
+("the check did not leave the folder as found": the report's `.html` still in the outputs
+folder, an extra `.PCBDwf`, the test's own `other.txt` gone) and passed run alone, so it
+depends on what ran before. For group 4's subagent to reproduce first (see the note on it below).
+
+Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
+`0.8.0-20261205-201347`: the DRC report's tab left open in Altium after `run_drc`.
+
+Decided 2026-12-05 by the run, not the owner: with `keep_report` the report's document is left
+open (only a report that is deleted gets its document closed), because the caller asked for
+the report and its tab is the way to read it; the file is not held by it (read live: a kept
+report's `.html` renamed and appended to while its document was open).
+
+Decided 2026-12-05 by the run, not the owner: what a call left is marked in the server's
+memory, not in a marker file, because a marker file would itself be a leftover in the
+project's folder; a server restart forgets it, and the next call then treats what is there as
+an earlier report, as before. A marked file counts only while its size and time are as left,
+and a marked folder only while it holds nothing but marked files, so what the user changed or
+put there is theirs again.
+
+The cause, read live 2026-12-05 on a copy of an example project: the check's report opens in
+Altium as a document of kind `PICKATASK`, named `file:///<path>.html`, which stays open after
+the report's file is deleted (listed by `list_open_documents` and by a script over the server
+modules' documents after every call, one per board). `Client.GetDocumentByPath` and the
+server's `FindOpenDocument` compare plain paths and never find it. The WinError 32 itself did
+not come back in these runs: the file could be deleted, renamed and appended to while the
+document was open, so Altium holds the `.html` only for a moment after writing it (a load
+effect), and the call that met it left the folder, which the next call took for an earlier
+report of the user's and put back (`"restored": true`), reproduced with a handle holding the
+page.
+
+Fixed 2026-12-05: `run_drc`, once the report is read and when it is to be deleted, sends the
+bridge's new command `close_report_document` (`Altium_API.pas`, listed beside
+`reload_document` in `other_utils.pas`; no new tool): it closes, unsaved, every document
+named `file:///` plus the report page's path, and nothing else (never a board or a sheet).
+`drc.remove_report(report, snap, wait)` then tries again for up to `DELETE_WAIT` (6 s, off
+the event loop) when the delete fails, and a report that stays is marked (`_left_files` by
+size and time, `_left_folders`); `snapshot_reports` leaves marked files and folders out of
+what it takes for the user's, so the next call clears them. The result says it in
+`delete_error`: what this call wrote is left in the folder, and the next `run_drc` on this
+board removes it, not as an earlier report. No tool description changed.
+
+Test before: `tests.test_live_drc.LiveDrcProjectTest` (3 new tests, a copy of an example
+project): `test_the_reports_document_is_closed_with_the_report` FAILED ("Altium still has
+the report's document open after the call", the `file:///` name of the report's `.html`);
+`test_a_report_held_for_a_moment_is_deleted_all_the_same` (the page held 2 s by the test)
+FAILED (`deleted` False, WinError 32); `test_a_report_left_is_not_put_back_by_the_next_call`
+(the page held through the first call) FAILED on the second call: "'restored' unexpectedly
+found in {...}" (the first call: `deleted` False, WinError 32, folder left).
+
+`test_an_existing_outputs_folder_and_report_stay`, the failure of group 3's full pass, was
+not reproduced: it passed alone and in the whole module (14/14 in 177 s, before the change),
+and no state it could depend on was found from a previous test's cleanup; the full pass's
+symptom (the report's `.html` left in the outputs folder, an extra `.PCBDwf`) fits the held
+page above, which a loaded Altium shows by its timing. Not settled by a test of its own: a
+full live pass on the build tells.
+
+Test after: `tests.test_live_drc` 17/17 (229 s), `tests.test_live_create_pcb_rule` 9/9
+(`run_drc` is called there), offline `tests.test_drc` 35/35 (6 new, `HeldReportTest`), the
+whole list of `tests.yml` 961/961. Altium holds no report document after them.
 
 Fixed in the commit that moves it here.

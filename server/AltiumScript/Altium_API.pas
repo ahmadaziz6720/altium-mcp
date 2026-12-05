@@ -564,6 +564,57 @@ begin
     end;
 end;
 
+// close_report_document: close the document Altium opens for a check's
+// report page, unsaved. It is open under a "file:///" name, which neither
+// Client.GetDocumentByPath nor FindOpenDocument finds by the file's path, and
+// it stays open after the report's file is deleted (A96). Only a document
+// under that name is closed: never a board or a sheet.
+function ExecuteCloseReportDocument(RequestData: TStringList): String;
+var
+    i, j, k : Integer;
+    Path    : String;
+    Want    : String;
+    Module  : IServerModule;
+    Doc     : IServerDocument;
+    Closed  : Integer;
+    Props   : TStringList;
+begin
+    Path := '';
+    for i := 0 to RequestData.Count - 1 do
+        if Pos('"path"', RequestData[i]) > 0 then
+            Path := Trim(JSONLineValue(RequestData[i]));
+    if Path = '' then
+    begin
+        Result := 'ERROR: close_report_document needs the path of a report';
+        Exit;
+    end;
+    Want := 'file:\' + NormalizedPath(Path);
+    Closed := 0;
+    for i := 0 to Client.Count - 1 do
+    begin
+        Module := Client.ServerModule[i];
+        if Module <> nil then
+            for j := Module.DocumentCount - 1 downto 0 do
+            begin
+                Doc := Module.Documents[j];
+                if (Doc <> nil) and (NormalizedPath(Doc.FileName) = Want) then
+                begin
+                    Doc.SetModified(False);
+                    Client.CloseDocument(Doc);
+                    Closed := Closed + 1;
+                end;
+            end;
+    end;
+    Props := TStringList.Create;
+    try
+        AddJSONBoolean(Props, 'success', True);
+        AddJSONBoolean(Props, 'closed', Closed > 0);
+        Result := BuildJSONObject(Props);
+    finally
+        Props.Free;
+    end;
+end;
+
 // Extract the create schematic symbol logic
 function ExecuteCreateSchematicSymbol(RequestData: TStringList): String;
 var
@@ -1905,6 +1956,8 @@ begin
             Result := ListOpenDocuments(0);
         'reload_document':
             Result := ExecuteReloadDocument(RequestData);
+        'close_report_document':
+            Result := ExecuteCloseReportDocument(RequestData);
         'get_library_symbol_reference':
             Result := GetLibrarySymbolReference(ROOT_DIR);            
         'create_schematic_symbol':

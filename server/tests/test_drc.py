@@ -195,6 +195,94 @@ class RemoveReportTest(unittest.TestCase):
             self.assertTrue(report.is_file())
 
 
+class HeldReportTest(unittest.TestCase):
+    """A96: a report Altium still holds is tried again, and one that stays is
+    cleared by the next call, never put back as the user's."""
+
+    def setUp(self):
+        drc._left_files.clear()
+        drc._left_folders.clear()
+        self.addCleanup(drc._left_files.clear)
+        self.addCleanup(drc._left_folders.clear)
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.d = Path(self.dir.name)
+        self.board = self.d / "board.PcbDoc"
+        self.board.write_text("x")
+        self.outputs = self.d / "Project Outputs for P"
+
+    def tree(self):
+        return sorted((str(p.relative_to(self.d)), p.read_bytes() if p.is_file() else None)
+                      for p in self.d.rglob("*") if p != self.board)
+
+    def check(self, held, wait=0.0, sleep=None):
+        """One call's snapshot, report and removal, `held` times the page is held."""
+        snap = drc.snapshot_reports(str(self.board))
+        self.outputs.mkdir(exist_ok=True)
+        for name in drc.report_names("board"):
+            (self.outputs / name).write_text("this check")
+        report = self.outputs / drc.report_names("board")[0]
+        real, left = Path.unlink, [held]
+
+        def unlink(p, *a, **k):
+            if p.suffix == ".html" and left[0] > 0:
+                left[0] -= 1
+                raise PermissionError(32, "The process cannot access the file", str(p))
+            return real(p, *a, **k)
+        with mock.patch.object(Path, "unlink", unlink), \
+                mock.patch.object(drc.time, "sleep", sleep or (lambda s: None)):
+            return drc.remove_report(report, snap, wait=wait)
+
+    def test_a_page_held_for_a_moment_is_deleted(self):
+        out = self.check(held=2, wait=60)
+        self.assertEqual(out, {"deleted": True})
+        self.assertEqual(self.tree(), [])
+
+    def test_a_page_held_after_the_wait_is_left_and_says_so(self):
+        clock = [0.0]
+
+        def sleep(s):
+            clock[0] += s
+        with mock.patch.object(drc.time, "monotonic", lambda: clock[0]):
+            out = self.check(held=10 ** 6, wait=2, sleep=sleep)
+        self.assertFalse(out["deleted"])
+        self.assertIn("32", out["delete_error"])
+        self.assertIn(str(self.outputs), out["delete_error"])
+        self.assertIn("next run_drc", out["delete_error"])
+        self.assertGreaterEqual(clock[0], 2, "it tried again until the wait was up")
+        self.assertTrue((self.outputs / drc.report_names("board")[1]).is_file())
+
+    def test_the_next_call_clears_what_a_call_left(self):
+        self.assertFalse(self.check(held=10 ** 6)["deleted"])
+        # the file the first call left is in the next snapshot, not as an earlier report
+        out = self.check(held=0)
+        self.assertEqual(out, {"deleted": True})
+        self.assertEqual(self.tree(), [])
+        self.assertEqual((drc._left_files, drc._left_folders), ({}, set()))
+
+    def test_a_leftover_the_user_changed_is_the_users(self):
+        self.assertFalse(self.check(held=10 ** 6)["deleted"])
+        html = self.outputs / drc.report_names("board")[1]
+        html.write_text("the user's own, longer than before")
+        out = self.check(held=0)
+        self.assertEqual(out, {"deleted": True, "restored": True})
+        self.assertEqual(html.read_text(), "the user's own, longer than before")
+
+    def test_a_folder_the_user_put_a_file_in_is_the_users(self):
+        self.assertFalse(self.check(held=10 ** 6)["deleted"])
+        (self.outputs / "other.txt").write_text("kept")
+        self.check(held=0)
+        self.assertEqual(self.tree(), [("Project Outputs for P", None),
+                                       ("Project Outputs for P\\other.txt", b"kept")])
+
+    def test_an_earlier_report_of_the_user_is_not_marked_when_the_page_stays(self):
+        self.outputs.mkdir()
+        earlier = self.outputs / drc.report_names("board")[0]
+        earlier.write_text("an earlier report")
+        self.assertFalse(self.check(held=10 ** 6)["deleted"])
+        self.assertNotIn(drc._key(earlier), drc._left_files)
+
+
 class DriveDialogTest(unittest.TestCase):
     """drive_dialog with the window functions replaced: the outcome must say
     whether the check really ran."""

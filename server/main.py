@@ -8345,7 +8345,11 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
         snap = before.get("snap")
         if snap is not None and drc._key(snap.board) != drc._key(checked_board):
             snap = None   # another board's folder
-        removed = drc.remove_report(report, snap)
+        # Altium keeps the report's page open as a document, and holds the
+        # file for a moment after the check: close the document, then delete
+        # (A96)
+        await _bridge_json("close_report_document", {"path": str(report.with_suffix(".html"))})
+        removed = await asyncio.to_thread(drc.remove_report, report, snap, drc.DELETE_WAIT)
         if "report" in out:
             if removed["deleted"]:
                 out["report"].pop("path")

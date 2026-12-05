@@ -23,6 +23,7 @@ import asyncio
 import json
 import shutil
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -39,6 +40,48 @@ if LIVE:
     import win32gui
 
 WIFI = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Mini PC\Mini PC - WiFi\WiFi.PcbDoc")
+
+
+class HoldReport:
+    """Holds a report's file open, so that it cannot be deleted (WinError 32),
+    from the moment it appears: for `seconds`, or until release()."""
+
+    def __init__(self, path, seconds=None):
+        self.path, self.seconds, self.held = Path(path), seconds, False
+        self.stop = threading.Event()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
+
+    def run(self):
+        while not self.stop.is_set():
+            try:
+                f = open(self.path, "rb")
+            except OSError:
+                time.sleep(0.02)
+                continue
+            self.held = True
+            self.stop.wait(self.seconds)
+            f.close()
+            return
+
+    def release(self):
+        self.stop.set()
+        self.thread.join(10)
+
+
+def report_documents(folder):
+    """The reports' documents Altium has open under folder, read by script
+    (a report is open under a file:/// name)."""
+    out = script("var\n  I, J : Integer;\n  M : IServerModule;\n  D : IServerDocument;\nbegin\n"
+                 "for I := 0 to Client.Count - 1 do\nbegin\n"
+                 "  M := Client.ServerModule[I];\n"
+                 "  for J := 0 to M.DocumentCount - 1 do\n  begin\n"
+                 "    D := M.Documents[J];\n"
+                 f"    if (Pos(UpperCase('{folder}'), UpperCase(D.FileName)) > 0) and "
+                 "(Pos('DESIGN RULE CHECK', UpperCase(D.FileName)) > 0) then\n"
+                 "      ResultText := ResultText + D.FileName + '|';\n"
+                 "  end;\nend;\nend;")
+    return [name for name in out.split("|") if name.strip()]
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)
@@ -252,6 +295,43 @@ class LiveDrcProjectTest(unittest.TestCase):
         self.assertEqual(earlier.read_text(), "an earlier report")
         self.assertIs(out["report"].get("deleted"), True, out["report"])
         self.assertIs(out["report"].get("restored"), True, out["report"])
+
+    # A96: Altium kept the report's .html open as a document, and a call
+    # that could not delete it left the folder it made, which the next call
+    # put back as the user's own earlier report
+    def test_the_reports_document_is_closed_with_the_report(self):
+        out = self.check()
+        self.assertIs(out["report"].get("deleted"), True, out["report"])
+        self.assertEqual(report_documents(self.folder), [],
+                         "Altium still has the report's document open after the call")
+
+    def test_a_report_held_for_a_moment_is_deleted_all_the_same(self):
+        before = listing(self.folder)
+        holder = HoldReport(self.report_html(), seconds=2.0)
+        self.addCleanup(holder.release)
+        out = self.check()
+        holder.release()
+        self.assertTrue(holder.held, "the test never held the report")
+        self.assertIs(out["report"].get("deleted"), True, out["report"])
+        self.assertEqual(listing(self.folder), before, "the call left the folder it made")
+
+    def test_a_report_left_is_not_put_back_by_the_next_call(self):
+        before = listing(self.folder)
+        holder = HoldReport(self.report_html())
+        self.addCleanup(holder.release)
+        first = self.check()
+        holder.release()
+        self.assertTrue(holder.held, "the test never held the report")
+        self.assertIs(first["report"].get("deleted"), False, first["report"])
+        self.assertTrue(self.outputs().is_dir(), "the held report's folder is left")
+        second = self.check()
+        self.assertIs(second["report"].get("deleted"), True, second["report"])
+        self.assertNotIn("restored", second["report"], "the call put its own leftover back as the user's")
+        self.assertEqual(listing(self.folder), before, "the next call did not clear what the first left")
+        self.assertIn("left", first["report"].get("delete_error", ""), "the result does not say what is left")
+
+    def report_html(self):
+        return self.outputs() / "Design Rule Check - WiFi.html"
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)

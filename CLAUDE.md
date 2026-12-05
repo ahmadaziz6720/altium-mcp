@@ -76,11 +76,23 @@ clone, so an edit here never reaches a running session.
    venv is kept in `%USERPROFILE%\.altium-mcp\venvs\`, keyed by the requirements, so a
    release with the same requirements reuses it.
 4. **The tag and the registration, in one question to the owner.** On the yes: register
-   `altium-mcp` (scope local, in the owner's project) again on the new copy, run from
-   that project's folder, as local scope belongs to the folder it is run in:
+   `altium-mcp` again on the new copy **in every project that registers it**, not only the
+   owner's test project: a design project registered once stayed on an old release and its
+   sessions met faults fixed four releases before (A119). The projects are the keys of
+   `projects` in `~/.claude.json` whose `mcpServers` hold `altium-mcp`, each with the
+   release folder it runs now:
+   ```
+   $c = Get-Content "$env:USERPROFILE\.claude.json" -Raw | ConvertFrom-Json -AsHashtable
+   $c.projects.GetEnumerator() | ? { $_.Value.mcpServers -and $_.Value.mcpServers['altium-mcp'] } |
+     % { "$($_.Key) | $($_.Value.mcpServers['altium-mcp'].args)" }
+   ```
+   (`-AsHashtable`: the file holds project keys differing only in case.)
+   Name them in the question. In each, from that project's folder, as local scope belongs
+   to the folder it is run in (`Push-Location <folder>`, the commands, `Pop-Location`):
    `claude mcp remove altium-mcp -s local`, then
-   `claude mcp add altium-mcp -s local -- python "<dir>\start_server.py"`. Then tag the
-   commit and push the tag alone:
+   `claude mcp add altium-mcp -s local -- python "<dir>\start_server.py"`, then
+   `claude mcp get altium-mcp` reads the new folder back. The listing run again shows
+   none left on the old one. Then tag the commit and push the tag alone:
    ```
    git tag -a build-<stamp> -m "build <stamp>" <commit>
    git push origin refs/tags/build-<stamp>

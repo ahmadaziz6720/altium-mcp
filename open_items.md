@@ -2616,6 +2616,16 @@ ran that release. Moving the registration is the owner's; the server could say i
 Proposed by the entry: `get_server_status` says when a newer release than its own exists. Not
 decided.
 
+Cause, found 2026-12-05: `CLAUDE.md`'s *Release and run* step 4 re-registered `altium-mcp`
+in the owner's test project only. Each release since 2026-11-15 moved that one, and the
+design project's own local registration, made once on `0.7.0-20261115-172812`, was never
+moved. Done 2026-12-05 on the owner's word ("benerin"): that registration moved to the
+latest release, `0.7.0-20261123-140004` (`claude mcp get` reads it back, connected), and step
+4 now lists every project registering `altium-mcp` from `~/.claude.json` and moves each, the
+listing run again to show none left behind. The server's part, a word in
+`get_server_status`, stays not decided: with the step fixed it may be taken as not needed,
+by the owner's token rule.
+
 ### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.

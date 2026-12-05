@@ -2670,6 +2670,60 @@ Fixed in the commit that moves it here.
 
 Held 2026-12-05: the scenario test of build 0.8.0-20261205-114339 (findings 2026-12-05, point 1): every closed item's scenario gave its baseline and each of the twenty new upstream tools ran once as described, but for points 2 to 4.
 
+### A92 - `run_drc` checks designators where they were before `set_designator_positions` until the board is reopened - CLOSED 2026-12-05, not reproduced
+
+Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 4;
+"silkscreen and design rules of a four-layer board", point 1), build
+`0.7.0-20261115-172812`. Two `run_drc` calls on an unchanged board: first 286 violations,
+185 of them Silk To Solder Mask on designators hidden a few calls before by
+`set_designator_positions` with `visible: false`; then, with a `rules` filter, 101 and none
+on hidden designators. In the other session three designators moved earlier by
+`set_designator_positions` were measured from their old place (a text at (1948, 20) mil
+reported 8.2 mil from a pad at (2060, 415)), while `check_silkscreen` in the same minute
+gave 0 on all 86. After a save, close and reopen the DRC matched. Reported success. Near A38
+(state reaching `run_drc` only after a reopen), but no rule changed here: the text
+rectangles are stale.
+
+Usage: save, close and reopen before a DRC after designator moves.
+
+Proposed: local; find what refreshes a text's rectangle after the move (as A38 for rules).
+Not decided.
+
+Met again 2026-12-01 for free texts (findings 2026-12-01, "free silkscreen labels", point 1), build `0.7.0-20261115-172812`: a free
+overlay text made by script, then changed by script (rotation, size, position, inside
+`PCBM_BeginModify`/`PCBM_EndModify`), kept its old `BoundingRectangle`, about 100 mil off the
+text as drawn, and `Board.PrimPrimDistance` measured from it: 0 mil to a footprint's silk the
+text is 13 mil from. The screenshot drew it right. So the stale rectangle is not only
+`set_designator_positions`'.
+
+Probed 2026-12-05 (Run 2026-12-01, group 2), on `ad25` after the update: not reproduced
+through the tool. On a copy of Altium's WiFi example board, its batch rule set given the two
+silk kinds (54, 55; the set is `RULESETTOCHECK` in the file's `Design Rule Checker
+Options6/Data` stream, written there by structured storage before the copy is opened;
+`ONLINERULESETTOCHECK` beside it for the online check), `run_drc` with the silk rules after
+each `set_designator_positions` call, against a save, close and reopen: designators moved
+onto another part's pad (5 violations before, 12 after, each text at its new place), with
+rotation 90 and a new height, on the bottom side, relative (`side`), with a new stroke,
+three in one call, with the name autoposition non-manual first, with a TrueType font, with
+the silk rules also in the online set, with and without a DRC before the move; then hidden
+(`visible: false`), which took their violations away (back to 5, or 10 with one designator
+left moved). Every count matched the one after the reopen; no designator was measured at its
+old place. What does stale the batch DRC, found on the way: a script that sets a text's
+`Size`, `Rotation`, `XLocation` and `YLocation` between `PCBM_BeginModify` and
+`PCBM_EndModify` leaves its `BoundingRectangle` at the old place (about 4 mm off) and
+`run_drc` gives 5 violations where the reopened board gives 14; `Txt.BeginModify;
+Txt.SetState_XSizeYSize; Txt.EndModify` on it after gives the 14, and so does
+`set_designator_positions` on that designator (its own rebuild of every text it touches, in
+the code since 2026-10-03, so also in the build the entries used). A move by `MoveByXY`
+between the notices, without that rebuild, stayed right. So the likely source of both
+entries is a script's edit of the texts before or between the tool's calls, not the tool;
+not proven, as the entries do not say whether a script touched those designators.
+Decided 2026-12-05 by the run, not the owner: closed as not reproduced, by the run's rule
+for an item whose test does not fail; the script lesson goes to group 8 (A100's recipes).
+
+Usage: after a script changes a text, rebuild it as above, or save, close and reopen before
+`run_drc`.
+
 ## Not items
 
 ## Run 2026-11-14

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A118, A120 to A122.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A118, A120 to A123.** Sorted
 2026-12-05, the entry of 2026-12-05 (the scenario test of `build-20261205-114339`, the update
 to upstream 0.8.0): A84 held and closed; A121 (`render_pcb` paints a non-copper region over
 the board, reported success) and A122 (`route_path` placed a via with no ring), new, for the
@@ -357,8 +357,8 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     example corrected alone, (a) and (b) stay Open with what was tried. Files:
     `server/main.py` (`create_pcb_rule`), its `.pas`, tests.
 - **Group 4, routing, silkscreen and the DRC report** (`server/router.py`,
-  `server/silkscreen.py`, `server/drc.py`, `server/main.py`): A94, A89, A93, A96. Cost:
-  four subagents (two probes), a release, a scenario test.
+  `server/silkscreen.py`, `server/drc.py`, `server/main.py`): A94, A89, A93, A96, A123.
+  Cost: five subagents (two probes), a release, a scenario test.
   - A94, a probe first: what an interactive move does that `MoveToXY` between
     `PCBM_BeginModify` and `PCBM_EndModify` does not, for the connection lines. Test first:
     a part moved by `move_components`; the connection objects' end points read against its
@@ -384,6 +384,9 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     "restores" it as the user's; one left says so in the result. Test first: two calls
     with the report open in Altium; the second answers `"restored": true` today. Files:
     `server/drc.py`, tests.
+  - A123: `set_designator_positions` with only `visible` keeps a designator's rotation.
+    Test first: a bottom designator placed at rotation 90, then hidden; its rotation reads
+    0 after today. Files: `server/main.py`, `server/silkscreen.py`, tests.
 - **Group 5, outputs, screenshots, scripts and library reads** (`server/main.py`,
   `server/window_capture.py` and the screenshot code, `server/outjob_parser.py`,
   `server/sandbox.py`, `server/pcblib_file.py`): A90, A91, A48, A64 (c) with A63 (c).
@@ -480,7 +483,9 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     (`Rule.NetScope := eNetScope_AnyNet`), a rule deleted (`RemovePCBObject`), a scope
     changed (`Scope1Expression`), and that setting `IPCB_Rule.Priority` by script raised an
     empty exception and that a scope change can move priorities (near A38); A114 closed as
-    usage.
+    usage. And A92's script lesson as a recipe line: a script that sets a text's `Size`,
+    `Rotation` or location between the modify notices leaves the batch DRC stale;
+    `SetState_XSizeYSize` on the text after refreshes it.
   - A53 (c): the lint finds the leading `var` block after leading comments (`{ }`,
     `(* *)`, `//`). Offline test, failing today. (a) and (b) as R1 left them: still
     refused after the update, each made a test and fixed here as the item proposes; run,
@@ -661,7 +666,11 @@ stand where these do not change them):
   `test_live_project_setup` 12/12, offline 900/900; `set_board_shape` +210 characters.
   The new board's case passed on the old code; the saved example board's failed. A88 in
   `7bb6578`.
-- [ ] A92: committed
+- [x] A92: committed
+  One default-model subagent, 186,179 tokens, 15 minutes, 92 calls, then resumed for the
+  item's move. Not reproduced: `run_drc` measured every designator the tool moved, rotated,
+  resized or hid at its new place; closed by the run's rule, its script lesson into A100's
+  recipes (group 8); A123, new, into group 4. No code changed. A25 in `98638f1`.
 - [ ] A115: committed
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: scenario test (session id: ), its outcome sorted
@@ -673,6 +682,7 @@ stand where these do not change them):
 - [ ] A89: committed
 - [ ] A93: committed
 - [ ] A96: committed
+- [ ] A123: committed
 - [ ] Group 4: tests and release (build: )
 - [ ] Group 4: scenario test (session id: ), its outcome sorted
 - [ ] A90: committed
@@ -777,32 +787,6 @@ by setting `OutputEnabledN_OutputMediumM` to 0 (the line kept), removes one whol
 does not meet this fault. Not met: `outjob_parser.py` and `run_output_jobs` are unchanged by
 the merge, so a hand edit that removes only the medium line is still read unconnected and may
 still run. Group 5's probe stands.
-
-### A92 - `run_drc` checks designators where they were before `set_designator_positions` until the board is reopened - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 4;
-"silkscreen and design rules of a four-layer board", point 1), build
-`0.7.0-20261115-172812`. Two `run_drc` calls on an unchanged board: first 286 violations,
-185 of them Silk To Solder Mask on designators hidden a few calls before by
-`set_designator_positions` with `visible: false`; then, with a `rules` filter, 101 and none
-on hidden designators. In the other session three designators moved earlier by
-`set_designator_positions` were measured from their old place (a text at (1948, 20) mil
-reported 8.2 mil from a pad at (2060, 415)), while `check_silkscreen` in the same minute
-gave 0 on all 86. After a save, close and reopen the DRC matched. Reported success. Near A38
-(state reaching `run_drc` only after a reopen), but no rule changed here: the text
-rectangles are stale.
-
-Usage: save, close and reopen before a DRC after designator moves.
-
-Proposed: local; find what refreshes a text's rectangle after the move (as A38 for rules).
-Not decided.
-
-Met again 2026-12-01 for free texts (findings 2026-12-01, "free silkscreen labels", point 1), build `0.7.0-20261115-172812`: a free
-overlay text made by script, then changed by script (rotation, size, position, inside
-`PCBM_BeginModify`/`PCBM_EndModify`), kept its old `BoundingRectangle`, about 100 mil off the
-text as drawn, and `Board.PrimPrimDistance` measured from it: 0 mil to a footprint's silk the
-text is 13 mil from. The screenshot drew it right. So the stale rectangle is not only
-`set_designator_positions`'.
 
 ### A48 - The project compile reads stale sheets after a script's edit - OPEN 2026-11-23
 
@@ -3002,6 +2986,23 @@ via no fabricator can make went in silently.
 
 Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
 whichever way the values came. Not decided.
+
+### A123 - `set_designator_positions` with only `visible` turns a bottom designator's rotation back to 0 - OPEN 2026-12-05
+
+Seen once in A92's probe (Run 2026-12-01, group 2), on `ad25` after the update, on a copy
+of Altium's WiFi example board: a bottom-side designator placed by
+`set_designator_positions` with `rotation: 90` (and x, y on another part's pad), read back
+by script at rotation 90; then the same tool with only `{"designator": ..., "visible":
+false}` hid it, and its rotation read 0 by script after, its box turned with it. The
+description says a placement with only `visible` keeps the current centre, and the default
+"keeps a readable current rotation" (0 or 270 on the bottom), which is the likely cause: 90
+is not readable there, so a hide re-rotates. Reported success. A top designator at 90 kept
+its rotation through the same hide.
+
+Proposed: local; a placement with only `visible` changes nothing but the visibility.
+
+Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
+test first, because it is small and in the silk tool's files.
 
 ## Waiting
 

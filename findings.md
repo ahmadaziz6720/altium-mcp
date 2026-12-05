@@ -3534,3 +3534,5 @@ Release: `bin\0.8.0-20261205-234756` (build `0.8.0-ad25-20261205-234756 fe9d4a5`
    identifier: InPad at Line:2, Char:50"), as A126 changed `create_pcb_rule` only.
 8. Met again: A23, `get_unrouted_connections` and `route_connections`' failed list give
    `from_pad`/`to_pad` null for ends that are pads.
+
+Sorted into A126 (6), failed; A126 (7), a line; A23 (8), met again. Held: A94 (1), A89 (2), A93 (3), A96 (4), A123 (5).

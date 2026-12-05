@@ -3407,6 +3407,351 @@ good scopes counted as in build `194401`. A priority out of range and a name alr
 refused before the scope is looked at, the range counting the other rules less the one
 replaced.
 
+### A94 - The ratsnest stays at parts' old places after a move by script - CLOSED 2026-12-06
+
+Sorted out of the entries of 2026-11-30 ("a board made smaller", point 2; "the owner's
+reading of the stale ratsnest", point 1), build `0.7.0-20261115-172812`. 73 parts moved by
+`run_altium_script` (`MoveToXY` between `PCBM_BeginModify` and `PCBM_EndModify`): the
+ratsnest lines on screen stayed at many parts' old places, also after
+`get_unrouted_connections`, `Net.Rebuild`, `ConnectivelyInValidate` on every net with
+`ConnectivelyValidateNets`, and a full redraw. The owner: the lines stay broken until a part
+is nudged by hand in the PCB editor, which brings that part's lines up to date.
+`set_component_position` and `move_components` move the same way (`pcb_utils.pas`), so
+likely the same; not checked through them. Closing and reopening not tried.
+
+Proposed: local; find what an interactive move does that the script does not. A test: move a
+part by the tool, then read the connection lines' end points against its pads. Not decided.
+
+The cause, found 2026-12-05 by a probe on a copy of an example board (one net's track
+deleted, its part moved by `move_components`, the connection object's ends read by script):
+the move leaves the net's connection objects at the pads' old centres, and none of these
+brought them to the pads: `Net.Rebuild` (it made them again at the old place, after
+`Board.AnalyzeNet` had removed them too), `Board.ConnectivelyValidateNets`,
+`Net.ConnectivelyInValidate` with it, `PCB:UpdateConnectivity` (`RebuildConnectivity`), a
+`MoveByXY(0, 0)` nudge between modify notices. `Board.AnalyzeNet` removed the connection
+(A3). `Board.CleanNet(Net)` moved it to the pads' new centres; run on every net of the
+board, it changed no track, arc or via (counts and positions the same) and kept the three
+open connections of a board with copper deleted. (`Board.ConnectivelyInValidate` does not
+exist: "Undeclared identifier".) Close and reopen not needed, not tried. Asked before the
+commit, as the GUI's "Clean Net" takes the net off copper that touches none of its pads:
+checked live, `Board.CleanNet` does not. A via given the net by `modify_pcb_objects`
+`new_net` and a track of the net, both touching nothing, kept the net after the part was
+moved by `move_components`, and the ratsnest joined them.
+
+Fixed 2026-12-05: `set_component_position`, `move_components` and `place_components` collect
+the nets of each moved part's pads and run `Board.CleanNet` on each after `PostProcess`
+(`AddComponentNets`, `CleanMovedNets` in `pcb_utils.pas`). No tool description changed (0
+characters). A script that moves parts itself does the same: `Board.CleanNet(Net)` on each
+net of the moved parts' pads, after its `PostProcess`.
+
+Decided 2026-12-05 by the run, not the owner: `place_components` is fixed too, because it
+moves parts by the same `MoveToXY` between modify notices and its result would otherwise
+leave the same stale lines; the layout duplicator and the script recipe are left as they
+are, as not named by the plan.
+
+Test before: `tests.test_live_move_ratsnest` (new), 3 tests, FAILED (failures=3), e.g.
+`test_move_components`: "the connection's ends are not at the pads' centres after the move
+(pads now {'R14-1': (797, 594), 'DS1-2': (797, 943)}, before {'DS1-2': (797, 943), 'R14-1':
+(797, 894)})", the connection still at (797, 894).
+
+A fourth test, `test_free_copper_keeps_its_net` (the via and track above), failed on the
+old scripts the same way ("a connection still ends at the old place": (797, 894)).
+
+Test after: `tests.test_live_move_ratsnest` 4/4, the offline list of `tests.yml` 947/947.
+No other live test calls the three tools. Read through the connection objects, not the
+screen: the scenario test moves a part by each tool and looks at its lines.
+
+Fixed in `c6374bd`, released in `build-20261205-234756`.
+
+Held 2026-12-06: build 0.8.0-20261205-234756, findings 2026-12-05 (the scenario test of that
+build), point 1: a connection opened and a 2-pad part moved by `move_components`, then by
+`set_component_position` to another place turned 90: the board's connection objects, read by
+script, ended at the pads' new centres, for the opened net and for a second net whose track
+the move left behind; a via given the net by `place_vias`, touching nothing, kept its net
+and the ratsnest joined it. `place_components` was not tried there.
+
+### A89 - `route_connections` routes on layers it was not given - CLOSED 2026-12-06
+
+Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 1), build
+`0.7.0-20261115-172812`. `route_connections` with `layers: ["Top Layer"]`, `width_mils: 10`,
+`dry_run: true`, 18 nets of a resistor array at a 0.5 mm QFN: `success: true`, 20 routed, 6
+failed ("no path keeps the clearance"), and the routed ones used `Mid Layer 2` and `Bottom
+Layer` tracks with 12 vias. Two vias stood 4 mil from the centre of an 0603 pad of the same
+net, inside it; the tracks carried 0.5 to 2.5 mil stubs at each pad (a grid snap), which
+`check_routing` would count as right angles. Not used; the nets were planned by hand.
+Reported success with a wrong result.
+
+Proposed: local; the layer limit kept, or the call refused when it cannot be; no via inside
+a pad; no stub. Decided by the plan (Run 2026-12-01, group 4): only the layers given, a net
+they cannot carry failing by name; no via inside a pad; a track ends at the pad's centre
+with no stub.
+
+The cause, found 2026-12-05: `route_connections` built its routing grid on every signal
+layer under the area (the pads', tracks' and arcs' layers with the ones given), so the maze
+router used them all and changed layer by via, whatever `layers` said. A via site had to be
+clear of other nets only: a pad of the route's own net let a via sit on it. A route runs
+between grid cell centres; the pad centre lies a fraction of a cell off, and the end was
+joined to the grid's run as it stood, so `_exact_segments` added a 0.2 to 2.6 mil leg at the
+pad to keep every segment at 0, 45 or 90 degrees.
+
+Fixed 2026-12-05 (`server/router.py`, one line in `server/main.py`): the grid's track layers
+are the layers given, its via grids every signal layer a through via passes (a new
+`via_layers` of `router.Board`, internal). A via never touches a pad of any net (a pad grid,
+the via's radius around each pad). Each end of a route is pinned to the pad centre: the run
+from the end (or the next one) is moved sideways onto the centre and its corner with the next
+run moved to where they meet, kept when both stay at least a grid step long, the corner is
+exact in Altium's units, and the moved run keeps the clearance by the copper's exact shapes;
+a leg of one run to a via takes its small step back onto the line under the via. The tool
+description's `layers` line says "The only layers routes use" (5 characters more); the
+result's shape is unchanged.
+
+Decided 2026-12-05 by the run, not the owner: where moving the run onto the centre would
+break the clearance, the grid's short step at the pad (inside the pad's copper) is kept,
+because a stub inside a pad is no fault while a clearance error is, and failing the route for
+it would lose a good path. Seen at one of the 34 pad ends of the two-layer live case (the
+moved run would have come 11.39 mil from a new track, 11.87 needed), none on one layer. A via on a pad of any net is refused, not only of the route's own, at no clearance
+beyond the copper (the via may not touch the pad), the smaller rule of the two; `fanout_pads`
+keeps its via in the middle of a large pad (it does not use the router's via search).
+
+Test before, on a copy of an example board with a 0.5 mm pitch PQ208, the copper of 16 of its
+nets deleted: a probe's dry run with `layers: ["Top Layer"]` planned 23 Bottom Layer tracks
+and 10 vias among 128 tracks, 38 segments under 2.5 mil, vias on through-hole pads. The new
+`tests.test_live_route_layers`, 3 tests, on the old code FAILED (failures=3):
+`test_dry_run_on_top_layer_only` and `test_routed_on_top_layer_only` ("Lists differ:
+['Bottom Layer'] != []", the second read from the board by script), and
+`test_two_layers_no_via_on_a_pad` (a via 11.09 mil into a through-hole pad of its net). Seven
+new offline tests in `tests.test_router` (the router's ends on a synthetic grid, and
+`route_connections` with its Altium reads faked: layers, a via on a pad, stubs) on the old
+code: 18 tests, FAILED (failures=7).
+
+Test after: `tests.test_live_route_layers` 3/3 (364 s); the offline list of `tests.yml`
+954/954. No other live test calls `route_connections` or `fanout_pads`. On the probe's case,
+Top Layer only: 40 tracks, all on Top Layer, no via, 0 segments under 2.5 mil, the nets it
+could not route there failed by name.
+
+Fixed in `47be2df`, released in `build-20261205-234756`.
+
+Held 2026-12-06: build 0.8.0-20261205-234756, findings 2026-12-05 (the scenario test of that
+build), point 2: `route_connections` with `layers: ["Top Layer"]` put every track on Top and
+no via; with Bottom only (SMD pads) each connection failed by net; a net walled off on Top
+failed by name, and on Top and Bottom was routed with 2 vias, neither on a pad; every route
+ended at a pad centre, `check_routing` clean, DRC Un-Routed 0. A minor, not a fault: two
+45-degree legs of 0.10 and 0.17 mil inside pads whose centres are out of line by about 0.1
+mil.
+
+### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - CLOSED 2026-12-06
+
+Sorted out of the entry of 2026-11-30 ("silkscreen of a dense four-layer board", points 2
+and 3), build `0.7.0-20261115-172812`. Vias closed by a `create_pcb_rule`
+`solder_mask_expansion` rule (scope `IsVia`, `expansion_mils: -30`, dominant on each via by
+`FindDominantRuleForObject`): `check_silkscreen`, `view_silkscreen`,
+`get_designator_options` and `set_designator_positions` (its verify), with `refresh: true`,
+still reported "over 1 open via" and "3.0 mil from via (needs 10.1)" and steered the options
+around vias, though Altium's own Silk To Solder Mask rule (scope `IsPad`) does not check
+vias and its DRC gave 0. Reported as problems that are not. The rule kind takes
+`expansion_mils` only, not tented top and bottom; a negative expansion stood in (the via's
+own tenting setters are ignored from a script, A100 (h)).
+
+Proposed: local; each via's mask read from its dominant rule and tented vias left out; a
+`tented` value on the rule. Not decided.
+
+Decided 2026-12-01 in the plan, not the owner: the silk tools read each via's mask from its dominant rule and its own tenting; no `tented` value on `create_pcb_rule`, one line in its description that a negative expansion of at least the via's radius tents, because of the token rule and because the negative expansion held.
+
+The cause, found 2026-12-05 on a copy of an example board: the four tools read vias from one
+board export (`ExportSilkscreenData`, `pcb_utils.pas`), which added a via's
+`SolderMaskExpansion` to its size only when positive. In rule mode
+(`SolderMaskExpansionMode` 1, a placed via's default) a via reports its dominant rule's
+expansion there (read live: 4 mil before, -30 after an `IsVia` rule at -30), so the negative
+expansion was dropped and the opening went out at the via's full size. The via's own tenting
+flags were read already (an example board's tented vias were left out).
+
+Fixed 2026-12-05: the export takes the via's size plus twice its expansion, negative too,
+and leaves the via out on a side where that is 0 or less or where it is tented; a smaller
+opening goes out at its smaller size. In rule mode it also reads the dominant rule's
+`IsTenting_Top` and `IsTenting_Bottom`. `silkscreen.py` drops a via opening of no size.
+`create_pcb_rule`'s `solder_mask_expansion` line adds "a via's radius or more tents it" (62
+characters).
+
+Decided 2026-12-05 by the run, not the owner: the dominant rule's own tenting is read too, in
+rule mode, because a rule tented in Altium's editor may not show in the via's flags and the
+item asks for the rule's mask; it is not proven live, as a script's `IsTenting_Top` and
+`Expansion` setters on the rule were ignored (the values read back unchanged), so no test
+could tent a rule; reading it gave False on an untented rule.
+
+Test before: `tests.test_live_silk_vias` (new; a 24 mil and an 80 mil via placed at two
+designators' centres, an `IsVia` rule at -30 by `create_pcb_rule`, the vias' size and
+expansion read by script), 5 tests, FAILED (failures=4): `check_silkscreen` "Lists differ:
+['over 1 open via'] != []", `view_silkscreen` and `get_designator_options` "['overlaps
+via']" (its options `blocked_by` "via"), `set_designator_positions`' verify "['over 1 open
+via']", all on the closed via. A new offline test in `tests.test_silkscreen` (a via opening
+of 0 and of -36 mil) failed on the old code ("['overlaps via'] is not false").
+
+Test after: `tests.test_live_silk_vias` 5/5 (the 80 mil via, its 20 mil opening, still
+reported by `check_silkscreen` and `get_designator_options`); the offline list of
+`tests.yml` 955/955. No other live test calls the four tools.
+
+Fixed in `73854dd`, released in `build-20261205-234756`.
+
+Held 2026-12-06: build 0.8.0-20261205-234756, findings 2026-12-05 (the scenario test of that
+build), point 3: with an `IsVia` solder mask rule at -30 mil made by `create_pcb_rule`,
+`check_silkscreen`, `get_designator_options` and `view_silkscreen` left out the closed 24
+mil via and kept the 80 mil one (its 20 mil opening), and `set_designator_positions` onto
+the closed via verified `ok`.
+
+### A96 - `run_drc` leaves its report folder when Altium holds the `.html`, and later puts it back as the user's - CLOSED 2026-12-06
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 2) and 2026-11-30
+("a four-layer board routed", point 4; "silkscreen of a dense four-layer board", point 7),
+build `0.7.0-20261115-172812`, which has A5's fix (closed, `build-20261114-163431`). The
+first call made the output folder ("Project Outputs for <project>") and answered `"deleted":
+false`, `delete_error` "[WinError 32] The process cannot access the file ... Design Rule
+Check - <board>.html" (Altium had the report open); folder and `.html` were left. A later
+call reported `"deleted": true, "restored": true`: it put back the first call's leftover as
+if it were an earlier report of the user's. Reported success each time; removed by hand.
+
+Proposed by the entries: close the report document before deleting it, or retry, and say in
+the result that the folder the call made is left. Not decided.
+
+Met again 2026-12-01 (findings 2026-12-01, "a rule's scope tested", point 6), build `0.7.0-20261115-172812`: the folder and `.html`
+left once (WinError 32), a later run `"restored": true`.
+
+Met again 2026-12-05 (findings 2026-12-05, point 6), the scenario test of build
+`0.8.0-20261205-114339`, a cause seen: `run_drc` deleted its report each time (`"deleted":
+true`, folder as before), but Altium kept the report's `.html` open as a document:
+`list_open_documents` gave one per board checked, kind `PICKATASK`, path `file:///…\Design
+Rule Check - <board>.html`, after the file was gone. `Client.CloseDocument` by script closed
+it. Closing it in `run_drc` may also settle the WinError 32 above.
+
+Met again 2026-12-05 (findings 2026-12-05, second entry, point 4), the scenario test of build
+`0.8.0-20261205-162656`, nothing new: after one `run_drc` on a board its report's `.html`
+stayed open in Altium (`list_open_documents`, kind `PICKATASK`) when the file was gone;
+closed by script. Still for group 4.
+
+Met 2026-12-05 in group 3's live pass on `5465a99`, the run's own: `test_live_drc`'s
+`LiveDrcProjectTest.test_an_existing_outputs_folder_and_report_stay` failed in the full pass
+("the check did not leave the folder as found": the report's `.html` still in the outputs
+folder, an extra `.PCBDwf`, the test's own `other.txt` gone) and passed run alone, so it
+depends on what ran before. For group 4's subagent to reproduce first (see the note on it below).
+
+Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
+`0.8.0-20261205-201347`: the DRC report's tab left open in Altium after `run_drc`.
+
+Decided 2026-12-05 by the run, not the owner: with `keep_report` the report's document is left
+open (only a report that is deleted gets its document closed), because the caller asked for
+the report and its tab is the way to read it; the file is not held by it (read live: a kept
+report's `.html` renamed and appended to while its document was open).
+
+Decided 2026-12-05 by the run, not the owner: what a call left is marked in the server's
+memory, not in a marker file, because a marker file would itself be a leftover in the
+project's folder; a server restart forgets it, and the next call then treats what is there as
+an earlier report, as before. A marked file counts only while its size and time are as left,
+and a marked folder only while it holds nothing but marked files, so what the user changed or
+put there is theirs again.
+
+The cause, read live 2026-12-05 on a copy of an example project: the check's report opens in
+Altium as a document of kind `PICKATASK`, named `file:///<path>.html`, which stays open after
+the report's file is deleted (listed by `list_open_documents` and by a script over the server
+modules' documents after every call, one per board). `Client.GetDocumentByPath` and the
+server's `FindOpenDocument` compare plain paths and never find it. The WinError 32 itself did
+not come back in these runs: the file could be deleted, renamed and appended to while the
+document was open, so Altium holds the `.html` only for a moment after writing it (a load
+effect), and the call that met it left the folder, which the next call took for an earlier
+report of the user's and put back (`"restored": true`), reproduced with a handle holding the
+page.
+
+Fixed 2026-12-05: `run_drc`, once the report is read and when it is to be deleted, sends the
+bridge's new command `close_report_document` (`Altium_API.pas`, listed beside
+`reload_document` in `other_utils.pas`; no new tool): it closes, unsaved, every document
+named `file:///` plus the report page's path, and nothing else (never a board or a sheet).
+`drc.remove_report(report, snap, wait)` then tries again for up to `DELETE_WAIT` (6 s, off
+the event loop) when the delete fails, and a report that stays is marked (`_left_files` by
+size and time, `_left_folders`); `snapshot_reports` leaves marked files and folders out of
+what it takes for the user's, so the next call clears them. The result says it in
+`delete_error`: what this call wrote is left in the folder, and the next `run_drc` on this
+board removes it, not as an earlier report. No tool description changed.
+
+Test before: `tests.test_live_drc.LiveDrcProjectTest` (3 new tests, a copy of an example
+project): `test_the_reports_document_is_closed_with_the_report` FAILED ("Altium still has
+the report's document open after the call", the `file:///` name of the report's `.html`);
+`test_a_report_held_for_a_moment_is_deleted_all_the_same` (the page held 2 s by the test)
+FAILED (`deleted` False, WinError 32); `test_a_report_left_is_not_put_back_by_the_next_call`
+(the page held through the first call) FAILED on the second call: "'restored' unexpectedly
+found in {...}" (the first call: `deleted` False, WinError 32, folder left).
+
+`test_an_existing_outputs_folder_and_report_stay`, the failure of group 3's full pass, was
+not reproduced: it passed alone and in the whole module (14/14 in 177 s, before the change),
+and no state it could depend on was found from a previous test's cleanup; the full pass's
+symptom (the report's `.html` left in the outputs folder, an extra `.PCBDwf`) fits the held
+page above, which a loaded Altium shows by its timing. Not settled by a test of its own: a
+full live pass on the build tells.
+
+Test after: `tests.test_live_drc` 17/17 (229 s), `tests.test_live_create_pcb_rule` 9/9
+(`run_drc` is called there), offline `tests.test_drc` 35/35 (6 new, `HeldReportTest`), the
+whole list of `tests.yml` 961/961. Altium holds no report document after them.
+
+Fixed in `a52e01c`, released in `build-20261205-234756`.
+
+Held 2026-12-06: build 0.8.0-20261205-234756, findings 2026-12-05 (the scenario test of that
+build), point 4: `run_drc` twice, `"deleted": true` each and no `restored`, the project
+folder as before and no report document left open; after `keep_report=true`, the next call
+put the kept report back (`"restored": true`, right) and left no report document open.
+
+### A123 - `set_designator_positions` with only `visible` turns a bottom designator's rotation back to 0 - CLOSED 2026-12-06
+
+Seen once in A92's probe (Run 2026-12-01, group 2), on `ad25` after the update, on a copy
+of Altium's WiFi example board: a bottom-side designator placed by
+`set_designator_positions` with `rotation: 90` (and x, y on another part's pad), read back
+by script at rotation 90; then the same tool with only `{"designator": ..., "visible":
+false}` hid it, and its rotation read 0 by script after, its box turned with it. The
+description says a placement with only `visible` keeps the current centre, and the default
+"keeps a readable current rotation" (0 or 270 on the bottom), which is the likely cause: 90
+is not readable there, so a hide re-rotates. Reported success. A top designator at 90 kept
+its rotation through the same hide.
+
+Proposed: local; a placement with only `visible` changes nothing but the visibility.
+
+Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
+test first, because it is small and in the silk tool's files.
+
+The cause, confirmed 2026-12-05: in Python. `silkscreen.resolve_placement` applied the
+default rotation to every placement without one, the current rotation when readable on the
+part's side (0/90 top, 0/270 bottom), else 0; a bottom designator at 90 hidden with only
+`visible` was sent to Altium at 0, and at the box centre of the snapshot. The `.pas`
+(`PlaceDesignatorsFromList`) already leaves the rotation and the place alone when their
+fields are empty.
+
+Fixed 2026-12-05: `silkscreen.only_visibility(spec)` is true when a placement gives
+`visible` and none of x, y, side, gap, offset, rotation, height, stroke_width.
+`resolve_placement` then keeps the current rotation as it is (the dry run's box stays where
+it is), and `set_designator_positions` sends Altium the entry with only the designator and
+the visibility, so Altium neither turns nor moves the text. The description's sentence now
+reads "A placement with only visible changes nothing else; only rotation/height keeps the
+current centre." (+17 characters). No `.pas` change.
+
+Decided 2026-12-05 by the run, not the owner: a placement with the designator alone (no
+`visible` either) keeps today's readable default, because the item names only `visible` and
+it is the smaller change. The `.pas` still sets the name's autoposition to manual on such a
+placement, as on every placement, because the text then stays where it is (the test reads
+its place unchanged) and leaving it is the smaller change.
+
+Test before: `tests.test_live_designator_visibility` (new; a copy of the WiFi example board,
+its first visible bottom designator turned to 90 by the tool, then hidden and shown by the
+tool with only `visible`, its rotation, visibility and box centre read by script), 1 test,
+FAILED: "0.0 != 90 : a placement with only visible turned the bottom designator from 90 to
+0". A new offline test, `test_silkscreen.ResolveTests.test_only_visible_keeps_rotation_and_place`
+(a bottom part at 90), failed on the old code (no `only_visibility`).
+
+Test after: `tests.test_live_designator_visibility` 1/1 (hidden and shown again, 90 kept,
+the centre within 1 mil), `tests.test_live_silk_vias` 5/5 (calls
+`set_designator_positions`), offline `tests.test_silkscreen` 31/31, the whole list of
+`tests.yml` 962/962. The test closes its board unsaved.
+
+Fixed in `b33d3c7`, released in `build-20261205-234756`.
+
+Held 2026-12-06: build 0.8.0-20261205-234756, findings 2026-12-05 (the scenario test of that
+build), point 5: a bottom designator at rotation 90, hidden and shown again with only
+`visible`, kept rotation 90 and its centre.
+
 ## Not items
 
 ## Run 2026-11-14

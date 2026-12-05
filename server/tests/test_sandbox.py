@@ -262,6 +262,83 @@ class LintTest(unittest.TestCase):
             self.assertRegex(run, name + r"\.Free;")
 
 
+class LintAcceptsScriptsThatRunTest(unittest.TestCase):
+    """A53: scripts that compile and run are not refused by the lint, called as
+    run_altium_script calls it (routines and statements in one pass)."""
+
+    def lint(self, script):
+        sp = sandbox.split_var_block(script)
+        return sandbox.lint_script(sp.routines + sp.body, sp.routines_offset, sp.decls, sandbox.routines(sp))
+
+    def warnings(self, script):
+        sp = sandbox.split_var_block(script)
+        return sandbox.unmatched_postprocess_warnings(sp.routines + sp.body)
+
+    # (a) and (c) pass on upstream's lint, merged: regression guards, written
+    # after the fact, not tests of a fix
+
+    def test_a_procedure_with_its_own_var_block_passes(self):
+        script = ("var\n  Ws : IDispatch;\n"
+                  "procedure Bump(N : Integer);\nvar\n  K : Integer;\nbegin\n  K := N + 1;\nend;\n"
+                  "function Twice(N : Integer) : Integer;\nvar\n  T : Integer;\nbegin\n"
+                  "  T := N * 2;\n  Result := T;\nend;\n"
+                  "I1 := Twice(21);")
+        self.assertEqual(self.lint(script), [])
+        sp = sandbox.split_var_block(script)
+        self.assertEqual(sandbox.check_routines(sp), [])
+        self.assertEqual(sandbox.check_script(sp.body, sandbox.declared_names(sp.decls)
+                                              + [r.name for r in sandbox.routines(sp)], sp.body_offset), [])
+
+    def test_a_leading_comment_before_the_var_block_passes(self):
+        for lead in ("{ opens the sheets }", "(* opens the sheets *)", "// opens the sheets"):
+            script = lead + "\nvar\n  Ws : IDispatch;\n  N : Integer;\nN := 1;\nWs := nil;"
+            sp = sandbox.split_var_block(script)
+            self.assertEqual(sandbox.declared_names(sp.decls), ["Ws", "N"], lead)
+            self.assertEqual(sandbox.check_script(sp.body, sandbox.declared_names(sp.decls), sp.body_offset),
+                             [], lead)
+            self.assertEqual(self.lint(script), [], lead)
+
+    # (b)
+
+    PER_BRANCH = ("var\n  Doc : IDispatch;\n  K : Integer;\n"
+                  "for K := 1 to 2 do\nbegin\n"
+                  "  if K = 1 then\n  begin\n"
+                  "    SchServer.ProcessControl.PreProcess(Doc, '');\n"
+                  "    SchServer.ProcessControl.PostProcess(Doc, '');\n"
+                  "  end\n  else\n  begin\n"
+                  "    SchServer.ProcessControl.PostProcess(Doc, '');\n"
+                  "  end;\nend;")
+
+    def test_a_balanced_pair_per_document_run_time_passes(self):
+        # one PreProcess opens the group, each branch closes it: 1 Pre, 2 Post in the text
+        script = ("var\n  Doc : IDispatch;\n  K : Integer;\n"
+                  "SchServer.ProcessControl.PreProcess(Doc, '');\n"
+                  "if K = 1 then\n  SchServer.ProcessControl.PostProcess(Doc, '')\n"
+                  "else\n  SchServer.ProcessControl.PostProcess(Doc, '');")
+        self.assertEqual(self.lint(script), [])
+        self.assertEqual(self.lint(self.PER_BRANCH), [])
+
+    def test_fewer_postprocess_than_preprocess_is_still_refused(self):
+        problems = self.lint("PCBServer.PreProcess;\nif K = 1 then\n  PCBServer.PreProcess;\nPCBServer.PostProcess;")
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("2 PreProcess but 1 PostProcess", problems[0])
+        self.assertEqual(len(self.lint("SchServer.ProcessControl.PreProcess(Obj1, '');\nI1 := 1;")), 1)
+
+    def test_more_postprocess_than_preprocess_is_warned_of_not_refused(self):
+        script = ("SchServer.ProcessControl.PreProcess(Obj1, '');\nif K = 1 then\n"
+                  "  SchServer.ProcessControl.PostProcess(Obj1, '')\nelse\n"
+                  "  SchServer.ProcessControl.PostProcess(Obj1, '');")
+        w = self.warnings(script)
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("1 PreProcess but 2 PostProcess", w[0])
+        self.assertIn("balance at run time", w[0])
+
+    def test_matching_counts_or_none_give_no_warning(self):
+        self.assertEqual(self.warnings("PCBServer.PreProcess;\nPCBServer.PostProcess;"), [])
+        self.assertEqual(self.warnings("I1 := 1;"), [])
+        self.assertEqual(self.warnings("// PCBServer.PostProcess\nS1 := 'PCBServer.PostProcess';"), [])
+
+
 class RemovalNoticeTest(unittest.TestCase):
     """A removal with no SCHM_PrimitiveRegistration in the script is warned of, not refused (A48)."""
 
@@ -466,6 +543,17 @@ class RunScriptWarningTest(unittest.TestCase):
     def test_both_warnings_share_the_list(self):
         r = self.run_script(IteratorModifyTest.DECLARED + "\nObj1.RemoveSchObject(Obj2);")
         self.assertEqual(len(r["warnings"]), 2, r)
+
+    def test_one_preprocess_two_postprocess_runs_and_warns(self):
+        # A53 (b): refused with "1 PreProcess but 2 PostProcess call(s)" before
+        script = ("SchServer.ProcessControl.PreProcess(Obj1, '');\nif I1 = 1 then\n"
+                  "  SchServer.ProcessControl.PostProcess(Obj1, '')\nelse\n"
+                  "  SchServer.ProcessControl.PostProcess(Obj1, '');")
+        r = self.run_script(script)
+        self.assertTrue(r["success"], r)
+        self.assertEqual(len(r["warnings"]), 1, r)
+        self.assertIn("1 PreProcess but 2 PostProcess", r["warnings"][0])
+        self.assertNotIn("warnings", self.run_script(script, skip_lint=True))
 
     def test_skip_lint_skips_the_iterator_warning(self):
         r = self.run_script(IteratorModifyTest.DECLARED, skip_lint=True)

@@ -601,12 +601,32 @@ def lint_script(body_lines: List[str], line_offset: int = 0, decls: List[str] = 
                             f"'.Corner := Point(..)' works")
     problems += precedence_problems(code, line_offset)
     # PCBServer.PreProcess is usually written without parentheses
-    pre = len(re.findall(r"\.PreProcess\b", code, re.IGNORECASE))
-    post = len(re.findall(r"\.PostProcess\b", code, re.IGNORECASE))
-    if pre != post:
+    # Refused only when the text has fewer PostProcess than PreProcess. More
+    # PostProcess than PreProcess is a group opened once and closed in each
+    # branch, which runs; unmatched_postprocess_warnings says so (A53)
+    pre, post = _process_counts(code)
+    if post < pre:
         problems.append(f"{pre} PreProcess but {post} PostProcess call(s): an edit that is never "
                         "closed breaks Altium's undo history")
     return problems
+
+
+def _process_counts(code: str) -> tuple:
+    """(PreProcess, PostProcess) calls in `code`, strings and comments already stripped."""
+    return (len(re.findall(r"\.PreProcess\b", code, re.IGNORECASE)),
+            len(re.findall(r"\.PostProcess\b", code, re.IGNORECASE)))
+
+
+def unmatched_postprocess_warnings(body_lines: List[str]) -> List[str]:
+    """Warning, not a refusal, for a script with more PostProcess than
+    PreProcess calls in its text: it runs when the groups balance at run time
+    (a pair per document in a loop, a PostProcess in each branch of an if),
+    and a PostProcess with no open group is closed by nothing (A53)."""
+    pre, post = _process_counts(strip_strings_and_comments("\n".join(body_lines)))
+    if post > pre:
+        return [f"{pre} PreProcess but {post} PostProcess call(s) in the text: fine if the groups "
+                "balance at run time; a PostProcess with no open group is not closed by anything"]
+    return []
 
 
 _REMOVAL_RE = re.compile(r"\.\s*(RemoveSchObject|RemoveSchComponent)\b", re.IGNORECASE)

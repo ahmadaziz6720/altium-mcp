@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A114, A116 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
@@ -810,7 +810,11 @@ stand where these do not change them):
   change; joins A48's `warnings`. A known limit written into the item by the main session.
   A37 in `c1492b1`.
 - [ ] A100 (a), (b), (e), (g), (j) to (m), with A64 (d) and A114: committed
-- [ ] A53: committed
+- [x] A53: committed
+  One Sonnet subagent, offline only while group 3's restart is blocked: 95,853 tokens, 3
+  minutes, 28 calls. (a) and (c) met by the update, pinned by tests; (b) a warning when
+  `PostProcess` outnumbers `PreProcess`. `test_sandbox` +7, offline 945/945; no
+  description change. A99 in `333475b`.
 - [ ] A112: committed
 - [ ] A32 (f): committed
 - [ ] Group 8: tests and release (build: )
@@ -1346,54 +1350,6 @@ separator named); (c) in part: a compile error inside the var block is now given
 caller's line (`"where": "var block"`), the array's compile error itself not looked at; (b),
 (d) (`Near` is not among the lint's reserved words) and (e) to (m) are named neither in the
 description nor by the lint.
-
-### A53 - `run_altium_script`'s lint refuses scripts that run - OPEN 2026-11-22
-
-(a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
-with its own `var` block is refused ("'X' is not declared"), the lint reading only the
-leading block (declared globally, Altium itself refuses `procedure`: "Unknown identifier").
-Workaround: every variable in the leading block, the procedure inlined.
-(b) 2026-11-19 (fourteenth), point 2: a script opening several sheets in turn, its groups
-balanced at run time, refused with "1 PreProcess but 2 PostProcess call(s)": the lint
-counts calls in the text. `skip_lint=True` ran it, no group left open.
-A9 (closed) was another declaration fault of the same lint.
-
-Proposed: local; each procedure's `var` block read; for (b), refused only when the text has
-fewer `PostProcess` than `PreProcess`; offline tests for both. Not decided.
-
-(c) 2026-11-25 (findings 2026-11-25 (third), point 1), build `0.7.0-20261115-172812`: a
-script whose first line is a `{ ... }` comment, its `var` block after it, was refused with
-"'Ws' is not declared" for every variable of that block; the comment moved inside `begin`
-ran. The lint looks for the leading block only at the very top. Reported as a refusal,
-nothing run.
-
-Met again, same build: (b) a script writing into eight sheets in turn, one
-`PreProcess`/`PostProcess` pair per sheet at run time, refused with "1 PreProcess but 2
-PostProcess call(s)", run with `skip_lint=True` (findings 2026-11-23, "a second board's
-project library", point 3); (a) a nested `procedure` refused ("'Tx' is not declared"), then
-by Altium ("Unknown identifier: procedure") once its variables were global (2026-11-30,
-"silkscreen and design rules", point 5).
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: (b) a script opening one undo group per document
-in a loop refused with "1 PreProcess but 2 PostProcess call(s)", run with `skip_lint` (findings 2026-12-01,
-"a second board's project made from the first's library", point 2); (a) a nested `procedure`
-refused for its locals, then by Altium ("Unknown identifier: procedure", the tool's location
-line 2) once they were global (same entry, point 3); again in another session ("'j' is not
-declared"; findings 2026-12-02, "four boards of one project group read", point 7); and a local `function`
-using `Result` refused ("'Result' is not declared"; "a board's nets named", point 10). Held in
-the same lint: `Pin.DM_PartDesignator` refused with "use DM_LogicalPartDesignator", which was
-right. Upstream's lint, merged in `ad25` and not released, reads functions and procedures: R1
-says whether (a) is left.
-
-Checked 2026-12-05 after the update (R1): upstream's lint, merged, no longer refuses (a) or
-(c). Offline, through the lint as `run_altium_script` calls it: a `procedure` after the var
-block with its own `var` block passes, and so does a `function` using `Result` and a local; a
-leading `{ }`, `(* *)` or `//` comment before the var block passes, the block found after it.
-Live, on a copy of Altium's SpiritLevel-SL1 example, the procedure script ran (`success` true,
-its result 2). (b) is still refused: one `PreProcess` and two `PostProcess` in the text,
-balanced at run time, give "1 PreProcess but 2 PostProcess call(s)" (a pair inside a loop
-passes). For group 8: (c)'s offline test does not fail today, and (a) is met; (b) is what is
-left.
 
 ### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
 
@@ -3448,5 +3404,92 @@ collect-first with none.
 
 A known limit: a `while` whose body is one statement holding `if ... else` is read as ending
 at the `else`, so a modify after it in that body is not warned.
+
+Fixed in the commit that moves it here.
+
+### A53 - `run_altium_script`'s lint refuses scripts that run - BUILT 2026-12-05, proof: the scenario test
+
+(a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
+with its own `var` block is refused ("'X' is not declared"), the lint reading only the
+leading block (declared globally, Altium itself refuses `procedure`: "Unknown identifier").
+Workaround: every variable in the leading block, the procedure inlined.
+(b) 2026-11-19 (fourteenth), point 2: a script opening several sheets in turn, its groups
+balanced at run time, refused with "1 PreProcess but 2 PostProcess call(s)": the lint
+counts calls in the text. `skip_lint=True` ran it, no group left open.
+A9 (closed) was another declaration fault of the same lint.
+
+Proposed: local; each procedure's `var` block read; for (b), refused only when the text has
+fewer `PostProcess` than `PreProcess`; offline tests for both. Not decided.
+
+(c) 2026-11-25 (findings 2026-11-25 (third), point 1), build `0.7.0-20261115-172812`: a
+script whose first line is a `{ ... }` comment, its `var` block after it, was refused with
+"'Ws' is not declared" for every variable of that block; the comment moved inside `begin`
+ran. The lint looks for the leading block only at the very top. Reported as a refusal,
+nothing run.
+
+Met again, same build: (b) a script writing into eight sheets in turn, one
+`PreProcess`/`PostProcess` pair per sheet at run time, refused with "1 PreProcess but 2
+PostProcess call(s)", run with `skip_lint=True` (findings 2026-11-23, "a second board's
+project library", point 3); (a) a nested `procedure` refused ("'Tx' is not declared"), then
+by Altium ("Unknown identifier: procedure") once its variables were global (2026-11-30,
+"silkscreen and design rules", point 5).
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: (b) a script opening one undo group per document
+in a loop refused with "1 PreProcess but 2 PostProcess call(s)", run with `skip_lint` (findings 2026-12-01,
+"a second board's project made from the first's library", point 2); (a) a nested `procedure`
+refused for its locals, then by Altium ("Unknown identifier: procedure", the tool's location
+line 2) once they were global (same entry, point 3); again in another session ("'j' is not
+declared"; findings 2026-12-02, "four boards of one project group read", point 7); and a local `function`
+using `Result` refused ("'Result' is not declared"; "a board's nets named", point 10). Held in
+the same lint: `Pin.DM_PartDesignator` refused with "use DM_LogicalPartDesignator", which was
+right. Upstream's lint, merged in `ad25` and not released, reads functions and procedures: R1
+says whether (a) is left.
+
+Checked 2026-12-05 after the update (R1): upstream's lint, merged, no longer refuses (a) or
+(c). Offline, through the lint as `run_altium_script` calls it: a `procedure` after the var
+block with its own `var` block passes, and so does a `function` using `Result` and a local; a
+leading `{ }`, `(* *)` or `//` comment before the var block passes, the block found after it.
+Live, on a copy of Altium's SpiritLevel-SL1 example, the procedure script ran (`success` true,
+its result 2). (b) is still refused: one `PreProcess` and two `PostProcess` in the text,
+balanced at run time, give "1 PreProcess but 2 PostProcess call(s)" (a pair inside a loop
+passes). For group 8: (c)'s offline test does not fail today, and (a) is met; (b) is what is
+left.
+
+Fixed 2026-12-05 (Run 2026-12-01, group 8). (a) and (c) are met by the update: upstream's
+lint, merged, reads each routine's `var` block and finds the leading block after a comment
+(R1's check above). Two offline tests guard them: they passed before the fix, so they are
+regression guards written after the fact, not tests of it. (b): the cause was `lint_script`
+counting `.PreProcess` and `.PostProcess` in the text and refusing any difference, so a
+script balanced at run time (one `PreProcess` and a `PostProcess` in each branch of an
+`if/else`, or a pair per document in a loop) was refused with "1 PreProcess but 2
+PostProcess call(s)". The fix is the item's proposal: refused only when the text has fewer
+`PostProcess` than `PreProcess` (message unchanged). More `PostProcess` than `PreProcess`
+runs, with a line in the result's `warnings` (`unmatched_postprocess_warnings`, joined with
+the A48 and A99 ones; none with `skip_lint`).
+
+Test before:
+`LintAcceptsScriptsThatRunTest.test_a_balanced_pair_per_document_run_time_passes` failed
+with "Lists differ: ["1 PreProcess but 2 PostProcess call(s): an edit that is never closed
+breaks Altium's undo history"] != []"; the two warning tests errored (no such function).
+After: 7 new tests (6 on the lint and the warning, 1 through `run_altium_script`'s result),
+the new class and `RunScriptWarningTest` OK (13), the full offline set of `tests.yml` 945
+tests OK (938 before).
+
+Decided 2026-12-05 by the run, not the owner: fewer `PostProcess` than `PreProcess` stays a
+refusal, because the item proposed it and a group left open is what breaks Altium's undo
+(the sandbox closes it at the end and reports `undo_groups_closed`, but the lint stops it
+before Altium is called). Decided 2026-12-05 by the run, not the owner: more `PostProcess`
+than `PreProcess` is warned of, not passed in silence, because a `PostProcess` with no open
+group is closed by nothing, and a result should say the text is unbalanced when the lint no
+longer does. Decided 2026-12-05 by the run, not the owner: the tool description is not
+changed (0 characters), its "a PreProcess without PostProcess are refused" still holds.
+
+A known limit: the lint counts calls in the text, so a script balanced at run time with more
+`PreProcess` than `PostProcess` in it (a `PreProcess` in each branch of an `if/else`, one
+`PostProcess` after it) is still refused; `skip_lint=True` runs it and the sandbox closes
+any group it leaves open. Offline only, nothing run in Altium: the scenario test runs a
+script with one `PreProcess` and a `PostProcess` in each of two branches and checks that it
+runs with the one warning, and that a script with a `PreProcess` and no `PostProcess` is
+still refused.
 
 Fixed in the commit that moves it here.

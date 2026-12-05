@@ -2173,6 +2173,58 @@ begin
     Board.BoardIterator_Destroy(Iterator);
 end;
 
+// The priorities of RuleKind's rules on Board, "name=priority;" each
+function KindPriorities(Board: IPCB_Board; RuleKind: Integer): String;
+var
+    Iterator : IPCB_BoardIterator;
+    Rule     : IPCB_Rule;
+begin
+    Result := '';
+    Iterator := Board.BoardIterator_Create;
+    Iterator.AddFilter_ObjectSet(MkSet(eRuleObject));
+    Iterator.AddFilter_LayerSet(AllLayers);
+    Iterator.AddFilter_Method(eProcessAll);
+    Rule := Iterator.FirstPCBObject;
+    while Rule <> nil do
+    begin
+        if Rule.RuleKind = RuleKind then Result := Result + Rule.Name + '=' + IntToStr(Rule.Priority) + ';';
+        Rule := Iterator.NextPCBObject;
+    end;
+    Board.BoardIterator_Destroy(Iterator);
+end;
+
+// The batch DRC orders a kind's rules by a value of its own, the lowest
+// first and ties in the order added, not by the Priority read back (A38).
+// AddPCBObject puts a rule at priority 1 but gives every rule it adds (or
+// adds again) the same such value, so until the board is reopened the
+// first added wins. SetState_Priority(N) sets that value to N and changes
+// no Priority (measured on AD25): each rule of the kind is given its own
+// Priority so. '' or an error naming the priorities that changed.
+function RefreshRuleOrder(Board: IPCB_Board; Rule: IPCB_Rule): String;
+var
+    Before, After : String;
+    Iterator      : IPCB_BoardIterator;
+    Other         : IPCB_Rule;
+begin
+    Result := '';
+    Before := KindPriorities(Board, Rule.RuleKind);
+    Iterator := Board.BoardIterator_Create;
+    Iterator.AddFilter_ObjectSet(MkSet(eRuleObject));
+    Iterator.AddFilter_LayerSet(AllLayers);
+    Iterator.AddFilter_Method(eProcessAll);
+    Other := Iterator.FirstPCBObject;
+    while Other <> nil do
+    begin
+        if Other.RuleKind = Rule.RuleKind then Other.SetState_Priority(Other.Priority);
+        Other := Iterator.NextPCBObject;
+    end;
+    Board.BoardIterator_Destroy(Iterator);
+    After := KindPriorities(Board, Rule.RuleKind);
+    if After <> Before then
+        Result := 'ERROR: The rule was added, but setting its kind''s priorities for the DRC changed ' +
+                  'them: before ' + Before + ' after ' + After;
+end;
+
 // The names of the board's signal layers (its layer stack), comma-separated
 function SignalLayerNames(Board: IPCB_Board): String;
 var
@@ -2491,6 +2543,12 @@ begin
         end;
     finally
         PCBServer.PostProcess;
+    end;
+    Differ := RefreshRuleOrder(Board, Rule);
+    if Differ <> '' then
+    begin
+        Result := Differ;
+        Exit;
     end;
 
     // What Altium stored, in the form the values came in

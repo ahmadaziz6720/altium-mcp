@@ -11,7 +11,8 @@ SpiritLevel-SL1 board of the examples Altium installs, in a temporary
 folder, closed unsaved. Each rule made is read back three ways: the tool's
 result, Altium's own descriptor through get_pcb_rules, and the rule's
 properties read through a board iterator by a script of this test, again
-after a save, a close and a reopen of the copy.
+after a save, a close and a reopen of the copy. A38's test checks with
+Altium's batch DRC that the priorities set are the ones it checks by.
 """
 import json
 import re
@@ -30,6 +31,7 @@ if LIVE:
 
 EXAMPLES = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples")
 SL1 = EXAMPLES / "SpiritLevel-SL1" / "SL1 Xilinx Spartan-IIE PQ208 Rev1.02.PcbDoc"
+WIFI = EXAMPLES / "Mini PC" / "Mini PC - WiFi" / "WiFi.PcbDoc"
 
 U = 10000           # internal units per mil
 MM = U / 0.0254     # internal units per mm
@@ -348,6 +350,71 @@ class LiveCreatePcbRuleTest(unittest.TestCase):
         for name, (kind, props) in expect.items():
             self.assertEqual(after[name]["props"], props, f"{name} after a reopen")
             self.assertEqual(after[name]["priority"], rules[name]["priority"], f"{name} after a reopen")
+
+
+def ring_violations(board):
+    """name -> violations of each annular ring rule, by Altium's batch DRC,
+    and whether the check ran whole: stopped at Altium's violation limit, a
+    count of 0 proves nothing."""
+    out = tool(main.run_drc(None, board_path=board, rules=["Minimum Annular Ring"], max_violations=500))
+    if not out.get("ran"):
+        raise AssertionError(f"the check did not run: {out.get('error', out.get('note'))}")
+    return dict(out.get("listed_by_rule", {})), out.get("complete", True)
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class LiveRulePriorityDrcTest(unittest.TestCase):
+    """A38: the batch DRC checks by the priorities the tools set, in the
+    same session, without a reopen. It works on a copy of the small WiFi
+    board of the "Mini PC" example, whose vias have rings under 9 mil."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+
+    def setUp(self):
+        if not WIFI.exists():
+            self.skipTest(f"Altium's example board is not at {WIFI}")
+        self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="rules_drc_live_")))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(close_all_under, str(self.tmp))
+
+    def test_drc_follows_the_priority_set(self):
+        board = str(self.tmp / "ring.PcbDoc")
+        shutil.copyfile(WIFI, board)
+        open_board(board)
+        strict = tool(main.create_pcb_rule(None, "annular_ring", "A38_Strict", {"min_mils": 9}, scope1="IsVia",
+                                           board_path=board))
+        self.assertTrue(strict.get("success"), strict)
+        failing = ring_violations(board)[0].get("A38_Strict", 0)
+        self.assertGreater(failing, 0, "the board's vias should fail a 9 mil ring")
+
+        # The preset's 0.05 mm via ring rule goes above it, at 1
+        out = tool(main.create_pcb_rules_preset(None, "jlcpcb_2layer_1oz", board_path=board,
+                                                width_preferred_mils=10, width_max_mils=100))
+        self.assertTrue(out.get("success"), json.dumps(out, indent=1))
+        order = kind_order(rules_on(board), 19)     # eRule_MinimumAnnularRing
+        self.assertLess(order.index("JLCPCB_2L_1oz_ViaAnnularRing"), order.index("A38_Strict"), order)
+        found, whole = ring_violations(board)
+        self.assertEqual(found.get("A38_Strict", 0), 0,
+                         "the via rule at priority 1 dominates every via, A38_Strict at 2 none")
+        self.assertTrue(whole, "the check stopped at Altium's violation limit")
+
+        # A rule made at the lowest priority dominates nothing either
+        low = tool(main.create_pcb_rule(None, "annular_ring", "A38_Lowest", {"min_mils": 9}, scope1="IsVia",
+                                        priority=len(order) + 1, board_path=board))
+        self.assertTrue(low.get("success"), low)
+        self.assertEqual(kind_order(rules_on(board), 19)[-1], "A38_Lowest")
+        found, whole = ring_violations(board)
+        self.assertEqual((found.get("A38_Lowest", 0), found.get("A38_Strict", 0)), (0, 0), found)
+        self.assertTrue(whole, "the check stopped at Altium's violation limit")
+
+        # And one made at 1 dominates them all
+        top = tool(main.create_pcb_rule(None, "annular_ring", "A38_Top", {"min_mils": 9}, scope1="IsVia",
+                                        board_path=board))
+        self.assertTrue(top.get("success"), top)
+        self.assertEqual(kind_order(rules_on(board), 19)[0], "A38_Top")
+        self.assertEqual(ring_violations(board)[0], {"A38_Top": failing})
 
 
 if __name__ == "__main__":

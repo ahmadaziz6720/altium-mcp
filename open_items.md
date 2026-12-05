@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A37, A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
@@ -740,7 +740,12 @@ stand where these do not change them):
   closed; point 3 (hidden designators counted as placed) a line in A105 (e), out of this
   run. The release page's scenario line replaced. A124 in `944ceb7`, before A38 and A113,
   done offline beside this check.
-- [ ] A38: committed
+- [x] A38: committed
+  One default-model subagent, 183,460 tokens, 25 minutes, 61 calls, beside the check's sort
+  (told not to edit the item files; its text written in by the main session). Found: the
+  batch DRC orders by a value `SetState_Priority` sets, not by `Priority`; the plan's
+  re-add order replaced by it (its "Decided"). New live test 1/1, rules 5/5, DRC 14/14,
+  offline 905/905; no description change. The sort in `05e2a3b`.
 - [ ] A113: committed
 - [x] A124: committed
   One default-model subagent beside group 2 again (2)'s check, offline only (Altium in
@@ -1136,26 +1141,6 @@ the next compile. The refresh for edits held again (a footprint and a sheet size
 no notice, the modified flags still 0).
 
 Decided 2026-12-01 in the plan, not the owner: what the last part named as not tried taken into the run of 2026-12-01: `run_altium_script`'s lint warns on a removal with no `SCHM_PrimitiveRegistration` in the same script; then Waiting, its proof the scenario test.
-
-### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - OPEN 2026-11-15
-
-`create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
-adding at 1 and removing and adding again (A14); `get_pcb_rules`, the iterator's `Priority`
-and `FindDominantRuleForObject` all give the order asked, but the batch DRC in the same
-session checks by the order the rules were added, the last added winning: a via ring rule
-put at 2 by the preset gave 14 violations where the rule at 1 dominates every via, 0 after a
-save, close and reopen; a rule then made at the lowest priority gave 17 violations of it.
-Reported success with a wrong result for any check run before a reopen. Local: find the
-Altium call that refreshes the rule order (or what the rules editor does on OK), else the
-tool saves, closes and reopens the board, or refuses `priority` other than 1 and says so;
-a live test with a DRC after the move that fails today. Usage until then: save, close and
-reopen the board after setting a priority or a preset, before `run_drc`. (2026-11-15,
-second entry, 5.) For the next run.
-
-Met again 2026-11-30 (findings 2026-11-30, "a four-layer board routed", point 3), build
-`0.7.0-20261115-172812`, and the usage held: three class width rules made at priority 1, the
-`All` width rule fallen to 4; `run_drc` gave 156 width violations of the `All` rule on 30
-and 100 mil tracks, 0 after a save, close and reopen. Its stale designators are A92.
 
 ### A93 - The silkscreen tools treat tented vias as open, and `create_pcb_rule` cannot tent - OPEN 2026-12-01
 
@@ -3182,5 +3167,77 @@ unsaved changes. Save it first, ' + 'or pass discard_changes=true to drop them.'
 `test_reload_without_save_does_not_say_saved` passed (a guard). After: the class 9/9, four
 of them new; offline 905/905. The live tests were not run (Altium in use by another
 session).
+
+Fixed in the commit that moves it here.
+
+### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - BUILT 2026-12-05, proof: the scenario test
+
+`create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
+adding at 1 and removing and adding again (A14); `get_pcb_rules`, the iterator's `Priority`
+and `FindDominantRuleForObject` all give the order asked, but the batch DRC in the same
+session checks by the order the rules were added, the last added winning: a via ring rule
+put at 2 by the preset gave 14 violations where the rule at 1 dominates every via, 0 after a
+save, close and reopen; a rule then made at the lowest priority gave 17 violations of it.
+Reported success with a wrong result for any check run before a reopen. Local: find the
+Altium call that refreshes the rule order (or what the rules editor does on OK), else the
+tool saves, closes and reopens the board, or refuses `priority` other than 1 and says so;
+a live test with a DRC after the move that fails today. Usage until then: save, close and
+reopen the board after setting a priority or a preset, before `run_drc`. (2026-11-15,
+second entry, 5.) For the next run.
+
+Met again 2026-11-30 (findings 2026-11-30, "a four-layer board routed", point 3), build
+`0.7.0-20261115-172812`, and the usage held: three class width rules made at priority 1, the
+`All` width rule fallen to 4; `run_drc` gave 156 width violations of the `All` rule on 30
+and 100 mil tracks, 0 after a save, close and reopen. Its stale designators are A92.
+
+Cause (2026-12-05, probed on AD25 with sandbox scripts and the batch DRC): the batch DRC
+orders a kind's rules by a value of its own: the lowest first, ties in the order added. It
+does not use the `Priority` that the iterator, `get_pcb_rules` and
+`FindDominantRuleForObject` read. `AddPCBObject` puts the rule it adds at priority 1 but
+gives every rule it adds, or adds again, the same such value. So in the session the first
+rule added wins, not the last as the entry had it. The preset's via rule at 1 lost to an
+earlier rule at 2, and a re-added rule moves to the end. No re-add order can fix it:
+removing a kind's rules and adding them back lowest first left the DRC on the rule at 2.
+Adding them highest first made the DRC right but reversed every `Priority`.
+
+`Rule.Priority := n` raises an exception. `IPCB_Rule.SetState_Priority(N)` exists: it sets
+the DRC's value to N literally and changes no `Priority` read back. With two rules A then B
+(B at 1): touching A alone gives B the win; touching both gives A the win, whatever the
+order.
+
+These do not refresh the DRC's order: a save without a close; `SendMessageToRobots` with
+`PCBM_SystemInvalid` (13) and `PCBM_SystemValid` (14). These are undeclared on AD25:
+Board.RebuildRules, SortRules, InvalidateRules, RulesChanged, UpdateRules, RefreshRules,
+ClearRuleCache, InvalidateRuleCache, MoveRule, ResetRulePriorities, NormalizeRulePriorities,
+SetState_RulePriority, InvalidateDRC, and PCBServer.RefreshRules.
+
+On the Altium tested, the DRC dialog's violation limit is 30, so the run's "30" counts are
+that limit.
+
+Fix: after it adds or moves rules, `CreatePCBRule` gives every rule of the kind
+`SetState_Priority(its own Priority)` (`RefreshRuleOrder` in `pcb_utils.pas`). That covers
+`create_pcb_rule` and each rule of `create_pcb_rules_preset`. The kind's priorities are read
+before and after. If one changed, the call fails and names both lists; the rule stays on the
+board. No new tool, no new argument, no description change.
+
+Decided 2026-12-05 by the run, not the owner: the plan's remove-and-add-again in priority
+order was replaced by setting each rule of the kind to its own Priority, because the probe
+showed that re-adding cannot make the DRC's order and Priority agree, while this makes both
+agree with no reopen.
+
+Decided 2026-12-05 by the run, not the owner: if that step changes a Priority, the call
+fails and names both lists, the rule kept, because the result must not report success with
+priorities that changed.
+
+Test before:
+`tests.test_live_create_pcb_rule.LiveRulePriorityDrcTest.test_drc_follows_the_priority_set`,
+on a copy of one of Altium's example boards. It makes a 9 mil `IsVia` ring rule, then runs
+`create_pcb_rules_preset("jlcpcb_2layer_1oz")`, which puts the 0.05 mm via rule at 1. Before
+the fix it failed with `AssertionError: 30 != 0 : the via rule at priority 1 dominates every
+via, A38_Strict at 2 none`.
+
+Test after: it passes, with the via rule at 2 at 0, then a rule at the lowest priority at 0,
+then a new rule at 1 taking every failing via. `test_live_create_pcb_rule` and
+`test_live_pcb_rules` 5/5, `test_live_drc` 14/14, offline 905/905.
 
 Fixed in the commit that moves it here.

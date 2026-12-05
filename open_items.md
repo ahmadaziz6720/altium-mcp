@@ -454,6 +454,14 @@ repo.
   the auto mode classifier ("Destructive or Unwanted Actions"); the dialog is left open,
   nothing pressed. The 292 files of the projects open then are unchanged (hashes). The
   owner presses Save None, or adds the permission rule, then the run goes on.
+- [ ] Re-plan, the owner's word of 2026-12-05 ("gabungkan run yang lama dengan semua item
+  yang hari ini anda sort"): the items the sort of 2026-12-05 made or changed taken into
+  this run, by `backlog:plan` in a new session, before R1: A112 to A120, new; the new
+  parts A32 (f), A60 (c), A64 (d), A67 (g), A69 (f) and (g), A100 (j) to (m), A105 (g);
+  the open paragraph's sentence of 2026-12-05 names them. The plan's groups, *Items* and
+  this checklist rewritten for them, the steps already ticked kept; the opening question
+  asked again for what the new items need decided. The Blocked line above still stands
+  (the Save None dialog at the restart).
 - [ ] R1, the re-read: committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: scenario test (session id: ), its outcome sorted

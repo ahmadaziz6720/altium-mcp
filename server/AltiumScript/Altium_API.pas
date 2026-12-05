@@ -517,8 +517,8 @@ begin
     end;
     if DocumentModified(Doc) and (not Discard) then
     begin
-        Result := 'ERROR: ' + ExtractFileName(Doc.FileName) + ' has unsaved changes. Save it first, ' +
-                  'or pass discard_changes=true to drop them.';
+        Result := 'ERROR: ' + ExtractFileName(Doc.FileName) + ' has unsaved changes. Pass save=true to save it first, ' +
+                  'or discard_changes=true to drop them.';
         Exit;
     end;
     Path := Doc.FileName;

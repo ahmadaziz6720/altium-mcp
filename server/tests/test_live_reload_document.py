@@ -156,6 +156,7 @@ class LiveReloadDocumentTest(unittest.TestCase):
         before = file_state(board)
         out = self.reload(board, save=True)
         self.assertTrue(out.get("success"), out)
+        self.assertIs(out.get("saved"), True, out)                       # A124
         self.assertNotEqual(file_state(board), before, "the board's file was not written")
         self.assertEqual(run(COUNT_TRACKS, path=board), "1", "the edit did not come back after the reload")
         self.assertEqual(run(MODIFIED, path=board), "False")
@@ -210,6 +211,17 @@ class LiveReloadDocumentTest(unittest.TestCase):
         self.assertEqual(open(sheet, "rb").read(), before, "the file's content changed")
         self.assertEqual(run(SHEET_FIRST, path=sheet), original, "the discarded edit is still there")
         self.assertEqual(run(MODIFIED, path=sheet), "False")
+
+    def test_modified_refused_naming_save(self):
+        # A124: the refusal names both ways out, and closes nothing
+        board = self.copy(SL1 / BOARD, "Reload.PcbDoc")
+        self.open_doc("PCB", board)
+        run(ADD_TRACK, path=board)
+        out = self.reload(board)
+        self.assertFalse(out.get("success"), out)
+        self.assertIn("save=true", out.get("error", ""))
+        self.assertIn("discard_changes=true", out.get("error", ""))
+        self.assertEqual(run(MODIFIED, path=board), "True")
 
     def test_save_and_discard_together_refused(self):
         board = self.copy(SL1 / BOARD, "Reload.PcbDoc")

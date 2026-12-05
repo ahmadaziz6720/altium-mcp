@@ -9452,7 +9452,8 @@ async def reload_document(ctx: Context, path: str, discard_changes: bool = False
 
     Returns:
         str: JSON with path, kind, and the file's size (file_size) and
-             modification time (file_mtime, ISO 8601) as it was loaded
+             modification time (file_mtime, ISO 8601) as it was loaded;
+             saved true after a save
     """
     path = long_path(path)
     if save and discard_changes:
@@ -9461,6 +9462,7 @@ async def reload_document(ctx: Context, path: str, discard_changes: bool = False
         failed = await _save_open_document(path)
         if failed:
             return json.dumps({"success": False, **failed}, indent=2)
+    saved = {"saved": True} if save else {}    # A124
     if discard_changes:
         # In two runs, the file's time moved between them when changes were
         # dropped: Altium keeps a closed sheet of an open project in memory
@@ -9487,7 +9489,8 @@ async def reload_document(ctx: Context, path: str, discard_changes: bool = False
     else:
         result, error = await _bridge_json("reload_document", {"path": path, "discard_changes": "false"})
     if error:
-        return json.dumps({"success": False, "error": error})
+        return json.dumps({"success": False, "error": error, **saved})
+    result.update(saved)
     try:
         stat = os.stat(result.get("path") or path)
         result["file_size"] = stat.st_size

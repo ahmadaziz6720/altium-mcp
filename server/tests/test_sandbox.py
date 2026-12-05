@@ -943,7 +943,8 @@ class ReloadDocumentToolTest(unittest.TestCase):
 
         async def bridge_json(command, params, **_):
             bridge_calls.append(params)
-            return dict(bridge[len(bridge_calls) - 1]), ""
+            reply = bridge[len(bridge_calls) - 1]
+            return (None, reply) if isinstance(reply, str) else (dict(reply), "")
 
         async def ensure_paths(need_script=True):
             return None
@@ -968,8 +969,32 @@ class ReloadDocumentToolTest(unittest.TestCase):
         reloaded = {"success": True, "path": str(self.doc), "kind": "PCB"}
         result, quick, bridge = self.reload(quick=[f"open|{self.doc}"], bridge=[reloaded], writes=True, save=True)
         self.assertTrue(result["success"], result)
+        self.assertIs(result.get("saved"), True, result)      # A124: says it saved
         self.assertEqual(len(quick), 1)
         self.assertEqual([(p["discard_changes"], "step" in p) for p in bridge], [("false", False)])
+
+    def test_saved_then_reload_failed_still_says_saved(self):
+        # A124: the file was written before the reload failed
+        result, quick, bridge = self.reload(quick=[f"open|{self.doc}"], writes=True, save=True,
+                                            bridge=["ERROR: Closed it but could not open it again"])
+        self.assertFalse(result["success"])
+        self.assertIs(result.get("saved"), True, result)
+
+    def test_reload_without_save_does_not_say_saved(self):
+        reloaded = {"success": True, "path": str(self.doc), "kind": "PCB"}
+        result, quick, bridge = self.reload(bridge=[reloaded])
+        self.assertTrue(result["success"], result)
+        self.assertNotIn("saved", result)
+
+    def test_refusal_of_a_modified_document_names_save(self):
+        # A124: the message comes from the bridge script (Altium_API.pas),
+        # so it is read there; the live test calls it in Altium
+        src = (Path(self.main.__file__).parent / "AltiumScript" / "Altium_API.pas").read_text(encoding="utf-8")
+        body = src[src.index("function ExecuteReloadDocument"):]
+        refusal = body[body.index("has unsaved changes"):]
+        refusal = refusal[:refusal.index(";")]
+        self.assertIn("save=true", refusal)
+        self.assertIn("discard_changes=true", refusal)
 
     def test_save_still_modified_fails(self):
         result, quick, bridge = self.reload(quick=[f"unsaved|{self.doc}", "unsaved"], writes=True, save=True)

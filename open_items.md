@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A124.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
 `build-20261205-162656`): A88 and A115 held and closed; A25 back to Open, its region set
 but `Board.BoardOutline` still wrong in the session, taken again into the run as group 2
@@ -735,7 +735,12 @@ stand where these do not change them):
   two turns). Watched by `watch.py`.
 - [ ] A38: committed
 - [ ] A113: committed
-- [ ] A124: committed
+- [x] A124: committed
+  One default-model subagent beside group 2 again (2)'s check, offline only (Altium in
+  use): 79,444 tokens, 3 minutes, 22 calls. Offline 905/905 (4 new); a live refusal test
+  added, not run, the scenario test its proof. `reload_document` +34 characters. Taken
+  before A38 and A113, decided 2026-12-05 by the run, not the owner, because it needs no
+  Altium and the check held it.
 - [ ] Group 3: tests and release (build: )
 - [ ] Group 3: scenario test (session id: ), its outcome sorted
 - [ ] A94: committed
@@ -3056,21 +3061,6 @@ Proposed: local; a placement with only `visible` changes nothing but the visibil
 Decided 2026-12-05 by the run, not the owner: taken into group 4 of the run (silkscreen),
 test first, because it is small and in the silk tool's files.
 
-### A124 - `reload_document`'s refusal of a modified document does not name `save=true`, and a save's result does not say it saved - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-05 (second), point 1, the scenario test of build
-`0.8.0-20261205-162656`, small, beside A88's fix that held. `reload_document` with no
-argument on a modified document is refused, rightly, but its message still says "Save it
-first, or pass discard_changes=true", not naming the `save=true` the same tool now has; and
-a successful `save=true` returns only the file's size and time, nothing saying the document
-was saved.
-
-Proposed: local; the refusal names `save=true` beside `discard_changes=true`, and a save's
-result says it saved (one short field).
-
-Decided 2026-12-05 by the run, not the owner: taken into group 3 of the run, test first
-(offline where it can), because it is small and in the files of A88's fix.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3285,3 +3275,52 @@ reshapes), each region check now with the outline's area and points; the old scr
 `test_a_board_just_made` again. Offline 902/902, two new (`test_project_setup.py`).
 
 Fixed in `bb636d5`, released in `build-20261205-170140` (Run 2026-12-01, group 2 again (2)).
+
+### A124 - `reload_document`'s refusal of a modified document does not name `save=true`, and a save's result does not say it saved - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entry of 2026-12-05 (second), point 1, the scenario test of build
+`0.8.0-20261205-162656`, small, beside A88's fix that held. `reload_document` with no
+argument on a modified document is refused, rightly, but its message still says "Save it
+first, or pass discard_changes=true", not naming the `save=true` the same tool now has; and
+a successful `save=true` returns only the file's size and time, nothing saying the document
+was saved.
+
+Proposed: local; the refusal names `save=true` beside `discard_changes=true`, and a save's
+result says it saved (one short field).
+
+Decided 2026-12-05 by the run, not the owner: taken into group 3 of the run, test first
+(offline where it can), because it is small and in the files of A88's fix.
+
+Cause: the refusal is written in the bridge script (`ExecuteReloadDocument` in
+`Altium_API.pas`) and was left as it was when A88 gave the tool `save`; and a save's result
+was the reload's own, which carries nothing of the save before it.
+
+Fix: the refusal reads "... has unsaved changes. Pass save=true to save it first, or
+discard_changes=true to drop them."; after a save that wrote the file the result carries
+`"saved": true`, on success and on a reload that failed after it; a reload without `save`
+carries no such field. The tool description grew by 34 characters (its Returns: "saved
+true after a save").
+
+Decided 2026-12-05 by the run, not the owner: the refusal is changed in the bridge script,
+where it is written, and tested offline by reading that script's text, because Altium was
+in use by another session and rewording the bridge's message in Python would tie the
+server to that script's text; a live test of it is added (`test_modified_refused_naming_save` in
+`server/tests/test_live_reload_document.py`, and `saved` checked in `test_save_board`),
+not run here: the scenario test is its proof.
+
+Decided 2026-12-05 by the run, not the owner: `"saved": true` also on a reload that failed
+after the save, because the file was written and a result without it would say less than
+what happened.
+
+Test before (`ReloadDocumentToolTest`, `server/tests/test_sandbox.py`, Altium faked):
+`test_save_written_then_reloaded` failed, `AssertionError: None is not True : {'success':
+True, 'path': ..., 'kind': 'PCB', 'file_size': 5, 'file_mtime': ...}`;
+`test_saved_then_reload_failed_still_says_saved` failed, `None is not True : {'success':
+False, 'error': 'ERROR: Closed it but could not open it again'}`;
+`test_refusal_of_a_modified_document_names_save` failed, `'save=true' not found in "has
+unsaved changes. Save it first, ' + 'or pass discard_changes=true to drop them.'"`;
+`test_reload_without_save_does_not_say_saved` passed (a guard). After: the class 9/9, four
+of them new; offline 905/905. The live tests were not run (Altium in use by another
+session).
+
+Fixed in the commit that moves it here.

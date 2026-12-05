@@ -3220,7 +3220,9 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
       place_component   library (.SchLib or .IntLib path), symbol,
                         designator, x, y, [part], [rotation], [mirror],
                         [comment] (an .IntLib part is linked to its library by
-                        its Design Item ID and carries the library's models).
+                        its Design Item ID and carries the library's models;
+                        a .SchLib part's footprints are linked to the
+                        .PcbLib beside it that holds them).
                         For a part from a database library, dblib (.DbLib
                         path) and part_number (its key), [table], in place of
                         library and symbol: the row gives the symbol,
@@ -3302,7 +3304,9 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
             required, here or there). One given in both places is refused.
 
     Returns:
-        str: JSON with how many operations were applied, the errors, and
+        str: JSON with how many operations were applied, the errors,
+             footprint_libraries {designator: library its current
+             footprint links to} for parts placed from a .SchLib, and
              warnings: parts of a placed component not on this sheet.
     """
     import configparser

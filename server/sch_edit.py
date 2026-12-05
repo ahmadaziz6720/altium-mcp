@@ -403,6 +403,14 @@ def encode_operations(operations: list, unit: str = "mil") -> Tuple[List[str], s
                                    _text(value, f"value of {name}")]
                     footprints = op.get("db_footprints") or []
                     fields += [str(len(footprints))] + [_text(f, "footprint") for f in footprints]
+                elif lib.lower().endswith(".schlib"):
+                    # FP|n|model|library...: footprints linked to the .PcbLib
+                    # beside the .SchLib that holds them (A116)
+                    import schlib_file
+                    links = schlib_file.beside_links(lib, str(op["symbol"]))
+                    if links:
+                        fields += ["FP", str(len(links))] + [_text(v, "footprint link") for link in links
+                                                             for v in link]
                 lines.append("|".join(fields))
             elif kind == "set_footprint":
                 lib = _text(op["library"], "library")

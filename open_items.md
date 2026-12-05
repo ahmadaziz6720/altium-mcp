@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A116 to A118, A120 to A122, A125, A129, A130.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A120 to A122, A125, A129, A130.** Sorted
 2026-12-06, the second entry of 2026-12-06 (the scenario test of group 5's build,
 `build-20261206-041220`): A90, A91, A127, A128 and A48 held and closed; A64 (c) and A63 (c)
 held, both items open for their other parts; A129, new (A90's refused capture leaves the
@@ -1021,7 +1021,15 @@ stand where these do not change them):
   new, into group 6 (point 2, A90's refusal leaves the focus moved); A130, new, for the
   owner (point 8); A39 met again. The release page's scenario line replaced. The release
   record in `5f805e9`.
-- [ ] A116: committed
+- [x] A116: committed
+  One default-model subagent beside the check's sort (its text written in by the main
+  session), 183,363 tokens, 14 minutes, 69 calls. Cause: the placed part kept the symbol's
+  footprint link as stored, a bare file name or another folder's path. Each footprint the
+  `.PcbLib` beside the `.SchLib` holds is now linked to it, the result naming the library.
+  New live test 3/3, the place and footprint modules 19/20 (multipart's focus guard, as
+  before), offline 990/990 (`test_schlib_file` new); `edit_schematic` +261 characters. Its
+  "Decided": `build_schematic`, which places the same way, left as it is. The sort in
+  `4bb1398`.
 - [ ] A120: committed
 - [ ] A67 (g): committed
 - [ ] A129: committed
@@ -2754,23 +2762,6 @@ that form. Near A34. The same entry, point 7 (A32), shows the recovery working b
 `get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
 `dismiss_dialog("Confirm")` freed Altium.
 
-### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
-`place_component` from a downloaded vendor `.SchLib` linked the part's footprint to a
-`.PcbLib` of the same name in another folder, not the one beside the `.SchLib` that its
-sibling parts on the sheet use. Reported success; seen only by reading the placed part's
-`PCBLIB` implementation by script, fixed by `ClearAllDatafileLinks` and
-`AddDataFileLink(name, path, 'PCBLib')` (A69 (d)'s way; A56's `set_footprint` op, closed, does
-it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
-
-Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
-linked path returned.
-
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because the link
-was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
-footprint, else as now, and the op's result names the path linked.
-
 ### A117 - No DRC read of every rule that writes nothing into the project folder - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 5), build `0.7.0-20261115-172812`.
@@ -3165,3 +3156,64 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
+
+### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
+`place_component` from a downloaded vendor `.SchLib` linked the part's footprint to a
+`.PcbLib` of the same name in another folder, not the one beside the `.SchLib` that its
+sibling parts on the sheet use. Reported success; seen only by reading the placed part's
+`PCBLIB` implementation by script, fixed by `ClearAllDatafileLinks` and
+`AddDataFileLink(name, path, 'PCBLib')` (A69 (d)'s way; A56's `set_footprint` op, closed, does
+it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
+
+Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
+linked path returned.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because the link
+was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
+footprint, else as now, and the op's result names the path linked.
+
+Cause: `PlaceSchComponent` replicates the library symbol and keeps its footprint links as
+stored: a link by the library's file name alone (as Altium's own example symbols and vendor
+pairs have it), which Altium resolves to the first library of that name the project, the
+installed libraries or the search path reach, or a full path that may name another folder's
+copy. Nothing looked beside the `.SchLib`, and the result did not say what was linked.
+
+Fix: `edit_schematic` reads the symbol's footprint models from the saved `.SchLib` offline
+(new `schlib_file.py`) when its folder holds a `.PcbLib`. Each footprint not already linked
+into that folder goes to the `.PcbLib` there that holds it (`pcblib_file.holds_footprint`):
+the one the link names by file name first, else the only one that holds it. The PLACE line
+carries `FP|n|model|path…`, and the script relinks each of those models on the placed part
+(`ClearAllDatafileLinks`, `AddDataFileLink(name, path, 'PCBLib')`, `UseComponentLibrary`
+false, its current mark kept), reading the link back (an error when it did not take). With
+nothing beside that holds it, the link is left as the symbol has it. The result gains
+`footprint_libraries` {designator: the library its current footprint links to, read back}
+for parts placed from a `.SchLib`. `.IntLib` and DbLib parts are left as they were.
+`edit_schematic`'s description grew 261 characters.
+
+Test before: `tests/test_live_place_footprint_link.py` (copies of an Altium example's
+libraries: a vendor folder with its `.SchLib` and `.PcbLib`, the same `.PcbLib` in another
+folder added to the project, a second vendor folder whose symbol `create_symbols_batch`
+linked to the other folder by path, and a folder with no `.PcbLib`), read through Altium from
+the placed parts: 3 of 3 failed: "the footprint is not linked to the .PcbLib beside the
+.SchLib" (linked by file name only); "the footprint is still linked to the other folder's
+library"; and no `footprint_libraries` in the result. After: 3/3 OK. Live tests of
+place_component and set_footprint: libraries, multipart, body_lock, set_footprint and
+spec_file, 19 of 20 OK. The one failure (multipart's
+`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
+focus) fails the same way on the code before the fix. Offline: 990 OK, with the new
+`tests.test_schlib_file` (5).
+
+Fixed in the commit that moves it here.
+
+Decided 2026-12-06 by the run, not the owner: "beside" is a `.PcbLib` in the `.SchLib`'s own
+folder, the one named by the link's file name first, else the only one there that holds the
+footprint; with several and none named, the link is left as it is, because a guess between
+libraries would be the same silent wrong link.
+Decided 2026-12-06 by the run, not the owner: `footprint_libraries` is given for every part
+placed from a `.SchLib` (not only those relinked), read back from the placed part, because a
+link left as the symbol had it is the case the caller needs to see.
+Decided 2026-12-06 by the run, not the owner: `build_schematic`, which places from a `.SchLib`
+the same way, is left as it is, because the plan names `place_component` only; it may meet
+the same link.

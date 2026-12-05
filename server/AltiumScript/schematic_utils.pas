@@ -3846,10 +3846,80 @@ begin
     end;
 end;
 
+// The footprints a part placed from a .SchLib takes from the .PcbLib beside
+// that .SchLib (A116): FP|n|model|library... from field First. Each
+// footprint of that name the part has is linked to that library by its path
+// (ClearAllDatafileLinks, AddDataFileLink, as set_footprint does), keeping
+// its current mark; a name the part does not have is passed over. False,
+// with Msg saying which, when a link read back is not the one asked.
+function RelinkPlacedFootprints(Comp: ISch_Component; Rec: String; First: Integer; var Msg: String): Boolean;
+var
+    Iter    : ISch_Iterator;
+    Impl    : ISch_Implementation;
+    Model, LibPath : String;
+    i, N    : Integer;
+    Current : Boolean;
+begin
+    Result := True;
+    N := StrToIntDef(GetFieldFromPipeString(Rec, First), 0);
+    for i := 0 to N - 1 do
+    begin
+        Model := GetFieldFromPipeString(Rec, First + 1 + 2 * i);
+        LibPath := GetFieldFromPipeString(Rec, First + 2 + 2 * i);
+        Iter := Comp.SchIterator_Create;
+        Iter.AddFilter_ObjectSet(MkSet(eImplementation));
+        Impl := Iter.FirstSchObject;
+        while Impl <> nil do
+        begin
+            if IsFootprintModel(Impl) and SameText(Impl.ModelName, Model) then
+            begin
+                Current := FootprintIsCurrent(Impl);
+                SchServer.RobotManager.SendMessage(Impl.I_ObjectAddress, c_BroadCast, SCHM_BeginModify, c_NoEventData);
+                Impl.ClearAllDatafileLinks;
+                Impl.AddDataFileLink(Impl.ModelName, LibPath, 'PCBLib');
+                Impl.UseComponentLibrary := False;
+                Impl.IsCurrent := Current;
+                SchServer.RobotManager.SendMessage(Impl.I_ObjectAddress, c_BroadCast, SCHM_EndModify, c_NoEventData);
+                if not SameText(FootprintLibrary(Impl), LibPath) then
+                begin
+                    Msg := 'placed, but its footprint ' + Model + ' stored the library "' +
+                           FootprintLibrary(Impl) + '", not "' + LibPath + '"';
+                    Result := False;
+                end;
+            end;
+            Impl := Iter.NextSchObject;
+        end;
+        Comp.SchIterator_Destroy(Iter);
+    end;
+end;
+
+// The library the current footprint of Comp is linked to, as stored ('' when
+// it has none)
+function CurrentFootprintLibrary(Comp: ISch_Component): String;
+var
+    Iter : ISch_Iterator;
+    Impl : ISch_Implementation;
+begin
+    Result := '';
+    Iter := Comp.SchIterator_Create;
+    Iter.AddFilter_ObjectSet(MkSet(eImplementation));
+    Impl := Iter.FirstSchObject;
+    while Impl <> nil do
+    begin
+        if IsFootprintModel(Impl) and FootprintIsCurrent(Impl) then
+            Result := FootprintLibrary(Impl);
+        Impl := Iter.NextSchObject;
+    end;
+    Comp.SchIterator_Destroy(Iter);
+end;
+
 // Place a symbol from a .SchLib or an .IntLib on Doc. Opening a .SchLib
 // makes it the current document, so Doc is held by reference throughout.
 // Rec: PLACE|designator|library|symbol|x|y|rotation|mirror|comment|part,
-// then for a DbLib part DB|... (ApplyDbLink).
+// then for a DbLib part DB|... (ApplyDbLink), or FP|... for the footprints
+// linked to the .PcbLib beside the .SchLib (RelinkPlacedFootprints). On
+// success Msg is the library the current footprint of a part from a .SchLib
+// (not a DbLib part) is linked to, read back, for the result.
 function PlaceSchComponent(Doc: ISch_Document; Rec: String; var Msg: String): Boolean;
 var
     LibDoc   : ISch_Document;
@@ -3918,7 +3988,14 @@ begin
                      StrToInt(GetFieldFromPipeString(Rec, 5)) - Replica.Location.Y);
     LockPartBody(Replica);
     if GetFieldFromPipeString(Rec, 8) <> '' then Replica.Comment.Text := GetFieldFromPipeString(Rec, 8);
-    if GetFieldFromPipeString(Rec, 10) = 'DB' then ApplyDbLink(Replica, Rec, 10);
+    if GetFieldFromPipeString(Rec, 10) = 'DB' then
+        ApplyDbLink(Replica, Rec, 10)
+    else
+    begin
+        if GetFieldFromPipeString(Rec, 10) = 'FP' then
+            if not RelinkPlacedFootprints(Replica, Rec, 11, Msg) then Exit;
+        Msg := CurrentFootprintLibrary(Replica);
+    end;
     Result := True;
 end;
 
@@ -4710,7 +4787,7 @@ function EditSchematic(SheetPath: String; SpecPath: String; Save: Boolean): Stri
 var
     Doc       : ISch_Document;
     ServerDoc : IServerDocument;
-    Spec, Errors, Props, PlacedNames, Warnings : TStringList;
+    Spec, Errors, Props, PlacedNames, Warnings, Links : TStringList;
     i, Applied : Integer;
     Msg       : String;
     Ok        : Boolean;
@@ -4743,6 +4820,7 @@ begin
     Props := TStringList.Create;
     PlacedNames := TStringList.Create;
     Warnings := TStringList.Create;
+    Links := TStringList.Create;
     try
         Spec.LoadFromFile(SpecPath);
         Applied := 0;
@@ -4763,7 +4841,11 @@ begin
                 begin
                     Applied := Applied + 1;
                     if GetFieldFromPipeString(Spec[i], 0) = 'PLACE' then
+                    begin
                         PlacedNames.Add(GetFieldFromPipeString(Spec[i], 1));
+                        // The footprint library of a part from a .SchLib
+                        if Msg <> '' then AddJSONProperty(Links, GetFieldFromPipeString(Spec[i], 1), Msg);
+                    end;
                 end
                 else
                     Errors.Add('"' + JSONEscapeString('operation ' + IntToStr(i + 1) + ': ' + Msg) + '"');
@@ -4791,6 +4873,7 @@ begin
         AddJSONInteger(Props, 'applied', Applied);
         AddJSONBoolean(Props, 'saved', Save);
         Props.Add(BuildJSONArray(Errors, 'errors'));
+        if Links.Count > 0 then Props.Add('"footprint_libraries": ' + Trim(BuildJSONObject(Links, 1)));
         if PlacedNames.Count > 0 then AddUnplacedParts(Doc, PlacedNames, Warnings);
         if Warnings.Count > 0 then Props.Add(BuildJSONArray(Warnings, 'warnings'));
         Result := BuildJSONObject(Props);
@@ -4800,5 +4883,6 @@ begin
         Props.Free;
         PlacedNames.Free;
         Warnings.Free;
+        Links.Free;
     end;
 end;

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A112, A114, A116 to A118, A120 to A123.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A98, A100 to A112, A114, A116 to A118, A120 to A123.** Sorted
 2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
 `build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
 `auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
@@ -804,7 +804,11 @@ stand where these do not change them):
 - [ ] A23: committed
 - [ ] Group 7: tests and release (build: )
 - [ ] Group 7: scenario test (session id: ), its outcome sorted
-- [ ] A99: committed
+- [x] A99: committed
+  One Sonnet subagent, offline only while group 3's restart is blocked: 93,418 tokens, 4
+  minutes, 39 calls. `test_sandbox` 129/129 (20 new), offline 938/938; no description
+  change; joins A48's `warnings`. A known limit written into the item by the main session.
+  A37 in `c1492b1`.
 - [ ] A100 (a), (b), (e), (g), (j) to (m), with A64 (d) and A114: committed
 - [ ] A53: committed
 - [ ] A112: committed
@@ -1259,30 +1263,6 @@ its main window titled was enough.
 
 Proposed by the entries: the message names a start-up as one cause, and `get_server_status`
 gives a `responding` field from a probe. Not decided.
-
-### A99 - A script that changes objects inside the `BoardIterator` that finds them runs without end - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-25 (fifth), point 4; 2026-11-30 ("silkscreen of a dense
-four-layer board", point 1; "a board made smaller", point 1; "silkscreen and design rules",
-point 4), build `0.7.0-20261115-172812`: four sessions. A modify (`BeginModify`, a property
-or `MoveToXY`, `EndModify`) re-inserts the object and the iterator meets it again: 2000
-passes over the same two pads; 275,148 iterations on 251 vias until the loop guard (110 s);
-100,685 moves of 20 texts, thrown off the board, until the guard; 3000 passes, 30k
-characters returned. Success reported where the script's own bound stopped it. The loop
-guard worked as described. Workaround, held each time: collect the targets first (a
-`TInterfaceList`), destroy the iterator, then change them.
-
-Proposed by the entries: a line in `run_altium_script`'s description, or a lint warning on a
-modify inside a `BoardIterator` loop. Not decided.
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, three sessions: a loop changing a free pad's `X`
-(findings 2026-12-01, "a second board of a project group placed", point 4: 11,800 log lines, a 131k-character
-result the caller could not read); `MoveToXY` of pads ("a rule's scope tested", point 7, the
-guard skipping the script's later loops); and on rules, `Scope1Expression` set between modify
-notices inside a `BoardIterator` over `eRuleObject` (findings 2026-12-02, "a board's nets named", point 5:
-about 15,000 lines, 992k characters, later rules not reached). The guard held each time;
-collecting first, then changing, worked. Its lint warning is planned in the run of 2026-12-01
-(group 6).
 
 ### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
@@ -3402,5 +3382,71 @@ was left out, changed to the new rule, and one added for a layer removed); the w
 `tests.yml` 921/921. Offline only, nothing run in Altium: the scenario test shows a dry run
 of the 4-layer preset on a 2-layer board listing the core's four values, and the call's
 `changed` matching the count of values listed.
+
+Fixed in the commit that moves it here.
+
+### A99 - A script that changes objects inside the `BoardIterator` that finds them runs without end - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entries of 2026-11-25 (fifth), point 4; 2026-11-30 ("silkscreen of a dense
+four-layer board", point 1; "a board made smaller", point 1; "silkscreen and design rules",
+point 4), build `0.7.0-20261115-172812`: four sessions. A modify (`BeginModify`, a property
+or `MoveToXY`, `EndModify`) re-inserts the object and the iterator meets it again: 2000
+passes over the same two pads; 275,148 iterations on 251 vias until the loop guard (110 s);
+100,685 moves of 20 texts, thrown off the board, until the guard; 3000 passes, 30k
+characters returned. Success reported where the script's own bound stopped it. The loop
+guard worked as described. Workaround, held each time: collect the targets first (a
+`TInterfaceList`), destroy the iterator, then change them.
+
+Proposed by the entries: a line in `run_altium_script`'s description, or a lint warning on a
+modify inside a `BoardIterator` loop. Not decided.
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, three sessions: a loop changing a free pad's `X`
+(findings 2026-12-01, "a second board of a project group placed", point 4: 11,800 log lines, a 131k-character
+result the caller could not read); `MoveToXY` of pads ("a rule's scope tested", point 7, the
+guard skipping the script's later loops); and on rules, `Scope1Expression` set between modify
+notices inside a `BoardIterator` over `eRuleObject` (findings 2026-12-02, "a board's nets named", point 5:
+about 15,000 lines, 992k characters, later rules not reached). The guard held each time;
+collecting first, then changing, worked. Its lint warning is planned in the run of 2026-12-01
+(group 6).
+
+Fixed 2026-12-05: `run_altium_script` warns, and does not refuse, on a modify inside a loop
+that an iterator's `NextPCBObject` drives. The modify is `.BeginModify`, `.MoveToXY`, a
+`PCBM_BeginModify` notice, or `Scope1Expression` set; the loop is a `while ... do` or a
+`repeat ... until` whose own statements (not a loop nested in it) call `.NextPCBObject`,
+with the modify anywhere in its body, a nested loop's included. The warning names the line
+of the modify and of the loop and the workaround: collect the targets first (e.g. in a
+`TInterfaceList`), destroy the iterator, then change them. One warning per script, at the
+first modify, in the same `warnings` list as A48's (`sandbox.iterator_modify_warnings`,
+called beside `removal_notice_warnings`); `skip_lint` skips it. A script that collects in
+the iterator loop and changes in a later loop over the list, as in the workaround, is
+silent. The description is not changed (0 characters): the warning carries the workaround.
+
+Decided 2026-12-05 by the run, not the owner: only a loop driven by `NextPCBObject` is
+looked at, a `for` loop or a schematic iterator not, and only the four forms the item names
+count as a modify (`MoveByXY` and a bare property set with no modify notice do not), because
+a warning that fires on a correct script gets ignored, and these are the forms met in the
+sessions; one more form is one more word in the pattern.
+
+Decided 2026-12-05 by the run, not the owner: one warning per script, at the first modify,
+because the fix is the same for every loop and A48's warning is one per script too.
+
+Test before: `tests.test_sandbox`, the new `IteratorModifyTest` (14 tests, errors=14:
+`AttributeError: module 'sandbox' has no attribute 'iterator_modify_warnings'`) and, through
+`run_altium_script` with Altium faked,
+`RunScriptWarningTest.test_modify_inside_an_iterator_loop_runs_and_warns` (the script ran
+and reported success with no warning: `KeyError: 'warnings'`); `RunScriptWarningTest` 6
+tests, FAILED (failures=1, errors=1).
+
+Test after: `IteratorModifyTest` 14/14 and `RunScriptWarningTest` 6/6 (20 with the existing
+ones of the two classes), `tests.test_sandbox` 129/129, the whole list of `tests.yml`
+938/938. `IteratorModifyTest` includes the cases that must stay silent: collecting first and
+changing after, a modify before or after the loop, a modify in an outer loop outside the
+inner iterator loop, a loop with no `NextPCBObject`, a comment or a string. Offline only,
+nothing run in Altium: the scenario test runs one script that moves pads inside the iterator
+loop and checks that `warnings` names the line and the workaround, and the same job done
+collect-first with none.
+
+A known limit: a `while` whose body is one statement holding `if ... else` is read as ending
+at the `else`, so a modify after it in that body is not warned.
 
 Fixed in the commit that moves it here.

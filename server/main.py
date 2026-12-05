@@ -2239,7 +2239,8 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
                                "problems": problems,
                                "note": "Altium was not touched. Pass skip_lint=True only for a false positive.",
                                "executor_wedged": False}, indent=2)
-        warnings = sandbox.removal_notice_warnings(split.routines + split.body, split.routines_offset)
+        warnings = (sandbox.removal_notice_warnings(split.routines + split.body, split.routines_offset)
+                    + sandbox.iterator_modify_warnings(split.routines + split.body, split.routines_offset))
 
     problem = await altium_bridge.ensure_paths(need_script=False)
     if problem:

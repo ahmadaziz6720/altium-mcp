@@ -629,6 +629,75 @@ def removal_notice_warnings(body_lines: List[str], line_offset: int = 0) -> List
     return []
 
 
+_NEXT_RE = re.compile(r"\.\s*NextPCBObject\b", re.IGNORECASE)
+# A modify: the object is inserted again, and the iterator that found it meets it again
+_MODIFY_RE = re.compile(r"\.\s*(BeginModify|MoveToXY)\b|\b(PCBM_BeginModify)\b|\b(Scope1Expression)\s*:=",
+                        re.IGNORECASE)
+_BLOCK_OPEN_RE = re.compile(r"\b(begin|case|try|asm|record|repeat)\b", re.IGNORECASE)
+_STMT_TOKEN_RE = re.compile(r"\b(begin|case|try|asm|record|repeat|end|until|else)\b|;", re.IGNORECASE)
+
+
+def _statement_end(code: str, start: int, repeat: bool = False) -> int:
+    """Offset where the statement starting at `start` ends: the `;`, `else`, `end`
+    or `until` that closes it, none inside a nested block. A `repeat` body
+    (repeat=True) holds many statements and ends only at its `until`."""
+    depth = 0
+    for m in _STMT_TOKEN_RE.finditer(code, start):
+        tok = m.group(0).lower()
+        if _BLOCK_OPEN_RE.fullmatch(tok):
+            depth += 1
+        elif tok in ("end", "until"):
+            if depth == 0:
+                return m.start()
+            depth -= 1
+        elif depth == 0 and not repeat:       # ';' or 'else'
+            return m.start()
+    return len(code)
+
+
+def _loop_bodies(code: str) -> List[tuple]:
+    """(line, body start, body end) of each while and repeat loop in `code`
+    (strings and comments already stripped)."""
+    loops = []
+    for m in re.finditer(r"(?<![\w.])(while|repeat)\b", code, re.IGNORECASE):
+        start = m.end()
+        repeat = m.group(1).lower() == "repeat"
+        if not repeat:
+            do = _DO_RE.search(code, start)
+            if not do:
+                continue
+            start = do.end()
+        loops.append((code.count("\n", 0, m.start()) + 1, start, _statement_end(code, start, repeat)))
+    return loops
+
+
+def iterator_modify_warnings(body_lines: List[str], line_offset: int = 0) -> List[str]:
+    """Warnings, not refusals, for a modify (BeginModify, MoveToXY, a
+    PCBM_BeginModify notice, Scope1Expression set) inside a loop driven by an
+    iterator's NextPCBObject: the modified object is inserted again and the
+    iterator meets it again, so the loop does not end (A99). A loop that only
+    collects, with the changes made in a later loop, is silent. One warning, at
+    the first modify. Strings and comments are ignored."""
+    code = strip_strings_and_comments("\n".join(body_lines))
+    loops = _loop_bodies(code)
+    for line, start, end in sorted(loops):
+        # The loop's own statements: what sits in a loop nested in it belongs to that one
+        own = code[start:end]
+        for _, s, e in loops:
+            if start <= s and e <= end and (s, e) != (start, end):
+                own = own[:s - start] + " " * (e - s) + own[e - start:]
+        if not _NEXT_RE.search(own):
+            continue
+        m = _MODIFY_RE.search(code, start, end)
+        if m:
+            what = next(g for g in m.groups() if g)
+            return [f"line {code.count(chr(10), 0, m.start()) + 1 + line_offset}: {what} inside the loop "
+                    f"over an iterator (line {line + line_offset}, NextPCBObject): the object is inserted "
+                    "again and the iterator meets it again, so the loop may never end. Collect the "
+                    "targets first (e.g. in a TInterfaceList), destroy the iterator, then change them"]
+    return []
+
+
 @dataclass
 class BuiltScript:
     text: str

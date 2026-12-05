@@ -309,6 +309,114 @@ class RemovalNoticeTest(unittest.TestCase):
         self.assertEqual(sandbox.lint_script(sp.body, sp.body_offset, sp.decls), [])
 
 
+class IteratorModifyTest(unittest.TestCase):
+    """A modify inside the loop a board iterator drives is warned of, not refused (A99):
+    the modified object is inserted again and the iterator meets it again."""
+
+    WHILE_MOVE = ("It := Board.BoardIterator_Create;\n"
+                  "It.AddFilter_ObjectSet(MkSet(ePadObject));\n"
+                  "Pad := It.FirstPCBObject;\n"
+                  "while Pad <> nil do\n"
+                  "begin\n"
+                  "    Pad.MoveToXY(Pad.X + 100, Pad.Y);\n"
+                  "    Pad := It.NextPCBObject;\n"
+                  "end;\n"
+                  "Board.BoardIterator_Destroy(It);")
+
+    DECLARED = "var\n    It, Pad : IDispatch;\n" + WHILE_MOVE
+
+    def warnings(self, script):
+        sp = sandbox.split_var_block(script)
+        return sandbox.iterator_modify_warnings(sp.routines + sp.body, sp.routines_offset)
+
+    def test_a_move_inside_the_while_loop_warns_naming_the_workaround(self):
+        w = self.warnings(self.WHILE_MOVE)
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("line 6", w[0])
+        self.assertIn("MoveToXY", w[0])
+        self.assertIn("NextPCBObject", w[0])
+        self.assertIn("TInterfaceList", w[0])
+        self.assertIn("destroy the iterator", w[0])
+
+    def test_begin_modify_and_a_notice_inside_the_loop_warn(self):
+        for call in ("Pad.BeginModify;", "Pad.GraphicallyInvalidate;\n    Pad.BeginModify;",
+                     "PCBServer.SendMessageToRobots(Pad.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, "
+                     "Pad.I_ObjectAddress);"):
+            w = self.warnings(self.WHILE_MOVE.replace("Pad.MoveToXY(Pad.X + 100, Pad.Y);", call))
+            self.assertEqual(len(w), 1, (call, w))
+
+    def test_a_rule_scope_set_inside_the_loop_warns(self):
+        script = ("It := Board.BoardIterator_Create;\nR := It.FirstPCBObject;\nwhile R <> nil do\nbegin\n"
+                  "    R.Scope1Expression := 'InNet(''GND'')';\n    R := It.NextPCBObject;\nend;")
+        w = self.warnings(script)
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("Scope1Expression", w[0])
+
+    def test_a_repeat_loop_warns(self):
+        script = ("Pad := It.FirstPCBObject;\nrepeat\n    Pad.MoveToXY(1, 2);\n    Pad := It.NextPCBObject;\n"
+                  "until Pad = nil;")
+        self.assertEqual(len(self.warnings(script)), 1)
+
+    def test_a_single_statement_loop_body_warns(self):
+        self.assertEqual(len(self.warnings("while Pad <> nil do Pad := It.NextPCBObject + Pad.BeginModify;")), 1)
+
+    def test_collecting_first_and_changing_after_is_silent(self):
+        script = ("var\n    L : TInterfaceList;\n    I : Integer;\n"
+                  "L :=TInterfaceList.Create;\n"
+                  "It := Board.BoardIterator_Create;\n"
+                  "Pad := It.FirstPCBObject;\n"
+                  "while Pad <> nil do\nbegin\n    L.Add(Pad);\n    Pad := It.NextPCBObject;\nend;\n"
+                  "Board.BoardIterator_Destroy(It);\n"
+                  "I := 0;\n"
+                  "while I < L.Count do\nbegin\n    Pad := L[I];\n    Pad.BeginModify;\n"
+                  "    Pad.MoveToXY(1, 2);\n    Pad.EndModify;\n    I := I + 1;\nend;\n"
+                  "for I := 0 to L.Count - 1 do\n    L[I].MoveToXY(3, 4);")
+        self.assertEqual(self.warnings(script), [])
+
+    def test_a_modify_before_or_after_the_iterator_loop_is_silent(self):
+        script = ("Obj1.MoveToXY(1, 2);\nPad := It.FirstPCBObject;\nwhile Pad <> nil do\nbegin\n"
+                  "    N := N + 1;\n    Pad := It.NextPCBObject;\nend;\nObj1.BeginModify;")
+        self.assertEqual(self.warnings(script), [])
+
+    def test_a_modify_in_an_outer_loop_outside_the_inner_iterator_loop_is_silent(self):
+        script = ("while I < 3 do\nbegin\n    Obj1.MoveToXY(1, 2);\n    Pad := It.FirstPCBObject;\n"
+                  "    while Pad <> nil do\n    begin\n        N := N + 1;\n        Pad := It.NextPCBObject;\n"
+                  "    end;\n    I := I + 1;\nend;")
+        self.assertEqual(self.warnings(script), [])
+
+    def test_a_modify_in_a_nested_loop_of_the_iterator_loop_warns(self):
+        script = ("while Pad <> nil do\nbegin\n    J := 0;\n    while J < 2 do\n    begin\n"
+                  "        Pad.BeginModify;\n        J := J + 1;\n    end;\n    Pad := It.NextPCBObject;\nend;")
+        w = self.warnings(script)
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("line 6", w[0])
+
+    def test_a_loop_with_no_iterator_next_is_silent(self):
+        self.assertEqual(self.warnings("while I < 3 do\nbegin\n    Obj1.MoveToXY(1, 2);\n    I := I + 1;\nend;"), [])
+
+    def test_comments_and_strings_are_ignored(self):
+        script = ("while Pad <> nil do\nbegin\n    // Pad.MoveToXY(1, 2);\n    S := 'Pad.BeginModify';\n"
+                  "    Pad := It.NextPCBObject;\nend;")
+        self.assertEqual(self.warnings(script), [])
+
+    def test_many_modifies_give_one_warning(self):
+        script = self.WHILE_MOVE.replace("    Pad := It.NextPCBObject;", "    Pad.BeginModify;\n"
+                                         "    Pad := It.NextPCBObject;")
+        self.assertEqual(len(self.warnings(script)), 1)
+
+    def test_the_line_is_the_submitted_scripts_with_routines(self):
+        script = ("var\n    N : Integer;\nprocedure Shift(It : IDispatch);\nbegin\n"
+                  "    Pad := It.FirstPCBObject;\n    while Pad <> nil do\n    begin\n"
+                  "        Pad.MoveToXY(1, 2);\n        Pad := It.NextPCBObject;\n    end;\nend;\nN := 1;")
+        w = self.warnings(script)
+        self.assertEqual(len(w), 1, w)
+        self.assertIn("line 8", w[0])
+
+    def test_the_warning_does_not_refuse_the_script(self):
+        sp = sandbox.split_var_block(self.WHILE_MOVE)
+        self.assertEqual(sandbox.lint_script(sp.body, sp.body_offset, sp.decls), [])
+
+
 class RunScriptWarningTest(unittest.TestCase):
     """main.run_altium_script with Altium faked: the warning rides in the result's "warnings"."""
 
@@ -346,6 +454,21 @@ class RunScriptWarningTest(unittest.TestCase):
 
     def test_skip_lint_skips_the_warning(self):
         r = self.run_script("Obj1.RemoveSchObject(Obj2);", skip_lint=True)
+        self.assertTrue(r["success"], r)
+        self.assertNotIn("warnings", r)
+
+    def test_modify_inside_an_iterator_loop_runs_and_warns(self):
+        r = self.run_script(IteratorModifyTest.DECLARED)
+        self.assertTrue(r["success"], r)
+        self.assertEqual(len(r["warnings"]), 1, r)
+        self.assertIn("TInterfaceList", r["warnings"][0])
+
+    def test_both_warnings_share_the_list(self):
+        r = self.run_script(IteratorModifyTest.DECLARED + "\nObj1.RemoveSchObject(Obj2);")
+        self.assertEqual(len(r["warnings"]), 2, r)
+
+    def test_skip_lint_skips_the_iterator_warning(self):
+        r = self.run_script(IteratorModifyTest.DECLARED, skip_lint=True)
         self.assertTrue(r["success"], r)
         self.assertNotIn("warnings", r)
 

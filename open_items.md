@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93, A95 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A90, A91, A93, A95 to A98, A100 to A112, A116 to A118, A120 to A123, A125, A126.** Sorted
 2026-12-05, the fifth entry of 2026-12-05 (the scenario test of group 3 again (2)'s build,
 `build-20261205-201347`): A113 held and closed; A126, new, its refusals' wording, taken
 into group 4; A34, A96 and A125 met again. Sorted 2026-12-05, the fourth entry of 2026-12-05 (the scenario test of group 3's build,
@@ -584,6 +584,10 @@ restart answers what is left Save None, under the grant, hashes compared after.
 Altium grew to 3.78 GB over one item's live tests (A88) and the server refused the next
 item's every call (its memory share limit): the main session reads X2's memory before
 each item that reaches Altium and restarts it first when it is over 2.5 GB.
+A live test's costly setup (a board copy, copper deleted call by call) is made once per
+class (`setUpClass`), dry runs before the real run; a probe finds its short case before
+long ones; the old code's failure is run once (A89: 40 minutes, 11.5 of them the live
+module run twice, 9 in probe dry runs, 4 on a long net first).
 
 ### Opening answer
 
@@ -851,7 +855,12 @@ stand where these do not change them):
   part's connection objects stay at its old pads, `Net.Rebuild` makes them there again;
   `Board.CleanNet` on the moved parts' nets moves them. New live module 4/4, offline
   947/947; no description change. `place_components` fixed too (its "Decided").
-- [ ] A89: committed
+- [x] A89: committed
+  One default-model subagent, 192,055 tokens, 40 minutes, 98 calls, asked why past twice
+  A94's time (a lesson above). Cause: the grid held every signal layer; a via could sit on
+  a pad; pad centres off the grid left stubs. New live module 3/3, offline 954/954;
+  `route_connections` +5 characters. Its "Decided": a stub kept where the centre would
+  break the clearance (1 of 34 ends). A94 in `c6374bd`.
 - [ ] A93: committed
 - [ ] A96: committed
 - [ ] A123: committed
@@ -908,20 +917,6 @@ stand where these do not change them):
 - [ ] The report
 
 ## Open
-
-### A89 - `route_connections` routes on layers it was not given - OPEN 2026-12-01
-
-Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 1), build
-`0.7.0-20261115-172812`. `route_connections` with `layers: ["Top Layer"]`, `width_mils: 10`,
-`dry_run: true`, 18 nets of a resistor array at a 0.5 mm QFN: `success: true`, 20 routed, 6
-failed ("no path keeps the clearance"), and the routed ones used `Mid Layer 2` and `Bottom
-Layer` tracks with 12 vias. Two vias stood 4 mil from the centre of an 0603 pad of the same
-net, inside it; the tracks carried 0.5 to 2.5 mil stubs at each pad (a grid snap), which
-`check_routing` would count as right angles. Not used; the nets were planned by hand.
-Reported success with a wrong result.
-
-Proposed: local; the layer limit kept, or the call refused when it cannot be; no via inside
-a pad; no stub. Not decided.
 
 ### A90 - `get_screenshot` of a sheet returns another document than the one it names - OPEN 2026-12-01
 
@@ -3450,5 +3445,66 @@ old scripts the same way ("a connection still ends at the old place": (797, 894)
 Test after: `tests.test_live_move_ratsnest` 4/4, the offline list of `tests.yml` 947/947.
 No other live test calls the three tools. Read through the connection objects, not the
 screen: the scenario test moves a part by each tool and looks at its lines.
+
+Fixed in the commit that moves it here.
+
+### A89 - `route_connections` routes on layers it was not given - BUILT 2026-12-05, proof: the scenario test
+
+Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 1), build
+`0.7.0-20261115-172812`. `route_connections` with `layers: ["Top Layer"]`, `width_mils: 10`,
+`dry_run: true`, 18 nets of a resistor array at a 0.5 mm QFN: `success: true`, 20 routed, 6
+failed ("no path keeps the clearance"), and the routed ones used `Mid Layer 2` and `Bottom
+Layer` tracks with 12 vias. Two vias stood 4 mil from the centre of an 0603 pad of the same
+net, inside it; the tracks carried 0.5 to 2.5 mil stubs at each pad (a grid snap), which
+`check_routing` would count as right angles. Not used; the nets were planned by hand.
+Reported success with a wrong result.
+
+Proposed: local; the layer limit kept, or the call refused when it cannot be; no via inside
+a pad; no stub. Decided by the plan (Run 2026-12-01, group 4): only the layers given, a net
+they cannot carry failing by name; no via inside a pad; a track ends at the pad's centre
+with no stub.
+
+The cause, found 2026-12-05: `route_connections` built its routing grid on every signal
+layer under the area (the pads', tracks' and arcs' layers with the ones given), so the maze
+router used them all and changed layer by via, whatever `layers` said. A via site had to be
+clear of other nets only: a pad of the route's own net let a via sit on it. A route runs
+between grid cell centres; the pad centre lies a fraction of a cell off, and the end was
+joined to the grid's run as it stood, so `_exact_segments` added a 0.2 to 2.6 mil leg at the
+pad to keep every segment at 0, 45 or 90 degrees.
+
+Fixed 2026-12-05 (`server/router.py`, one line in `server/main.py`): the grid's track layers
+are the layers given, its via grids every signal layer a through via passes (a new
+`via_layers` of `router.Board`, internal). A via never touches a pad of any net (a pad grid,
+the via's radius around each pad). Each end of a route is pinned to the pad centre: the run
+from the end (or the next one) is moved sideways onto the centre and its corner with the next
+run moved to where they meet, kept when both stay at least a grid step long, the corner is
+exact in Altium's units, and the moved run keeps the clearance by the copper's exact shapes;
+a leg of one run to a via takes its small step back onto the line under the via. The tool
+description's `layers` line says "The only layers routes use" (5 characters more); the
+result's shape is unchanged.
+
+Decided 2026-12-05 by the run, not the owner: where moving the run onto the centre would
+break the clearance, the grid's short step at the pad (inside the pad's copper) is kept,
+because a stub inside a pad is no fault while a clearance error is, and failing the route for
+it would lose a good path. Seen at one of the 34 pad ends of the two-layer live case (the
+moved run would have come 11.39 mil from a new track, 11.87 needed), none on one layer. A via on a pad of any net is refused, not only of the route's own, at no clearance
+beyond the copper (the via may not touch the pad), the smaller rule of the two; `fanout_pads`
+keeps its via in the middle of a large pad (it does not use the router's via search).
+
+Test before, on a copy of an example board with a 0.5 mm pitch PQ208, the copper of 16 of its
+nets deleted: a probe's dry run with `layers: ["Top Layer"]` planned 23 Bottom Layer tracks
+and 10 vias among 128 tracks, 38 segments under 2.5 mil, vias on through-hole pads. The new
+`tests.test_live_route_layers`, 3 tests, on the old code FAILED (failures=3):
+`test_dry_run_on_top_layer_only` and `test_routed_on_top_layer_only` ("Lists differ:
+['Bottom Layer'] != []", the second read from the board by script), and
+`test_two_layers_no_via_on_a_pad` (a via 11.09 mil into a through-hole pad of its net). Seven
+new offline tests in `tests.test_router` (the router's ends on a synthetic grid, and
+`route_connections` with its Altium reads faked: layers, a via on a pad, stubs) on the old
+code: 18 tests, FAILED (failures=7).
+
+Test after: `tests.test_live_route_layers` 3/3 (364 s); the offline list of `tests.yml`
+954/954. No other live test calls `route_connections` or `fanout_pads`. On the probe's case,
+Top Layer only: 40 tracks, all on Top Layer, no via, 0 segments under 2.5 mil, the nets it
+could not route there failed by name.
 
 Fixed in the commit that moves it here.

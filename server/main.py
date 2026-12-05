@@ -6301,7 +6301,7 @@ async def route_connections(ctx: Context, designators: list = None, nets: list =
         nets (list): Route the connections of these nets (inside area when
             given).
         area (list): [x1, y1, x2, y2] in mils from the board origin.
-        layers (list): Layers routes may use, e.g. ["Top Layer"] (default)
+        layers (list): The only layers routes use, e.g. ["Top Layer"] (default)
             or ["Top Layer", "Bottom Layer"]; with more than one, vias
             (through, Top to Bottom) change layer.
         width_mils (float): One width for every net, instead of the rules.
@@ -6378,8 +6378,9 @@ async def route_connections(ctx: Context, designators: list = None, nets: list =
             batch = [(c, k) for c, k in pending if abs(widths(c["net"])[k] - width) < 1e-6]
             pending = [(c, k) for c, k in pending if abs(widths(c["net"])[k] - width) >= 1e-6]
             try:
-                grid = router.Board(box, grid_mils, signal, width, clearance, via_diameter_mils,
-                                    {c["net"] for c, _ in batch})
+                # tracks only on the layers given; a via passes through every signal layer
+                grid = router.Board(box, grid_mils, layers, width, clearance, via_diameter_mils,
+                                    {c["net"] for c, _ in batch}, via_layers=signal)
             except router.RouteError as e:
                 return json.dumps({"success": False, "error": str(e)})
             for s in base_shapes + new_shapes:

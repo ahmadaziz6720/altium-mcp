@@ -10,7 +10,10 @@ pour again around new copper.
 A cell holds 0 (free), a net number (only that net may use it: its own
 copper), or -1 (blocked for every net). Routes run between cell centres in
 eight directions, so every segment is 0, 45 or 90 degrees; a layer change
-puts a via on a cell free on every layer the via spans.
+puts a via on a cell free on every layer the via spans and off every pad.
+Tracks use only the routing layers; the via grids cover every copper layer
+a via passes through. A route's first and last runs are moved onto the
+exact pad centres, which lie off the grid, where that keeps the clearance.
 """
 import heapq
 import math
@@ -119,7 +122,9 @@ def shapes_from_layout(lay, signal_layers):
 class Board:
     """The routing grids over an area: per layer, a track grid and a via grid."""
 
-    def __init__(self, area, pitch, layers, width, clearance, via_diameter, nets):
+    def __init__(self, area, pitch, layers, width, clearance, via_diameter, nets, via_layers=None):
+        """layers: the layers tracks may use; via_layers: every copper layer
+        a via passes through (default: layers)."""
         self.x0, self.y0, x1, y1 = area
         self.pitch = float(pitch)
         self.nx = int(math.ceil((x1 - self.x0) / self.pitch)) + 1
@@ -140,8 +145,13 @@ class Board:
         safety = reach - math.sqrt(max(reach * reach - (step / 2) ** 2, 0.0)) + 0.05
         self.grow_track = reach + safety
         self.grow_via = clearance + self.via_r + 0.05
+        self.reach = reach
         self.track = {l: array("i", bytes(4 * self.nx * self.ny)) for l in self.layers}
-        self.via = {l: array("i", bytes(4 * self.nx * self.ny)) for l in self.layers}
+        self.via = {l: array("i", bytes(4 * self.nx * self.ny))
+                    for l in dict.fromkeys(list(via_layers or []) + self.layers)}
+        # 1 where a via would touch a pad, of any net (its own net's too)
+        self.pad = array("i", bytes(4 * self.nx * self.ny))
+        self.shapes = []   # the copper on the routing layers, for exact checks
 
     def id(self, net):
         if not net:
@@ -172,7 +182,12 @@ class Board:
         for l in shape.layers:
             if l in self.track:
                 self._mark(self.track[l], shape, self.grow_track, owner)
+            if l in self.via:
                 self._mark(self.via[l], shape, self.grow_via, owner)
+        if shape.g.get("pad"):
+            self._mark(self.pad, shape, self.via_r + 0.05, 1)
+        if any(l in self.track for l in shape.layers):
+            self.shapes.append(shape)
 
     def free(self, layer, ix, iy, net):
         if not (0 <= ix < self.nx and 0 <= iy < self.ny):
@@ -182,7 +197,30 @@ class Board:
 
     def via_free(self, ix, iy, net):
         k = iy * self.nx + ix
-        return all(self.via[l][k] in (0, net) for l in self.layers)
+        return all(g[k] in (0, net) for g in self.via.values())
+
+    def off_pads(self, ix, iy):
+        return self.pad[iy * self.nx + ix] == 0
+
+    def clear(self, layer, a, b, net):
+        """Whether a track from a to b (mils) on layer keeps the clearance from
+        every other net's copper, by the copper's exact shapes."""
+        step = 0.2
+        need = self.reach + step / 2   # a point between two samples is at most step / 2 from one
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, int(math.ceil(L / step)))
+        for s in self.shapes:
+            if layer not in s.layers or (s.net and self.net_id.get(s.net) == net):
+                continue
+            x1, y1, x2, y2 = s.bbox()
+            if max(a[0], b[0]) < x1 - need or min(a[0], b[0]) > x2 + need or \
+                    max(a[1], b[1]) < y1 - need or min(a[1], b[1]) > y2 + need:
+                continue
+            for k in range(n + 1):
+                x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+                if x1 - need <= x <= x2 + need and y1 - need <= y <= y2 + need and s.dist(x, y) < need:
+                    return False
+        return True
 
 
 def route_one(board, net_name, start, end, start_layers, end_layers, via_cost=30.0, bend_cost=2.0, window=None):
@@ -232,7 +270,7 @@ def route_one(board, net_name, start, end, start_layers, end_layers, via_cost=30
                 cost[nk] = ng
                 came[nk] = (k, d)
                 heapq.heappush(openq, (ng + h(ni, nj), ng, nk))
-        if len(layers) > 1 and board.via_free(i, j, net):
+        if len(layers) > 1 and board.via_free(i, j, net) and board.off_pads(i, j):
             for nl in layers:
                 if nl == l:
                     continue
@@ -261,10 +299,72 @@ def route_one(board, net_name, start, end, start_layers, end_layers, via_cost=30
         else:
             pts.append(p)
     legs.append((cur_layer, pts))
-    # snap the ends onto the exact start and end points
-    legs[0][1][0] = (float(start[0]), float(start[1]))
-    legs[-1][1][-1] = (float(end[0]), float(end[1]))
-    return [(l, _corners(p)) for l, p in legs], vias
+    legs = [(l, _corners(p)) for l, p in legs]
+    # bring the ends onto the exact start and end points
+    l, p = legs[0]
+    legs[0] = (l, _pin(board, l, net, p, start, len(legs) > 1))
+    l, p = legs[-1]
+    legs[-1] = (l, _pin(board, l, net, p[::-1], end, len(legs) > 1)[::-1])
+    return legs, vias
+
+
+U = 10000   # Altium's units per mil: the pinned points are exact in them
+
+
+def _dir(a, b):
+    return (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
+
+
+def _pin(board, layer, net, pts, exact, to_via):
+    """A leg's corner points from the grid (pts[0] in exact's cell) brought
+    onto exact. The grid's point is a fraction of a cell off the pad centre;
+    joined to it as it stands, the track gets a stub of a mil or two there.
+    Instead a run is moved sideways onto exact, its corner with the next
+    run moved to where they meet, when both stay at least a grid step long
+    and the moved run keeps the clearance (tried from the first run on). A
+    leg of one run that ends at a via (to_via) is moved onto exact and takes
+    the small step back onto its line under the via. Failing these, exact is
+    joined to the grid's run as before."""
+    exact = (float(exact[0]), float(exact[1]))
+    S = (round(exact[0] * U), round(exact[1] * U))
+    Q = [(round(x * U), round(y * U)) for x, y in pts]
+    if len(Q) < 2 or S == Q[0]:
+        return [exact] + list(pts[1:])
+    shortest = board.pitch * U - 1
+    if len(Q) == 2 and to_via:
+        d, V = _dir(Q[0], Q[1]), Q[1]
+        dx, dy = V[0] - S[0], V[1] - S[1]
+        m = min(abs(dx), abs(dy))
+        if d[0] and d[1]:   # diagonal: along it from exact, then straight to the via
+            J = (S[0] + (dx > 0) * m - (dx < 0) * m, S[1] + (dy > 0) * m - (dy < 0) * m)
+        elif d[0]:          # straight: along it, then the 45 degree step to the via
+            J = (V[0] - (dx > 0) * m + (dx < 0) * m, S[1])
+        else:
+            J = (S[0], V[1] - (dy > 0) * m + (dy < 0) * m)
+        j = (J[0] / U, J[1] / U)
+        if J != S and math.hypot(J[0] - S[0], J[1] - S[1]) >= shortest and board.clear(layer, exact, j, net):
+            return [exact, j] + list(pts[1:]) if J != V else [exact] + list(pts[1:])
+    for k in range(len(Q) - 2):
+        d, d2 = _dir(Q[k], Q[k + 1]), _dir(Q[k + 1], Q[k + 2])
+        cross = d[0] * d2[1] - d[1] * d2[0]
+        if cross == 0:
+            continue
+        num = (Q[k + 1][0] - S[0]) * d2[1] - (Q[k + 1][1] - S[1]) * d2[0]
+        if num % cross:
+            continue   # the runs meet half a unit off: no exact corner
+        t = num // cross   # the corner P = S + t * d
+        P = (S[0] + t * d[0], S[1] + t * d[1])
+        u = (P[0] - Q[k + 1][0]) * d2[0] if d2[0] else (P[1] - Q[k + 1][1]) * d2[1]   # P = Q[k+1] + u * d2
+        n2 = max(abs(Q[k + 2][0] - Q[k + 1][0]), abs(Q[k + 2][1] - Q[k + 1][1]))
+        if t * math.hypot(*d) < shortest or (n2 - u) * math.hypot(*d2) < shortest:
+            continue
+        p = (P[0] / U, P[1] / U)
+        if not board.clear(layer, exact, p, net):
+            continue
+        if u < 0 and not board.clear(layer, p, pts[k + 1], net):
+            continue
+        return [exact, p] + list(pts[k + 2:])
+    return [exact] + list(pts[1:])
 
 
 def _corners(pts):

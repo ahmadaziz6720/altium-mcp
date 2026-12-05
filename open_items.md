@@ -13,7 +13,9 @@ upstream, run and held, or decided against moves with its record to
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
 **Open: A11, A15, A23, A31 to A34, A36 to A39, A42 to A44, A47, A48, A51 to A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A89 to A91, A93 to A114, A116 to A118, A120 to A123.** Sorted
-2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
+2026-12-05, the third entry of 2026-12-05 (the scenario test of group 2 again (2)'s build,
+`build-20261205-170140`): A25 held and closed; its hidden designators counted as placed by
+`auto_place_silkscreen`, a line in A105 (e). Sorted 2026-12-05, the second entry of 2026-12-05 (the scenario test of group 2's build,
 `build-20261205-162656`): A88 and A115 held and closed; A25 back to Open, its region set
 but `Board.BoardOutline` still wrong in the session, taken again into the run as group 2
 again (2); A124, new (the refusal and the save's result of `reload_document`), taken into
@@ -722,7 +724,7 @@ stand where these do not change them):
   the full live pass on `68219d7`. Release steps 1 to 5 by the main session: pushed,
   copied, venv built, registered in both projects, tag pushed, release page with no
   files. The listing: +69 characters. A25 in `bb636d5`.
-- [ ] Group 2 again (2): scenario test (session id: `7eb1cdde-3b21-4579-a8d1-43607ed7ae0d`), its outcome sorted
+- [x] Group 2 again (2): scenario test (session id: `7eb1cdde-3b21-4579-a8d1-43607ed7ae0d`), its outcome sorted
   Altium restarted (624 files unchanged), 1119 MB; 1591 MB free. Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261205-170140.ps1` (`-Resume` for a resume).
   Started 17:03 as pid 10940; ended 17:03:23, EXIT 1: "You've hit your 5-hour limit,
@@ -733,6 +735,11 @@ stand where these do not change them):
   free; Altium not restarted, decided 2026-12-05 by the run, not the owner, because it
   had run since 17:02:37 and the check had made no call to it (its first turn refused,
   two turns). Watched by `watch.py`.
+  Ended 17:34:43, EXIT 0 (9 minutes); its entry committed in `19d86b2`. Sorted by one
+  default-model subagent (75,325 tokens, 2 minutes, 21 calls), as decided: A25 held and
+  closed; point 3 (hidden designators counted as placed) a line in A105 (e), out of this
+  run. The release page's scenario line replaced. A124 in `944ceb7`, before A38 and A113,
+  done offline beside this check.
 - [ ] A38: committed
 - [ ] A113: committed
 - [x] A124: committed
@@ -2762,7 +2769,11 @@ the two primitives would have answered.
 characters (2026-11-23, "a second board's project library", point 4).
 (e) `auto_place_silkscreen` and `check_silkscreen` list every hidden designator by name,
 twice: 214 names, about 2k characters a call (2026-11-30, "silkscreen and design rules",
-point 3).
+point 3). With `unhide_all` false, `auto_place_silkscreen` also counts a hidden designator
+as placed without trying it: `placed_count` 16 and `failed` [] with 13 of 16 hidden, and one
+hidden label left lying across a new board edge (findings 2026-12-05 (third), point 3, build
+`0.8.0-20261205-170140`). Proposed by the entry: hidden ones out of `placed_count`, given as
+a count. Not decided.
 (f) `get_unrouted_connections` with `max_connections: 5` still lists every net in `by_net`,
 about 8k characters for "is the board routed" (2026-11-30, "fabrication outputs of two
 unrouted", point 1).
@@ -3124,157 +3135,6 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
-
-### A25 - `set_board_shape` on a board just made: Altium's region of the outline is wrong - BUILT 2026-12-05, proof: the scenario test
-
-On a board made by `add_project_document(create=True)` (origin at absolute 0, 0) the call
-returned the outline and box asked, `get_board_summary` agreed and the board was drawn
-right, but `AreaSize` read 1486.6 mm² for a 50 × 40 mm shape with one 5 mm rounded corner
-(expected 1994.6), and `PointInPolygon` was false at two points inside and true at one
-outside; a plain rectangle next gave 2200 mm² for 2000. `Board.UpdateBoardOutline` again
-from a script changed nothing; after save, close and reopen the region was right, and
-later calls on that board too. A10's live test checked `PointInPolygon` on a copied board,
-not a new one. Reported success with a wrong result: anything reading the board's region
-in that session (a pour, a DRC check against the outline, a placement test) may see a wrong
-shape. Local: reproduce in a live test on a new board, then a fix (the region rebuilt, or
-the board saved and reopened by the tool), or the call refused or flagged on a board never
-saved. Usage until then: save, close and reopen a new board before setting its shape is
-relied on. (2026-11-14, fifth entry, 2.) For the next run.
-
-Met again 2026-11-23 to 2026-11-30, build `0.7.0-20261115-172812`, in seven entries, and wider
-than the title: not only on a board just made (findings 2026-11-23, "setting up an existing
-empty board", point 1; 2026-11-25 (fourth), point 1; (fifth), point 1; (eleventh), point 2;
-2026-11-30, "a board made smaller", point 3; "two panel boards of embedded boards redrawn",
-points 1 and 3; "two panel boards emptied", point 3). On saved boards never reshaped, and on
-a board made by `add_project_document(create=True)` then saved, closed, reopened and Altium
-restarted, `set_board_shape` reported the outline and box asked while the board's own region
-(Multi Layer, kind board cutout, the "Default Layer Stack Region") kept Altium's default
-152.4 x 101.6 mm at (25.4, 25.4) mm, drawn as a dashed box over the board. The usage above
-(save, close and reopen first) did not help. The worst effect: the Gerber profile (`.GM`)
-drew the outline's four sides and then a diagonal to the stale region's first point in place
-of the closing side, so the outline sent to a fabricator was open. Workaround, held each
-time: the region found by a `BoardIterator` on `eRegionObject`, its contour set to the
-outline with `SetOutlineContour` (or its vertices) between `PCBM_BeginModify` and
-`PCBM_EndModify`, then `UpdateBoardOutline`; `Board.BoardOutline` is another object and has
-no `MainContour`. That region is also the fifth free Multi Layer object `get_board_summary`
-counted beside four pads with no read naming it, and a script emptying a board of its
-regions removes it with the rest (keep the region whose box equals `Board.BoardOutline`'s).
-Also asked: an option to carry the corner mounting holes along.
-
-Proposed by the entries: the tool sets that region's contour to the new shape, or checks it
-against the outline and reports it.
-
-Met again 2026-12-01 in four entries (findings 2026-12-01, "a new board's stack", point 1; "a second board
-of a project group placed", point 3; "a board's outline cut", point 1; "an existing four-layer
-board of about 260 parts", point 5), build `0.7.0-20261115-172812`: each `set_board_shape` on a saved board, never
-reshaped or reshaped before and reopened, read the outline back right and left the region on
-the old outline (Altium's default, or the previous shape). The workaround above held each
-time, one script.
-
-Cause: Altium does not move the board's own region (Multi Layer, kind board cutout, the
-"Default Layer Stack Region") with `Board.BoardOutline`; it stays on the default or on the
-old outline, and the Gerber profile, a pour or a DRC check read it. Checked 2026-12-05 in
-AD25: a copy of an example board gave a region of 784.77 mm² after a 50 x 40 mm shape with
-one 5 mm corner (expected 1994.63); a board just made by `add_project_document(create=True)`
-and saved did not reproduce the stale region on that first reshape (the region followed the
-outline: 1994.63 mm², the points right), so the title's case is not what fails today.
-Fix: `set_board_outline` takes `region`, the outline as a polygon (arcs every 2 degrees); the
-Delphi script finds the region (Multi Layer, kind board cutout, not in a component or pour,
-whose box is the old outline's or Altium's default 152.4 x 101.6 mm at 25.4, 25.4 mm), sets
-it with `SetOutlineContour` between `PCBM_BeginModify` and `PCBM_EndModify`, then
-`UpdateBoardOutline`, and reads back its contour and `Region.Area`. `set_board_shape` fails
-when either area is not the outline's within 0.05 %, and reports `region` (`area`,
-`outline_area`; `{"found": false}` for a board with none, not a failure). Not done: carrying
-mounting holes along (a feature). The tool description grew by about 210 characters.
-`render_pcb`'s A121: the board-size region it paints is the one this reshapes.
-
-Decided 2026-12-05 by the run, not the owner: the region's arcs are 2-degree pieces, because a
-contour has straight edges (0.02 % short of a full circle at most, inside the 0.05 %
-tolerance). The default region's position is accepted from the board origin or absolute.
-A board with no such region is reported, not failed, because there is nothing to mismatch.
-
-Test before (`LiveBoardRegionTest` in `server/tests/test_live_project_setup.py`, read by
-script from Altium): `test_a_saved_board` failed, `AssertionError: 784.77 != 1994.63 within
-0.997 : the region's area by Altium`; `test_a_board_just_made_then_saved` passed its first
-reshape on the old code (not reproduced; it then stopped on the tool's missing `region`).
-After: both pass in AD25 (a 50 x 40 mm shape with a 5 mm corner, then a 30 x 20 mm rectangle
-away from the origin; area, and containment at two points inside and two outside, from the
-region's contour read by script); `test_live_project_setup.py` 12/12; offline 900/900, six
-of them new (`test_project_setup.py`).
-
-Fixed in `98638f1`, released in `build-20261205-162656` (Run 2026-12-01, group 2).
-
-Failed 2026-12-05: the scenario test of build 0.8.0-20261205-162656 (findings 2026-12-05,
-second entry, point 3) held for the region and not for the title's symptom. The board's own
-region now follows every `set_board_shape`, read by script (area and points inside and
-outside): a saved board, 1994.63 mm² for the 50 x 40 mm shape with one 5 mm corner, then the
-same shape moved 10 mm from the origin; a board just made by `add_project_document(create=True)`,
-1994.66; a 30 x 20 mm shape from a mechanical layer, 600; kept after save and reopen. But
-`Board.BoardOutline`'s own polygon, what the entry of 2026-11-14 measured, is still wrong in
-the session after the call, reported success: on the board just made `AreaSize` 1486.63 mm²
-for 1994.63, (25, 20) mm outside and (60, 20) mm inside, that entry's very numbers; the
-second reshape of the saved board, and the first reshape of the new board after a save and
-reload, 2194.63 for 1994.63, with points left of and below the shape inside; the
-mechanical-layer shape 300 for 600. `UpdateBoardOutline` from a script changed nothing; a
-save and reload (`reload_document(save=true)`) healed it every time; Altium draws the shape
-right. The result's `outline_area` (1994.635 while `AreaSize` read 2194.63) is the asked
-outline's area, not Altium's, so the call cannot see it, and the live test reads the
-region's contour only. It matters for the server itself: `auto_place_silkscreen` keeps a
-label on the board by `BoardOutline.PointInPolygon`, so after a reshape in the same session
-it may take an off-board place for on-board or the reverse (not tried), and so may a script
-or a check reading the outline.
-
-Decided 2026-12-05 by the run, not the owner: the fix again (2), a probe first for what
-refreshes `Board.BoardOutline` in the session (the outline's own rebuild or invalidate
-calls, its contour set again, the board shape process Altium's own redefine runs, a board
-registration message); found, made inside `set_board_shape`; not found, the tool reads
-`BoardOutline.AreaSize` back and, when it differs from the shape, its result says so
-(`outline_area` Altium's, a warning that `reload_document(save=true)` heals it), never a
-save the caller did not ask; the live test reads `BoardOutline.AreaSize` and
-`PointInPolygon` too; because the result must be true and a silent save writes the user's
-file.
-
-Cause (2026-12-05, again): `SetBoardOutline` set the outline's `PointCount` before its new
-segments; setting the count rebuilds the polygon that `AreaSize` and `PointInPolygon` read,
-from the segments there then, and the segments set after it do not, so it stayed a mix of
-the old and the new shape until a save and reload. It hangs on the shape before: on a board
-just made (Altium's default outline) a 50 x 40 mm shape with its 5 mm arc mid-way round
-(the upper right corner) read 1486.63 mm²; that shape moved 10 mm, 2194.63; moved back,
-1794.63; the same shape twice, right; the old live test's shapes (the arc the last vertex,
-then a rectangle) passed the first reshape and read 650 for 600 on the second. Probed in
-AD25 on that stale outline: `BoardOutline.Invalidate`, `Rebuild`, `Validate`,
-`GraphicallyInvalidate`, a `PCBM_BoardRegisteration` message, a `PCBM_BeginModify` and
-`PCBM_EndModify` pair with `UpdateBoardOutline`, and each segment set again to itself
-changed nothing; `PointCount` set again to its own value between `PCBM_BeginModify` and
-`PCBM_EndModify` healed it. Altium's board shape processes (`PCB:RedefineBoardShape`,
-`PCB:PlaceBoardOutline`) are interactive and were not tried.
-
-Fix: `SetBoardOutline` sets `PointCount` again after the segments, in the same modify, and
-reads `AreaSize` back. `set_board_shape` gives it as `region.outline_area` (Altium's; it
-was the asked shape's), and an area unlike the shape's (0.05 %) fails the call, naming
-`reload_document(save=true)` as what heals it; it never saves. The tool description grew
-by 68 characters.
-
-Decided 2026-12-05 by the run, not the owner: with the refresh found, the tool still reads
-`AreaSize` back and fails the call on a mismatch, because the scenario's mechanical-layer
-case (300 mm² for 600) was not reproduced (a shape from a mechanical layer after two
-reshapes read 599.76 on the old code too: Altium's figure wins over the plan's) and a case
-not met must not report success; `outline_area` becomes Altium's, because a field of that
-name echoing the asked area hid the fault.
-
-Test before (`LiveBoardRegionTest`, `server/tests/test_live_project_setup.py`,
-`BoardOutline.AreaSize` and `PointInPolygon` read by script after each call, not
-invalidated first): `test_a_board_just_made` failed, `AssertionError: 1486.6303633418688 !=
-1994.6349540849362 within 0.9973174770424681 delta (508.0045907430674 difference) :
-Altium's BoardOutline.AreaSize in the session after set_board_shape`; `test_a_saved_board`
-and `test_a_board_just_made_then_saved` failed, `649.999990799999 != 600 within 0.3 delta`;
-`test_a_shape_from_a_mechanical_layer_after_a_reshape` passed (not reproduced, kept as a
-guard). After: `test_live_project_setup.py` 14/14 in AD25, two of them new (a board just
-made and never saved, three shapes in turn; a shape from a mechanical layer after two
-reshapes), each region check now with the outline's area and points; the old script fails
-`test_a_board_just_made` again. Offline 902/902, two new (`test_project_setup.py`).
-
-Fixed in `bb636d5`, released in `build-20261205-170140` (Run 2026-12-01, group 2 again (2)).
 
 ### A124 - `reload_document`'s refusal of a modified document does not name `save=true`, and a save's result does not say it saved - BUILT 2026-12-05, proof: the scenario test
 

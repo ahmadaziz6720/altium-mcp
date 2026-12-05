@@ -3385,3 +3385,5 @@ Release: `bin\0.8.0-20261205-170140` (build `0.8.0-ad25-20261205-170140 bb636d5`
    was left lying across the new board edge. Harmless in print, but the count reads as 16
    labels placed. Proposed: leave hidden ones out of `placed_count` and give them as a count
    (A105 (e) already lists them by name).
+
+Sorted into A105 (3), a line in (e). Held: A25 (1, 2).

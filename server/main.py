@@ -495,6 +495,9 @@ def altium_limit_problem() -> Optional[str]:
 class AltiumBridge:
     # Seconds given to Altium to act on a Stop before the locks are released
     STOP_SETTLE = 2
+    # Seconds a command its watcher gave up on is given to end by itself,
+    # the watcher still answering what it raises, before it is stopped
+    ABORT_GRACE = 3
 
     def __init__(self):
         # Ensure the MCP directory exists
@@ -573,8 +576,9 @@ class AltiumBridge:
         bridge script has picked the request up: a box Altium shows before
         then (a refused launch, the recovery of a stuck script) is not the
         command's. When it sets the event it is passed, the command is given
-        up: its script is stopped in Altium before the locks are released,
-        so the Stop cannot reach the next command's script, and the response
+        up: the watcher still running, its script is given ABORT_GRACE
+        seconds to end, else stopped in Altium before the locks are released,
+        so the Stop cannot reach the next command's script; the response
         has "aborted": true.
 
         Altium takes the foreground for every command; it is given back to
@@ -763,24 +767,29 @@ class AltiumBridge:
         aborted = asyncio.create_task(abort.wait())
         try:
             await asyncio.wait({run, aborted}, return_when=asyncio.FIRST_COMPLETED)
+            if run.done() and not abort.is_set():
+                return run.result()
+            # Given up on. The watcher goes on answering: a script error box
+            # cancelled ends only the expression being evaluated, and the
+            # script goes on to the next, whose box nobody would answer (A126).
+            # The script is given ABORT_GRACE to end; one that does not is
+            # stopped while this server still holds the locks, and Altium
+            # given time to act on the Stop before the next command is launched
+            await asyncio.wait({run}, timeout=self.ABORT_GRACE)
+            if not run.done():
+                run.cancel()
+                try:
+                    await run
+                except (asyncio.CancelledError, Exception):
+                    pass
+                await self.stop_script_debugger()
+                await asyncio.sleep(self.STOP_SETTLE)
+            return {"success": False, "aborted": True, "error": f"'{command}' was stopped in Altium"}
         finally:
             for task in (watch, aborted):
                 task.cancel()
-            if not run.done() and not abort.is_set():
+            if not run.done():
                 run.cancel()  # this call itself was cancelled
-        if run.done():
-            return run.result()
-        # The script was cancelled and will not answer: stop it while this
-        # server still holds the locks, and give Altium time to act on the
-        # Stop before the next command is launched
-        run.cancel()
-        try:
-            await run
-        except (asyncio.CancelledError, Exception):
-            pass
-        await self.stop_script_debugger()
-        await asyncio.sleep(self.STOP_SETTLE)
-        return {"success": False, "aborted": True, "error": f"'{command}' was stopped in Altium"}
 
     @staticmethod
     def _altium_running() -> bool:
@@ -4709,12 +4718,16 @@ async def _run_query(command: str, params: dict) -> Tuple[Optional[dict], str]:
     The dialogs are watched only while the command holds the bridge, and a
     query the watcher gives up on is stopped before the bridge is released
     (see AltiumBridge.execute_command). A stopped query leaves its temporary
-    rule on the board, so query_restore takes that off after it."""
+    rule on the board, so query_restore takes that off after it.
+
+    Altium's message loses its "at Line:n, Char:m": a position in the
+    server's own query text, which wraps the expression given (A126)."""
     import pcb_query
 
     errors: list = []
     result, error = await _bridge_json(command, params, timeout=300,
                                        watcher=lambda abort: pcb_query.watch_errors(errors, abort))
+    errors = [re.sub(r"\s*at Line:\s*\d+,\s*Char:\s*\d+", "", e) for e in errors]
     if errors and result is None:
         # Stopped mid-query (or failed after a dialog): take the temporary rule off
         _, restore_error = await _bridge_json("query_restore", {"board_path": params.get("board_path", "")})

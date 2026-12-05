@@ -482,6 +482,30 @@ ResultText := IntToStr(N);
 end;"""
 
 
+def boxes_left():
+    """Altium's message boxes open now, read from Altium's windows."""
+    import altium_messages
+    return [m.describe() for m in altium_messages.find()]
+
+
+def answer_boxes_left():
+    """Answer what a failing call left open, so the next test can run: a
+    script error box with Cancel, an OK box with OK. What it answered."""
+    import time
+    import altium_messages
+    answered = []
+    for _ in range(10):
+        found = altium_messages.find()
+        if not found:
+            break
+        for m in found:
+            keys = [altium_messages.button_key(b) for b in m.buttons]
+            altium_messages.press(m, "Cancel" if "cancel" in keys else None)
+            answered.append(m.describe())
+        time.sleep(1)
+    return answered
+
+
 def matches(text):
     """(matched, total) of a "12 of 340" scope_matches entry."""
     m = re.fullmatch(r"(\d+) of (\d+)", str(text))
@@ -594,6 +618,36 @@ class LiveRuleScopeTest(unittest.TestCase):
         self.assertTrue(out.get("success"), out)
         self.assertEqual(rules_on(self.board)["A126_Unit"]["scope2"], written.group(2), "stored as written")
         self.assertGreater(matches(out["scope_matches"]["scope2"])[0], 0, f"{written.group(2)} takes the vias in")
+
+    def test_both_scopes_bad_refused_leaving_no_box(self):
+        # A126 again: both scopes bad left Altium's script error box and an
+        # "another instance ... busy" box open, and the refusal was about
+        # them; every later call was refused until both were answered. The
+        # boxes are read from Altium's windows; any left are answered after
+        # the test (and named in its failure) so the next test runs.
+        left = []
+        self.addCleanup(lambda: left.extend(answer_boxes_left()))
+        before = rules_on(self.board)
+        for scope1, scope2, kind in (("InPad('X')", "InPad('Y')", "evaluate"),
+                                     ("InNet('A'", "InNet('B'", "(evaluate|read)")):
+            out = tool(main.create_pcb_rule(None, "clearance", "A126_Both", {"gap_mils": 8}, scope1=scope1,
+                                            scope2=scope2, board_path=self.board, priority=2))
+            self.assertFalse(out.get("success"), out)
+            error = out.get("error", "")
+            self.assertEqual(boxes_left(), [], f"{scope1} / {scope2}: no box left open in Altium ({error})")
+            self.assertRegex(error, f"^No rule was made: Altium could not {kind} scope1 {re.escape(scope1)}: ")
+            self.assertNotRegex(error, r"Line:\s*\d|Char:\s*\d", "the position is in the server's text")
+            self.assertEqual(rules_on(self.board), before, f"{scope1} / {scope2}: nothing left on the board")
+            good = tool(main.create_pcb_rule(None, "clearance", "A126_Good", {"gap_mils": 8}, scope1="IsVia",
+                                             scope2="IsPad", replace=True, board_path=self.board, priority=2))
+            self.assertTrue(good.get("success"), f"the next call after {scope1} / {scope2}: {good}")
+            before = rules_on(self.board)
+        # query_objects' refusal gives no position in the server's text either
+        out = tool(main.query_objects(None, "InPad('Q')", limit=0, board_path=self.board))
+        self.assertFalse(out.get("success"), out)
+        self.assertIn("Undeclared identifier: InPad", out.get("error", ""))
+        self.assertNotRegex(out.get("error", ""), r"Line:\s*\d|Char:\s*\d", "query_objects: no server position")
+        self.assertEqual(boxes_left(), [], "query_objects: no box left open")
 
     def test_description_pair_example_matches_the_pair(self):
         example = re.search(r"InDifferentialPairClass\('[^']*'\)", main.create_pcb_rule.__doc__).group(0)

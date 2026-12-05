@@ -261,8 +261,10 @@ async def watch_errors(errors: List[str], abort: asyncio.Event) -> None:
 
     A syntax error stops the query once: continuing lets it return empty. An
     unknown name ("Undeclared identifier: InPad") fails again for every
-    object tested, one dialog each, so a second dialog cancels the script and
-    sets abort, and the caller stops waiting for it."""
+    object tested, one dialog each, so a second dialog is cancelled and sets
+    abort, and the caller stops waiting for the answer. Cancel ends only the
+    expression being evaluated: the script goes on to the next (a rule's
+    scope2), so every later dialog is cancelled too while this runs (A126)."""
     while True:
         # Altium's own "Error" box (comparing a text property with a number,
         # for one): its text is not readable, and closing it lets the query end

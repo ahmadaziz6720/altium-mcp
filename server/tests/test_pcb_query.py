@@ -198,6 +198,7 @@ class WatchedCommandTest(unittest.TestCase):
         bridge._execute_command_locked = lambda command, params, timeout, picked_up=None: script(picked_up)
         bridge.stop_script_debugger = stop
         bridge.STOP_SETTLE = 0
+        bridge.ABORT_GRACE = 0.2
         with mock.patch.object(main.sandbox, "altium_hung", lambda: False):
             response = asyncio.run(bridge.execute_command("query_objects", {}, watcher=watcher))
         return response, stops, bridge
@@ -226,6 +227,29 @@ class WatchedCommandTest(unittest.TestCase):
         self.assertTrue(response["aborted"])
         self.assertFalse(response["success"])
         self.assertEqual(stops, [True])
+        self.assertFalse(bridge._exchange_lock.held)
+
+    def test_watcher_answers_after_abort_until_the_script_ends(self):
+        # A126: a cancelled error box ends one expression only; the script
+        # goes on to the next scope and raises another box, which the
+        # watcher must still answer. A script that then ends is not stopped.
+        answered = []
+
+        async def ends_after_a_late_box(started):
+            started.set()
+            await asyncio.sleep(0.1)
+            return {"success": True, "result": {"partial": True}}
+
+        async def watcher(abort):
+            abort.set()
+            await asyncio.sleep(0.05)
+            answered.append("late box")
+            await asyncio.sleep(60)
+
+        response, stops, bridge = self.run_watched(ends_after_a_late_box, watcher)
+        self.assertEqual(answered, ["late box"], "the watcher ran on after the abort")
+        self.assertTrue(response["aborted"], "a script given up on is not taken at its word")
+        self.assertEqual(stops, [], "a script that ended is not stopped")
         self.assertFalse(bridge._exchange_lock.held)
 
     def test_answer_wins_and_nothing_is_stopped(self):
@@ -286,6 +310,17 @@ class RunQueryTest(unittest.TestCase):
         self.assertIsNone(result)
         self.assertIn("Undeclared identifier: InPad", error)
         self.assertEqual(calls, ["query_objects", "query_restore"])
+
+    def test_refusal_without_the_servers_text_position(self):
+        # A126: the position is in the server's own query text, not the
+        # expression given
+        replies = {"query_objects": {"success": False, "aborted": True, "error": "stopped"},
+                   "query_restore": {"success": True, "result": {"success": True, "restored": True}}}
+        (result, error), _ = self.run_query(replies, dialog=["Undeclared identifier: InPad at Line:2, Char:50."])
+        self.assertEqual(error, "Altium could not evaluate the expression: Undeclared identifier: InPad.")
+        replies = {"query_objects": {"success": True, "result": {"matched": 0}}}
+        (result, error), _ = self.run_query(replies, dialog=[") expected at Line:2, Char:103."])
+        self.assertEqual(error, "Altium could not read the expression: ) expected.")
 
     def test_plain_answer(self):
         replies = {"query_objects": {"success": True, "result": {"matched": 3}}}

@@ -3616,3 +3616,71 @@ Release: `bin\0.8.0-20261206-041220` (build `0.8.0-ad25-20261206-041220 9a2d8b6`
    window, save, check, A48, close).
 
 Sorted into A129 (2), new; A130 (8), new; A39 (9), met again. Held: A90 (1); A91 (3); A127 (4); A128 (5); A64 (6), (c) only; A63 (6), (c) only; A48 (7).
+
+**2026-12-06: scenario test of a release linking a symbol library part's footprint to the footprint library beside it (A116), placing from an integrated library on a sheet in a minimized editor window (A120), putting the focus back after a view_type refusal (A129), and saying what an empty schematic read looked at (A67 (g)), on a small 2-layer project and a downloaded vendor library pair**
+Release: `bin\0.8.0-20261206-083001` (build `0.8.0-ad25-20261206-083001 3b17a5f`).
+
+1. A116 held. A downloaded vendor pair (one symbol, one footprint of the same name; the
+   symbol's footprint link names no library at all, `DatafileLink.Location` empty), copied
+   to six folders, with a copy of the same `.PcbLib` in another folder added to the
+   project. One `edit_schematic` call, six `place_component`, `save=true`, `applied` 6. Read
+   by script from the placed parts, and again after `reload_document`: the pair's part
+   linked to the `.PcbLib` beside it, not to the project's copy; a symbol whose link named
+   the other folder's copy by full path (made by `create_symbols_batch`, saved) relinked
+   beside; a `.PcbLib` of another name, the only one beside holding the footprint, used;
+   a `.PcbLib` beside that does not hold it, two beside that both hold it, and none beside:
+   link left as the symbol had it. Each current. `footprint_libraries` gave the three
+   relinked parts' paths, as read.
+2. A116: the three parts left as the symbol had them are missing from
+   `footprint_libraries` (the item's decision: given for every part placed from a
+   `.SchLib`, read back). Their link names no library, so the result says nothing for
+   exactly the case where Altium will pick a library by name itself (here the project held
+   a copy of the same name). Expected an entry for each, empty or with a note that no
+   library is named. Reported success.
+3. Minor, near A42/A61: the four `.SchLib` files the call opened itself were left open in
+   Altium and marked modified (`list_open_documents`), nothing in them changed (file hashes
+   the same). One the session had opened by script before the call was not marked. Closing
+   them would ask to save a library the call never changed.
+4. A120 held. A sheet in a second editor window (`Client:NewDocumentForm`), that window
+   minimized (`IsIconic` true), another project's sheet in front in the main window (read by
+   script): `place_component` from a copied vendor `.IntLib` placed the part on that sheet,
+   `applied` 1, no error; by script at the position given, its source library the
+   `.IntLib`, Design Item ID set, footprint current; the window restored and its sheet
+   focused, as the item decided. Again with a board in front of the sheet in that window,
+   minimized: two parts from two `.IntLib`s, one rotated, both placed as asked. The error
+   path (naming the document in front) was not reached.
+5. A129 held. The second window's sheet focused, the main window showing another sheet:
+   `get_screenshot(view_type="sch")` refused as A90's fix makes it, twice; the focus read by
+   script after each, still the second window's sheet. A following
+   `target="document:<main window's sheet>"` captured it, `switched_document` false, and
+   the focus stayed where it was.
+6. `get_screenshot(target="document:<sheet>")` returned a picture with another program's
+   window in it: a taskbar hover preview of a browser, over the lower middle of the editing
+   area. No warning, `success` true. The description says Altium's own windows over a
+   capture are checked; a window of another program over the area is not, and its content
+   (here a page of the user's) goes into the image and to the caller. Near A90.
+7. A67 (g) held. With a `.SchLib` in front: "No schematic data found: the focused project is
+   Free Documents, with 0 schematic sheets: a library or a document outside a project in
+   front is such a project. ... focus the project, or open one of its sheets, and call
+   again." Following it (the project's sheet in front) the same call gave both parts, and an
+   unknown designator under `missing_designators`; an unknown one alone gives `components`
+   [] and `missing_designators`, no error. A new project with two empty sheets, one closed,
+   the other in front: "... with 2 schematic sheets, 1 of them open, and none gave a
+   component ...".
+8. Minor, A67 (g): in that last case the message's advice, "focus the project, or open one of
+   its sheets, and call again", does not apply: the project was focused and its sheets were
+   read; they hold no component. The advice could be given only when the focused project has
+   no sheet (the library case).
+9. A modal "Unsaved Changes" box of Altium's (class `HwndWrapper[DefaultDomain;;...]`, WPF;
+   Save / Don't Save / Cancel), put up when the second editor window was closed with a
+   modified sheet in it: `get_altium_windows` listed it as a modal dialog,
+   `list_open_documents` failed "Altium did not start the command", but
+   `answer_altium_message` answered "No Altium message is open". So the tool meant for
+   answering such a question cannot see it, and the button the user would need ("Don't
+   Save") cannot be pressed through the server. Workaround: `dismiss_dialog` (its close box,
+   Cancel), then the sheet's flag cleared by script and the window closed again. Near A29/A34.
+10. Lesson for the fork's sessions: 26 folders `*_live_*` (`intlib_live_`, and others) from
+   live tests between 2026-11-12 and today remain in `%TEMP%`, though the tests' cleanup
+   removes them with `ignore_errors`; Altium probably still held a file when it ran.
+   Session: 52 calls, 0 errors, 34.5k characters, 23 `run_altium_script` (open, second
+   window, read links and parts, focus, close).

@@ -3684,3 +3684,5 @@ Release: `bin\0.8.0-20261206-083001` (build `0.8.0-ad25-20261206-083001 3b17a5f`
    removes them with `ignore_errors`; Altium probably still held a file when it ran.
    Session: 52 calls, 0 errors, 34.5k characters, 23 `run_altium_script` (open, second
    window, read links and parts, focus, close).
+
+Sorted into A116 (1, 2), back to Open; A131 (3), new; A133 (6), new; A132 (8), new; A34 (9), met again; A134 (10), new. Held: A120 (4); A129 (5); A67 (7), (g) only.

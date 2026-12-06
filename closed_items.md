@@ -4502,6 +4502,134 @@ build), point 7: a script removing a No-ERC marker with `RemoveSchObject` and no
 `SCHM_PrimitiveRegistration` got `warnings` naming the line; with the notice sent, none;
 with the name only in a comment, still warned.
 
+### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - CLOSED 2026-12-06
+
+Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.
+With the documents split over two editor windows, `place_component` from an `.IntLib` placed
+its part once, right after a script's `Client.ShowDocument` of the sheet; the next call, one
+`place_component` and 16 wire and port ops, answered `success` false, `applied` 17, each
+`place_component` "could not bring the sheet to the front to place ... from ...IntLib", the
+wires and ports placed without their parts. Two retries after `Client.ShowDocument` failed
+alike; `Client.CurrentView` named another document each time (a sheet opened by `OpenSchDoc`,
+a library `search_library_symbol` had opened, a board). Reported as a failure, half applied.
+Workaround: 11 parts by script, `Replicate` of a part of the same symbol on the sheet,
+`MoveToXY`, `RotateBy90`, designator and comment set, `RegisterSchObjectInContainer`; each copy
+got a new `UniqueId`, kept the library link and compiled right. Near A61, and A90's
+second-window case is this one's.
+
+Proposed: a probe of what brings a document in a second window to the front first.
+
+Decided 2026-12-05 by the owner (Run 2026-12-01, group 6): taken, a probe first. Not found:
+stays Open with what was tried, and the op's error names the document Altium shows.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `list_open_documents`
+gives each open document's path, kind, `modified` and `active` (the document of
+`Client.CurrentView`, which named another document in the entry), not the editor window it is
+in. `get_screenshot(target="document:<name>")` finds a document's editing area by its window
+title among the main window's views and refuses one not visible there, naming those that are
+(A90): for group 6, a way the op's error can name the documents Altium shows.
+
+Probe 2026-12-06 (a second editor window made by `Client:NewDocumentForm`, as A90's test):
+Altium disagrees with the plan's premise. A sheet in a second window that is not minimized
+was brought to the front and placed on every time, 5 of 5: with the main window showing
+another sheet, a board or a `.SchLib`, and with the sheet behind another tab of the second
+window. Only a minimized editor window failed, with the item's message. Whether the entry's
+window was minimized is not known; it is the one case found that fails. Tried and not needed:
+`IServerDocument.Focus` (no effect on a minimized window); a document view has no `Focus` in
+DelphiScript, and a script has no Windows API (`FindWindow` undeclared).
+
+Cause: `Client.ShowDocument` leaves Altium's focus where it was when the editor window that
+holds the document is minimized, and `IntegratedLibraryManager.PlaceLibraryComponent` places
+only on the schematic in front, so `PlaceIntLibComponent` refused each part.
+
+Fix: when an op places from an `.IntLib`, `edit_schematic` looks for a minimized Altium editor
+window (`TDocumentForm`) holding a tab of the sheet, shown or behind another tab, by its child
+windows' titles (`screenshot_target.holds_document`, no call to Altium), and restores it
+(`_restore_editor_window_of`) before the script runs. Where the sheet still cannot be brought
+to the front, the op's error names the document Altium has in front (`Client.CurrentView`).
+No new argument or key; no description changed. `build_schematic` places on a sheet it makes
+in front, and is left as it is.
+
+Test before: `tests/test_live_sch_second_window.py` (copies of three sheets of an Altium
+example and of an `.IntLib` it ships; the sheet behind another tab of a second editor window,
+that window minimized, a sheet of the main window shown; the part read back by script): 1 of
+1 failed: "the part is not on Second.SchDoc: ... could not bring the sheet to the front to
+place QTouchButton from ...QTouch.IntLib". After: 1/1 OK. Live tests of the tools touched:
+libraries and multipart 13 of 14 OK, the one failure (multipart's
+`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
+focus) the same on the code before the fix; screenshot view_document 1/1 OK; screenshot_fit
+0 of 2 (the A3 sheet's border measured 1.12, not 1.41), the same on the code before the fix.
+Offline: 991 OK, `tests.test_screenshot_target` one test more.
+
+Fixed in `bd8743c`, released in
+`build-20261206-083001`.
+
+Decided 2026-12-06 by the run, not the owner: the window is left restored after the edit, not
+minimized again, because the sheet must be in front for Altium to place on it, and the
+bring-to-front leaves it focused as it does a sheet of the main window.
+Decided 2026-12-06 by the run, not the owner: the op's error names the document in front
+though a way was found, because a case not met here may still fail and the old message named
+nothing; the main window's other documents are not listed, the smaller change.
+
+Held 2026-12-06: build 0.8.0-20261206-083001, findings 2026-12-06 (third entry), point 4: a
+sheet in a second editor window, that window minimized and another project's sheet in front
+in the main window (read by script): `place_component` from a copied vendor `.IntLib` placed
+the part on that sheet, `applied` 1, no error; read by script at the position given, its
+source library the `.IntLib`, Design Item ID set, footprint current; the window restored and
+its sheet focused, as decided above. Again with a board in front of the sheet in that window,
+minimized: two parts from two `.IntLib`s, one rotated, both placed as asked. The error path
+(naming the document in front) was not reached.
+
+### A129 - `get_screenshot`'s refusal of a `view_type` capture leaves Altium's focus moved, unsaid - CLOSED 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (second, the scenario test of build
+`0.8.0-20261206-041220`), point 2, on A90's fix. With a sheet focused in Altium's second
+editor window and another shown in the main window, `get_screenshot(view_type="sch")`
+refused as A90's fix makes it ("Nothing was captured"), but after the refusal the main
+window's sheet was focused (read by script before and after), twice out of two. A following
+`target="document:..."` capture of the main window's sheet then reported `switched_document`
+false and `restored_document` null: true for the state it met, not for the state the user
+left. Reported failure, with nothing about the focus.
+
+Proposed: the refusal puts the focus back where it found it, or says it moved.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 6, test first, because it is
+small and in A90's own refusal path.
+
+Cause: the capture brings Altium's main window to the front to copy it, and Altium then
+focuses the document that window shows; Altium's script had left the focus on the sheet of
+the second window (its `focused_document` in the refusal). Fix: the script's answer to
+`take_view_screenshot` adds the focused document's path (`focused_path`, not in the tool's
+result), and after A90's refusal the server runs `focus_document` on it and gives the
+foreground back. Where Altium's focus is then not on it, or the call fails, the refusal ends
+"Altium's focus moved to <document> and could not be put back on <name>"
+(`screenshot_target.focus_not_restored`). No new argument or key; no description changed.
+Only A90's refusal puts it back: the other refusals of the old form (a window over Altium's
+frame) are left as they are.
+
+Test before: `tests/test_live_screenshot_view_document.py`, a new
+`test_b_a_refusal_leaves_the_focus_where_it_was` (A90's set-up: the second editor window,
+its sheet focused; the focused document read by script before and after): 1 of 1 failed:
+"after the refusal Altium has ...MainWin.SchDoc focused, not SecondWin.SchDoc as before the
+call". After: the module 2/2 OK, twice; screenshot_fit 0 of 2 (the A3 sheet's border measured
+1.12, not 1.41), as on every build since the update (A84). Offline: 997 OK,
+`tests.test_screenshot_target` one test more.
+
+Fixed in `3b17a5f`, released in
+`build-20261206-083001`.
+
+Decided 2026-12-06 by the run, not the owner: the focus goes back on the document Altium's
+script reported focused (after its own focusing for the view_type), not one read before the
+call, because the script focuses a document of the asked kind by design and that is the
+state the refusal names; no extra call on every capture, the smaller change.
+
+Held 2026-12-06: build 0.8.0-20261206-083001, findings 2026-12-06 (third entry), point 5: the
+second window's sheet focused and the main window showing another sheet,
+`get_screenshot(view_type="sch")` refused as A90's fix makes it, twice, the focus read by
+script after each still on the second window's sheet; a following
+`target="document:<main window's sheet>"` captured it, `switched_document` false, and the
+focus stayed where it was.
+
 ## Not items
 
 ## Run 2026-11-14

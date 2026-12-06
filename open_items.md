@@ -12,7 +12,16 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A116 to A118, A121, A122, A125, A130 to A134.** Sorted
+2026-12-06, the third entry of 2026-12-06 (the scenario test of group 6's build,
+`build-20261206-083001`): A120 and A129 held and closed; A67 (g) held, A67 open for its
+other parts; A116 back to Open, its relinking holding and its `footprint_libraries`
+leaving out the parts whose link it kept, taken again into the run as A116 again (2) with
+A132, new (A67 (g)'s empty read advises focusing a project already focused), into group 6
+again (2); A131, new (`edit_schematic` leaves the `.SchLib` files it opened marked
+modified), taken into group 7 beside A42; A133, new (a capture takes in another program's
+window over the area), and A134, new (live tests' folders left in `%TEMP%`), for the owner;
+A34 met again (the message tool cannot see Altium's WPF "Unsaved Changes" box). Sorted
 2026-12-06, the second entry of 2026-12-06 (the scenario test of group 5's build,
 `build-20261206-041220`): A90, A91, A127, A128 and A48 held and closed; A64 (c) and A63 (c)
 held, both items open for their other parts; A129, new (A90's refused capture leaves the
@@ -501,6 +510,9 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
   - A129, taken in from group 5's scenario test (2026-12-06): A90's refused `view_type`
     capture leaves Altium's focus moved and says nothing; small and in A90's own refusal
     path. Test first. Files: the screenshot code, tests.
+  - Again (2), 2026-12-06: A116's `footprint_libraries` left out the parts whose link it
+    kept as the symbol had it (group 6's check, findings 2026-12-06 third entry, point 2);
+    fixed again with A132 (point 8), and checked again before group 7.
 - **Group 7, small results that mislead** (by the opening answer; `server/main.py`, the
   stackup, schematic and routing modules and their `.pas`): A37, A68, A42, A36, A23. Cost:
   five Sonnet subagents, a release, a scenario test.
@@ -522,6 +534,10 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
   - A23: a connection's end named as a pad whenever it lies on a pad's centre, whatever
     the call was given. Test first: a read by `nets` and a whole-board read; `from_pad`
     and `to_pad` null today.
+  - A131, taken in from group 6's scenario test (2026-12-06): the `.SchLib` files
+    `edit_schematic` opened itself are left open and marked modified, nothing in them
+    changed; small and the same slip as A42's, done beside it. Test first. Files:
+    `server/main.py`, the schematic `.pas`, tests.
 - **Group 8, `run_altium_script`'s pitfalls** (by the opening answer; `server/sandbox.py`
   or the lint's module after the update, `server/main.py`'s wedge and error reports,
   `docs/recipes.md`, the tool's description): A99, A100 with A64 (d) and A114, A53, A112,
@@ -1057,18 +1073,33 @@ stand where these do not change them):
   session: pushed, copied, venv built, registered in both projects, tag pushed, release
   page with no files. The listing: +236 characters (+0.11%), most of it A116's. Waiting
   items given their commit and this build. A129 in `3b17a5f`.
-- [ ] Group 6: scenario test (session id: `2d7ba81c-f3ed-478b-83a4-60344986cbf4`), its outcome sorted
+- [x] Group 6: scenario test (session id: `2d7ba81c-f3ed-478b-83a4-60344986cbf4`), its outcome sorted
   Next session's start (the owner moved the session 2026-12-06 after group 6's release):
   build `0.8.0-20261206-083001` registered in both projects, nothing running. Launchers,
   the brief rules file and helper scripts (`modflag.py`: list or clear the resident
   projects' modified flag before a restart; `opendocs.py`; `listing.py`; `move_item.py`)
   in `%LOCALAPPDATA%\altium-mcp\checks`; `restart_altium.ps1 -Tag <t>` there restarts Altium.
+  Altium not restarted: started fresh since (314 MB, its home page only, no document open or
+  modified, read by script), 2025 MB free; decided 2026-12-06 by the run, not the owner,
+  because nothing of the live tests was left in it. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-083001.ps1` (`-Resume` for a resume).
+  Started 08:40 as pid 19576, watched by `watch.py`; ended 08:49:46, EXIT 0, not resumed (10
+  minutes, 109 turns, $4.25); its entry committed in `6e31833`. Sorted by one default-model
+  subagent (118,197 tokens, 3 minutes, 36 calls), as decided: A120 and A129 held and closed, A67 (g) held;
+  A116 back to Open (`footprint_libraries` left out the parts whose link it kept, point 2),
+  taken again below with A132, new (point 8); A131, new (point 3), into group 7; A133 and
+  A134, new, for the owner; A34 met again. The release page's scenario line replaced.
+- [ ] A116 again (2): committed
+- [ ] A132: committed
+- [ ] Group 6 again (2): tests and release (build: )
+- [ ] Group 6 again (2): scenario test (session id: ), its outcome sorted
 - [x] A37: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 93,471 tokens, 3
   minutes, 22 calls. Taken before groups 3 to 6, decided 2026-12-05 by the run, not the
   owner, because it needs no Altium. `test_layer_stack` 39/39, offline 921/921; no
   description change. A48 in `f683a9a`.
 - [ ] A68: committed
+- [ ] A131: committed
 - [ ] A42: committed
 - [ ] A36: committed
 - [ ] A23: committed
@@ -1740,6 +1771,16 @@ Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
 `0.8.0-20261205-201347`, (e): two resident script projects open at the start of the
 scenario test and the focus on one of them, no design project open.
 
+Met again 2026-12-06 (findings 2026-12-06, third entry, point 9), build
+`0.8.0-20261206-083001`, the message tool: a modal "Unsaved Changes" box of Altium's (WPF,
+class `HwndWrapper[DefaultDomain;;...]`; Save / Don't Save / Cancel), put up when a second
+editor window was closed with a modified sheet in it, was listed by `get_altium_windows` as
+a modal dialog; `list_open_documents` failed "Altium did not start the command", and
+`answer_altium_message` answered "No Altium message is open". The tool meant for such a
+question cannot see it, and "Don't Save" cannot be pressed through the server. Workaround:
+`dismiss_dialog` (its close box, Cancel), then the sheet's flag cleared by script and the
+window closed again. Near A29.
+
 ### A86 - Every tool drops an argument it does not have, without a word - OPEN 2026-11-23
 
 From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
@@ -2223,6 +2264,14 @@ holds (the project's sheet shown, its project focused, the designator read);
 `tests.test_schematic_data_message` (new, bridge faked, 5 tests, added to `tests.yml`) 5/5;
 offline 996/996. Nothing of Altium's left open by the tests. A67 stays Open for its other
 parts.
+
+Held 2026-12-06: build 0.8.0-20261206-083001, findings 2026-12-06 (third entry), point 7:
+(g) held: with a `.SchLib` in front the empty read named the focused project, Free
+Documents, with 0 schematic sheets, and said to focus the project or open one of its sheets;
+following it (the project's sheet in front) the same call gave both parts, and an unknown
+designator under `missing_designators`; a new project with two empty sheets, one open, read
+"with 2 schematic sheets, 1 of them open, and none gave a component". The advice in that last
+case does not apply (point 8): A132. A67 stays Open for its other parts.
 
 (h) `query_objects` gives a via's box with its mask expansion (a 24 mil via, bounds 32 mil
 across) where `objects_in_area` gives its size, 24; neither description says which (findings
@@ -2917,6 +2966,146 @@ not list it, so a caller learns of it only from the server's code or a dump.
 Proposed: one line in the description, or left as it is; the owner's call because of the
 token rule (the description grows). Not decided; not taken into the run of 2026-12-01.
 
+### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
+`place_component` from a downloaded vendor `.SchLib` linked the part's footprint to a
+`.PcbLib` of the same name in another folder, not the one beside the `.SchLib` that its
+sibling parts on the sheet use. Reported success; seen only by reading the placed part's
+`PCBLIB` implementation by script, fixed by `ClearAllDatafileLinks` and
+`AddDataFileLink(name, path, 'PCBLib')` (A69 (d)'s way; A56's `set_footprint` op, closed, does
+it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
+
+Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
+linked path returned.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because the link
+was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
+footprint, else as now, and the op's result names the path linked.
+
+Cause: `PlaceSchComponent` replicates the library symbol and keeps its footprint links as
+stored: a link by the library's file name alone (as Altium's own example symbols and vendor
+pairs have it), which Altium resolves to the first library of that name the project, the
+installed libraries or the search path reach, or a full path that may name another folder's
+copy. Nothing looked beside the `.SchLib`, and the result did not say what was linked.
+
+Fix: `edit_schematic` reads the symbol's footprint models from the saved `.SchLib` offline
+(new `schlib_file.py`) when its folder holds a `.PcbLib`. Each footprint not already linked
+into that folder goes to the `.PcbLib` there that holds it (`pcblib_file.holds_footprint`):
+the one the link names by file name first, else the only one that holds it. The PLACE line
+carries `FP|n|model|path…`, and the script relinks each of those models on the placed part
+(`ClearAllDatafileLinks`, `AddDataFileLink(name, path, 'PCBLib')`, `UseComponentLibrary`
+false, its current mark kept), reading the link back (an error when it did not take). With
+nothing beside that holds it, the link is left as the symbol has it. The result gains
+`footprint_libraries` {designator: the library its current footprint links to, read back}
+for parts placed from a `.SchLib`. `.IntLib` and DbLib parts are left as they were.
+`edit_schematic`'s description grew 261 characters.
+
+Test before: `tests/test_live_place_footprint_link.py` (copies of an Altium example's
+libraries: a vendor folder with its `.SchLib` and `.PcbLib`, the same `.PcbLib` in another
+folder added to the project, a second vendor folder whose symbol `create_symbols_batch`
+linked to the other folder by path, and a folder with no `.PcbLib`), read through Altium from
+the placed parts: 3 of 3 failed: "the footprint is not linked to the .PcbLib beside the
+.SchLib" (linked by file name only); "the footprint is still linked to the other folder's
+library"; and no `footprint_libraries` in the result. After: 3/3 OK. Live tests of
+place_component and set_footprint: libraries, multipart, body_lock, set_footprint and
+spec_file, 19 of 20 OK. The one failure (multipart's
+`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
+focus) fails the same way on the code before the fix. Offline: 990 OK, with the new
+`tests.test_schlib_file` (5).
+
+Fixed in `6b7dd54`, released in
+`build-20261206-083001`.
+
+Decided 2026-12-06 by the run, not the owner: "beside" is a `.PcbLib` in the `.SchLib`'s own
+folder, the one named by the link's file name first, else the only one there that holds the
+footprint; with several and none named, the link is left as it is, because a guess between
+libraries would be the same silent wrong link.
+Decided 2026-12-06 by the run, not the owner: `footprint_libraries` is given for every part
+placed from a `.SchLib` (not only those relinked), read back from the placed part, because a
+link left as the symbol had it is the case the caller needs to see.
+Decided 2026-12-06 by the run, not the owner: `build_schematic`, which places from a `.SchLib`
+the same way, is left as it is, because the plan names `place_component` only; it may meet
+the same link.
+
+Failed 2026-12-06: the scenario test of build 0.8.0-20261206-083001 (findings 2026-12-06,
+third entry, points 1 and 2). The relinking held (point 1): a downloaded vendor pair (one
+symbol, one footprint of the same name, the symbol's link naming no library) copied to six
+folders, a copy of the same `.PcbLib` in another folder added to the project, six
+`place_component` in one `edit_schematic` call, `save=true`, `applied` 6; read by script
+from the placed parts and again after `reload_document`: the pair's part linked to the
+`.PcbLib` beside it, not the project's copy; a symbol linked by full path to the other
+folder's copy relinked beside; a `.PcbLib` of another name, the only one beside holding the
+footprint, used; a `.PcbLib` beside that does not hold it, two beside that both hold it, and
+none beside: link left as the symbol had it; each current. Failed (point 2):
+`footprint_libraries` gave the three relinked parts' paths only; the three parts left as the
+symbol had them are missing from it, against the decision above that it is given for every
+part placed from a `.SchLib`, read back. Their link names no library, so the result says
+nothing in exactly the case where Altium picks a library by name itself (here the project
+held a copy of the same name). Expected an entry for each, empty or with a note that no
+library is named. Reported success. Taken again into the run as A116 again (2), with A132,
+before group 7.
+
+### A131 - `edit_schematic` leaves the `.SchLib` files it opened open and marked modified, unchanged - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 3, met in A116's check. After one `edit_schematic` call of
+six `place_component` from `.SchLib` files, the four `.SchLib` files the call opened itself
+were left open in Altium and marked modified (`list_open_documents`), nothing in them
+changed (the files' hashes the same). One the session had opened by script before the call
+was not marked. Closing them would ask to save a library the call never changed. The call's
+result said nothing of them. Near A42 (the same slip: a modified flag left by
+`edit_schematic`) and A61.
+
+Proposed: the libraries the call opened itself are closed, or their modified flag put back,
+when nothing in them changed.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 7 beside A42, test first,
+because it is small and the same slip as A42's (a modified flag left by `edit_schematic`).
+
+### A132 - `get_schematic_data`'s empty read advises focusing the project when it is focused and its sheets were read - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 8, on A67 (g)'s fix. A new project with two empty sheets,
+one closed and the other in front: `get_schematic_data` answered "No schematic data found:
+... with 2 schematic sheets, 1 of them open, and none gave a component ...", then "focus the
+project, or open one of its sheets, and call again". The advice does not apply there: the
+project was focused and its sheets were read; they hold no component. The empty read is
+right; only its advice misleads.
+
+Proposed: the advice given only where the focused project has no sheet or none open (the
+library case).
+
+Decided 2026-12-06 by the run, not the owner: taken into group 6 again (2), test first,
+because it is small and in A67 (g)'s own message.
+
+### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 6. `get_screenshot(target="document:<sheet>")` returned a
+picture with another program's window in it: a taskbar hover preview of a browser, over the
+lower middle of the editing area. `success` true, no warning. The description says Altium's
+own windows over a capture are checked; a window of another program over the area is not,
+and its content (here a page of the user's) goes into the image and to the caller. Near A90
+(closed) and A60.
+
+Proposed: the capture checks the windows of other programs over the area it copies, and
+refuses or warns. Not decided: whether to refuse or warn is the owner's, because the image
+can carry another program's content to the caller; not taken into the run of 2026-12-01.
+
+### A134 - Live tests leave their `*_live_*` folders in %TEMP% - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 10, a lesson for the fork's sessions. 26 folders `*_live_*`
+(`intlib_live_` and others) from live tests run between 2026-11-12 and 2026-12-06 remain in
+`%TEMP%`, though the tests' cleanup removes them with `ignore_errors`; Altium probably still
+held a file in them when the cleanup ran, so the removal failed unsaid. Near A44 (a live
+test leaves a library open in Altium).
+
+Proposed: a live test closes in Altium what it opened from its folder before removing it,
+and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
+the owner.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3182,177 +3371,3 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
-
-### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
-`place_component` from a downloaded vendor `.SchLib` linked the part's footprint to a
-`.PcbLib` of the same name in another folder, not the one beside the `.SchLib` that its
-sibling parts on the sheet use. Reported success; seen only by reading the placed part's
-`PCBLIB` implementation by script, fixed by `ClearAllDatafileLinks` and
-`AddDataFileLink(name, path, 'PCBLib')` (A69 (d)'s way; A56's `set_footprint` op, closed, does
-it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
-
-Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
-linked path returned.
-
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because the link
-was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
-footprint, else as now, and the op's result names the path linked.
-
-Cause: `PlaceSchComponent` replicates the library symbol and keeps its footprint links as
-stored: a link by the library's file name alone (as Altium's own example symbols and vendor
-pairs have it), which Altium resolves to the first library of that name the project, the
-installed libraries or the search path reach, or a full path that may name another folder's
-copy. Nothing looked beside the `.SchLib`, and the result did not say what was linked.
-
-Fix: `edit_schematic` reads the symbol's footprint models from the saved `.SchLib` offline
-(new `schlib_file.py`) when its folder holds a `.PcbLib`. Each footprint not already linked
-into that folder goes to the `.PcbLib` there that holds it (`pcblib_file.holds_footprint`):
-the one the link names by file name first, else the only one that holds it. The PLACE line
-carries `FP|n|model|path…`, and the script relinks each of those models on the placed part
-(`ClearAllDatafileLinks`, `AddDataFileLink(name, path, 'PCBLib')`, `UseComponentLibrary`
-false, its current mark kept), reading the link back (an error when it did not take). With
-nothing beside that holds it, the link is left as the symbol has it. The result gains
-`footprint_libraries` {designator: the library its current footprint links to, read back}
-for parts placed from a `.SchLib`. `.IntLib` and DbLib parts are left as they were.
-`edit_schematic`'s description grew 261 characters.
-
-Test before: `tests/test_live_place_footprint_link.py` (copies of an Altium example's
-libraries: a vendor folder with its `.SchLib` and `.PcbLib`, the same `.PcbLib` in another
-folder added to the project, a second vendor folder whose symbol `create_symbols_batch`
-linked to the other folder by path, and a folder with no `.PcbLib`), read through Altium from
-the placed parts: 3 of 3 failed: "the footprint is not linked to the .PcbLib beside the
-.SchLib" (linked by file name only); "the footprint is still linked to the other folder's
-library"; and no `footprint_libraries` in the result. After: 3/3 OK. Live tests of
-place_component and set_footprint: libraries, multipart, body_lock, set_footprint and
-spec_file, 19 of 20 OK. The one failure (multipart's
-`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
-focus) fails the same way on the code before the fix. Offline: 990 OK, with the new
-`tests.test_schlib_file` (5).
-
-Fixed in `6b7dd54`, released in
-`build-20261206-083001`.
-
-Decided 2026-12-06 by the run, not the owner: "beside" is a `.PcbLib` in the `.SchLib`'s own
-folder, the one named by the link's file name first, else the only one there that holds the
-footprint; with several and none named, the link is left as it is, because a guess between
-libraries would be the same silent wrong link.
-Decided 2026-12-06 by the run, not the owner: `footprint_libraries` is given for every part
-placed from a `.SchLib` (not only those relinked), read back from the placed part, because a
-link left as the symbol had it is the case the caller needs to see.
-Decided 2026-12-06 by the run, not the owner: `build_schematic`, which places from a `.SchLib`
-the same way, is left as it is, because the plan names `place_component` only; it may meet
-the same link.
-
-### A120 - `edit_schematic` cannot bring a sheet in Altium's second editor window to the front - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-02 ("parts added to two existing sheets", point 1), build `0.7.0-20261115-172812`.
-With the documents split over two editor windows, `place_component` from an `.IntLib` placed
-its part once, right after a script's `Client.ShowDocument` of the sheet; the next call, one
-`place_component` and 16 wire and port ops, answered `success` false, `applied` 17, each
-`place_component` "could not bring the sheet to the front to place ... from ...IntLib", the
-wires and ports placed without their parts. Two retries after `Client.ShowDocument` failed
-alike; `Client.CurrentView` named another document each time (a sheet opened by `OpenSchDoc`,
-a library `search_library_symbol` had opened, a board). Reported as a failure, half applied.
-Workaround: 11 parts by script, `Replicate` of a part of the same symbol on the sheet,
-`MoveToXY`, `RotateBy90`, designator and comment set, `RegisterSchObjectInContainer`; each copy
-got a new `UniqueId`, kept the library link and compiled right. Near A61, and A90's
-second-window case is this one's.
-
-Proposed: a probe of what brings a document in a second window to the front first.
-
-Decided 2026-12-05 by the owner (Run 2026-12-01, group 6): taken, a probe first. Not found:
-stays Open with what was tried, and the op's error names the document Altium shows.
-
-Checked 2026-12-05 after the update (R1), code: not met. Upstream's `list_open_documents`
-gives each open document's path, kind, `modified` and `active` (the document of
-`Client.CurrentView`, which named another document in the entry), not the editor window it is
-in. `get_screenshot(target="document:<name>")` finds a document's editing area by its window
-title among the main window's views and refuses one not visible there, naming those that are
-(A90): for group 6, a way the op's error can name the documents Altium shows.
-
-Probe 2026-12-06 (a second editor window made by `Client:NewDocumentForm`, as A90's test):
-Altium disagrees with the plan's premise. A sheet in a second window that is not minimized
-was brought to the front and placed on every time, 5 of 5: with the main window showing
-another sheet, a board or a `.SchLib`, and with the sheet behind another tab of the second
-window. Only a minimized editor window failed, with the item's message. Whether the entry's
-window was minimized is not known; it is the one case found that fails. Tried and not needed:
-`IServerDocument.Focus` (no effect on a minimized window); a document view has no `Focus` in
-DelphiScript, and a script has no Windows API (`FindWindow` undeclared).
-
-Cause: `Client.ShowDocument` leaves Altium's focus where it was when the editor window that
-holds the document is minimized, and `IntegratedLibraryManager.PlaceLibraryComponent` places
-only on the schematic in front, so `PlaceIntLibComponent` refused each part.
-
-Fix: when an op places from an `.IntLib`, `edit_schematic` looks for a minimized Altium editor
-window (`TDocumentForm`) holding a tab of the sheet, shown or behind another tab, by its child
-windows' titles (`screenshot_target.holds_document`, no call to Altium), and restores it
-(`_restore_editor_window_of`) before the script runs. Where the sheet still cannot be brought
-to the front, the op's error names the document Altium has in front (`Client.CurrentView`).
-No new argument or key; no description changed. `build_schematic` places on a sheet it makes
-in front, and is left as it is.
-
-Test before: `tests/test_live_sch_second_window.py` (copies of three sheets of an Altium
-example and of an `.IntLib` it ships; the sheet behind another tab of a second editor window,
-that window minimized, a sheet of the main window shown; the part read back by script): 1 of
-1 failed: "the part is not on Second.SchDoc: ... could not bring the sheet to the front to
-place QTouchButton from ...QTouch.IntLib". After: 1/1 OK. Live tests of the tools touched:
-libraries and multipart 13 of 14 OK, the one failure (multipart's
-`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
-focus) the same on the code before the fix; screenshot view_document 1/1 OK; screenshot_fit
-0 of 2 (the A3 sheet's border measured 1.12, not 1.41), the same on the code before the fix.
-Offline: 991 OK, `tests.test_screenshot_target` one test more.
-
-Fixed in `bd8743c`, released in
-`build-20261206-083001`.
-
-Decided 2026-12-06 by the run, not the owner: the window is left restored after the edit, not
-minimized again, because the sheet must be in front for Altium to place on it, and the
-bring-to-front leaves it focused as it does a sheet of the main window.
-Decided 2026-12-06 by the run, not the owner: the op's error names the document in front
-though a way was found, because a case not met here may still fail and the old message named
-nothing; the main window's other documents are not listed, the smaller change.
-
-### A129 - `get_screenshot`'s refusal of a `view_type` capture leaves Altium's focus moved, unsaid - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-06 (second, the scenario test of build
-`0.8.0-20261206-041220`), point 2, on A90's fix. With a sheet focused in Altium's second
-editor window and another shown in the main window, `get_screenshot(view_type="sch")`
-refused as A90's fix makes it ("Nothing was captured"), but after the refusal the main
-window's sheet was focused (read by script before and after), twice out of two. A following
-`target="document:..."` capture of the main window's sheet then reported `switched_document`
-false and `restored_document` null: true for the state it met, not for the state the user
-left. Reported failure, with nothing about the focus.
-
-Proposed: the refusal puts the focus back where it found it, or says it moved.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 6, test first, because it is
-small and in A90's own refusal path.
-
-Cause: the capture brings Altium's main window to the front to copy it, and Altium then
-focuses the document that window shows; Altium's script had left the focus on the sheet of
-the second window (its `focused_document` in the refusal). Fix: the script's answer to
-`take_view_screenshot` adds the focused document's path (`focused_path`, not in the tool's
-result), and after A90's refusal the server runs `focus_document` on it and gives the
-foreground back. Where Altium's focus is then not on it, or the call fails, the refusal ends
-"Altium's focus moved to <document> and could not be put back on <name>"
-(`screenshot_target.focus_not_restored`). No new argument or key; no description changed.
-Only A90's refusal puts it back: the other refusals of the old form (a window over Altium's
-frame) are left as they are.
-
-Test before: `tests/test_live_screenshot_view_document.py`, a new
-`test_b_a_refusal_leaves_the_focus_where_it_was` (A90's set-up: the second editor window,
-its sheet focused; the focused document read by script before and after): 1 of 1 failed:
-"after the refusal Altium has ...MainWin.SchDoc focused, not SecondWin.SchDoc as before the
-call". After: the module 2/2 OK, twice; screenshot_fit 0 of 2 (the A3 sheet's border measured
-1.12, not 1.41), as on every build since the update (A84). Offline: 997 OK,
-`tests.test_screenshot_target` one test more.
-
-Fixed in `3b17a5f`, released in
-`build-20261206-083001`.
-
-Decided 2026-12-06 by the run, not the owner: the focus goes back on the document Altium's
-script reported focused (after its own focusing for the view_type), not one read before the
-call, because the script focuses a document of the asked kind by design and that is the
-state the refusal names; no extra call on every capture, the smaller change.

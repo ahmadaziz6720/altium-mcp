@@ -3722,3 +3722,45 @@ Release `bin\0.8.0-20261206-090508` (`0.8.0-ad25-20261206-090508 c50d85b`).
    focus, close); largest `list_open_documents` 2.5k.
 
 Sorted into A131 (2), met again; A61 (4), met again; A132 (5), in its Held line. Held: A116 (1); A132 (3).
+
+**2026-12-06: scenario test of a release removing one object per `delete_at` op (A68), closing the symbol libraries `edit_schematic` opened (A131), keeping the flag of a sheet nothing was applied to (A42), finding a board open under its 8.3 path (A36) and naming the pads of a net's or the whole board's connections (A23)**
+
+Release `bin\0.8.0-20261206-115024` (`0.8.0-ad25-20261206-115024 17d6ae5`).
+
+1. A68 held. Two no-ERC markers and two junctions at one point of a small sheet, two
+   overlapping wires through another (`edit_schematic` `add_*`, counted by script): one
+   `delete_at no_erc` left one, `applied` 1, warning "operation 1: 1 more no_erc at that
+   point remain; repeat the op to remove them"; the next removed the last with no warning;
+   a third was an error "nothing of kind no_erc at that point". Junctions the same within one
+   call (warning on the first op only). `delete_at wire` removed one of the two wires (the
+   one listed first by the iterator), warning "1 more wire".
+2. A131 held. A copy of a vendor `.SchLib` opened by script first (not modified), then one
+   `edit_schematic` of four `place_component` from four copies of it (a same-name `.PcbLib`
+   beside, a differently named one, none, and the one held open): `applied` 4; afterwards
+   (`list_open_documents`) the three libraries the call opened were closed, the one open
+   before still open and not modified; the four files unchanged on disk.
+   `footprint_libraries` as before (A116).
+3. A42 held. A clean sheet, one `place_component` of a symbol not in the library: `applied` 0,
+   the sheet not modified, and the library the op opened not left open. An applied call left
+   the sheet modified (no `save`); an `applied` 0 call on that modified sheet left it
+   modified (script read).
+4. A36 held. A board closed and opened by script under its 8.3 path: `get_unrouted_connections`
+   with the short, the long and a forward-slash path each answered the same board (a track
+   deleted through the short path showed as an open connection read through the long one);
+   Altium's open documents, counted by script, held one copy. The sandbox's `SaveDoc` with
+   the forward-slash path saved it (file time and hash changed), and with the long
+   backslash path too (flag false after). As the item's "Not covered" says, the result's
+   `board` and `list_open_documents` give the board's 8.3 name.
+5. A23 held. With five tracks of a two-pad net deleted on a small 2-layer board:
+   `get_unrouted_connections` by `nets`, with no filter, and by `designators` each named
+   `from_pad`/`to_pad`; `route_connections(layers=["Bottom Layer"], dry_run=true)`'s failed
+   entry named both pads too ("an end is on Top Layer, not on a routing layer"). Minor: the
+   connection's end Altium gives lies 0.08 mil from the pad's centre (script read) and is
+   named, while the `designators` description says "An end on a pad's centre is named":
+   the server names the pad under an end, which is the better behaviour; the description is
+   narrower than it.
+6. Minor wording: the `delete_at` warning says "1 more no_erc at that point remain" (and
+   "remove them") for one object.
+   Session: 38 calls, 0 errors, 23.6k characters, 15 `run_altium_script` (open, reopen by
+   the short path, pad centres, open documents, counts at the point, `SaveDoc`, close);
+   largest `get_board_summary` 1.8k.

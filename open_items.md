@@ -1048,8 +1048,21 @@ stand where these do not change them):
   window up focused its sheet. After A90's refusal the server now refocuses the document
   Altium's script reported, or the refusal says where the focus moved. Live module 2/2
   twice, offline 997/997; no description change. A67 (g) in `076aad8`.
-- [ ] Group 6: tests and release (build: )
+- [x] Group 6: tests and release (build: `0.8.0-20261206-083001`, `3b17a5f`)
+  Tests by one Sonnet subagent in two legs and the main session in a third, Altium
+  restarted by the main session before each (696 files unchanged by hash, the resident
+  projects' flags cleared by script first): 67,075 + 73,902 tokens, 26 + 24 minutes, 65
+  calls. Offline 997/997; live every module, all in full but `screenshot_fit` 0/2 (A84)
+  and `multipart` 8/9 (its focus guard); `windows` 9/9. Release steps 1 to 5 by the main
+  session: pushed, copied, venv built, registered in both projects, tag pushed, release
+  page with no files. The listing: +236 characters (+0.11%), most of it A116's. Waiting
+  items given their commit and this build. A129 in `3b17a5f`.
 - [ ] Group 6: scenario test (session id: ), its outcome sorted
+  Next session's start (the owner moved the session 2026-12-06 after group 6's release):
+  build `0.8.0-20261206-083001` registered in both projects, nothing running. Launchers,
+  the brief rules file and helper scripts (`modflag.py`: list or clear the resident
+  projects' modified flag before a restart; `opendocs.py`; `listing.py`; `move_item.py`)
+  in `%LOCALAPPDATA%\altium-mcp\checks`; `restart_altium.ps1 -Tag <t>` there restarts Altium.
 - [x] A37: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 93,471 tokens, 3
   minutes, 22 calls. Taken before groups 3 to 6, decided 2026-12-05 by the run, not the
@@ -2170,8 +2183,8 @@ in the plan, not the owner (Run 2026-12-01, group 6): the message says the proje
 and whether its sheets were open, and that they must be open or the project focused; no new
 argument.
 
-(g) BUILT 2026-12-06, proof: the scenario test (Run 2026-12-01, group 6). Fixed in the commit
-that writes this paragraph.
+(g) BUILT 2026-12-06, proof: the scenario test (Run 2026-12-01, group 6). Fixed in `076aad8`,
+released in `build-20261206-083001`.
 Cause: `get_schematic_data` reads the sheets of the focused project (`GetSchematicData`,
 `schematic_utils.pas`), and the focus step before it (`EnsureDocumentFocused`) is satisfied by
 any schematic document in front, a `.SchLib` included; with a library in front the focused
@@ -3218,7 +3231,8 @@ spec_file, 19 of 20 OK. The one failure (multipart's
 focus) fails the same way on the code before the fix. Offline: 990 OK, with the new
 `tests.test_schlib_file` (5).
 
-Fixed in the commit that moves it here.
+Fixed in `6b7dd54`, released in
+`build-20261206-083001`.
 
 Decided 2026-12-06 by the run, not the owner: "beside" is a `.PcbLib` in the `.SchLib`'s own
 folder, the one named by the link's file name first, else the only one there that holds the
@@ -3290,7 +3304,8 @@ focus) the same on the code before the fix; screenshot view_document 1/1 OK; scr
 0 of 2 (the A3 sheet's border measured 1.12, not 1.41), the same on the code before the fix.
 Offline: 991 OK, `tests.test_screenshot_target` one test more.
 
-Fixed in the commit that moves it here.
+Fixed in `bd8743c`, released in
+`build-20261206-083001`.
 
 Decided 2026-12-06 by the run, not the owner: the window is left restored after the edit, not
 minimized again, because the sheet must be in front for Altium to place on it, and the
@@ -3334,7 +3349,8 @@ call". After: the module 2/2 OK, twice; screenshot_fit 0 of 2 (the A3 sheet's bo
 1.12, not 1.41), as on every build since the update (A84). Offline: 997 OK,
 `tests.test_screenshot_target` one test more.
 
-Fixed in the commit that moves it here.
+Fixed in `3b17a5f`, released in
+`build-20261206-083001`.
 
 Decided 2026-12-06 by the run, not the owner: the focus goes back on the document Altium's
 script reported focused (after its own focusing for the view_type), not one read before the

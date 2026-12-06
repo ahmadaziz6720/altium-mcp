@@ -3766,3 +3766,80 @@ Release `bin\0.8.0-20261206-115024` (`0.8.0-ad25-20261206-115024 17d6ae5`).
    largest `get_board_summary` 1.8k.
 
 Sorted into A135 (5, 6), new. Held: A68 (1); A131 (2); A42 (3); A36 (4); A23 (5).
+
+**2026-12-06: scenario test of a release closing a dialog that holds a sandbox script (A112), naming a query compiler box (A32 (f)), and of the iterator and PreProcess/PostProcess lint (A99, A53), the stack-up dry run (A37) and the recipes marked "not run yet", on a small 2-layer board, a copy of an example board and a new footprint library**
+
+Release `bin\0.8.0-20261206-133918` (`8c8255f`).
+
+1. A112 held. A script `ResetParameters; RunProcess('PCB:Zoom')` (timeout 60) on a board:
+   "no result after 60 s", `recovery` {recovered true, attempts 4, `dialog_closed`
+   {TStringEditDialog, "Zoom Value (0.001x..4x)", closed true}}, the diagnosis naming the
+   dialog; after it `get_altium_windows` listed only the resident form and a probe script
+   ran. About two minutes in all. The box opened on the second screen, not over the main
+   window, and was found there. A stuck run (`Sleep(90000)`, timeout 20) gave "Altium is not
+   responding", `executor_wedged` true and `altium_windows` {`front` {TDocumentForm, the main
+   window's title}, `dialogs` []}; Altium came free by itself after the sleep. A command
+   that waits for a click in the view was not reachable as a stuck case:
+   `RunProcess('PCB:PlaceVia')` returned at once and the next script ran.
+2. A32 (f) held, on a copy of an example board given a hole-size rule whose saved scope was
+   made `(HoleSize > <n>mm)` in the file: a script that only opened it gave `error` "query
+   compiler error", `altium_message` ") expected at Line:2, Char:56. Continue execution?",
+   `location.where` "Altium's query compiler, on a rule scope of the board, not this
+   script", recovered at the first attempt. Minor: `dialogs_dismissed` 0 while the box was
+   answered (`dialog_snapshots` lists its picture). On two copies of a small 2-layer board
+   given the same kind of scope (fresh numbers) the open raised no box at all: Altium did not
+   compile that scope at load there (a script read the bad scope on the board).
+3. New, near A32 (f): `run_drc` on that 2-layer board met the same query compiler box at
+   the check and failed with "Altium is showing a message during 'run_drc' that waits for an
+   answer: 'X2' (#32770, buttons: OK, Cancel): ) expected at Line:2, Char:56. Continue
+   execution?", with nothing saying it is the query compiler on a rule scope (the wording
+   `run_altium_script` now has). `answer_altium_message("OK")` twice brought the same box
+   back each time ("another_message"); `Cancel` let the check finish.
+4. New: the `run_drc` reply that `answer_altium_message` returned once the box was answered
+   is the bridge's raw result, not the tool's: called with `rules=["Hole Size"]`, it listed
+   4 solder mask sliver violations (the filter not applied), with no `ran`, no `report`, the
+   report's `.drc` and `.html` left beside the board, and the `.html` left open in Altium as
+   a document (`list_open_documents` kind `PICKATASK`). Reported as success. A plain
+   `run_drc` on the main board in the same session deleted its report as A5/A96 have it.
+5. A99 held. A script calling `BeginModify`, a property and `EndModify` inside a `while`
+   loop driven by `NextPCBObject` ran with `warnings` "line 17: BeginModify inside the loop
+   over an iterator (line 15, NextPCBObject): ... Collect the targets first (e.g. in a
+   TInterfaceList), destroy the iterator, then change them" (lines right); the same job done
+   collect-first gave no warning.
+6. A53 held. A script starting with a `{ }` comment and its `var` block after it ran with no
+   warning; one `PreProcess` and a `PostProcess` in each branch of an `if/else` ran with the
+   warning "1 PreProcess but 2 PostProcess call(s) in the text: fine if the groups balance at
+   run time ..."; a `PreProcess` with no `PostProcess` was still refused.
+7. A37 held. `set_pcb_layer_stackup(preset="4_layer_1.6mm_7628", dry_run=true)` on a 2-layer
+   stack: `would_change` the two outer coppers (1.4 to 1.378 mil) and the existing
+   dielectric's four values (type to PrePreg, material to FR-4 7628, 60 to 7.874 mil, 4.8 to
+   4.4); `would_add` two layers, each with its copper thickness (0.689) and a `dielectric`
+   (Core FR-4 43.1102 4.6; PrePreg FR-4 7628 7.874 4.4). The real call: `changed` 15,
+   `differences` [], the stack read back as asked. Minor: the dry run lists 16 values and the
+   call counts 15 (which one was not written is not said; perhaps a new layer's value
+   already at Altium's default). Both `would_add` entries say `above` "Bottom Layer"; their
+   order is only the list's.
+8. The recipes marked "Proved by: not run yet" in `docs/recipes.md`: six found, each run once
+   as written on a copy:
+   (a) A100 (a), (b): ran; the coordinate right (`46200000`), but the text is `4620`, not the
+   `4620.00` the section's "Result" line gives (`FmtNum` drops trailing zeros).
+   (b) A100 (e): ran (a track count). Its premise did not appear on this build: right after
+   `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96).
+   (c) A100 (g): ran; the full-circle arc was added (count 1 to 2, radius 2.5, width 5, 0 to
+   360, read back), but at Altium's absolute (1000, 1000) mil, off a board whose origin lies
+   elsewhere: the recipe does not say its coordinates are absolute (`Brd.XOrigin` /
+   `YOrigin` added would put it on the board).
+   (d) A64 (d) held: a new footprint with two regions on Mechanical 15, saved; the recipe
+   gave `removed`, and after `reload_document` `get_footprint_primitives` read one region
+   from the saved file.
+   (e) A114 (a): ran; a clearance rule's net scope read 0 before (an untouched copy) and 2
+   after. On a rule already Any Net, the modify with no value changed moved that rule from
+   priority 4 to 1 of its kind, as the recipe warns. The recipe names
+   `eNetScope_DifferentNets` as another value: "Undeclared identifier" on AD25; Altium's
+   names are `eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and
+   `eNetScope_AnyNet` (2) (`eNetScope_SameNet` not tried).
+   (f) A114 (b): ran; a rule removed, the kind's other four at priorities 1 to 4.
+   Session: 57 calls, 0 errors, 58.2k characters, 34 `run_altium_script` (open, rules for
+   the scope boards, lint cases, recipes, reads back, probes, close); largest
+   `get_pcb_rules` 8.5k, `set_pcb_layer_stackup` 5.0k, `answer_altium_message` 4.2k (the
+   raw DRC reply).

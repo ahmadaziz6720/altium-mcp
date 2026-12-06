@@ -105,7 +105,7 @@ TEMPLATE_GLOBALS = [
     "SandboxLog", "SandboxTick", "SbxSaveUndo", "SbxPreProcess", "SbxPostProcess", "SbxPcbPreProcess",
     "SbxPcbPostProcess", "SbxCloseUndo", "MM", "OpenSchDoc", "SaveDoc", "FmtNum", "FmtMM", "ParseNum",
     "ParseMM", "SbxSnapDocs", "SbxDocState", "SbxNoteDoc", "SbxNoteDocsAfter", "SbxCloseDoc",
-    "SbxProjectUnsaved", "SbxNormPath", "SbxFindDoc", "SbxBody", "Run",
+    "SbxProjectUnsaved", "SbxNormPath", "SbxPathKey", "SbxFindDoc", "SbxBody", "Run",
 ]
 
 # Pascal's reserved words, and the directives and type names that failed the

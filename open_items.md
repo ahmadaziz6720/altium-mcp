@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
+**Open: A11, A15, A23, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
 2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
 `build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
 part placed from a `.SchLib` (null where its link names no library) and the empty read's
@@ -638,6 +638,12 @@ A probe's or a live test's boards are closed by it, unsaved, before it reports, 
 main session lists Altium's open documents after each item that reached Altium (from
 findings 2026-12-06, point 2: two boards of A126's probe were still open at the scenario
 test's start).
+A fix's regression live tests run once, after the fix is complete, and only the methods
+that call the changed code (`--filter-method`), not whole modules; before the fix, one
+sandbox script probes every step of the path it changes (find, show, focus, check, read
+back), so a second fault shows before the first live run (A36: 25 minutes against the
+group's 7, two whole-module batches of 6 and 8 minutes, the `.PCB` extension seen only on
+a live run).
 
 ### Opening answer
 
@@ -1162,7 +1168,15 @@ stand where these do not change them):
   put back if it was clear. New live test 1 of 4 failing before, 4/4 after; place library
   state 4/4, footprint link 4/4, delete_at_one, set_footprint and body_lock 6/6, offline
   998/998; no description change. Altium's documents after: none left. A131 in `da2cb9f`.
-- [ ] A36: committed
+- [x] A36: committed
+  One Sonnet subagent, 139,948 tokens, 25 minutes, 81 calls (asked why: a lesson above).
+  Cause: Altium names a board opened by its 8.3 path `...\SHORTP~1.PCB`, so the lookup by
+  the long path missed it, and `FocusedBoard` refused the `.PCB` extension; the sandbox's
+  `SaveDoc` missed a forward-slash spelling the same way (its "Met again"). Documents now
+  compared by `PathKey`, the file's short form. New live test 5 of 7 failing before, 7/7
+  after; other live tests of the touched code 24/24 and 36/36, offline 1004/1004 (new
+  offline module `test_path_key_scripts`); no description change. X2 1820 MB after, no
+  document left. A42 in `2ad68c5`.
 - [ ] A23: committed
 - [ ] Group 7: tests and release (build: )
 - [ ] Group 7: scenario test (session id: ), its outcome sorted
@@ -1417,23 +1431,6 @@ wires, pins, parts and other text, but not a port's graphic against another's te
 Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
 others, the library symbol named as the fix), and each power port's box (symbol and shown
 name) against the other ports and part bodies. Not decided.
-
-### A36 - A board open under its short (8.3) path is opened a second time - OPEN 2026-11-15
-
-A tool given a
-`board_path` in the short form (`C:\Users\ABCDEF~1\...`) while that board is open under it
-opens the file again: `long_path` turns the path into its long form and `FocusBoardByPath`
-then does not find the open document by it, so the call works on a second copy while the
-first keeps its own state. Met by the run while building A13 (2026-11-15); A13's live test
-opens its copies by the long path, as `test_live_project_setup` does. Local: compare
-documents by one form of the path (both made long, or Altium's own name read back), and a
-live test that opens a board by its short path and then calls a tool with that path. For
-the next run.
-
-Met again 2026-12-01 in kind (findings 2026-12-01, "a vendor's footprint copied", point 4), build `0.7.0-20261115-172812`: a library
-opened by `create_footprints_batch` under a forward-slash path; the sandbox's `SaveDoc` with
-the backslash form of the same path answered "not open", and `Client.GetDocumentByPath` with
-`Lib.Board.FileName` saved it. Another form of the path, the same comparison.
 
 ### A79 - A footprint linked by name keeps the case it was typed in, not the library's - OPEN 2026-11-23
 
@@ -3434,5 +3431,63 @@ changed". After: 4/4 OK (also: a sheet the user had changed stays modified; an a
 operation still marks it; `save` true leaves it unmodified). `test_live_place_library_state`
 4/4, `place_footprint_link` 4/4, `delete_at_one`, `set_footprint`, `body_lock` 6/6 OK.
 Offline: 998 OK.
+
+Fixed in the commit that moves it here.
+
+### A36 - A board open under its short (8.3) path is opened a second time - BUILT 2026-12-06, proof: the scenario test
+
+A tool given a
+`board_path` in the short form (`C:\Users\ABCDEF~1\...`) while that board is open under it
+opens the file again: `long_path` turns the path into its long form and `FocusBoardByPath`
+then does not find the open document by it, so the call works on a second copy while the
+first keeps its own state. Met by the run while building A13 (2026-11-15); A13's live test
+opens its copies by the long path, as `test_live_project_setup` does. Local: compare
+documents by one form of the path (both made long, or Altium's own name read back), and a
+live test that opens a board by its short path and then calls a tool with that path. For
+the next run.
+
+Met again 2026-12-01 in kind (findings 2026-12-01, "a vendor's footprint copied", point 4), build `0.7.0-20261115-172812`: a library
+opened by `create_footprints_batch` under a forward-slash path; the sandbox's `SaveDoc` with
+the backslash form of the same path answered "not open", and `Client.GetDocumentByPath` with
+`Lib.Board.FileName` saved it. Another form of the path, the same comparison.
+
+Decided 2026-12-01 in the plan, not the owner: documents compared by one form of the path,
+both made long (or Altium's own name read back); the "Met again" case is the same comparison.
+
+Cause: the server already sent the long form of a path (`long_path`), but a board open under
+its 8.3 name (a user, `run_altium_script` or an earlier call opened it so) is registered by
+Altium under that name, `C:\Users\ABCDEF~1\...\SHORTP~1.PCB`, and `FocusBoardByPath` looked
+it up with `Client.GetDocumentByPath(<long path>)`, which does not find it, so it opened the
+file again. Read back, even once found, `FocusedBoard` refused it: it only takes the
+extension `.PcbDoc`, and the short name's is `.PCB` ("Could not bring the board ... to the
+front"). The sandbox's `SaveDoc` had the same lookup (the "Met again" case, a library open
+under another spelling answered "not open"), though `SbxFindDoc` beside it compared
+spellings.
+
+Fix: the scripts have no way to expand a short name, but `ExtractShortPathName` gives one
+canonical form of an existing file whatever the path's spelling (short, long, a mix, forward
+slashes). `PathKey` (`other_utils.pas`) is that form through `NormalizedPath`, or
+`NormalizedPath` of the path alone when the file does not exist; `FindOpenDocument` compares
+by it, so every caller of it (libraries, sheets, boards) gains the same; `FocusBoardByPath`
+uses `FindOpenDocument` and `PathKey` for its read back; `FocusedBoard` takes `.PCB` as well
+as `.PcbDoc`. In `Sandbox.pas` the same `SbxPathKey` is in `SbxFindDoc`, and `SaveDoc` uses
+`SbxFindDoc` (the helpers moved above their first use, and `SbxPathKey` is listed in
+`TEMPLATE_GLOBALS`). No tool description changed (0 characters).
+
+Test before: `tests/test_live_short_path_board.py` (a copy of the WiFi example board opened
+by its short path, `get_unrouted_connections` called with the short, the long and the
+forward-slash path; the open copies counted by script from Altium's own documents, their
+names put through `long_path`; `SaveDoc` called with each spelling, the file's time read):
+5 of 7 failed, "2 != 1 : the board is open 2 times: [...SHORTP~1.PCB, ...ShortPathBoard.PcbDoc]"
+and "SaveDoc did not find the open board by a path with forward slashes" (and by a mixed
+path). With the fix half done (found by key, `FocusedBoard` not yet) the tools failed with
+"Could not bring the board ... to the front". After: 7/7 OK. The same copies by other
+tests: `test_live_unrouted`, `open_schlib`, `reload_document`, `pcblib_from_board`,
+`edit_nothing_applied` 24/24 OK; `build_focus`, `project_setup`, `symbol_footprint` with the
+new test 36/36 OK. Offline: 1004 OK (`tests/test_path_key_scripts.py` added to the list in
+`.github/workflows/tests.yml`; it checks the scripts' text, which cannot run offline).
+
+Not covered: a board open under its short name is still listed and saved under that name by
+Altium (its `FileName` is not changed); only the lookups are made equal.
 
 Fixed in the commit that moves it here.

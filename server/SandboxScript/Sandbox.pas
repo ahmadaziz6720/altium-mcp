@@ -188,13 +188,69 @@ begin
         SandboxLog('OpenSchDoc: ' + Path + ' is open as a schematic sheet, not a library; close it unsaved and call again');
 end;
 
+// A path in lower case with forward slashes turned back and repeated
+// separators dropped (a UNC path keeps its leading '\\'), for comparing paths
+function SbxNormPath(Path : String) : String;
+var
+    Lead : String;
+begin
+    Result := LowerCase(StringReplace(Trim(Path), '/', '\', REPLACEALL));
+    Lead := '';
+    if Copy(Result, 1, 2) = '\\' then
+    begin
+        Lead := '\\';
+        Result := Copy(Result, 3, Length(Result));
+    end;
+    while Pos('\\', Result) > 0 do
+        Result := StringReplace(Result, '\\', '\', REPLACEALL);
+    Result := Lead + Result;
+end;
+
+// A path in one spelling whatever way it was written, to tell whether two
+// names are the same file: the 8.3 short form of an existing file (a short or
+// a long folder name, or a mix, give the same key), else SbxNormPath of it
+function SbxPathKey(Path : String) : String;
+var
+    ShortForm : String;
+begin
+    ShortForm := ExtractShortPathName(StringReplace(Trim(Path), '/', '\', REPLACEALL));
+    if ShortForm <> '' then
+        Result := SbxNormPath(ShortForm)
+    else
+        Result := SbxNormPath(Path);
+end;
+
+// The open document for a file, or nil. Client.IsDocumentOpen and
+// GetDocumentByPath miss a path spelled differently from Altium's (slashes,
+// case, a short 8.3 name).
+function SbxFindDoc(Path : String) : IServerDocument;
+var
+    I, J : Integer;
+    Module : IServerModule;
+    Want : String;
+begin
+    Result := nil;
+    Want := SbxPathKey(Path);
+    for I := 0 to Client.Count - 1 do
+    begin
+        Module := Client.ServerModule[I];
+        if Module <> nil then
+            for J := 0 to Module.DocumentCount - 1 do
+                if SbxPathKey(Module.Documents[J].FileName) = Want then
+                begin
+                    Result := Module.Documents[J];
+                    Exit;
+                end;
+    end;
+end;
+
 // Mark an open document modified and save it. Not after the loop guard has
 // cut the script short: the document then holds a half-finished edit.
 procedure SaveDoc(Path : String);
 var
     D : IDispatch;
 begin
-    D := Client.GetDocumentByPath(Path);
+    D := SbxFindDoc(Path);
     if SbxGuardTripped then
         SandboxLog('SaveDoc: not saved after the loop guard stopped the script ' + Path)
     else if D = nil then
@@ -244,47 +300,6 @@ begin
     begin
         if Copy(S, Length(S) - 1, 2) = 'mm' then S := Copy(S, 1, Length(S) - 2);
         Result := MM(ParseNum(S));
-    end;
-end;
-
-// A path in lower case with forward slashes turned back and repeated
-// separators dropped (a UNC path keeps its leading '\\'), for comparing paths
-function SbxNormPath(Path : String) : String;
-var
-    Lead : String;
-begin
-    Result := LowerCase(StringReplace(Trim(Path), '/', '\', REPLACEALL));
-    Lead := '';
-    if Copy(Result, 1, 2) = '\\' then
-    begin
-        Lead := '\\';
-        Result := Copy(Result, 3, Length(Result));
-    end;
-    while Pos('\\', Result) > 0 do
-        Result := StringReplace(Result, '\\', '\', REPLACEALL);
-    Result := Lead + Result;
-end;
-
-// The open document for a file, or nil. Client.IsDocumentOpen and
-// GetDocumentByPath miss a path spelled differently from Altium's.
-function SbxFindDoc(Path : String) : IServerDocument;
-var
-    I, J : Integer;
-    Module : IServerModule;
-    Want : String;
-begin
-    Result := nil;
-    Want := SbxNormPath(Path);
-    for I := 0 to Client.Count - 1 do
-    begin
-        Module := Client.ServerModule[I];
-        if Module <> nil then
-            for J := 0 to Module.DocumentCount - 1 do
-                if SbxNormPath(Module.Documents[J].FileName) = Want then
-                begin
-                    Result := Module.Documents[J];
-                    Exit;
-                end;
     end;
 end;
 

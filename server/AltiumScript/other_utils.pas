@@ -281,14 +281,20 @@ end;
 
 // The focused PCB document when it is a board. A focused PCB library also
 // has a board, which the PCB server reports as current; it does not count.
+// A board open under its 8.3 short path has the extension '.PCB' (A36).
 function FocusedBoard(Dummy: Integer): IPCB_Board;
 var
     Board : IPCB_Board;
+    Ext   : String;
 begin
     Result := nil;
     Board := GetBoardSafe(0);
-    if (Board <> nil) and (UpperCase(ExtractFileExt(Board.FileName)) = '.PCBDOC') then
-        Result := Board;
+    if Board <> nil then
+    begin
+        Ext := UpperCase(ExtractFileExt(Board.FileName));
+        if (Ext = '.PCBDOC') or (Ext = '.PCB') then
+            Result := Board;
+    end;
 end;
 
 procedure RememberBoard(Path: String);
@@ -456,6 +462,66 @@ begin
     LogScriptError('EnsureDocumentFocused(' + CommandName + '): ' + FocusFailure);
 end;
 
+// A file path in one canonical spelling for comparisons: lower case,
+// backslashes, and doubled separators collapsed (a leading \\ of a UNC path
+// is kept)
+function NormalizedPath(Path: String): String;
+var
+    Lead : String;
+begin
+    Result := LowerCase(StringReplace(Trim(Path), '/', '\', REPLACEALL));
+    Lead := '';
+    if (Copy(Result, 1, 2) = '\\') then
+    begin
+        Lead := '\\';
+        Result := Copy(Result, 3, Length(Result));
+    end;
+    while (Pos('\\', Result) > 0) do
+        Result := StringReplace(Result, '\\', '\', REPLACEALL);
+    Result := Lead + Result;
+end;
+
+// A file path in one spelling that does not depend on how the path was
+// written, for telling whether two names are the same file: the 8.3 short
+// form of an existing file (so C:\Users\ABCDEF~1\x and C:\Users\Long Name\x,
+// or a mix of the two, give the same key), else NormalizedPath of the path
+// itself (a document with no file yet).
+function PathKey(Path: String): String;
+var
+    ShortForm : String;
+begin
+    ShortForm := ExtractShortPathName(StringReplace(Trim(Path), '/', '\', REPLACEALL));
+    if ShortForm <> '' then
+        Result := NormalizedPath(ShortForm)
+    else
+        Result := NormalizedPath(Path);
+end;
+
+// The open document for a file, or nil. Paths are compared by PathKey:
+// Client.IsDocumentOpen and GetDocumentByPath miss a path spelled differently
+// (separators, case, a short 8.3 name), and the file would be opened a second
+// time.
+function FindOpenDocument(Path: String): IServerDocument;
+var
+    i, j   : Integer;
+    Module : IServerModule;
+    Want   : String;
+begin
+    Result := nil;
+    Want := PathKey(Path);
+    for i := 0 to Client.Count - 1 do
+    begin
+        Module := Client.ServerModule[i];
+        if (Module <> nil) then
+            for j := 0 to Module.DocumentCount - 1 do
+                if (PathKey(Module.Documents[j].FileName) = Want) then
+                begin
+                    Result := Module.Documents[j];
+                    Exit;
+                end;
+    end;
+end;
+
 // Bring the board at Path to the front, opening it when it is not open, for a
 // command whose request names its board (board_path) instead of acting on
 // whichever board has focus. That is what keeps an edit meant for one board,
@@ -466,7 +532,9 @@ var
     Board : IPCB_Board;
 begin
     Result := '';
-    Doc := Client.GetDocumentByPath(Path);
+    // By PathKey: a board open under its 8.3 short path, or one spelled with
+    // forward slashes, is the board asked for, not a file to open again (A36)
+    Doc := FindOpenDocument(Path);
     if Doc = nil then
     begin
         if not FileExists(Path) then
@@ -485,8 +553,7 @@ begin
     Board := FocusedBoard(0);
     // Remembered like a board focused any other way, so a later command
     // that names no board uses this one
-    if (Board = nil) or
-       (UpperCase(ExpandFileName(Board.FileName)) <> UpperCase(ExpandFileName(Path))) then
+    if (Board = nil) or (PathKey(Board.FileName) <> PathKey(Path)) then
         Result := 'Could not bring the board ' + Path + ' to the front'
     else
         RememberBoard(Board.FileName);
@@ -1469,49 +1536,6 @@ begin
                 Exit;
             end;
         end;
-    end;
-end;
-
-// A file path in one canonical spelling for comparisons: lower case,
-// backslashes, and doubled separators collapsed (a leading \\ of a UNC path
-// is kept)
-function NormalizedPath(Path: String): String;
-var
-    Lead : String;
-begin
-    Result := LowerCase(StringReplace(Trim(Path), '/', '\', REPLACEALL));
-    Lead := '';
-    if (Copy(Result, 1, 2) = '\\') then
-    begin
-        Lead := '\\';
-        Result := Copy(Result, 3, Length(Result));
-    end;
-    while (Pos('\\', Result) > 0) do
-        Result := StringReplace(Result, '\\', '\', REPLACEALL);
-    Result := Lead + Result;
-end;
-
-// The open document for a file, or nil. Paths are compared case-
-// insensitively with separators normalised: Client.IsDocumentOpen misses a
-// path spelled differently, and the file would be opened a second time.
-function FindOpenDocument(Path: String): IServerDocument;
-var
-    i, j   : Integer;
-    Module : IServerModule;
-    Want   : String;
-begin
-    Result := nil;
-    Want := NormalizedPath(Path);
-    for i := 0 to Client.Count - 1 do
-    begin
-        Module := Client.ServerModule[i];
-        if (Module <> nil) then
-            for j := 0 to Module.DocumentCount - 1 do
-                if (NormalizedPath(Module.Documents[j].FileName) = Want) then
-                begin
-                    Result := Module.Documents[j];
-                    Exit;
-                end;
     end;
 end;
 

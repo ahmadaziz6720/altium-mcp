@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A131, A133, A134.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
 2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
 `build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
 part placed from a `.SchLib` (null where its link names no library) and the empty read's
@@ -1138,8 +1138,26 @@ stand where these do not change them):
   It removes the first and warns how many remain. New live test 1/1 (2 subtests),
   place and spec modules as before, offline 998/998; `edit_schematic` +121 characters. The
   sort in `542086b`.
-- [ ] A131: committed
+- [x] A131: committed
+  One default-model subagent, 164,521 tokens, 35 minutes, 96 calls. Cause, against the
+  item's guess: Altium marks a `.SchLib` modified as it opens it when a copy of it saved by
+  Altium is open (new unique ids), not the server's code. `EditSchematic` now closes,
+  unsaved, each `.SchLib` it opened itself. New live test 4/4,
+  `test_live_place_footprint_link` 4/4, offline 998/998; no description change. Not run on
+  the fix: multipart, body_lock, set_footprint, spec_file, delete_at_one; and
+  `test_live_libraries` (4 failures, 2 errors, which held in full in group 6's pass) ended
+  with Altium's "COM object that has been separated from its underlying RCW" error, two
+  error boxes closed by the subagent, Altium then running no script, its main window
+  untitled (X2 1530 MB, responding). Whether the fix bears on it is not known (that
+  module places from no `.SchLib`, by the subagent): group 7's live pass runs it on a
+  fresh Altium first. A68 in `5e59513`.
 - [ ] A42: committed
+  Next session's start (the owner moved the session 2026-12-06 after A131): Altium wedged
+  since A131's live tests (above), its open documents not read: restart it first by
+  `restart_altium.ps1 -Tag <t>` (hashes compared; a save dialog answered as the grant
+  says, else Blocked), then `test_live_libraries` alone on the fresh Altium before A42.
+  Commits since `9d355c1` are not pushed (pushed at group 7's release). Brief rules and
+  helpers in `%LOCALAPPDATA%\altium-mcp\checks`, as group 6's line says.
 - [ ] A36: committed
 - [ ] A23: committed
 - [ ] Group 7: tests and release (build: )
@@ -3001,31 +3019,6 @@ not list it, so a caller learns of it only from the server's code or a dump.
 Proposed: one line in the description, or left as it is; the owner's call because of the
 token rule (the description grows). Not decided; not taken into the run of 2026-12-01.
 
-### A131 - `edit_schematic` leaves the `.SchLib` files it opened open and marked modified, unchanged - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 3, met in A116's check. After one `edit_schematic` call of
-six `place_component` from `.SchLib` files, the four `.SchLib` files the call opened itself
-were left open in Altium and marked modified (`list_open_documents`), nothing in them
-changed (the files' hashes the same). One the session had opened by script before the call
-was not marked. Closing them would ask to save a library the call never changed. The call's
-result said nothing of them. Near A42 (the same slip: a modified flag left by
-`edit_schematic`) and A61.
-
-Proposed: the libraries the call opened itself are closed, or their modified flag put back,
-when nothing in them changed.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 7 beside A42, test first,
-because it is small and the same slip as A42's (a modified flag left by `edit_schematic`).
-
-Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 2), the scenario test of
-build `0.8.0-20261206-090508`, with a detail against the text above: one `edit_schematic`
-call of six `place_component` opened all six `.SchLib` files itself (none was open before),
-and two were left not modified, the two with a `.PcbLib` of the `.SchLib`'s own name
-beside. The four marked modified, unchanged on disk, were the one relinked to a differently
-named `.PcbLib` and the three whose link was kept. So having been opened before the call is
-not what spared one; the same-name pair is. The result said nothing of them.
-
 ### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (third, the scenario test of build
@@ -3356,3 +3349,65 @@ object, and a `warnings` entry names how many of the kind remain at the point, b
 caller otherwise cannot tell that a point held two; a wire op removes one wire too.
 Decided 2026-12-06 by the run, not the owner: the object removed is the first the sheet's
 iterator gives (Altium's order), the smaller change, because the caller can repeat the op.
+
+### A131 - `edit_schematic` leaves the `.SchLib` files it opened open and marked modified, unchanged - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 3, met in A116's check. After one `edit_schematic` call of
+six `place_component` from `.SchLib` files, the four `.SchLib` files the call opened itself
+were left open in Altium and marked modified (`list_open_documents`), nothing in them
+changed (the files' hashes the same). One the session had opened by script before the call
+was not marked. Closing them would ask to save a library the call never changed. The call's
+result said nothing of them. Near A42 (the same slip: a modified flag left by
+`edit_schematic`) and A61.
+
+Proposed: the libraries the call opened itself are closed, or their modified flag put back,
+when nothing in them changed.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 7 beside A42, test first,
+because it is small and the same slip as A42's (a modified flag left by `edit_schematic`).
+
+Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 2), the scenario test of
+build `0.8.0-20261206-090508`, with a detail against the text above: one `edit_schematic`
+call of six `place_component` opened all six `.SchLib` files itself (none was open before),
+and two were left not modified, the two with a `.PcbLib` of the `.SchLib`'s own name
+beside. The four marked modified, unchanged on disk, were the one relinked to a differently
+named `.PcbLib` and the three whose link was kept. So having been opened before the call is
+not what spared one; the same-name pair is. The result said nothing of them.
+
+Cause: not the server's code. Altium marks a `.SchLib` modified as it opens it, before
+`PlaceSchComponent` reads or replicates anything (probed stage by stage: the flag was True
+right after `OpenLibraryDocument`), when a copy of that library saved by Altium is already
+open: the copy's objects come in with new unique ids (read by script, 38 of 39 symbols'
+object ids differed between two copies of one file), the file on disk unchanged. A copy of
+Altium's example as shipped, opened beside another, is not marked. So the same-name pair
+was not what spared a library, against the item's second paragraph: the libraries marked
+were copies opening beside a copy already open. The call never edits a library, and left
+the ones it opened open.
+
+Fix: `EditSchematic` (`schematic_utils.pas`) notes, before its ops, each `.SchLib` a `PLACE`
+line names that is not open (`FindOpenDocument`), and after the ops and the save closes
+each of them unsaved. A library open before the call is not touched. No tool description
+changed (0 characters).
+
+Test before: `tests/test_live_place_library_state.py` (copies of the example's `.SchLib`,
+the symbol's footprint link emptied, a copy held open by the test; one `place_component` a
+call; the flag read by script from Altium's open documents, the file by its hash): 2 of 4
+failed, "True is not false : the Other library the call opened is left marked modified,
+nothing in it changed" (the same for Alone; Same and the held library passed). After: 4/4
+OK, `test_live_place_footprint_link` 4/4. Offline: 998 OK. Not run: `test_live_multipart`,
+`body_lock`, `set_footprint`, `spec_file`, `delete_at_one`: Altium hung first in
+`test_live_libraries` (an "Error" crash message, "COM object that has been separated from
+its underlying RCW cannot be used", in its `.IntLib` compile, which places from no
+`.SchLib`; 4 failures, 2 errors), and then started no script; the group's live pass runs
+them after the restart.
+
+Fixed in the commit that moves it here.
+
+Decided 2026-12-06 by the run, not the owner: the libraries the call opened are closed
+unsaved, not their flag put back, because Altium's load did change them in memory (new
+unique ids), so a cleared flag would hide a difference from the file, and closing puts
+Altium back as it was before the call. Decided 2026-12-06 by the run, not the owner: what
+the call opened is tracked (a `.SchLib` not open when the call starts), and one open before
+it keeps its state, because closing a library the user had open would lose their place or
+an unsaved edit.

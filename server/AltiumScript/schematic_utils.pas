@@ -4822,10 +4822,11 @@ function EditSchematic(SheetPath: String; SpecPath: String; Save: Boolean): Stri
 var
     Doc       : ISch_Document;
     ServerDoc : IServerDocument;
-    Spec, Errors, Props, PlacedNames, Warnings, Links : TStringList;
+    Spec, Errors, Props, PlacedNames, Warnings, Links, OpenedLibs : TStringList;
     i, Applied : Integer;
-    Msg       : String;
+    Msg, LibPath : String;
     Ok        : Boolean;
+    LibDoc    : IServerDocument;
 begin
     if not FileExists(SpecPath) then
     begin
@@ -4856,8 +4857,22 @@ begin
     PlacedNames := TStringList.Create;
     Warnings := TStringList.Create;
     Links := TStringList.Create;
+    OpenedLibs := TStringList.Create;
     try
         Spec.LoadFromFile(SpecPath);
+        // The .SchLib files this call opens itself (A131): it never edits
+        // one, but Altium may mark one modified as it loads it (giving new
+        // unique ids to objects a copy open beside holds), so they are
+        // closed unsaved at the end. One open before the call is left as
+        // it is.
+        for i := 0 to Spec.Count - 1 do
+            if GetFieldFromPipeString(Spec[i], 0) = 'PLACE' then
+            begin
+                LibPath := GetFieldFromPipeString(Spec[i], 2);
+                if (not IsIntLibPath(LibPath)) and (FindOpenDocument(LibPath) = nil) and
+                   (OpenedLibs.IndexOf(LibPath) < 0) then
+                    OpenedLibs.Add(LibPath);
+            end;
         Applied := 0;
         // PostProcess must run whatever happens, or Altium's undo stays broken
         SchServer.ProcessControl.PreProcess(Doc, '');
@@ -4910,6 +4925,15 @@ begin
         end
         else
             MarkDocumentModified(SheetPath);
+        for i := 0 to OpenedLibs.Count - 1 do
+        begin
+            LibDoc := FindOpenDocument(OpenedLibs[i]);
+            if LibDoc <> nil then
+            begin
+                LibDoc.SetModified(False);
+                Client.CloseDocument(LibDoc);
+            end;
+        end;
 
         // The run itself succeeded; the server marks the result failed when
         // an operation did, keeping these details
@@ -4929,5 +4953,6 @@ begin
         PlacedNames.Free;
         Warnings.Free;
         Links.Free;
+        OpenedLibs.Free;
     end;
 end;

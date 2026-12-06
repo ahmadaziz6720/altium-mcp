@@ -39,6 +39,13 @@ class NoSchematicDataTest(unittest.TestCase):
         out = get({"project_path": "C:\\Work\\Top.PrjPcb", "schematic_sheets": 3, "sheets_open": 1})
         self.assertIn("C:\\Work\\Top.PrjPcb, with 3 schematic sheets, 1 of them open, "
                       "and none gave a component", out["error"])
+        # The project was focused and its sheets read: no advice to focus it (A132)
+        self.assertNotIn("focus the project", out["error"])
+        self.assertIn("hold no component", out["error"])
+
+    def test_no_sheet_open_still_advises_focusing(self):
+        out = get({"project_path": "P.PrjPcb", "schematic_sheets": 2, "sheets_open": 0})
+        self.assertIn("focus the project, or open one of its sheets", out["error"])
 
     def test_one_sheet_is_not_plural(self):
         out = get({"project_path": "P.PrjPcb", "schematic_sheets": 1, "sheets_open": 0})

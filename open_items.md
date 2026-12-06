@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130 to A134.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A131, A133, A134.** Sorted
 2026-12-06, the third entry of 2026-12-06 (the scenario test of group 6's build,
 `build-20261206-083001`): A120 and A129 held and closed; A67 (g) held, A67 open for its
 other parts; A116 back to Open, its relinking holding and its `footprint_libraries`
@@ -1096,7 +1096,11 @@ stand where these do not change them):
   its link names none. Live module 4/4, place and footprint modules 19/20 (multipart's focus
   guard, as before), offline 997/997; `edit_schematic` +33 characters. The sort in
   `17ce6d7`.
-- [ ] A132: committed
+- [x] A132: committed
+  One Sonnet subagent, 72,484 tokens, 4 minutes, 26 calls. The advice now only where the
+  focused project has no sheet or none was open; else the message says the sheets read
+  hold no component. Offline module 6/6, live module 3/3, offline 998/998; no description
+  change. A116 again (2) in `1e36837`.
 - [ ] Group 6 again (2): tests and release (build: )
 - [ ] Group 6 again (2): scenario test (session id: ), its outcome sorted
 - [x] A37: committed
@@ -2989,22 +2993,6 @@ when nothing in them changed.
 Decided 2026-12-06 by the run, not the owner: taken into group 7 beside A42, test first,
 because it is small and the same slip as A42's (a modified flag left by `edit_schematic`).
 
-### A132 - `get_schematic_data`'s empty read advises focusing the project when it is focused and its sheets were read - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 8, on A67 (g)'s fix. A new project with two empty sheets,
-one closed and the other in front: `get_schematic_data` answered "No schematic data found:
-... with 2 schematic sheets, 1 of them open, and none gave a component ...", then "focus the
-project, or open one of its sheets, and call again". The advice does not apply there: the
-project was focused and its sheets were read; they hold no component. The empty read is
-right; only its advice misleads.
-
-Proposed: the advice given only where the focused project has no sheet or none open (the
-library case).
-
-Decided 2026-12-06 by the run, not the owner: taken into group 6 again (2), test first,
-because it is small and in A67 (g)'s own message.
-
 ### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (third, the scenario test of build
@@ -3410,3 +3398,47 @@ footprint's link names no library is given in `footprint_libraries` as null, the
 (a part with no current footprint the same, as it names none either), because null keeps one
 type per value and says "no library named" without a note the caller must parse, and it is
 the smaller change.
+
+### A132 - `get_schematic_data`'s empty read advises focusing the project when it is focused and its sheets were read - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 8, on A67 (g)'s fix. A new project with two empty sheets,
+one closed and the other in front: `get_schematic_data` answered "No schematic data found:
+... with 2 schematic sheets, 1 of them open, and none gave a component ...", then "focus the
+project, or open one of its sheets, and call again". The advice does not apply there: the
+project was focused and its sheets were read; they hold no component. The empty read is
+right; only its advice misleads.
+
+Proposed: the advice given only where the focused project has no sheet or none open (the
+library case).
+
+Decided 2026-12-06 by the run, not the owner: taken into group 6 again (2), test first,
+because it is small and in A67 (g)'s own message.
+
+Cause: `no_schematic_data_message` (`main.py`) ended every empty read with "focus the
+project, or open one of its sheets, and call again", whatever the script reported, so a
+project that was focused and whose sheets were read (and held no component) was told to
+do what it had done.
+
+Fix: the advice is given only where the focused project has no schematic sheet (a library
+or Free Documents in front) or none of its sheets was open before the call. Where the
+project has sheets and some were open, the message ends "The sheets read are the focused
+project's (opened by the call when closed), and they hold no component." No new argument;
+the tool's description is unchanged (0 characters).
+
+Test before: `tests/test_schematic_data_message.py`, offline, 3 sheets of which 1 open:
+"AssertionError: 'focus the project' unexpectedly found in "No schematic data found: the
+focused project is <path>Top.PrjPcb, with 3 schematic sheets, 1 of them open, and none
+gave a component. The sheets read are the focused project's (opened by the call when
+closed): focus the project, or open one of its sheets, and call again."". Live
+(`tests/test_live_schematic_data_message.py`, a new project of two empty sheets, one open
+and in front, and the one-sheet case): 2 of 3 failed the same way. After: offline module
+6 of 6 OK (a case of 2 sheets, none open, keeps the advice), the live module 3 of 3 OK
+(the library case included), offline suite 998 OK. Nothing left open in Altium.
+
+Fixed in the commit that moves it here.
+
+Decided 2026-12-06 by the run, not the owner: "none of its sheets was open" is read from
+the script's count taken before the call (`sheets_open` 0), not from whether the call
+opened them, because that is the count the message already reports, and it needs no new
+field.

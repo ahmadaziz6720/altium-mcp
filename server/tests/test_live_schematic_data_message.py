@@ -19,7 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, script
 
 if LIVE:
     import main
@@ -120,7 +120,32 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
         self.assertTrue(message.startswith("No schematic data found"), message)
         self.assertIn(focused_project(), message, message)
         self.assertIn("with 1 schematic sheet, 1 of them open", message, message)
-        self.assertIn("focus", message.lower(), message)
+        # The project was focused and its sheet read: no advice to focus it (A132)
+        self.assertNotIn("focus the project", message, message)
+        self.assertIn("hold no component", message, message)
+
+    def test_two_empty_sheets_one_open_gives_no_advice_to_focus(self):
+        # A132: a new project of two sheets with no component, one open and in
+        # front: the project is focused and both sheets were read, so the
+        # empty read says so and does not say to focus the project
+        sheets = []
+        for name in ("Top.SchDoc", "Top2.SchDoc"):
+            sheets.append(str(self.tmp / name))
+            shutil.copyfile(TOP_SHEET, sheets[-1])
+        project = self.project("Two.PrjPcb", ["Top.SchDoc", "Top2.SchDoc"])
+        self.compile(project)
+        for sheet in sheets:
+            close(sheet)
+        script(f"Obj1 := Client.OpenDocument('SCH', '{sheets[0]}');\nClient.ShowDocument(Obj1);\n"
+               "ResultText := Obj1.FileName;")
+        self.assertEqual(focused_project().lower(), project.lower())
+        self.assertFalse(is_open(sheets[1]), "the fixture left the second sheet open")
+
+        message = get_data([DESIGNATOR]).get("error", "")
+        self.assertTrue(message.startswith("No schematic data found"), message)
+        self.assertIn("with 2 schematic sheets, 1 of them open", message, message)
+        self.assertNotIn("focus the project", message, message)
+        self.assertIn("hold no component", message, message)
 
 
 if __name__ == "__main__":

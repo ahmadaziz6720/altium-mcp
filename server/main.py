@@ -1613,8 +1613,11 @@ def no_schematic_data_message(read) -> str:
     else:
         text += ("with 0 schematic sheets: a library or a document outside a project in front is "
                  "such a project. ")
-    return text + ("The sheets read are the focused project's (opened by the call when closed): "
-                   "focus the project, or open one of its sheets, and call again.")
+    text += "The sheets read are the focused project's (opened by the call when closed)"
+    if sheets and opened:
+        # The project was focused and its sheets read: the advice does not apply (A132)
+        return text + ", and they hold no component."
+    return text + ": focus the project, or open one of its sheets, and call again."
 
 
 @_tool(read_only=True)

@@ -137,6 +137,8 @@ _DECL_RE = re.compile(r"^\s*(" + _ONE_DECL + r"\s*)+(//.*)?$")
 _COMMENT_LINE_RE = re.compile(r"^\s*(//.*|\{[^}]*\}|\(\*.*?\*\))\s*$")
 _ASSIGN_RE = re.compile(r"(?<![\w.\]\)])([A-Za-z_]\w*)\s*:=")
 _LINE_RE = re.compile(r"at Line:\s*(\d+),\s*Char:\s*(\d+)", re.IGNORECASE)
+# map_error_line's place for an error at no code of the run file (A32 (f))
+QUERY_COMPILER = "Altium's query compiler, on a rule scope of the board, not this script"
 
 
 @dataclass
@@ -791,6 +793,13 @@ def map_error_line(built: BuiltScript, message: str) -> Optional[dict]:
     k = line - built.body_first_line
     if 0 <= k < len(sp.body):
         return {"where": "script", "line": k + 1 + sp.body_offset, "char": max(1, char - len(BODY_INDENT))}
+    # No code of the run file at that place: the position counts in a query
+    # Altium compiled while the script ran, such as a rule scope of a board it
+    # opened (") expected at Line:2, Char:56" on the template's "//" line)
+    lines = built.text.split("\n")
+    code = lines[line - 1].rstrip() if 0 < line <= len(lines) else ""
+    if not code.strip() or _COMMENT_LINE_RE.match(code) or char > len(code):
+        return {"where": QUERY_COMPILER}
     return {"where": "sandbox template", "line": line, "char": char}
 
 

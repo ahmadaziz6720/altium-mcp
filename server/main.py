@@ -2434,19 +2434,29 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
             if closed:
                 report["undo_groups_closed"] = closed
         started = bool(steps)
+        location = sandbox.map_error_line(built, error_dialog.text)
+        query = (location or {}).get("where") == sandbox.QUERY_COMPILER
+        if query:
+            diagnosis = ("Altium's query compiler raised this box, not the script: its Line and Char "
+                         "count in a query, such as a rule scope compiled as a board the script opened "
+                         "loads. Fix that scope, not the script. The script was stopped at the box; "
+                         "the board may be open.")
+        elif started:
+            diagnosis = ("The script started; the statement at 'location' failed while running "
+                         "(a call on nil is reported as 'Undeclared identifier: <method>').")
+        else:
+            diagnosis = "The script did not compile; nothing in it ran."
         return json.dumps({
             "success": False,
-            "error": "run-time error" if started else "compile error",
+            "error": "query compiler error" if query else "run-time error" if started else "compile error",
             "altium_message": error_dialog.text or (
                 "Altium showed an Error box before the script started; its text cannot be read "
                 "from outside Altium - open the picture in 'dialog_snapshots'. This is usually "
                 "a syntax error (for example a construct DelphiScript does not support, such "
                 "as 'on E: Exception do')."),
-            "location": sandbox.map_error_line(built, error_dialog.text),
+            "location": location,
             "last_step_reached": steps[-1] if steps else None,
-            "diagnosis": ("The script started; the statement at 'location' failed while running "
-                          "(a call on nil is reported as 'Undeclared identifier: <method>')."
-                          if started else "The script did not compile; nothing in it ran."),
+            "diagnosis": diagnosis,
             "steps": steps,
             "executor_wedged": not recovery["recovered"],
             "recovery": recovery, **report}, indent=2)

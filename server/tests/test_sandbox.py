@@ -1055,8 +1055,22 @@ class MapLineTest(unittest.TestCase):
 
     def test_template_line_and_no_line(self):
         b = build("S1 := 'a';")
-        self.assertEqual(sandbox.map_error_line(b, "at Line:3, Char:1")["where"], "sandbox template")
+        n = b.text.split("\n").index("    LogLines.Add(Msg);") + 1
+        self.assertEqual(sandbox.map_error_line(b, f"at Line:{n}, Char:5"),
+                         {"where": "sandbox template", "line": n, "char": 5})
         self.assertIsNone(sandbox.map_error_line(b, "Access violation"))
+
+    def test_no_code_at_the_place_is_the_query_compiler(self):
+        # A32 (f): a rule scope compiled as a board loads, its position on the
+        # template's "//" line 2, past a code line's end, or past the file
+        b = build("Obj1 := Client.OpenDocument('PCB', 'C:\\x\\b.PcbDoc');")
+        lines = b.text.split("\n")
+        self.assertEqual(lines[1].strip(), "//")
+        n = lines.index("    LogLines.Add(Msg);") + 1
+        for msg in (") expected at Line:2, Char:86. Continue execution?",
+                    f") expected at Line:{n}, Char:40. Continue execution?",
+                    f"x at Line:{len(lines) + 5}, Char:1"):
+            self.assertEqual(sandbox.map_error_line(b, msg), {"where": sandbox.QUERY_COMPILER}, msg)
 
 
 class RunFilesTest(unittest.TestCase):

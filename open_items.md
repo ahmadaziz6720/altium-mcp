@@ -1252,7 +1252,13 @@ stand where these do not change them):
   registered in both projects; Altium running (pid 268, about 0.9 GB, nothing of the tests
   open), nothing else running. Brief rules and helpers in `%LOCALAPPDATA%\altium-mcp\checks`
   (its brief rules file names an old scratchpad: each brief gives the new session's).
-- [ ] A32 (f): committed
+- [x] A32 (f): committed
+  One default-model subagent, 121,372 tokens, 8 minutes, 51 calls. Cause: a rule scope's
+  compile box counts its Line and Char in the query, mapped to the template's comment line.
+  A position at no code of the run file is now named Altium's query compiler. New live test
+  1/1, offline 1009/1009; no description change. A32 stays Open for (a) to (e). Against the
+  plan: a scope in mil raised the box too on AD25, and a bad scope added by script raised it
+  at the add (the test edits the saved file). A112 in `4e9bcd2`.
 - [ ] A135: committed
 - [ ] Group 8: tests and release (build: )
 - [ ] Group 8: scenario test (session id: ), its outcome sorted
@@ -1738,6 +1744,30 @@ Met again 2026-12-05 (findings 2026-12-05, point 7), the scenario test of build
 `recovered` false, the message still open. Workaround that held: `get_altium_windows` listed
 "Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived on and
 the next script ran (A112's planned recovery, by hand).
+
+(f) BUILT 2026-12-06, proof: the scenario test (Run 2026-12-01, group 8); (a) to (e) stay
+Open. Cause: the query compiler's error box is the same `#32770` "... Continue execution?"
+a script error raises, so the watch takes it as the script's, and `map_error_line` gives its
+"Line:N, Char:C", which count in the query, as a place in the run file: line 2 is the
+template's `//` line, so "sandbox template", with the diagnosis that the statement there
+failed. Seen on AD25, against the entry: `(HoleSize > <n>mil)` raised the same box, and a
+number with no unit compiled; a rule added by script with such a scope raised the box at the
+add already (A113 found the add silent for an unknown keyword, not for this syntax error).
+Fix: `map_error_line` names a position at no code of the run file (a blank or comment line,
+past the line's end, or past the file) `where` "Altium's query compiler, on a rule scope of
+the board, not this script", with no line; `run_altium_script` then reports `error` "query
+compiler error", Altium's text in `altium_message`, and a diagnosis to fix the scope, not
+the script, the board perhaps open. No tool description changed. Test before
+(`test_live_query_compiler_dialog`, new: a copy of an example board given a rule whose saved
+scope is made `(HoleSize > <n>mm)` in the file, a fresh `<n>` each run, a script that only
+opens it, Altium read by Win32, a probe and a script on the board): failed, `run-time
+error`, ") expected at Line:2, Char:56. Continue execution?", `where` "sandbox template",
+line 2. After: 1/1; offline 1009/1009 (`test_sandbox` one new case, the template case moved
+to a code line). Decided 2026-12-06 by the run, not the owner: a position at no code of the
+run file is the query compiler's and `error` says so, a position on a code line of the
+template stays "sandbox template", because only a query's position can fall where no Pascal
+is, and "run-time error" with the script's diagnosis sent the caller to their script. Fixed
+in the commit that writes this.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A137 to A140.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A140.** Sorted
 2026-12-06, the sixth entry of 2026-12-06 (the scenario test of group 8's build,
 `build-20261206-133918`): A112, A99, A53 and A37 held and closed, a dialog holding a sandbox
 script closed and named, the iterator and PreProcess/PostProcess lint as built and the
@@ -1311,7 +1311,11 @@ stand where these do not change them):
   before, `test_recipes` 12/12 after, offline 1018/1018; no description change. Its three
   decisions written into the item by the main session as "Decided" lines. The sort in
   `959d671`.
-- [ ] A137: committed
+- [x] A137: committed
+  One default-model subagent, 91,770 tokens, 3 minutes, 31 calls, offline. Cause: the
+  watch answers a script-error or query compiler box itself and lists its picture, but
+  counted only the other boxes it closed. New offline test failing `0 != 1` before, offline
+  1019/1019 after; no description change. A136 in `65b38f0`.
 - [ ] The report
 
 ## Open
@@ -3126,20 +3130,6 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
-### A137 - `run_altium_script`'s `dialogs_dismissed` reads 0 when the query compiler's box was answered - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 2, in A32 (f)'s own path: a script that only opened a board
-whose saved rule scope Altium's query compiler could not compile gave `error` "query
-compiler error", the box answered and the run recovered at the first attempt, but the
-result's `dialogs_dismissed` read 0 while its `dialog_snapshots` lists the box's picture.
-The error itself was reported; the count says less than what was answered.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01: the
-count says what was answered, test first (offline where it can), its own test its proof;
-if the count is by design (the box closed by the recovery, not by the run's watch), the
-item closes as usage with one line why. Because it is small and in A32 (f)'s own path.
-
 ### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
@@ -3351,5 +3341,39 @@ recipe still reads "not run yet" is dropped, because the scenario test, named in
 run, not the owner: A100 (g)'s "Proved by" says the check ran the arc at the absolute
 place and that the form with the board's origin was not run, because that is what ran.
 A114 (a)'s text keeps that `eNetScope_SameNet` was not tried, as the check has it.
+
+Fixed in the commit that moves it here; in no release yet (the next build carries it).
+
+### A137 - `run_altium_script`'s `dialogs_dismissed` reads 0 when the query compiler's box was answered - BUILT 2026-12-06, proof: its own test
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 2, in A32 (f)'s own path: a script that only opened a board
+whose saved rule scope Altium's query compiler could not compile gave `error` "query
+compiler error", the box answered and the run recovered at the first attempt, but the
+result's `dialogs_dismissed` read 0 while its `dialog_snapshots` lists the box's picture.
+The error itself was reported; the count says less than what was answered.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01: the
+count says what was answered, test first (offline where it can), its own test its proof;
+if the count is by design (the box closed by the recovery, not by the run's watch), the
+item closes as usage with one line why. Because it is small and in A32 (f)'s own path.
+
+Cause: not by design in the item's sense. The run's watch itself answers the box (Cancel,
+`sandbox.answer_dialog`) and lists its picture, then stops watching; the recovery only
+stops the debugger after. But `dismissed`, behind `dialogs_dismissed` and
+`dismissed_dialog_titles`, held only the other boxes the watch closed after 6 s, never the
+script-error box (`... Continue execution?`, or the Error box of a syntax error), so every
+query compiler, compile or run-time error read 0.
+
+Fix, in `server/main.py` (`run_altium_script`'s watch): the error box it answers is added
+to `dismissed`, so the count and the titles name it (`"X2"` for that box). No tool
+description changed; the result grows by the one title.
+
+Test: `tests.test_sandbox.RunScriptErrorBoxCountTest`, offline, Altium faked: the query
+compiler's box comes up after the launch and is answered; the result must say "query
+compiler error", one picture, `dialogs_dismissed` 1 and the title. Before, on the old
+code: AssertionError: 0 != 1 (`dialogs_dismissed` 0, `dismissed_dialog_titles` [],
+`dialog_snapshots` one picture, as the scenario test had it). After: OK; the offline set
+of `tests.yml`, 1019 tests OK. No live check: the offline test reaches the count.
 
 Fixed in the commit that moves it here; in no release yet (the next build carries it).

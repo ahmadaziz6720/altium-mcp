@@ -561,6 +561,48 @@ class RunScriptWarningTest(unittest.TestCase):
         self.assertNotIn("warnings", r)
 
 
+class RunScriptErrorBoxCountTest(unittest.TestCase):
+    """A137: the error box the run's watch answers (here the query compiler's,
+    A32 (f)) is counted in dialogs_dismissed, as its picture is listed."""
+
+    def test_answered_error_box_is_counted(self):
+        import asyncio
+        import json
+        import tempfile
+        from unittest import mock
+        import main
+
+        box = sandbox.Dialog(7, "#32770", "X2", ") expected at Line:2, Char:56. Continue execution?")
+        answered, launched = [], []
+
+        async def ensure_paths(need_script=True):
+            return None
+
+        # The box comes up once the run is launched, until it is answered
+        def dialogs():
+            return [box] if launched and box.hwnd not in answered else []
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(main, "SANDBOX_RUNS", Path(d)), \
+                mock.patch.object(main.altium_bridge, "ensure_paths", ensure_paths), \
+                mock.patch.object(main, "altium_limit_problem", lambda: None), \
+                mock.patch.object(main, "_mark_script_stuck", lambda what: None), \
+                mock.patch.object(main, "_clear_script_stuck", lambda: None), \
+                mock.patch.object(main, "_recover_wedged", lambda sb: {"recovered": True, "attempts": 1}), \
+                mock.patch.object(sandbox, "altium_hung", lambda: False), \
+                mock.patch.object(sandbox, "altium_dialogs", dialogs), \
+                mock.patch.object(sandbox, "answer_dialog", lambda dlg: answered.append(dlg.hwnd)), \
+                mock.patch.object(sandbox, "snapshot_dialog", lambda dlg, directory: str(Path(d) / "box.png")), \
+                mock.patch.object(sandbox.Sandbox, "launch", lambda self, files: launched.append(1)):
+            r = json.loads(asyncio.run(main.run_altium_script(
+                None, "Obj1 := Client.OpenDocument('PCB', 'x');", 30, snapshot=[])))
+        self.assertEqual(r["error"], "query compiler error", r)
+        self.assertEqual(answered, [7], r)
+        self.assertEqual(len(r["dialog_snapshots"]), 1, r)
+        self.assertEqual(r["dialogs_dismissed"], 1, r)
+        self.assertEqual(r["dismissed_dialog_titles"], ["X2"], r)
+
+
 class BuildTest(unittest.TestCase):
     def test_paths_and_markers_filled(self):
         b = build("ResultText := 'ok';")

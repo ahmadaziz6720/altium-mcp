@@ -2353,6 +2353,8 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
                 error_dialog = d
                 snapshot(d)
                 sandbox.answer_dialog(d)
+                # Answered here, so counted, as its picture is listed (A137)
+                dismissed[d.hwnd] = d
                 break
             if time.time() - start > 6:
                 snapshot(d)

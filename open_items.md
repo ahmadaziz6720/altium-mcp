@@ -1101,8 +1101,16 @@ stand where these do not change them):
   focused project has no sheet or none was open; else the message says the sheets read
   hold no component. Offline module 6/6, live module 3/3, offline 998/998; no description
   change. A116 again (2) in `1e36837`.
-- [ ] Group 6 again (2): tests and release (build: )
-- [ ] Group 6 again (2): scenario test (session id: ), its outcome sorted
+- [x] Group 6 again (2): tests and release (build: `0.8.0-20261206-090508`, `c50d85b`)
+  Decided 2026-12-06 by the run, not the owner, as for the rounds again (2) before: this
+  round's pass is the offline set (998/998, by A132's subagent on this commit's content)
+  and the live modules the changes touch (`test_live_place_footprint_link` 4/4 and the
+  place and footprint modules 19/20 by A116's, `test_live_schematic_data_message` 3/3 by
+  A132's), because only those two paths changed since the full live pass on `3b17a5f`.
+  Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in both
+  projects, tag pushed, release page with no files. The listing: +5 characters. Waiting
+  items given their commit and this build. A132 in `c50d85b`.
+- [ ] Group 6 again (2): scenario test (session id: `4fe90259-f2bd-4006-8094-74c53fc64952`), its outcome sorted
 - [x] A37: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 93,471 tokens, 3
   minutes, 22 calls. Taken before groups 3 to 6, decided 2026-12-05 by the run, not the
@@ -3391,7 +3399,8 @@ the links read through Altium from the placed parts: 3 of 3 cases failed: "'J4' 
 set_footprint, spec_file): 19 of 20 OK, the one failure multipart's known focus failure (the
 resident's script project focused), as before the fix. Offline: 997 OK.
 
-Fixed in the commit that moves it here.
+Fixed in `1e36837`, released in
+`build-20261206-090508`.
 
 Decided 2026-12-06 by the run, not the owner: a part placed from a `.SchLib` whose current
 footprint's link names no library is given in `footprint_libraries` as null, the key present
@@ -3436,7 +3445,8 @@ and in front, and the one-sheet case): 2 of 3 failed the same way. After: offlin
 6 of 6 OK (a case of 2 sheets, none open, keeps the advice), the live module 3 of 3 OK
 (the library case included), offline suite 998 OK. Nothing left open in Altium.
 
-Fixed in the commit that moves it here.
+Fixed in `c50d85b`, released in
+`build-20261206-090508`.
 
 Decided 2026-12-06 by the run, not the owner: "none of its sheets was open" is read from
 the script's count taken before the call (`sheets_open` 0), not from whether the call

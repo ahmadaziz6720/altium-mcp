@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133 to A135.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133 to A135.** Sorted
 2026-12-06, the fifth entry of 2026-12-06 (the scenario test of group 7's build,
 `build-20261206-115024`): A68, A131, A42, A36 and A23 held and closed, `delete_at` removing
 one object per op, the `.SchLib` files a call opened closed, a sheet's flag kept when
@@ -650,6 +650,12 @@ sandbox script probes every step of the path it changes (find, show, focus, chec
 back), so a second fault shows before the first live run (A36: 25 minutes against the
 group's 7, two whole-module batches of 6 and 8 minutes, the `.PCB` extension seen only on
 a live run).
+This machine has two monitors (the owner, 2026-12-06): Altium's main window on the second,
+its popups and dialogs on the laptop's screen. A test or a fix never takes a dialog to lie
+inside the main window's rectangle or on the primary screen; a screenshot or window test
+failing here (`screenshot_fit` 0/2 since the update, `windows`' foreground case) is read
+against that before it is called the code's (A112: the "Zoom Value" box on the laptop's
+screen).
 
 ### Opening answer
 
@@ -1232,7 +1238,14 @@ stand where these do not change them):
   minutes, 28 calls. (a) and (c) met by the update, pinned by tests; (b) a warning when
   `PostProcess` outnumbers `PreProcess`. `test_sandbox` +7, offline 945/945; no
   description change. A99 in `333475b`.
-- [ ] A112: committed
+- [x] A112: committed
+  One default-model subagent, 155,006 tokens, 19 minutes, 70 calls. Cause, against the
+  plan: `RunProcess('PCB:Zoom')` opens a modal "Zoom Value" box (on the laptop's screen),
+  which the run's watch does not answer. A failed recovery now closes the modal dialog in
+  front once, as `dismiss_dialog` does, and tries again; a stuck run names Altium's
+  windows. New live test 1/1, offline 1008/1008; `run_altium_script` +204 characters.
+  `test_live_windows`' foreground case fails as on HEAD's code. Its "Decided": a command
+  that truly waits for a click shows no dialog, still not freed.
   The owner, 2026-12-06 ("sebelum mulai grup 8, pindah sesi ya"): group 8 starts in a new
   session, after group 7's scenario test is sorted. State at the move: everything committed
   and pushed but this record commit (pushed with it); build `0.8.0-20261206-115024`
@@ -2903,48 +2916,6 @@ Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): t
 
 Measured 2026-12-05 (Run 2026-12-01), release `0.8.0-20261205-114339` (100 tools, 211,618 characters of names, descriptions and schemas, about 53k tokens if sent whole): `claude -p "Balas: ok" --output-format json`, no tool called, once as registered and once with `--strict-mcp-config` and an empty `--mcp-config`, one turn each. Registered: input 2 + cache creation 20,302 + cache read 14,930 = 35,234 tokens. No server: 2 + 9,189 + 22,050 = 31,241 tokens. Difference 3,993 tokens, the cache split differing with what was cached, so the sums are what compares. **Deferred, not sent whole**: 3,993 tokens is the 100 tool names, not 53k. A session that ran the scenario test of the release (transcript read, not printed): its first request was 2 + 20,746 + 14,805 = 35,553 tokens, the same size as the bare prompt above; it called `ToolSearch` once (23 assistant messages in all), one `select:` query naming 10 `mcp__altium-mcp__` tools, the reply holding 10 `tool_reference` blocks, then called the tools. So what a session pays is about 4k tokens a turn for the names, plus the descriptions and schemas of the tools it loads, in the turn it loads them (about 2k tokens each on average, 53k / 100 by characters; a load of ten is about 5k). For the trim, a later run's: shortening descriptions does not lower the 4k a turn (names only) and lowers only the load of a tool a session uses, so it is worth less than A73 assumed; a session that loads many tools (a design session) pays most. Not measured: the characters per tool, to find the largest descriptions before cutting. Item stays Open.
 
-### A112 - `run_altium_script` leaves Altium wedged with no dialog named, and its recovery fails - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-01 ("a second board's project made from the first's
-library", point 1; "a vendor's footprint copied", point 3), build `0.7.0-20261115-172812`. Two scripts hung Altium: one
-closing a project (A62's close, which held in an earlier session), one with
-`RunProcess('PCB:ChangeViewMode')` (3D) then `RunProcess('PCB:Zoom')` with no parameters, most
-likely waiting for a click. Each moved to the background after 120 s, then "no result after
-120 s", `"executor_wedged": true`, `"recovery": {"recovered": false, "attempts": 3}`, no
-dialog snapshot; the next `get_screenshot` refused ("A script of ours was stuck in Altium's
-debugger and stopping it did not free Altium. Check the Altium window for an open dialog").
-The owner freed Altium by hand (Esc, the second time); what Altium showed was not reported.
-Not reported as success. `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` did not hang
-(2026-12-01, "a library footprint's 3D body checked", point 2). Near A32 (c).
-
-Proposed: local; the wedge's report names what Altium shows (its foreground window, a command
-waiting for a click), and a usage line that a process waiting for input (`PCB:Zoom` with no
-parameters) hangs the script.
-
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed: the
-foreground window's title and class and any dialog named in the wedge's result, no picture;
-the recovery tries upstream's `dismiss_dialog` once where R1 found it meets that window; one
-line in the description.
-
-Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
-merged, names no window when it gives up: with Altium not responding, `executor_wedged` true
-and no recovery tried; else the debugger stopped (`recovery`). Upstream's `dismiss_dialog`
-closes one of Altium's own dialogs as its close box does (`WM_CLOSE`), a window
-`get_altium_windows` lists (class, title, modal), never the main window; a command waiting
-for a click (`PCB:Zoom` with no parameters) shows no dialog, so there it has nothing to close.
-The wedge was not run live (group 8's test). For group 8: `get_altium_windows`' list is what
-the wedge's result can name, and the recovery's `dismiss_dialog` meets a dialog only, not a
-command waiting for a click.
-
-Seen 2026-12-05 in the scenario test of build `0.8.0-20261205-114339` (findings 2026-12-05,
-point 3), for group 8: `get_altium_windows` lists the resident bridge's own off-screen form
-(`TScriptForm`, "altium-mcp resident <tag> <time>") as `kind` "dialog", `modal` false, and
-`modal` true while a message box was open. `dismiss_dialog` takes any window that list gives,
-so it could close the resident form (not tried): the recovery's `dismiss_dialog` must skip
-that form. Near A34. The same entry, point 7 (A32), shows the recovery working by hand:
-`get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
-`dismiss_dialog("Confirm")` freed Altium.
-
 ### A117 - No DRC read of every rule that writes nothing into the project folder - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 5), build `0.7.0-20261115-172812`.
@@ -3339,3 +3310,87 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
+
+### A112 - `run_altium_script` leaves Altium wedged with no dialog named, and its recovery fails - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entries of 2026-12-01 ("a second board's project made from the first's
+library", point 1; "a vendor's footprint copied", point 3), build `0.7.0-20261115-172812`. Two scripts hung Altium: one
+closing a project (A62's close, which held in an earlier session), one with
+`RunProcess('PCB:ChangeViewMode')` (3D) then `RunProcess('PCB:Zoom')` with no parameters, most
+likely waiting for a click. Each moved to the background after 120 s, then "no result after
+120 s", `"executor_wedged": true`, `"recovery": {"recovered": false, "attempts": 3}`, no
+dialog snapshot; the next `get_screenshot` refused ("A script of ours was stuck in Altium's
+debugger and stopping it did not free Altium. Check the Altium window for an open dialog").
+The owner freed Altium by hand (Esc, the second time); what Altium showed was not reported.
+Not reported as success. `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` did not hang
+(2026-12-01, "a library footprint's 3D body checked", point 2). Near A32 (c).
+
+Proposed: local; the wedge's report names what Altium shows (its foreground window, a command
+waiting for a click), and a usage line that a process waiting for input (`PCB:Zoom` with no
+parameters) hangs the script.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed: the
+foreground window's title and class and any dialog named in the wedge's result, no picture;
+the recovery tries upstream's `dismiss_dialog` once where R1 found it meets that window; one
+line in the description.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
+merged, names no window when it gives up: with Altium not responding, `executor_wedged` true
+and no recovery tried; else the debugger stopped (`recovery`). Upstream's `dismiss_dialog`
+closes one of Altium's own dialogs as its close box does (`WM_CLOSE`), a window
+`get_altium_windows` lists (class, title, modal), never the main window; a command waiting
+for a click (`PCB:Zoom` with no parameters) shows no dialog, so there it has nothing to close.
+The wedge was not run live (group 8's test). For group 8: `get_altium_windows`' list is what
+the wedge's result can name, and the recovery's `dismiss_dialog` meets a dialog only, not a
+command waiting for a click.
+
+Seen 2026-12-05 in the scenario test of build `0.8.0-20261205-114339` (findings 2026-12-05,
+point 3), for group 8: `get_altium_windows` lists the resident bridge's own off-screen form
+(`TScriptForm`, "altium-mcp resident <tag> <time>") as `kind` "dialog", `modal` false, and
+`modal` true while a message box was open. `dismiss_dialog` takes any window that list gives,
+so it could close the resident form (not tried): the recovery's `dismiss_dialog` must skip
+that form. Near A34. The same entry, point 7 (A32), shows the recovery working by hand:
+`get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
+`dismiss_dialog("Confirm")` freed Altium.
+
+Cause, found 2026-12-06 (Run 2026-12-01, group 8): `RunProcess('PCB:Zoom')` with no
+parameters does not wait for a click, as the item and the plan had it: it opens Altium's
+"Zoom Value (0.001x..4x)" box (`TStringEditDialog`, modal, on the second screen here, not
+over the main window) and the script waits on it. The code and Altium win over the plan's
+figure. The run's watch answers only message boxes (`#32770`, `TMessageForm`, the run
+parameters form: `sandbox.altium_dialogs`), so the box stayed; Altium was not hung (a modal
+loop), so the recovery ran, its Stop and three probe runs queued behind the box, and the
+result said `recovered` false with no window named. `dismiss_dialog` on the box freed
+Altium at once (the probe, by hand).
+
+Fix: where the recovery fails, `_recover_wedged` closes the topmost modal dialog of
+`get_altium_windows`' list, the resident bridge's form skipped (`blocking_dialog`), as
+`dismiss_dialog` does (`WM_CLOSE`, shared `_close_dialog`), once, then one more recovery;
+`recovery.dialog_closed` names it (class, title, closed) and the diagnosis says the dialog
+held the script and the script went on from there. Where Altium stays stuck (not
+responding, or the recovery failed) the result gains `altium_windows`: `front` (class and
+title of Altium's window in front: its topmost dialog, else its main frame) and `dialogs`
+(class, title, modal, and the text of a Windows message box; no picture, no rectangle), the
+resident form left out (`wedge_view`); also on "Altium never started the script" when a
+dialog is open. One line in the tool's description on `PCB:Zoom` and `Client.SendMessage`,
+one in its Returns: +204 characters (7,319 to 7,523 in the docstring).
+
+Test before: `tests.test_live_script_wedge` (new, live, a copy of the SpiritLevel-SL1
+board) failed with "'TStringEditDialog' not found in 'null' : the window holding the script
+is not named", the result `executor_wedged` true, `recovery` {recovered false, attempts 3},
+98 s. After: that test OK (1, 83 s: the box closed, read by Win32, a probe run finishes,
+`recovered` true after 4 attempts); 3 new offline tests in `test_screenshot_target`; the
+offline set of `tests.yml` 1008 tests OK. `test_live_windows`'
+`test_a_sandbox_script_leaves_the_foreground_where_it_was` fails (Altium in front about
+320 ms) on this change and the same on `HEAD`'s code, run apart: not from this fix.
+
+Decided 2026-12-06 by the run, not the owner: the window "in front" is Altium's topmost own
+window, not the system's foreground window, because the server hands the foreground back to
+the user's program during a run (another program's title must not be reported) and
+Altium's thread named no active window then. Decided 2026-12-06 by the run, not the owner:
+the recovery closes only a modal dialog, because a modeless one does not hold a script, and
+only after the three plain recovery attempts fail, as the plan has it. Not met: a command
+that does wait for a click in the view shows no dialog, so it is named by its main frame
+only and the recovery still fails there.
+
+Fixed in the commit that moves it here.

@@ -412,6 +412,33 @@ def dismissable(windows: Sequence[Dict], hwnd_or_title) -> Tuple[Optional[Dict],
     return None, f"Several Altium dialogs are titled {hwnd_or_title!r}; give the hwnd. Open dialogs: {open_}"
 
 
+def blocking_dialog(windows: Sequence[Dict], is_ours) -> Optional[Dict]:
+    """The dialog a stuck script waits on (A112): the topmost modal dialog of
+    altium_windows that is_ours(title) does not claim (the server's own
+    resident form shows as a modal dialog while Altium runs a modal loop)."""
+    return next((w for w in windows if w["kind"] == "dialog" and w["modal"]
+                 and not is_ours(w["title"])), None)
+
+
+def wedge_view(frame_title: str, frame_class: str, windows: Sequence[Dict], texts: Dict[int, str],
+               is_ours) -> Dict:
+    """What Altium shows while a script of ours is stuck (A112), read from
+    outside, no picture: the window in front of Altium's own (its topmost
+    dialog, else its main frame) and its dialogs, each with the text that
+    can be read (texts by hwnd: a Windows message box's; an Altium message
+    box draws its text, so it has none). The server's own forms left out."""
+    dialogs = []
+    for w in windows:
+        if w["kind"] != "dialog" or is_ours(w["title"]):
+            continue
+        d = {"class": w["class"], "title": w["title"], "modal": w["modal"]}
+        if texts.get(w["hwnd"]):
+            d["text"] = texts[w["hwnd"]]
+        dialogs.append(d)
+    front = dialogs[0] if dialogs else {"class": frame_class, "title": frame_title}
+    return {"front": {"class": front["class"], "title": front["title"]}, "dialogs": dialogs}
+
+
 # Captures get_screenshot keeps in the server's own folder; older ones are deleted
 CAPTURES_KEPT = 50
 

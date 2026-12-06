@@ -2198,6 +2198,8 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
       "loop guard" with the loop's line. Make loops that delete or retry
       objects bounded anyway (a fixed count, never the same object twice).
       for loops are not guarded.
+    - RunProcess('PCB:Zoom') with no parameters opens a dialog and holds the
+      script; Client.SendMessage('PCB:Zoom', 'Action=All', ...) does not.
     - The sandbox is standalone: helpers and constants from the production
       units (TrimJSON, AddJSONProperty, ...) are NOT available; REPLACEALL is.
     - Undo: wrap each edit in SchServer.ProcessControl.PreProcess(Doc, '') /
@@ -2236,7 +2238,8 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
     Returns:
         str: JSON with success, the step log and the script's ResultText; on
              failure Altium's error message and its location in the script,
-             the last step reached, and whether the executor was recovered.
+             the last step reached, and whether the executor was recovered;
+             when stuck, altium_windows names what Altium shows.
     """
     logger.info(f"run_altium_script: {len(script.splitlines())} lines")
 
@@ -2419,7 +2422,9 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
     if error_dialog:
         # The dialog came from our run, so the stuck script is ours
         _mark_script_stuck("run_altium_script")
-        recovery = await asyncio.to_thread(sb.recover)
+        recovery = await asyncio.to_thread(_recover_wedged, sb)
+        if not recovery["recovered"]:
+            report["altium_windows"] = await asyncio.to_thread(_wedge_view)
         if recovery["recovered"]:
             _clear_script_stuck()
             # The script stopped before its end, so the template could not
@@ -2468,7 +2473,8 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
                          "cannot be stopped from outside. Wait for Altium; if it stays frozen, only "
                          "ending X2.EXE frees it (unsaved work is lost). Do not retry until "
                          "Altium responds.",
-            "steps": steps, "executor_wedged": True, **report}, indent=2)
+            "steps": steps, "executor_wedged": True,
+            "altium_windows": await asyncio.to_thread(_wedge_view), **report}, indent=2)
 
     # No result and no error dialog. If our script started, it is ours: stop
     # it. If it never started, something else holds Altium - possibly a
@@ -2476,21 +2482,33 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
     # of ours is known to be stuck.
     if steps or STUCK_MARKER.exists():
         _mark_script_stuck("run_altium_script")
-        recovery = await asyncio.to_thread(sb.recover)
+        recovery = await asyncio.to_thread(_recover_wedged, sb)
         if recovery["recovered"]:
             _clear_script_stuck()
+        else:
+            report["altium_windows"] = await asyncio.to_thread(_wedge_view)
+        closed = recovery.get("dialog_closed")
+        if closed and recovery["recovered"]:
+            diagnosis = (f"Altium's dialog '{closed['title']}' ({closed['class']}) held the script; it "
+                         "was closed as its close box does, and the script went on from there "
+                         "(its result is not returned).")
+        elif steps:
+            diagnosis = ("The script started but did not finish: it was still running or "
+                         "stopped without a dialog. The debugger has been stopped, so it is no "
+                         "longer running.")
+        else:
+            diagnosis = "Altium never started the script: a script of ours was stuck and has been stopped."
         return json.dumps({
             "success": False,
             "error": f"no result after {timeout_seconds} s",
             "last_step_reached": steps[-1] if steps else None,
-            "diagnosis": ("The script started but did not finish: it was still running or "
-                          "stopped without a dialog. The debugger has been stopped, so it is no "
-                          "longer running." if steps else
-                          "Altium never started the script: a script of ours was stuck and has "
-                          "been stopped."),
+            "diagnosis": diagnosis,
             "steps": steps,
             "executor_wedged": not recovery["recovered"],
             "recovery": recovery, **report}, indent=2)
+    view = await asyncio.to_thread(_wedge_view)
+    if view and view["dialogs"]:
+        report["altium_windows"] = view
     return json.dumps({
         "success": False,
         "error": f"no result after {timeout_seconds} s: Altium never started the script",
@@ -7462,20 +7480,74 @@ async def dismiss_dialog(ctx: Context, dialog: str | int) -> str:
         target, why = screenshot_target.dismissable(_altium_window_list(hwnd, pid), dialog)
         if target is None:
             return {"success": False, "error": why}
-        h = target["hwnd"]
-        win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0)
-        closed = False
-        for _ in range(30):
-            time.sleep(0.1)
-            if not (win32gui.IsWindow(h) and win32gui.IsWindowVisible(h)):
-                closed = True
-                break
+        closed = _close_dialog(target["hwnd"])
         out = {"success": closed, "closed": closed, "class": target["class"], "title": target["title"]}
         if not closed:
             out["error"] = ("The dialog is still open after 3 s. A question with no close box (Yes/No) "
                             "ignores closing: answer it in Altium.")
         return out
     return json.dumps(await asyncio.to_thread(_run_dpi_aware, dismiss), indent=2)
+
+
+def _close_dialog(h) -> bool:
+    """Close a dialog as its close box does (WM_CLOSE); whether it went away within 3 s."""
+    win32gui.PostMessage(h, win32con.WM_CLOSE, 0, 0)
+    for _ in range(30):
+        time.sleep(0.1)
+        if not (win32gui.IsWindow(h) and win32gui.IsWindowVisible(h)):
+            return True
+    return False
+
+
+def _is_resident_form(title: str) -> bool:
+    return resident.parse_caption(title) is not None
+
+
+def _wedge_view() -> Optional[dict]:
+    """What Altium shows while a script of ours is stuck (A112): its window
+    in front and its dialogs (screenshot_target.wedge_view), or None."""
+    def view():
+        hwnd, title = _altium_main_window()
+        if not hwnd:
+            return None
+        pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+        texts = {d.hwnd: d.text for d in sandbox.altium_dialogs()}
+        return screenshot_target.wedge_view(title, win32gui.GetClassName(hwnd),
+                                            _altium_window_list(hwnd, pid), texts, _is_resident_form)
+    try:
+        return _run_dpi_aware(view)
+    except Exception as e:
+        logger.warning(f"could not list Altium's windows: {e}")
+        return None
+
+
+def _recover_wedged(sb) -> dict:
+    """sb.recover(); when that fails, close the modal dialog of Altium's the
+    script waits on, as dismiss_dialog does, once, and try once more (A112).
+    The run's watch answers only message boxes (sandbox.altium_dialogs), so
+    a dialog such as PCB:Zoom's "Zoom Value" box holds the script until then."""
+    recovery = sb.recover()
+    if recovery["recovered"]:
+        return recovery
+
+    def close_one():
+        hwnd, _ = _altium_main_window()
+        if not hwnd:
+            return None
+        pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+        target = screenshot_target.blocking_dialog(_altium_window_list(hwnd, pid), _is_resident_form)
+        if target is None:
+            return None
+        return {"class": target["class"], "title": target["title"], "closed": _close_dialog(target["hwnd"])}
+    try:
+        closed = _run_dpi_aware(close_one)
+    except Exception as e:
+        logger.warning(f"could not close Altium's dialog: {e}")
+        closed = None
+    if closed is None:
+        return recovery
+    again = sb.recover(attempts=1)
+    return {"recovered": again["recovered"], "attempts": recovery["attempts"] + 1, "dialog_closed": closed}
 
 
 def _altium_main_window():

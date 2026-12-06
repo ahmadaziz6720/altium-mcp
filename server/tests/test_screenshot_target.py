@@ -300,6 +300,38 @@ class AltiumWindowsTest(unittest.TestCase):
         twins = [dict(ws[0]), dict(ws[0], hwnd=7)]
         self.assertIn("give the hwnd", st.dismissable(twins, "Options for PCB Project Adapter.PrjPcb")[1])
 
+    # A112: what a stuck script waits on, as Altium showed it for
+    # RunProcess('PCB:Zoom') with no parameters, beside the resident form
+    ZOOM = win("TStringEditDialog", "Zoom Value (0.001x..4x)", (-1089, 461, -831, 571), hwnd=5)
+    RESIDENT = win("TScriptForm", "altium-mcp resident b6cd11d27112 20261206120805",
+                   (-25600, -25600, -25426, -25530), hwnd=6)
+
+    @staticmethod
+    def ours(title):
+        return title.startswith("altium-mcp resident ")
+
+    def test_blocking_dialog_skips_the_resident_form(self):
+        ws = self.windows(self.RESIDENT, self.ZOOM, self.MESSAGES, enabled=False)
+        self.assertEqual(st.blocking_dialog(ws, self.ours)["hwnd"], 5)
+        self.assertIsNone(st.blocking_dialog(self.windows(self.RESIDENT, enabled=False), self.ours))
+        # Not modal: the main frame takes input, so nothing is held
+        self.assertIsNone(st.blocking_dialog(self.windows(self.ZOOM), self.ours))
+
+    def test_wedge_view_names_the_dialog_in_front(self):
+        ws = self.windows(self.RESIDENT, self.ZOOM, self.MESSAGES, enabled=False)
+        view = st.wedge_view("Main - Altium Designer", "TDocumentForm", ws, {5: "Continue execution?"}, self.ours)
+        self.assertEqual(view["front"], {"class": "TStringEditDialog", "title": "Zoom Value (0.001x..4x)"})
+        self.assertEqual(view["dialogs"], [{"class": "TStringEditDialog", "title": "Zoom Value (0.001x..4x)",
+                                            "modal": True, "text": "Continue execution?"}])
+        self.assertNotIn("resident", str(view))
+        self.assertNotIn("rect", str(view))
+
+    def test_wedge_view_with_no_dialog_names_the_main_frame(self):
+        view = st.wedge_view("Main - Altium Designer", "TDocumentForm",
+                             self.windows(self.RESIDENT, self.MESSAGES), {}, self.ours)
+        self.assertEqual(view, {"front": {"class": "TDocumentForm", "title": "Main - Altium Designer"},
+                                "dialogs": []})
+
 class SaveAndPointerTest(unittest.TestCase):
     def test_save_capture_never_overwrites_and_keeps_the_newest(self):
         with tempfile.TemporaryDirectory() as tmp:

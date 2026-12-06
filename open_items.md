@@ -13,6 +13,12 @@ upstream, run and held, or decided against moves with its record to
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
 **Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A131, A133, A134.** Sorted
+2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
+`build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
+part placed from a `.SchLib` (null where its link names no library) and the empty read's
+advice gone where the sheets were read; A131 met again, the `.SchLib` files it spared being
+those with a same-name `.PcbLib` beside, not one opened before the call, still in group 7;
+A61 met again (an empty schematic read leaves a sheet it opened open, unsaid). Sorted
 2026-12-06, the third entry of 2026-12-06 (the scenario test of group 6's build,
 `build-20261206-083001`): A120 and A129 held and closed; A67 (g) held, A67 open for its
 other parts; A116 back to Open, its relinking holding and its `footprint_libraries`
@@ -1110,7 +1116,17 @@ stand where these do not change them):
   Release steps 1 to 5 by the main session: pushed, copied, venv built, registered in both
   projects, tag pushed, release page with no files. The listing: +5 characters. Waiting
   items given their commit and this build. A132 in `c50d85b`.
-- [ ] Group 6 again (2): scenario test (session id: `4fe90259-f2bd-4006-8094-74c53fc64952`), its outcome sorted
+- [x] Group 6 again (2): scenario test (session id: `4fe90259-f2bd-4006-8094-74c53fc64952`), its outcome sorted
+  Altium restarted (726 files unchanged by hash, no dialog, the resident projects' flags
+  cleared first), 653 MB; 1378 MB free after the restart, under 1.5 GB, started anyway (*The
+  scenario test of a group*, step 1). Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-090508.ps1` (`-Resume` for a resume).
+  Started 09:07 as pid 7032, watched by `watch.py`; ended 09:11:24, EXIT 0, not resumed (4
+  minutes, 47 turns, $1.75); its entry committed in `e51b067`. Sorted by one default-model
+  subagent beside A68, as decided: A116 and A132 held and closed; A131 met again (the
+  `.SchLib` files spared were those with a same-name `.PcbLib` beside), still in group 7;
+  A61 met again (a read leaves a sheet it opened open). The release page's scenario line
+  replaced. The release record in `9d355c1`.
 - [x] A37: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 93,471 tokens, 3
   minutes, 22 calls. Taken before groups 3 to 6, decided 2026-12-05 by the run, not the
@@ -2406,6 +2422,12 @@ Met again 2026-12-05 (findings 2026-12-05, point 8), the scenario test of build
 `0.8.0-20261205-114339`: after `build_schematic` into another project, the symbol library it
 used was the active document.
 
+Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 4), the scenario test of
+build `0.8.0-20261206-090508`: `get_schematic_data` on a new project of two empty sheets,
+one closed and the other in front, left the closed sheet open in Altium after the read
+(closed by script at the end). The message says the call opens a closed sheet; that it
+stays open is not said: a read leaving a document open behind the user's back.
+
 ### A62 - No tool changes a project option - OPEN 2026-11-22
 
 Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
@@ -3001,6 +3023,14 @@ when nothing in them changed.
 Decided 2026-12-06 by the run, not the owner: taken into group 7 beside A42, test first,
 because it is small and the same slip as A42's (a modified flag left by `edit_schematic`).
 
+Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 2), the scenario test of
+build `0.8.0-20261206-090508`, with a detail against the text above: one `edit_schematic`
+call of six `place_component` opened all six `.SchLib` files itself (none was open before),
+and two were left not modified, the two with a `.PcbLib` of the `.SchLib`'s own name
+beside. The four marked modified, unchanged on disk, were the one relinked to a differently
+named `.PcbLib` and the three whose link was kept. So having been opened before the call is
+not what spared one; the same-name pair is. The result said nothing of them.
+
 ### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (third, the scenario test of build
@@ -3293,162 +3323,3 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
-
-### A116 - `place_component` from a `.SchLib` links a footprint of the same name in another folder, not the `.PcbLib` beside it - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-02 ("two input channels", point 1), build `0.7.0-20261115-172812`. `edit_schematic`
-`place_component` from a downloaded vendor `.SchLib` linked the part's footprint to a
-`.PcbLib` of the same name in another folder, not the one beside the `.SchLib` that its
-sibling parts on the sheet use. Reported success; seen only by reading the placed part's
-`PCBLIB` implementation by script, fixed by `ClearAllDatafileLinks` and
-`AddDataFileLink(name, path, 'PCBLib')` (A69 (d)'s way; A56's `set_footprint` op, closed, does
-it on a later build). A part from an `.IntLib` came with the library's own footprint. Near A79.
-
-Proposed by the entry: the model linked to the `.PcbLib` beside the `.SchLib` given, or the
-linked path returned.
-
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 6), because the link
-was wrong and silent: both, the `.PcbLib` beside the `.SchLib` linked when it holds the
-footprint, else as now, and the op's result names the path linked.
-
-Cause: `PlaceSchComponent` replicates the library symbol and keeps its footprint links as
-stored: a link by the library's file name alone (as Altium's own example symbols and vendor
-pairs have it), which Altium resolves to the first library of that name the project, the
-installed libraries or the search path reach, or a full path that may name another folder's
-copy. Nothing looked beside the `.SchLib`, and the result did not say what was linked.
-
-Fix: `edit_schematic` reads the symbol's footprint models from the saved `.SchLib` offline
-(new `schlib_file.py`) when its folder holds a `.PcbLib`. Each footprint not already linked
-into that folder goes to the `.PcbLib` there that holds it (`pcblib_file.holds_footprint`):
-the one the link names by file name first, else the only one that holds it. The PLACE line
-carries `FP|n|model|path…`, and the script relinks each of those models on the placed part
-(`ClearAllDatafileLinks`, `AddDataFileLink(name, path, 'PCBLib')`, `UseComponentLibrary`
-false, its current mark kept), reading the link back (an error when it did not take). With
-nothing beside that holds it, the link is left as the symbol has it. The result gains
-`footprint_libraries` {designator: the library its current footprint links to, read back}
-for parts placed from a `.SchLib`. `.IntLib` and DbLib parts are left as they were.
-`edit_schematic`'s description grew 261 characters.
-
-Test before: `tests/test_live_place_footprint_link.py` (copies of an Altium example's
-libraries: a vendor folder with its `.SchLib` and `.PcbLib`, the same `.PcbLib` in another
-folder added to the project, a second vendor folder whose symbol `create_symbols_batch`
-linked to the other folder by path, and a folder with no `.PcbLib`), read through Altium from
-the placed parts: 3 of 3 failed: "the footprint is not linked to the .PcbLib beside the
-.SchLib" (linked by file name only); "the footprint is still linked to the other folder's
-library"; and no `footprint_libraries` in the result. After: 3/3 OK. Live tests of
-place_component and set_footprint: libraries, multipart, body_lock, set_footprint and
-spec_file, 19 of 20 OK. The one failure (multipart's
-`test_a_part_the_symbol_does_not_have_is_not_placed`: the resident's script project held the
-focus) fails the same way on the code before the fix. Offline: 990 OK, with the new
-`tests.test_schlib_file` (5).
-
-Fixed in `6b7dd54`, released in
-`build-20261206-083001`.
-
-Decided 2026-12-06 by the run, not the owner: "beside" is a `.PcbLib` in the `.SchLib`'s own
-folder, the one named by the link's file name first, else the only one there that holds the
-footprint; with several and none named, the link is left as it is, because a guess between
-libraries would be the same silent wrong link.
-Decided 2026-12-06 by the run, not the owner: `footprint_libraries` is given for every part
-placed from a `.SchLib` (not only those relinked), read back from the placed part, because a
-link left as the symbol had it is the case the caller needs to see.
-Decided 2026-12-06 by the run, not the owner: `build_schematic`, which places from a `.SchLib`
-the same way, is left as it is, because the plan names `place_component` only; it may meet
-the same link.
-
-Failed 2026-12-06: the scenario test of build 0.8.0-20261206-083001 (findings 2026-12-06,
-third entry, points 1 and 2). The relinking held (point 1): a downloaded vendor pair (one
-symbol, one footprint of the same name, the symbol's link naming no library) copied to six
-folders, a copy of the same `.PcbLib` in another folder added to the project, six
-`place_component` in one `edit_schematic` call, `save=true`, `applied` 6; read by script
-from the placed parts and again after `reload_document`: the pair's part linked to the
-`.PcbLib` beside it, not the project's copy; a symbol linked by full path to the other
-folder's copy relinked beside; a `.PcbLib` of another name, the only one beside holding the
-footprint, used; a `.PcbLib` beside that does not hold it, two beside that both hold it, and
-none beside: link left as the symbol had it; each current. Failed (point 2):
-`footprint_libraries` gave the three relinked parts' paths only; the three parts left as the
-symbol had them are missing from it, against the decision above that it is given for every
-part placed from a `.SchLib`, read back. Their link names no library, so the result says
-nothing in exactly the case where Altium picks a library by name itself (here the project
-held a copy of the same name). Expected an entry for each, empty or with a note that no
-library is named. Reported success. Taken again into the run as A116 again (2), with A132,
-before group 7.
-
-Again (2), on the scenario test of build `0.8.0-20261206-083001` (findings 2026-12-06,
-third entry, point 2): the parts whose footprint link was left as the symbol had it were
-missing from `footprint_libraries` when that link names no library (`DatafileLink.Location`
-empty, a bare model name): a `.PcbLib` beside that does not hold the footprint, two beside
-that both hold it, and none beside. Point 1 (the relinking) held.
-
-Cause: `EditSchematic` added an entry only when the library read back was not empty, and an
-empty read was also what an `.IntLib` or DbLib part gives, so a link that names no library,
-the case where Altium picks a library by name itself, was dropped from the result.
-
-Fix: `EditSchematic` gives an entry for every part placed from a `.SchLib` (every PLACE line
-that is not an `.IntLib` or a DbLib part): the library read back from the placed part, or
-null when its link names none. `.IntLib` and DbLib parts are still left out.
-`edit_schematic`'s description grew 33 characters.
-
-Test before: `tests/test_live_place_footprint_link.py` gains
-`test_a_link_naming_no_library_is_given_as_null`: a copy of the example's symbol relinked by
-`create_symbols_batch` to a footprint with no library, placed from three folders (beside a
-`.PcbLib` that does not hold the footprint, beside two copies that both hold it, and alone),
-the links read through Altium from the placed parts: 3 of 3 cases failed: "'J4' not found in
-{} : the part is missing from footprint_libraries" (J5 and J6 the same). After: the module
-4/4 OK. Live tests of place_component and set_footprint (libraries, multipart, body_lock,
-set_footprint, spec_file): 19 of 20 OK, the one failure multipart's known focus failure (the
-resident's script project focused), as before the fix. Offline: 997 OK.
-
-Fixed in `1e36837`, released in
-`build-20261206-090508`.
-
-Decided 2026-12-06 by the run, not the owner: a part placed from a `.SchLib` whose current
-footprint's link names no library is given in `footprint_libraries` as null, the key present
-(a part with no current footprint the same, as it names none either), because null keeps one
-type per value and says "no library named" without a note the caller must parse, and it is
-the smaller change.
-
-### A132 - `get_schematic_data`'s empty read advises focusing the project when it is focused and its sheets were read - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 8, on A67 (g)'s fix. A new project with two empty sheets,
-one closed and the other in front: `get_schematic_data` answered "No schematic data found:
-... with 2 schematic sheets, 1 of them open, and none gave a component ...", then "focus the
-project, or open one of its sheets, and call again". The advice does not apply there: the
-project was focused and its sheets were read; they hold no component. The empty read is
-right; only its advice misleads.
-
-Proposed: the advice given only where the focused project has no sheet or none open (the
-library case).
-
-Decided 2026-12-06 by the run, not the owner: taken into group 6 again (2), test first,
-because it is small and in A67 (g)'s own message.
-
-Cause: `no_schematic_data_message` (`main.py`) ended every empty read with "focus the
-project, or open one of its sheets, and call again", whatever the script reported, so a
-project that was focused and whose sheets were read (and held no component) was told to
-do what it had done.
-
-Fix: the advice is given only where the focused project has no schematic sheet (a library
-or Free Documents in front) or none of its sheets was open before the call. Where the
-project has sheets and some were open, the message ends "The sheets read are the focused
-project's (opened by the call when closed), and they hold no component." No new argument;
-the tool's description is unchanged (0 characters).
-
-Test before: `tests/test_schematic_data_message.py`, offline, 3 sheets of which 1 open:
-"AssertionError: 'focus the project' unexpectedly found in "No schematic data found: the
-focused project is <path>Top.PrjPcb, with 3 schematic sheets, 1 of them open, and none
-gave a component. The sheets read are the focused project's (opened by the call when
-closed): focus the project, or open one of its sheets, and call again."". Live
-(`tests/test_live_schematic_data_message.py`, a new project of two empty sheets, one open
-and in front, and the one-sheet case): 2 of 3 failed the same way. After: offline module
-6 of 6 OK (a case of 2 sheets, none open, keeps the advice), the live module 3 of 3 OK
-(the library case included), offline suite 998 OK. Nothing left open in Altium.
-
-Fixed in `c50d85b`, released in
-`build-20261206-090508`.
-
-Decided 2026-12-06 by the run, not the owner: "none of its sheets was open" is read from
-the script's count taken before the call (`sheets_open` 0), not from whether the call
-opened them, because that is the count the message already reports, and it needs no new
-field.

@@ -3720,3 +3720,5 @@ Release `bin\0.8.0-20261206-090508` (`0.8.0-ad25-20261206-090508 c50d85b`).
    another open project. Only the offline test covers it.
    Session: 25 calls, 0 errors, 20.7k characters, 8 `run_altium_script` (open, read links,
    focus, close); largest `list_open_documents` 2.5k.
+
+Sorted into A131 (2), met again; A61 (4), met again; A132 (5), in its Held line. Held: A116 (1); A132 (3).

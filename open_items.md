@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133 to A135.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
 2026-12-06, the fifth entry of 2026-12-06 (the scenario test of group 7's build,
 `build-20261206-115024`): A68, A131, A42, A36 and A23 held and closed, `delete_at` removing
 one object per op, the `.SchLib` files a call opened closed, a sheet's flag kept when
@@ -1259,7 +1259,12 @@ stand where these do not change them):
   1/1, offline 1009/1009; no description change. A32 stays Open for (a) to (e). Against the
   plan: a scope in mil raised the box too on AD25, and a bad scope added by script raised it
   at the add (the test edits the saved file). A112 in `4e9bcd2`.
-- [ ] A135: committed
+- [x] A135: committed
+  One Sonnet subagent, 73,240 tokens, 3 minutes, 25 calls, offline (Altium restarted by
+  the main session meanwhile for group 8's pass, 771 files unchanged by hash). Two offline
+  tests failing before, 30/30 after in their modules, offline 1012/1012; the `.pas`
+  warning read from the source, its live test (`delete_at_one`) left to group 8's pass;
+  `get_unrouted_connections` 4 characters shorter. A32 (f) in `3930e82`.
 - [ ] Group 8: tests and release (build: )
 - [ ] Group 8: scenario test (session id: ), its outcome sorted
 - [ ] The report
@@ -3059,22 +3064,6 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
-### A135 - Two wordings of group 7's fixes: the `designators` description narrower than the server, the `delete_at` warning plural for one - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (fifth, the scenario test of build
-`0.8.0-20261206-115024`), points 5 and 6, on A23's and A68's fixes, a point their tests
-never had. (a) `get_unrouted_connections`' `designators` description says "An end on a
-pad's centre is named", while the server names the pad under an end: a connection's end as
-Altium gives it lay 0.08 mil from the pad's centre (script read) and was named. The
-behaviour is the better one; the description is narrower than it. (b) `edit_schematic`'s
-`delete_at` warning reads "operation 1: 1 more no_erc at that point remain; repeat the op
-to remove them" for one object left.
-
-Decided 2026-12-06 by the run, not the owner: the description says the pad under an end is
-named; the warning says 'remains'/'remove it' for one; taken into group 8 of Run
-2026-12-01, test first (offline: the description text and the warning string), its own
-test its proof, because both are one-line wording fixes of this run's code.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3422,5 +3411,46 @@ the recovery closes only a modal dialog, because a modeless one does not hold a 
 only after the three plain recovery attempts fail, as the plan has it. Not met: a command
 that does wait for a click in the view shows no dialog, so it is named by its main frame
 only and the recovery still fails there.
+
+Fixed in the commit that moves it here.
+
+### A135 - Two wordings of group 7's fixes: the `designators` description narrower than the server, the `delete_at` warning plural for one - BUILT 2026-12-06, proof: its own test
+
+Sorted out of the entry of 2026-12-06 (fifth, the scenario test of build
+`0.8.0-20261206-115024`), points 5 and 6, on A23's and A68's fixes, a point their tests
+never had. (a) `get_unrouted_connections`' `designators` description said "An end on a
+pad's centre is named", while the server names the pad under an end: a connection's end as
+Altium gives it lay 0.08 mil from the pad's centre (script read) and was named. The
+behaviour is the better one; the description was narrower than it. (b) `edit_schematic`'s
+`delete_at` warning read "operation 1: 1 more no_erc at that point remain; repeat the op to
+remove them" for one object left.
+
+Decided 2026-12-06 by the run, not the owner: the description says the pad under an end is
+named; the warning says 'remains'/'remove it' for one; taken into group 8 of Run
+2026-12-01, test first (offline: the description text and the warning string), its own
+test its proof, because both are one-line wording fixes of this run's code.
+
+Cause: (a) the sentence was written from A23's first case, an end exactly on the centre,
+and not widened when the naming became "the pad under the end"; (b) the script's warning
+was one string with the plural fixed ("remain", "them"), built whenever more than one
+object was found, so the common case, one left, read wrong. Both are text only; no
+behaviour changes.
+
+Fix: (a) the sentence in `main.py` reads "The pad under an end is named (from_pad,
+to_pad) however you read.": the description is 4 characters shorter, none added. (b) in
+`schematic_utils.pas`, the `DELETE_AT` branch gives "1 more <kind> at that point remains;
+repeat the op to remove it" when one is left (`n = 2`) and keeps the plural for more
+(`n > 2`). The live test `test_live_delete_at_one` looks for "1 more" and "repeat" and
+holds on the new wording; it was not run (no Altium call, as the item says).
+
+Test before: `tests.test_tool_docs` (+1) and `tests.test_sch_edit` (+2, class
+`DeleteAtWarningTest`, the warning's text read from the script's source, which cannot run
+offline), offline, 30 tests, 2 failed on the old code. The description's: AssertionError:
+'The pad under an end is named (from_pad, to_pad)' not found in the description, which
+still read "An end on a pad's centre is named (from_pad, to_pad) however you read". The
+warning's: AssertionError: "' at that point remains; repeat the op to remove it'" not
+found in the `DELETE_AT` branch, which read "' at that point remain; repeat the op to
+remove them'" (the plural-kept test passed, as it should). After: the same two modules, 30
+OK; the offline set of `tests.yml`, 1012 tests OK.
 
 Fixed in the commit that moves it here.

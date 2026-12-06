@@ -4712,7 +4712,10 @@ begin
         begin
             Result := True;
             // One object per op: the rest at the point is for the next op
-            if n > 1 then
+            if n = 2 then
+                Msg := '1 more ' + GetFieldFromPipeString(Rec, 1) +
+                       ' at that point remains; repeat the op to remove it'
+            else if n > 2 then
                 Msg := IntToStr(n - 1) + ' more ' + GetFieldFromPipeString(Rec, 1) +
                        ' at that point remain; repeat the op to remove them';
         end;

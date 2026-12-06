@@ -3,6 +3,7 @@
 Run from server/:  python -m unittest tests.test_sch_edit -v
 """
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -265,6 +266,28 @@ class SheetAndWireTest(unittest.TestCase):
         self.assertEqual(lines, ["WIREVTX|10000|20000|30000|40000", "LABELMOVE|10000|20000|A|||||1000000",
                                  "LABELMOVE|10000|20000||50000|60000|1||"])
         self.assertIn("together", encode_operations([{"op": "move_net_label", "x": 1, "y": 2, "to_x": 5}])[1])
+
+
+class DeleteAtWarningTest(unittest.TestCase):
+    """A135: the warning of an op that leaves objects at the point is built in
+    the script (schematic_utils.pas), which cannot run here: its text is read
+    from the source."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "AltiumScript", "schematic_utils.pas")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        m = re.search(r"Kind = 'DELETE_AT'.*?(?=\r?\n    else if Kind = 'PLACE')", text, re.S)
+        assert m, "the DELETE_AT branch"
+        cls.branch = m.group(0)
+
+    def test_one_object_left_is_worded_in_the_singular(self):
+        self.assertIn("' at that point remains; repeat the op to remove it'", self.branch)
+
+    def test_more_than_one_left_keeps_the_plural(self):
+        self.assertIn("' at that point remain; repeat the op to remove them'", self.branch)
+        self.assertIn("IntToStr(n - 1) + ' more '", self.branch)
 
 
 if __name__ == "__main__":

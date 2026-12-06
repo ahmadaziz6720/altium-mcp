@@ -49,6 +49,13 @@ class ToolDocsTest(unittest.TestCase):
         self.assertFalse(main._is_mutating("geometry", {}))
         self.assertTrue(main._is_mutating("place_copper", {}))
 
+    def test_designators_says_the_pad_under_an_end_is_named(self):
+        # A135: the server names the pad under an end (an end Altium gives
+        # lies a hair off the pad's centre), not only an end on its centre
+        text = " ".join(self.tools["get_unrouted_connections"].description.split())
+        self.assertIn("The pad under an end is named (from_pad, to_pad)", text)
+        self.assertNotIn("An end on a pad's centre", text)
+
 
 if __name__ == "__main__":
     unittest.main()

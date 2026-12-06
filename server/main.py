@@ -6245,8 +6245,8 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
 
     Args:
         designators (list): Components whose nets to check. Unless area is
-            given, the area is their pads' extent grown by margin_mils. An
-            end on a pad's centre is named (from_pad, to_pad) however you read.
+            given, the area is their pads' extent grown by margin_mils. The
+            pad under an end is named (from_pad, to_pad) however you read.
         nets (list): Nets to check (exact names, any case). With neither
             designators nor nets, every net.
         area (list): [x1, y1, x2, y2] in mils from the board origin; each

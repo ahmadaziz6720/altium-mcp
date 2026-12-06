@@ -1057,7 +1057,7 @@ stand where these do not change them):
   session: pushed, copied, venv built, registered in both projects, tag pushed, release
   page with no files. The listing: +236 characters (+0.11%), most of it A116's. Waiting
   items given their commit and this build. A129 in `3b17a5f`.
-- [ ] Group 6: scenario test (session id: ), its outcome sorted
+- [ ] Group 6: scenario test (session id: `2d7ba81c-f3ed-478b-83a4-60344986cbf4`), its outcome sorted
   Next session's start (the owner moved the session 2026-12-06 after group 6's release):
   build `0.8.0-20261206-083001` registered in both projects, nothing running. Launchers,
   the brief rules file and helper scripts (`modflag.py`: list or clear the resident

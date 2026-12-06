@@ -3686,3 +3686,37 @@ Release: `bin\0.8.0-20261206-083001` (build `0.8.0-ad25-20261206-083001 3b17a5f`
    window, read links and parts, focus, close).
 
 Sorted into A116 (1, 2), back to Open; A131 (3), new; A133 (6), new; A132 (8), new; A34 (9), met again; A134 (10), new. Held: A120 (4); A129 (5); A67 (7), (g) only.
+
+**2026-12-06: scenario test of a release naming every symbol library part's footprint library (A116 again (2)) and of the empty schematic read's advice (A132)**
+
+Release `bin\0.8.0-20261206-090508` (`0.8.0-ad25-20261206-090508 c50d85b`).
+
+1. A116 again (2) held. One `edit_schematic` call, six `place_component` of the same vendor
+   symbol (its footprint link names no library) from six `.SchLib` files, `save=true`:
+   `applied` 6, and `footprint_libraries` names all six: the `.PcbLib` path for the three
+   relinked (a same-name `.PcbLib` beside, also where the symbol's link named a same-name
+   `.PcbLib` in another folder the project holds; a differently named `.PcbLib` beside, the
+   only one holding the footprint), `null` for the three kept (a `.PcbLib` beside without
+   the footprint, two beside both holding it, none beside). A script read of each part's
+   `PCBLIB` implementation gave the same, all current; the same after `reload_document`.
+2. A131 met again, with a detail against its text. This time the call itself opened all six
+   `.SchLib` files (none was open before), and two of them were left not modified: the two
+   with a `.PcbLib` of the `.SchLib`'s own name beside. The four marked modified, unchanged
+   on disk, were the one relinked to a differently named `.PcbLib` and the three kept. So
+   having been opened before the call is not what spared one last time; the same-name pair
+   is. The result says nothing of them.
+3. A132 held. A `.SchLib` in front (Free Documents): `get_schematic_data` still advises
+   "focus the project, or open one of its sheets, and call again". The project's sheet in
+   front: both parts, an unknown designator under `missing_designators`; the unknown one
+   alone gives `components` [] and `missing_designators`, no error. A new project of two
+   empty sheets, one closed, the other in front: "... with 2 schematic sheets, 1 of them
+   open, and none gave a component. The sheets read are the focused project's (opened by
+   the call when closed), and they hold no component." No advice.
+4. Minor, near A61: in that last case the sheet that was closed was left open in Altium after
+   the read (closed by script at the end). The message says the call opens a closed sheet;
+   that it stays open is not said. A read leaving a document open behind the user's back.
+5. Lesson: the case "the focused project has sheets, none of them open" (advice kept) could
+   not be reached live: closing the last open sheet of a project moves Altium's focus to
+   another open project. Only the offline test covers it.
+   Session: 25 calls, 0 errors, 20.7k characters, 8 `run_altium_script` (open, read links,
+   focus, close); largest `list_open_documents` 2.5k.

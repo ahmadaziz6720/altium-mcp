@@ -4,13 +4,16 @@ footprint is linked to the .PcbLib beside that .SchLib when it holds the
 footprint, not to a library of the same name in another folder the project
 reaches, nor to the other folder a symbol's link names; with no such
 library beside it the link is left as the symbol has it. The result names
-the library each placed part's current footprint is linked to.
+the library each placed part's current footprint is linked to, null when
+that link names none (the symbol's link left as it was), for every part
+placed from a .SchLib.
 
 The links are read through Altium from the placed parts on the sheet. See
 tests/live_altium.py for how to run it. The libraries are copies of the
-"SpiritLevel-SL1" example's (skipped when they are not there), the symbol
-pointing elsewhere edited by create_symbols_batch; everything is made in a
-temporary folder and closed unsaved at the end.
+"SpiritLevel-SL1" example's and of a "Harness Demo MB" footprint library
+without that footprint (skipped when they are not there), the symbols
+pointing elsewhere or nowhere edited by create_symbols_batch; everything is
+made in a temporary folder and closed unsaved at the end.
 """
 import shutil
 import tempfile
@@ -24,6 +27,9 @@ if LIVE:
     import main
     import win32api
 
+# A footprint library of another example that does not hold HDR1X2
+OTHER_PCBLIB = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Harness Demo MB\Libs\PCB1.PcbLib")
+
 
 def current_footprint(sheet, designator):
     """(name, library) of the placed part's current footprint, read through
@@ -36,7 +42,8 @@ def current_footprint(sheet, designator):
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)
-@unittest.skipUnless(SCHLIB.exists() and PCBLIB.exists(), "Altium's example libraries are not there")
+@unittest.skipUnless(SCHLIB.exists() and PCBLIB.exists() and OTHER_PCBLIB.exists(),
+                     "Altium's example libraries are not there")
 class LivePlaceFootprintLinkTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -76,7 +83,24 @@ class LivePlaceFootprintLinkTest(unittest.TestCase):
         cls.lone.mkdir()
         cls.lib3 = cls.lone / "Parts.SchLib"
         shutil.copyfile(SCHLIB, cls.lib3)
+        # A symbol whose footprint link names no library at all, as some
+        # vendors' have it, in three folders: beside a .PcbLib that does not
+        # hold the footprint, beside two that both hold it, and alone
+        bare = cls.tmp / "Bare.SchLib"
+        shutil.copyfile(SCHLIB, bare)
+        spec.write_text(f"LIBRARY|{bare}\nEDITSYMBOL|{JUMPER}\nFOOTPRINT|HDR1X2||1\n", encoding="utf-8")
+        out = tool(main.create_symbols_batch(None, str(spec)))
+        # It warns that the footprint is linked by name only, as asked
+        assert out.get("edited") == 1 and all("by name only" in p for p in out.get("problems", [])), out
+        save_library(bare)
         close_all_under(str(cls.tmp))
+        cls.bare_libs = {}
+        for folder, pcblibs in (("NotHeld", [OTHER_PCBLIB]), ("Both", [PCBLIB, PCBLIB]), ("Alone", [])):
+            (cls.tmp / folder).mkdir()
+            cls.bare_libs[folder] = cls.tmp / folder / "Parts.SchLib"
+            shutil.copyfile(bare, cls.bare_libs[folder])
+            for i, pcblib in enumerate(pcblibs):
+                shutil.copyfile(pcblib, cls.tmp / folder / f"Footprints{i}.PcbLib")
 
         project = cls.tmp / "Target.PrjPcb"
         assert tool(main.create_project(None, str(project))).get("success")
@@ -116,6 +140,16 @@ class LivePlaceFootprintLinkTest(unittest.TestCase):
         name, library = current_footprint(self.sheet, "J3")
         self.assertEqual((name, library), ("HDR1X2", PCBLIB.name), "the symbol's own link was changed")
         self.assertEqual(out.get("footprint_libraries"), {"J3": PCBLIB.name}, out)
+
+    def test_a_link_naming_no_library_is_given_as_null(self):
+        for i, (folder, designator) in enumerate((("NotHeld", "J4"), ("Both", "J5"), ("Alone", "J6"))):
+            with self.subTest(folder):
+                out = self.place(self.bare_libs[folder], designator, 4000 + 1000 * i)
+                self.assertEqual(current_footprint(self.sheet, designator), ("HDR1X2", ""),
+                                 "the symbol's own link was changed")
+                self.assertIn(designator, out.get("footprint_libraries") or {},
+                              f"the part is missing from footprint_libraries: {out}")
+                self.assertEqual(out["footprint_libraries"], {designator: None}, out)
 
 
 if __name__ == "__main__":

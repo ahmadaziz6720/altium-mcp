@@ -3326,7 +3326,8 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
     Returns:
         str: JSON with how many operations were applied, the errors,
              footprint_libraries {designator: library its current
-             footprint links to} for parts placed from a .SchLib, and
+             footprint links to, null if none named} for parts placed
+             from a .SchLib, and
              warnings: parts of a placed component not on this sheet.
     """
     import configparser

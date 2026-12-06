@@ -3949,7 +3949,8 @@ end;
 // then for a DbLib part DB|... (ApplyDbLink), or FP|... for the footprints
 // linked to the .PcbLib beside the .SchLib (RelinkPlacedFootprints). On
 // success Msg is the library the current footprint of a part from a .SchLib
-// (not a DbLib part) is linked to, read back, for the result.
+// (not a DbLib part) is linked to, read back, for the result ('' when that
+// link names none).
 function PlaceSchComponent(Doc: ISch_Document; Rec: String; var Msg: String): Boolean;
 var
     LibDoc   : ISch_Document;
@@ -4874,7 +4875,15 @@ begin
                     begin
                         PlacedNames.Add(GetFieldFromPipeString(Spec[i], 1));
                         // The footprint library of a part from a .SchLib
-                        if Msg <> '' then AddJSONProperty(Links, GetFieldFromPipeString(Spec[i], 1), Msg);
+                        // (not a DbLib part), null when its link names none
+                        if (not IsIntLibPath(GetFieldFromPipeString(Spec[i], 2))) and
+                           (GetFieldFromPipeString(Spec[i], 10) <> 'DB') then
+                        begin
+                            if Msg <> '' then
+                                AddJSONProperty(Links, GetFieldFromPipeString(Spec[i], 1), Msg)
+                            else
+                                AddJSONProperty(Links, GetFieldFromPipeString(Spec[i], 1), 'null', False);
+                        end;
                     end;
                 end
                 else

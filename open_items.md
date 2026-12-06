@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67 to A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A131, A133, A134.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A131, A133, A134.** Sorted
 2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
 `build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
 part placed from a `.SchLib` (null where its link names no library) and the empty read's
@@ -1123,7 +1123,7 @@ stand where these do not change them):
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-090508.ps1` (`-Resume` for a resume).
   Started 09:07 as pid 7032, watched by `watch.py`; ended 09:11:24, EXIT 0, not resumed (4
   minutes, 47 turns, $1.75); its entry committed in `e51b067`. Sorted by one default-model
-  subagent beside A68, as decided: A116 and A132 held and closed; A131 met again (the
+  subagent beside A68 (93,129 tokens, 2 minutes, 19 calls), as decided: A116 and A132 held and closed; A131 met again (the
   `.SchLib` files spared were those with a same-name `.PcbLib` beside), still in group 7;
   A61 met again (a read leaves a sheet it opened open). The release page's scenario line
   replaced. The release record in `9d355c1`.
@@ -1132,7 +1132,12 @@ stand where these do not change them):
   minutes, 22 calls. Taken before groups 3 to 6, decided 2026-12-05 by the run, not the
   owner, because it needs no Altium. `test_layer_stack` 39/39, offline 921/921; no
   description change. A48 in `f683a9a`.
-- [ ] A68: committed
+- [x] A68: committed
+  One Sonnet subagent beside the check's sort (its text written in by the main session),
+  92,443 tokens, 6 minutes, 40 calls. Cause: `delete_at` removed every match at the point.
+  It removes the first and warns how many remain. New live test 1/1 (2 subtests),
+  place and spec modules as before, offline 998/998; `edit_schematic` +121 characters. The
+  sort in `542086b`.
 - [ ] A131: committed
 - [ ] A42: committed
 - [ ] A36: committed
@@ -1390,16 +1395,6 @@ wires, pins, parts and other text, but not a port's graphic against another's te
 Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
 others, the library symbol named as the fix), and each power port's box (symbol and shown
 name) against the other ports and part bodies. Not decided.
-
-### A68 - `edit_schematic` `delete_at` removes every object at the point - OPEN 2026-11-22
-
-Sorted out of the entry of 2026-11-19 (third), point 7: with `kind: no_erc` at points
-holding two markers it removed both (34 to 22 for six points), while its description says
-it removes "the object located there"; reported 6 applied.
-
-Proposed: local; one object per op, or the count removed in the result. Not decided.
-
-Decided 2026-12-01 in the plan, not the owner: one object per op, with the count removed, not every object at the point, because the description already promises one and a caller can repeat the op.
 
 ### A36 - A board open under its short (8.3) path is opened a second time - OPEN 2026-11-15
 
@@ -3323,3 +3318,41 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
+
+### A68 - `edit_schematic` `delete_at` removes every object at the point - BUILT 2026-12-06, proof: the scenario test
+
+Sorted out of the entry of 2026-11-19 (third), point 7: with `kind: no_erc` at points
+holding two markers it removed both (34 to 22 for six points), while its description says
+it removes "the object located there"; reported 6 applied.
+
+Proposed: local; one object per op, or the count removed in the result. Not decided.
+
+Decided 2026-12-01 in the plan, not the owner: one object per op, with the count removed, not every object at the point, because the description already promises one and a caller can repeat the op.
+
+Cause: `DeleteSchObjectsAt` in `schematic_utils.pas` collected every match and removed all of
+them, so one `delete_at` op took every marker, junction, label or wire of its kind at the
+point, against its description ("the object located there"); `applied` counts ops, so it
+said 1 for 2 objects removed.
+
+Fix: the function removes only the first match the sheet's iterator gives and returns the
+match count. The `DELETE_AT` branch adds a `warnings` entry "operation N: K more <kind> at
+that point remain; repeat the op to remove them" when K > 0. `applied` stays the number of
+ops, each removing one object. `edit_schematic`'s description (`delete_at` and the result's
+`warnings`) grew 121 characters.
+
+Test before: `tests/test_live_delete_at_one.py` (a copy of an Altium example sheet, two no-ERC
+markers and two junctions at one point, counted by script): both subtests failed: "0 != 1 :
+one delete_at no_erc did not leave one of the two" (one op removed both; the junction the
+same). After: OK (1 test, 2 subtests): one op leaves one of two and warns "1 more ...
+remain"; a second leaves 0 with no warning; a third is refused. Live `test_live_spec_file`
+1/1, `test_live_place_footprint_link` 4/4, `test_live_multipart` 8/9 (its focus guard, the
+resident's script project focused, before it reaches `delete_at`, as on earlier builds).
+Offline: 998 OK.
+
+Fixed in the commit that moves it here.
+
+Decided 2026-12-06 by the run, not the owner: `applied` keeps counting ops, each now one
+object, and a `warnings` entry names how many of the kind remain at the point, because the
+caller otherwise cannot tell that a point held two; a wire op removes one wire too.
+Decided 2026-12-06 by the run, not the owner: the object removed is the first the sheet's
+iterator gives (Altium's order), the smaller change, because the caller can repeat the op.

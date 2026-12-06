@@ -3742,15 +3742,16 @@ begin
     end;
 end;
 
-// Remove the objects of Kind at (X, Y): a wire passing through the point,
-// or a label, port, junction or no-ERC whose location is the point. Text,
-// when given, must match too. Returns how many were removed.
+// Remove ONE object of Kind at (X, Y), the first the iterator gives: a wire
+// passing through the point, or a label, port, junction or no-ERC whose
+// location is the point. Text, when given, must match too. Returns how many
+// objects matched, so Result - 1 are left at the point (A68).
 function DeleteSchObjectsAt(Doc: ISch_Document; Kind: String; X: Integer; Y: Integer; Text: String): Integer;
 var
     Iterator : ISch_Iterator;
     Obj      : ISch_GraphicalObject;
     Hits     : TList;
-    i, Tol   : Integer;
+    Tol      : Integer;
     Match    : Boolean;
 begin
     Result := 0;
@@ -3782,11 +3783,8 @@ begin
         end;
         Doc.SchIterator_Destroy(Iterator);
         // Removed after the walk, not during it
-        for i := 0 to Hits.Count - 1 do
-        begin
-            SchRemove(Doc, Hits[i]);
-            Result := Result + 1;
-        end;
+        Result := Hits.Count;
+        if Hits.Count > 0 then SchRemove(Doc, Hits[0]);
     finally
         Hits.Free;
     end;
@@ -4711,7 +4709,13 @@ begin
         if n = 0 then
             Msg := 'nothing of kind ' + GetFieldFromPipeString(Rec, 1) + ' at that point'
         else
+        begin
             Result := True;
+            // One object per op: the rest at the point is for the next op
+            if n > 1 then
+                Msg := IntToStr(n - 1) + ' more ' + GetFieldFromPipeString(Rec, 1) +
+                       ' at that point remain; repeat the op to remove them';
+        end;
     end
     else if Kind = 'PLACE' then
         Result := PlaceSchComponent(Doc, Rec, Msg)
@@ -4871,6 +4875,8 @@ begin
                 if Ok then
                 begin
                     Applied := Applied + 1;
+                    if (GetFieldFromPipeString(Spec[i], 0) = 'DELETE_AT') and (Msg <> '') then
+                        Warnings.Add('"' + JSONEscapeString('operation ' + IntToStr(i + 1) + ': ' + Msg) + '"');
                     if GetFieldFromPipeString(Spec[i], 0) = 'PLACE' then
                     begin
                         PlacedNames.Add(GetFieldFromPipeString(Spec[i], 1));

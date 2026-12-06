@@ -3302,8 +3302,9 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
                         unit: puts the label on the nearest wire end to its
                         target, 100 mil by default)
       delete_at         kind (wire, net_label, power_port, junction, no_erc,
-                        port, note), x, y, [text]: removes a wire passing
-                        through the point, or the object located there
+                        port, note), x, y, [text]: removes one wire passing
+                        through the point, or the object located there; more
+                        there are warned of: repeat the op
     "part" picks one part of a multi-part component ("B" or 2);
     place_component places A when not given.
     The add_* operations with x, y also take "at": "U20.VCC" instead, to
@@ -3331,7 +3332,8 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
              footprint_libraries {designator: library its current
              footprint links to, null if none named} for parts placed
              from a .SchLib, and
-             warnings: parts of a placed component not on this sheet.
+             warnings: parts of a placed component not on this sheet, and
+             what a delete_at left at its point.
     """
     import configparser
     import zipfile

@@ -1265,8 +1265,24 @@ stand where these do not change them):
   tests failing before, 30/30 after in their modules, offline 1012/1012; the `.pas`
   warning read from the source, its live test (`delete_at_one`) left to group 8's pass;
   `get_unrouted_connections` 4 characters shorter. A32 (f) in `3930e82`.
-- [ ] Group 8: tests and release (build: )
-- [ ] Group 8: scenario test (session id: ), its outcome sorted
+- [x] Group 8: tests and release (build: `0.8.0-20261206-133918`, `8c8255f`)
+  Tests by one Sonnet subagent in five legs, Altium restarted by the main session before
+  three of them (771 files unchanged by hash each time; once "Unsaved Changes" for a board
+  with no path a live test left, `PCB1.PcbDoc`, answered Don't Save under the grant): 69,561
+  + 76,161 + 78,327 + 85,893 + 105,127 tokens, 17 + 1 + 5 + 12 + 26 minutes, 146 calls. Two
+  legs lost: the host's free memory, not Altium's (Claude Code's reaper killed a module run
+  moved to the background at 425 MB free), and the subagent's own piped run; after, one
+  class per call in the foreground, a stop at host free under 450 MB. Offline 1012/1012;
+  live every module, all in full but `screenshot_fit` 0/2 (A84) and `multipart` 8/9 (its
+  focus guard); `windows` 9/9. `test_live_resident` leaves a third resident script project
+  open. Release steps 1 to 5 by the main session: pushed, copied, venv built, registered
+  in both projects, tag pushed, release page with no files. The listing: +186 characters
+  (+0.08%), most of it A112's. Waiting items given their commit and this build. A135 in
+  `8c8255f`.
+- [ ] Group 8: scenario test (session id: `cc7adabd-106f-4dfa-8317-4d697e116e51`), its outcome sorted
+  Altium restarted (771 files unchanged by hash, no dialog, the resident projects' flags
+  cleared first), 646 MB; 1774 MB free. Launcher
+  `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-133918.ps1` (`-Resume` for a resume).
 - [ ] The report
 
 ## Open
@@ -1772,7 +1788,7 @@ to a code line). Decided 2026-12-06 by the run, not the owner: a position at no 
 run file is the query compiler's and `error` says so, a position on a code line of the
 template stays "sandbox template", because only a query's position can fall where no Pascal
 is, and "run-time error" with the script's diagnosis sent the caller to their script. Fixed
-in the commit that writes this.
+in `3930e82`, released in `build-20261206-133918`.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
@@ -3412,7 +3428,7 @@ only after the three plain recovery attempts fail, as the plan has it. Not met: 
 that does wait for a click in the view shows no dialog, so it is named by its main frame
 only and the recovery still fails there.
 
-Fixed in the commit that moves it here.
+Fixed in `4e9bcd2`, released in `build-20261206-133918`.
 
 ### A135 - Two wordings of group 7's fixes: the `designators` description narrower than the server, the `delete_at` warning plural for one - BUILT 2026-12-06, proof: its own test
 
@@ -3453,4 +3469,4 @@ found in the `DELETE_AT` branch, which read "' at that point remain; repeat the 
 remove them'" (the plural-kept test passed, as it should). After: the same two modules, 30
 OK; the offline set of `tests.yml`, 1012 tests OK.
 
-Fixed in the commit that moves it here.
+Fixed in `8c8255f`, released in `build-20261206-133918`.

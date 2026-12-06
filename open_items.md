@@ -12,7 +12,13 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133 to A135.** Sorted
+2026-12-06, the fifth entry of 2026-12-06 (the scenario test of group 7's build,
+`build-20261206-115024`): A68, A131, A42, A36 and A23 held and closed, `delete_at` removing
+one object per op, the `.SchLib` files a call opened closed, a sheet's flag kept when
+nothing applied, a board found under its 8.3 path and a connection's ends named whatever
+the read; A135, new (the `designators` description narrower than the pad naming, and the
+`delete_at` warning plural for one object), taken into group 8. Sorted
 2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
 `build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
 part placed from a `.SchLib` (null where its link names no library) and the empty read's
@@ -1199,12 +1205,16 @@ stand where these do not change them):
   to 5 by the main session: pushed, copied, venv built, registered in both projects, tag
   pushed, release page with no files. The listing: +125 characters (+0.06%). Waiting
   items given their commit and this build. A23 in `17d6ae5`.
-- [ ] Group 7: scenario test (session id: `7e809126-c6d1-4a6d-a9bf-810d85348a66`), its outcome sorted
+- [x] Group 7: scenario test (session id: `7e809126-c6d1-4a6d-a9bf-810d85348a66`), its outcome sorted
   Altium not restarted after the third leg (813 MB, the resident projects and the
   workspace only open, none modified, read by script), 2125 MB free; decided 2026-12-06 by
   the run, not the owner, as for group 6, because nothing of the live tests was left in it.
   Launcher `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-115024.ps1` (`-Resume` for a
-  resume).
+  resume). Started 11:52 as pid 2512, watched by `watch.py`; ended 11:58:12, EXIT 0, not
+  resumed (6 minutes, 66 turns, $2.63); its entry committed in `426d773`. Sorted by one
+  default-model subagent (81,994 tokens, 2 minutes, 24 calls), as decided: A68, A131, A42,
+  A36 and A23 held and closed; A135, new (points 5 and 6, two wordings), into group 8
+  below. The release page's scenario line replaced. The release record in `cf88d57`.
 - [x] A99: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 93,418 tokens, 4
   minutes, 39 calls. `test_sandbox` 129/129 (20 new), offline 938/938; no description
@@ -1224,8 +1234,13 @@ stand where these do not change them):
   description change. A99 in `333475b`.
 - [ ] A112: committed
   The owner, 2026-12-06 ("sebelum mulai grup 8, pindah sesi ya"): group 8 starts in a new
-  session, after group 7's scenario test is sorted.
+  session, after group 7's scenario test is sorted. State at the move: everything committed
+  and pushed but this record commit (pushed with it); build `0.8.0-20261206-115024`
+  registered in both projects; Altium running (pid 268, about 0.9 GB, nothing of the tests
+  open), nothing else running. Brief rules and helpers in `%LOCALAPPDATA%\altium-mcp\checks`
+  (its brief rules file names an old scratchpad: each brief gives the new session's).
 - [ ] A32 (f): committed
+- [ ] A135: committed
 - [ ] Group 8: tests and release (build: )
 - [ ] Group 8: scenario test (session id: ), its outcome sorted
 - [ ] The report
@@ -3043,6 +3058,22 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
+### A135 - Two wordings of group 7's fixes: the `designators` description narrower than the server, the `delete_at` warning plural for one - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (fifth, the scenario test of build
+`0.8.0-20261206-115024`), points 5 and 6, on A23's and A68's fixes, a point their tests
+never had. (a) `get_unrouted_connections`' `designators` description says "An end on a
+pad's centre is named", while the server names the pad under an end: a connection's end as
+Altium gives it lay 0.08 mil from the pad's centre (script read) and was named. The
+behaviour is the better one; the description is narrower than it. (b) `edit_schematic`'s
+`delete_at` warning reads "operation 1: 1 more no_erc at that point remain; repeat the op
+to remove them" for one object left.
+
+Decided 2026-12-06 by the run, not the owner: the description says the pad under an end is
+named; the warning says 'remains'/'remove it' for one; taken into group 8 of Run
+2026-12-01, test first (offline: the description text and the warning string), its own
+test its proof, because both are one-line wording fixes of this run's code.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3308,251 +3339,3 @@ runs with the one warning, and that a script with a `PreProcess` and no `PostPro
 still refused.
 
 Fixed in `ad34870`, released in `build-20261205-194401`.
-
-### A68 - `edit_schematic` `delete_at` removes every object at the point - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-11-19 (third), point 7: with `kind: no_erc` at points
-holding two markers it removed both (34 to 22 for six points), while its description says
-it removes "the object located there"; reported 6 applied.
-
-Proposed: local; one object per op, or the count removed in the result. Not decided.
-
-Decided 2026-12-01 in the plan, not the owner: one object per op, with the count removed, not every object at the point, because the description already promises one and a caller can repeat the op.
-
-Cause: `DeleteSchObjectsAt` in `schematic_utils.pas` collected every match and removed all of
-them, so one `delete_at` op took every marker, junction, label or wire of its kind at the
-point, against its description ("the object located there"); `applied` counts ops, so it
-said 1 for 2 objects removed.
-
-Fix: the function removes only the first match the sheet's iterator gives and returns the
-match count. The `DELETE_AT` branch adds a `warnings` entry "operation N: K more <kind> at
-that point remain; repeat the op to remove them" when K > 0. `applied` stays the number of
-ops, each removing one object. `edit_schematic`'s description (`delete_at` and the result's
-`warnings`) grew 121 characters.
-
-Test before: `tests/test_live_delete_at_one.py` (a copy of an Altium example sheet, two no-ERC
-markers and two junctions at one point, counted by script): both subtests failed: "0 != 1 :
-one delete_at no_erc did not leave one of the two" (one op removed both; the junction the
-same). After: OK (1 test, 2 subtests): one op leaves one of two and warns "1 more ...
-remain"; a second leaves 0 with no warning; a third is refused. Live `test_live_spec_file`
-1/1, `test_live_place_footprint_link` 4/4, `test_live_multipart` 8/9 (its focus guard, the
-resident's script project focused, before it reaches `delete_at`, as on earlier builds).
-Offline: 998 OK.
-
-Fixed in `5e59513`, released in `build-20261206-115024`.
-
-Decided 2026-12-06 by the run, not the owner: `applied` keeps counting ops, each now one
-object, and a `warnings` entry names how many of the kind remain at the point, because the
-caller otherwise cannot tell that a point held two; a wire op removes one wire too.
-Decided 2026-12-06 by the run, not the owner: the object removed is the first the sheet's
-iterator gives (Altium's order), the smaller change, because the caller can repeat the op.
-
-### A131 - `edit_schematic` leaves the `.SchLib` files it opened open and marked modified, unchanged - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 3, met in A116's check. After one `edit_schematic` call of
-six `place_component` from `.SchLib` files, the four `.SchLib` files the call opened itself
-were left open in Altium and marked modified (`list_open_documents`), nothing in them
-changed (the files' hashes the same). One the session had opened by script before the call
-was not marked. Closing them would ask to save a library the call never changed. The call's
-result said nothing of them. Near A42 (the same slip: a modified flag left by
-`edit_schematic`) and A61.
-
-Proposed: the libraries the call opened itself are closed, or their modified flag put back,
-when nothing in them changed.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 7 beside A42, test first,
-because it is small and the same slip as A42's (a modified flag left by `edit_schematic`).
-
-Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 2), the scenario test of
-build `0.8.0-20261206-090508`, with a detail against the text above: one `edit_schematic`
-call of six `place_component` opened all six `.SchLib` files itself (none was open before),
-and two were left not modified, the two with a `.PcbLib` of the `.SchLib`'s own name
-beside. The four marked modified, unchanged on disk, were the one relinked to a differently
-named `.PcbLib` and the three whose link was kept. So having been opened before the call is
-not what spared one; the same-name pair is. The result said nothing of them.
-
-Cause: not the server's code. Altium marks a `.SchLib` modified as it opens it, before
-`PlaceSchComponent` reads or replicates anything (probed stage by stage: the flag was True
-right after `OpenLibraryDocument`), when a copy of that library saved by Altium is already
-open: the copy's objects come in with new unique ids (read by script, 38 of 39 symbols'
-object ids differed between two copies of one file), the file on disk unchanged. A copy of
-Altium's example as shipped, opened beside another, is not marked. So the same-name pair
-was not what spared a library, against the item's second paragraph: the libraries marked
-were copies opening beside a copy already open. The call never edits a library, and left
-the ones it opened open.
-
-Fix: `EditSchematic` (`schematic_utils.pas`) notes, before its ops, each `.SchLib` a `PLACE`
-line names that is not open (`FindOpenDocument`), and after the ops and the save closes
-each of them unsaved. A library open before the call is not touched. No tool description
-changed (0 characters).
-
-Test before: `tests/test_live_place_library_state.py` (copies of the example's `.SchLib`,
-the symbol's footprint link emptied, a copy held open by the test; one `place_component` a
-call; the flag read by script from Altium's open documents, the file by its hash): 2 of 4
-failed, "True is not false : the Other library the call opened is left marked modified,
-nothing in it changed" (the same for Alone; Same and the held library passed). After: 4/4
-OK, `test_live_place_footprint_link` 4/4. Offline: 998 OK. Not run: `test_live_multipart`,
-`body_lock`, `set_footprint`, `spec_file`, `delete_at_one`: Altium hung first in
-`test_live_libraries` (an "Error" crash message, "COM object that has been separated from
-its underlying RCW cannot be used", in its `.IntLib` compile, which places from no
-`.SchLib`; 4 failures, 2 errors), and then started no script; the group's live pass runs
-them after the restart.
-
-Fixed in `da2cb9f`, released in `build-20261206-115024`.
-
-Decided 2026-12-06 by the run, not the owner: the libraries the call opened are closed
-unsaved, not their flag put back, because Altium's load did change them in memory (new
-unique ids), so a cleared flag would hide a difference from the file, and closing puts
-Altium back as it was before the call. Decided 2026-12-06 by the run, not the owner: what
-the call opened is tracked (a `.SchLib` not open when the call starts), and one open before
-it keeps its state, because closing a library the user had open would lose their place or
-an unsaved edit.
-
-### A42 - `edit_schematic` that applies nothing leaves the sheet modified - BUILT 2026-12-06, proof: the scenario test
-
-With only a
-`place_component` whose symbol is not in the `.IntLib` (`applied` 0, `saved` false) the sheet
-was left marked modified, nothing on it changed. Also seen: a part placed from a `.SchLib` is
-saved with library name, library path and target file name `*` and no Design Item ID, where
-an `.IntLib` part (A40) is linked to its library, so the two ways differ. Local: the sheet's
-flag put back when no operation applied; the `.SchLib` link worth a probe (what Altium's own
-placement from a `.SchLib` stores). (2026-11-15, third entry, 6.) For the next run.
-
-Decided 2026-12-01 in the plan, not the owner: the flag put back when nothing applied; the `.SchLib` link's probe left out of the run of 2026-12-01, because it is a probe, not a small fix, and nothing reported it wrong.
-
-Cause: `EditSchematic` (`schematic_utils.pas`) ended a call without `save` by marking the
-sheet modified (`MarkDocumentModified`), whatever the operations did, so a call that applied
-nothing left the flag set on a sheet that had not changed.
-
-Fix: `EditSchematic` reads the sheet's flag before its operations; without `save`, it marks
-the sheet modified only when an operation applied, and when none did it puts the flag back
-to False if it was False before (a sheet the user had changed stays marked). With `save` the
-sheet is saved as before. No tool description changed (0 characters). The `.SchLib` link
-probe stays out (the decision above).
-
-Test before: `tests/test_live_edit_nothing_applied.py` (a copy of the example's `.SchLib`, a
-sheet built from it, open and unmodified; one `place_component` of a symbol not in the
-library a call; the flag read by script from Altium's open documents, the file by its hash):
-1 of 4 failed, "True is not False : the sheet is left marked modified, nothing on it
-changed". After: 4/4 OK (also: a sheet the user had changed stays modified; an applied
-operation still marks it; `save` true leaves it unmodified). `test_live_place_library_state`
-4/4, `place_footprint_link` 4/4, `delete_at_one`, `set_footprint`, `body_lock` 6/6 OK.
-Offline: 998 OK.
-
-Fixed in `2ad68c5`, released in `build-20261206-115024`.
-
-### A36 - A board open under its short (8.3) path is opened a second time - BUILT 2026-12-06, proof: the scenario test
-
-A tool given a
-`board_path` in the short form (`C:\Users\ABCDEF~1\...`) while that board is open under it
-opens the file again: `long_path` turns the path into its long form and `FocusBoardByPath`
-then does not find the open document by it, so the call works on a second copy while the
-first keeps its own state. Met by the run while building A13 (2026-11-15); A13's live test
-opens its copies by the long path, as `test_live_project_setup` does. Local: compare
-documents by one form of the path (both made long, or Altium's own name read back), and a
-live test that opens a board by its short path and then calls a tool with that path. For
-the next run.
-
-Met again 2026-12-01 in kind (findings 2026-12-01, "a vendor's footprint copied", point 4), build `0.7.0-20261115-172812`: a library
-opened by `create_footprints_batch` under a forward-slash path; the sandbox's `SaveDoc` with
-the backslash form of the same path answered "not open", and `Client.GetDocumentByPath` with
-`Lib.Board.FileName` saved it. Another form of the path, the same comparison.
-
-Decided 2026-12-01 in the plan, not the owner: documents compared by one form of the path,
-both made long (or Altium's own name read back); the "Met again" case is the same comparison.
-
-Cause: the server already sent the long form of a path (`long_path`), but a board open under
-its 8.3 name (a user, `run_altium_script` or an earlier call opened it so) is registered by
-Altium under that name, `C:\Users\ABCDEF~1\...\SHORTP~1.PCB`, and `FocusBoardByPath` looked
-it up with `Client.GetDocumentByPath(<long path>)`, which does not find it, so it opened the
-file again. Read back, even once found, `FocusedBoard` refused it: it only takes the
-extension `.PcbDoc`, and the short name's is `.PCB` ("Could not bring the board ... to the
-front"). The sandbox's `SaveDoc` had the same lookup (the "Met again" case, a library open
-under another spelling answered "not open"), though `SbxFindDoc` beside it compared
-spellings.
-
-Fix: the scripts have no way to expand a short name, but `ExtractShortPathName` gives one
-canonical form of an existing file whatever the path's spelling (short, long, a mix, forward
-slashes). `PathKey` (`other_utils.pas`) is that form through `NormalizedPath`, or
-`NormalizedPath` of the path alone when the file does not exist; `FindOpenDocument` compares
-by it, so every caller of it (libraries, sheets, boards) gains the same; `FocusBoardByPath`
-uses `FindOpenDocument` and `PathKey` for its read back; `FocusedBoard` takes `.PCB` as well
-as `.PcbDoc`. In `Sandbox.pas` the same `SbxPathKey` is in `SbxFindDoc`, and `SaveDoc` uses
-`SbxFindDoc` (the helpers moved above their first use, and `SbxPathKey` is listed in
-`TEMPLATE_GLOBALS`). No tool description changed (0 characters).
-
-Test before: `tests/test_live_short_path_board.py` (a copy of the WiFi example board opened
-by its short path, `get_unrouted_connections` called with the short, the long and the
-forward-slash path; the open copies counted by script from Altium's own documents, their
-names put through `long_path`; `SaveDoc` called with each spelling, the file's time read):
-5 of 7 failed, "2 != 1 : the board is open 2 times: [...SHORTP~1.PCB, ...ShortPathBoard.PcbDoc]"
-and "SaveDoc did not find the open board by a path with forward slashes" (and by a mixed
-path). With the fix half done (found by key, `FocusedBoard` not yet) the tools failed with
-"Could not bring the board ... to the front". After: 7/7 OK. The same copies by other
-tests: `test_live_unrouted`, `open_schlib`, `reload_document`, `pcblib_from_board`,
-`edit_nothing_applied` 24/24 OK; `build_focus`, `project_setup`, `symbol_footprint` with the
-new test 36/36 OK. Offline: 1004 OK (`tests/test_path_key_scripts.py` added to the list in
-`.github/workflows/tests.yml`; it checks the scripts' text, which cannot run offline).
-
-Not covered: a board open under its short name is still listed and saved under that name by
-Altium (its `FileName` is not changed); only the lookups are made equal.
-
-Fixed in `a1efde9`, released in `build-20261206-115024`.
-
-### A23 - `get_unrouted_connections` read by net names no pad - BUILT 2026-12-06, proof: the scenario test
-
-With `nets` only, the
-connections come with `from_pad` and `to_pad` null even where an end is a pad's centre;
-the same connection read with `designators` names both ends. As the description says
-(pads are named with `designators`), but a caller reading by net needs a second call to
-know the pads. Local: name a pad whenever an end lies on one, whatever the group was given
-by; or, the smaller change, a line in the description. Usage until then: read with the
-net's `designators` to get the pads. (2026-11-14, fourth entry, 4.) Not in the run of
-2026-11-14's later groups (not in their files): for the next run.
-
-Met again 2026-11-30 (findings 2026-11-30, "fabrication outputs of two unrouted", point 1),
-build `0.7.0-20261115-172812`: a whole-board read, with neither `designators` nor `nets`,
-gave `from_pad` and `to_pad` null at both ends too.
-
-Met again 2026-12-06 (findings 2026-12-05, sixth entry, point 8), build
-`0.8.0-20261205-234756`: `get_unrouted_connections` gave `from_pad` and `to_pad` null for
-ends that are pads, and so did `route_connections`' failed list, which is new.
-
-Decided 2026-12-01 (the plan, not the owner): a connection's end is named as a pad
-whenever it lies on a pad's centre, whatever the call was given (designators, nets, or
-neither).
-
-Cause: the script (`GetUnroutedConnections`, `pcb_layout.pas`) wrote `P` lines only for the
-pads of the components in `designators`, and `label_connections` names an end only from the
-pads it is given, so a read by nets or of the whole board had no pad to name. The group
-filter of a designators read (`from_pad or to_pad or inside`) leaned on the same fact:
-only the group's pads were named.
-
-Fix: after the connections are read, the script adds `Q` lines (same fields as `P`) for the
-pads of every other component on the nets that have a connection (a sorted list of those
-nets, so a whole-board read stays quick; nets with no connection write no pad).
-`parse_unrouted` reads both and flags a `Q` pad `other`; `get_unrouted_connections` takes
-the area, the missing designators and the group filter from the `P` pads only (the group is
-the set of their names), so a designators read lists the same connections as before and a
-connection leaving the group now has its far end named. `route_connections` builds its
-connections, and so the `from_pad`/`to_pad` of its `routed` and `failed` entries, by a call
-to `get_unrouted_connections`: the same code, fixed with it. The description of
-`designators` changed: 3 characters longer. A pad of no component (a free pad) has no
-designator and is not named.
-
-Test before: `tests/test_live_unrouted.py`, new class `LiveUnroutedPadNamesTest` (a copy of
-the WiFi example board with two nets' copper deleted, set up once; the pads under each end
-read by a script on the board's pad objects, not from the tool): 3 of the 5 tests then
-failed, by `nets` and by the whole board: "None != 'R15-1' : the from end of {'net':
-'NetC39_1', ... 'from_pad': None, 'to_pad': None ...}", and a read by `U1` alone: its
-connection `from_pad` None, `to_pad` 'U1-3'. The read by designators and the group-filter
-test passed on the old code, as they must after.
-After: that class 6/6 OK (a test of `route_connections`' failed list added: a dry run on a
-layer the ends are not on, `from_pad`/`to_pad` equal the script's), `test_live_unrouted`
-10/10 (the 2D and 3D open-connection tests among them), `test_live_route_layers` 3/3,
-`test_live_short_path_board`'s three `get_unrouted_connections` methods 3/3. Offline: 1005
-OK (`test_pcb_layout.py` gains a test of the `Q` lines). The boards the tests opened were
-closed unsaved; none left in Altium.
-
-Fixed in `17d6ae5`, released in `build-20261206-115024`.

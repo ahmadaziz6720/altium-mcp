@@ -3764,3 +3764,5 @@ Release `bin\0.8.0-20261206-115024` (`0.8.0-ad25-20261206-115024 17d6ae5`).
    Session: 38 calls, 0 errors, 23.6k characters, 15 `run_altium_script` (open, reopen by
    the short path, pad centres, open documents, counts at the point, `SaveDoc`, close);
    largest `get_board_summary` 1.8k.
+
+Sorted into A135 (5, 6), new. Held: A68 (1); A131 (2); A42 (3); A36 (4); A23 (5).

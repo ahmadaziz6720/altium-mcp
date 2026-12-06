@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A36, A39, A42 to A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
+**Open: A11, A15, A23, A31 to A34, A36, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
 2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
 `build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
 part placed from a `.SchLib` (null where its link names no library) and the empty read's
@@ -1151,13 +1151,17 @@ stand where these do not change them):
   untitled (X2 1530 MB, responding). Whether the fix bears on it is not known (that
   module places from no `.SchLib`, by the subagent): group 7's live pass runs it on a
   fresh Altium first. A68 in `5e59513`.
-- [ ] A42: committed
-  Next session's start (the owner moved the session 2026-12-06 after A131): Altium wedged
-  since A131's live tests (above), its open documents not read: restart it first by
-  `restart_altium.ps1 -Tag <t>` (hashes compared; a save dialog answered as the grant
-  says, else Blocked), then `test_live_libraries` alone on the fresh Altium before A42.
-  Commits since `9d355c1` are not pushed (pushed at group 7's release). Brief rules and
-  helpers in `%LOCALAPPDATA%\altium-mcp\checks`, as group 6's line says.
+- [x] A42: committed
+  Session of 2026-12-06 10:00: Altium restarted by `restart_altium.ps1 -Tag g7-start`;
+  its close met "Unsaved Changes" for `Undo.SchDoc`, `test_live_libraries`' temporary
+  sheet, answered Don't Save under the grant, and A131's RCW error box behind it; 753 files
+  unchanged by hash; fresh X2 640 MB, 1537 MB free. `test_live_libraries` alone then 5/5:
+  its failures after A131 were the wedged Altium, not the fix. One Sonnet subagent, 85,669
+  tokens, 7 minutes, 29 calls. Cause: `EditSchematic` marked the sheet modified at the end
+  of every call without save. Now only when an operation applied; with none, the flag is
+  put back if it was clear. New live test 1 of 4 failing before, 4/4 after; place library
+  state 4/4, footprint link 4/4, delete_at_one, set_footprint and body_lock 6/6, offline
+  998/998; no description change. Altium's documents after: none left. A131 in `da2cb9f`.
 - [ ] A36: committed
 - [ ] A23: committed
 - [ ] Group 7: tests and release (build: )
@@ -1460,18 +1464,6 @@ Proposed: local; no `detached_from` when the project the sheet would be detached
 the target. Not decided.
 
 Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
-
-### A42 - `edit_schematic` that applies nothing leaves the sheet modified - OPEN 2026-11-15
-
-With only a
-`place_component` whose symbol is not in the `.IntLib` (`applied` 0, `saved` false) the sheet
-was left marked modified, nothing on it changed. Also seen: a part placed from a `.SchLib` is
-saved with library name, library path and target file name `*` and no Design Item ID, where
-an `.IntLib` part (A40) is linked to its library, so the two ways differ. Local: the sheet's
-flag put back when no operation applied; the `.SchLib` link worth a probe (what Altium's own
-placement from a `.SchLib` stores). (2026-11-15, third entry, 6.) For the next run.
-
-Decided 2026-12-01 in the plan, not the owner: the flag put back when nothing applied; the `.SchLib` link's probe left out of the run of 2026-12-01, because it is a probe, not a small fix, and nothing reported it wrong.
 
 ### A82 - `check_schematic` does not report a part that lacks its body lock flag - OPEN 2026-11-23
 
@@ -3411,3 +3403,36 @@ Altium back as it was before the call. Decided 2026-12-06 by the run, not the ow
 the call opened is tracked (a `.SchLib` not open when the call starts), and one open before
 it keeps its state, because closing a library the user had open would lose their place or
 an unsaved edit.
+
+### A42 - `edit_schematic` that applies nothing leaves the sheet modified - BUILT 2026-12-06, proof: the scenario test
+
+With only a
+`place_component` whose symbol is not in the `.IntLib` (`applied` 0, `saved` false) the sheet
+was left marked modified, nothing on it changed. Also seen: a part placed from a `.SchLib` is
+saved with library name, library path and target file name `*` and no Design Item ID, where
+an `.IntLib` part (A40) is linked to its library, so the two ways differ. Local: the sheet's
+flag put back when no operation applied; the `.SchLib` link worth a probe (what Altium's own
+placement from a `.SchLib` stores). (2026-11-15, third entry, 6.) For the next run.
+
+Decided 2026-12-01 in the plan, not the owner: the flag put back when nothing applied; the `.SchLib` link's probe left out of the run of 2026-12-01, because it is a probe, not a small fix, and nothing reported it wrong.
+
+Cause: `EditSchematic` (`schematic_utils.pas`) ended a call without `save` by marking the
+sheet modified (`MarkDocumentModified`), whatever the operations did, so a call that applied
+nothing left the flag set on a sheet that had not changed.
+
+Fix: `EditSchematic` reads the sheet's flag before its operations; without `save`, it marks
+the sheet modified only when an operation applied, and when none did it puts the flag back
+to False if it was False before (a sheet the user had changed stays marked). With `save` the
+sheet is saved as before. No tool description changed (0 characters). The `.SchLib` link
+probe stays out (the decision above).
+
+Test before: `tests/test_live_edit_nothing_applied.py` (a copy of the example's `.SchLib`, a
+sheet built from it, open and unmodified; one `place_component` of a symbol not in the
+library a call; the flag read by script from Altium's open documents, the file by its hash):
+1 of 4 failed, "True is not False : the sheet is left marked modified, nothing on it
+changed". After: 4/4 OK (also: a sheet the user had changed stays modified; an applied
+operation still marks it; `save` true leaves it unmodified). `test_live_place_library_state`
+4/4, `place_footprint_link` 4/4, `delete_at_one`, `set_footprint`, `body_lock` 6/6 OK.
+Offline: 998 OK.
+
+Fixed in the commit that moves it here.

@@ -4825,7 +4825,7 @@ var
     Spec, Errors, Props, PlacedNames, Warnings, Links, OpenedLibs : TStringList;
     i, Applied : Integer;
     Msg, LibPath : String;
-    Ok        : Boolean;
+    Ok, WasModified : Boolean;
     LibDoc    : IServerDocument;
 begin
     if not FileExists(SpecPath) then
@@ -4874,6 +4874,7 @@ begin
                     OpenedLibs.Add(LibPath);
             end;
         Applied := 0;
+        WasModified := DocumentModified(FindOpenDocument(SheetPath));
         // PostProcess must run whatever happens, or Altium's undo stays broken
         SchServer.ProcessControl.PreProcess(Doc, '');
         try
@@ -4923,8 +4924,15 @@ begin
                 ServerDoc.DoFileSave('');
             end;
         end
-        else
-            MarkDocumentModified(SheetPath);
+        else if Applied > 0 then
+            MarkDocumentModified(SheetPath)
+        else if not WasModified then
+        begin
+            // Nothing applied (A42): the sheet is as it was, so is its flag
+            // (Altium may have set it as the undo step closed)
+            ServerDoc := FindOpenDocument(SheetPath);
+            if ServerDoc <> nil then ServerDoc.SetModified(False);
+        end;
         for i := 0 to OpenedLibs.Count - 1 do
         begin
             LibDoc := FindOpenDocument(OpenedLibs[i]);

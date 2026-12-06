@@ -1186,8 +1186,25 @@ stand where these do not change them):
   before, 6/6 after (a `route_connections` case added); `test_live_unrouted` 10/10,
   `route_layers` 3/3, offline 1005/1005; `get_unrouted_connections` +3 characters. X2
   2199 MB after, no document left. A36 in `a1efde9`.
-- [ ] Group 7: tests and release (build: )
-- [ ] Group 7: scenario test (session id: ), its outcome sorted
+- [x] Group 7: tests and release (build: `0.8.0-20261206-115024`, `17d6ae5`)
+  Tests by one Sonnet subagent in two legs and the main session in a third, Altium
+  restarted by the main session before each (753 files unchanged by hash each time, the
+  resident projects' flags cleared first); each leg stopped at the 2.5 GB guard (X2 2607
+  and 2662 MB): 73,189 tokens, 26 minutes, 69 calls. Offline 1005/1005; live every module,
+  all in full but `screenshot_fit` 0/2 (A84) and `multipart` 8/9 (its focus guard), as
+  before; `screenshot_view_document` 0/2 at a leg's end, 2/2 on a fresh Altium;
+  `windows` 8/9 (Altium in front 0.35 s during a sandbox script), failing the same way on
+  `2ad68c5` and on group 6's `3b17a5f`, where it held 9/9, so Altium's state today (it
+  restarted with the resident project in front), not this group's code. Release steps 1
+  to 5 by the main session: pushed, copied, venv built, registered in both projects, tag
+  pushed, release page with no files. The listing: +125 characters (+0.06%). Waiting
+  items given their commit and this build. A23 in `17d6ae5`.
+- [ ] Group 7: scenario test (session id: `7e809126-c6d1-4a6d-a9bf-810d85348a66`), its outcome sorted
+  Altium not restarted after the third leg (813 MB, the resident projects and the
+  workspace only open, none modified, read by script), 2125 MB free; decided 2026-12-06 by
+  the run, not the owner, as for group 6, because nothing of the live tests was left in it.
+  Launcher `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-115024.ps1` (`-Resume` for a
+  resume).
 - [x] A99: committed
   One Sonnet subagent, offline only while group 3's restart is blocked: 93,418 tokens, 4
   minutes, 39 calls. `test_sandbox` 129/129 (20 new), offline 938/938; no description
@@ -1206,6 +1223,8 @@ stand where these do not change them):
   `PostProcess` outnumbers `PreProcess`. `test_sandbox` +7, offline 945/945; no
   description change. A99 in `333475b`.
 - [ ] A112: committed
+  The owner, 2026-12-06 ("sebelum mulai grup 8, pindah sesi ya"): group 8 starts in a new
+  session, after group 7's scenario test is sorted.
 - [ ] A32 (f): committed
 - [ ] Group 8: tests and release (build: )
 - [ ] Group 8: scenario test (session id: ), its outcome sorted
@@ -3320,7 +3339,7 @@ remain"; a second leaves 0 with no warning; a third is refused. Live `test_live_
 resident's script project focused, before it reaches `delete_at`, as on earlier builds).
 Offline: 998 OK.
 
-Fixed in the commit that moves it here.
+Fixed in `5e59513`, released in `build-20261206-115024`.
 
 Decided 2026-12-06 by the run, not the owner: `applied` keeps counting ops, each now one
 object, and a `warnings` entry names how many of the kind remain at the point, because the
@@ -3380,7 +3399,7 @@ its underlying RCW cannot be used", in its `.IntLib` compile, which places from 
 `.SchLib`; 4 failures, 2 errors), and then started no script; the group's live pass runs
 them after the restart.
 
-Fixed in the commit that moves it here.
+Fixed in `da2cb9f`, released in `build-20261206-115024`.
 
 Decided 2026-12-06 by the run, not the owner: the libraries the call opened are closed
 unsaved, not their flag put back, because Altium's load did change them in memory (new
@@ -3421,7 +3440,7 @@ operation still marks it; `save` true leaves it unmodified). `test_live_place_li
 4/4, `place_footprint_link` 4/4, `delete_at_one`, `set_footprint`, `body_lock` 6/6 OK.
 Offline: 998 OK.
 
-Fixed in the commit that moves it here.
+Fixed in `2ad68c5`, released in `build-20261206-115024`.
 
 ### A36 - A board open under its short (8.3) path is opened a second time - BUILT 2026-12-06, proof: the scenario test
 
@@ -3479,7 +3498,7 @@ new test 36/36 OK. Offline: 1004 OK (`tests/test_path_key_scripts.py` added to t
 Not covered: a board open under its short name is still listed and saved under that name by
 Altium (its `FileName` is not changed); only the lookups are made equal.
 
-Fixed in the commit that moves it here.
+Fixed in `a1efde9`, released in `build-20261206-115024`.
 
 ### A23 - `get_unrouted_connections` read by net names no pad - BUILT 2026-12-06, proof: the scenario test
 
@@ -3536,4 +3555,4 @@ layer the ends are not on, `from_pad`/`to_pad` equal the script's), `test_live_u
 OK (`test_pcb_layout.py` gains a test of the `Q` lines). The boards the tests opened were
 closed unsaved; none left in Altium.
 
-Fixed in the commit that moves it here.
+Fixed in `17d6ae5`, released in `build-20261206-115024`.

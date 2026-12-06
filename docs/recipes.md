@@ -199,9 +199,12 @@ Reads nothing and changes nothing. Two faults that report success with a wrong n
   coordinate with no error (parts landed at x 325 where 4620 was asked, the script reporting
   success). Divide inside the call: `MilsToCoord(XC / 100)`.
 
-Result: `46200000|4620.00`, the coordinate of 4620 mil and the same read back as text.
+Result: `46200000|4620`, the coordinate of 4620 mil and the same read back as text (`FmtNum`
+drops trailing zeros).
 
-Proved by: not run yet. The facts are the item's (A100 (a), (b)); the scenario test runs it.
+Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
+written, on a copy: the coordinate read `46200000`, the text `4620`. The facts are the
+item's (A100 (a), (b)).
 
 ```pascal
 var
@@ -221,7 +224,11 @@ its path. It must be open in Altium (nil if not). Reads only.
 
 Result: the number of tracks, e.g. `127 tracks`.
 
-Proved by: not run yet. The fact is the item's (A100 (e)); the scenario test runs it.
+Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
+written, on a copy: it read a track count. The premise above did not show on that build:
+right after `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96's fix),
+so the fact is the item's (A100 (e)), from 2026-11-14, and the by-path call is only
+needed where a report does take the focus.
 
 ```pascal
 var
@@ -254,12 +261,18 @@ reporting its count. A full-circle arc stands in: a dot of diameter D is an arc 
 and width D/2, which covers the circle from the centre out to D/2 (D = 10 mil here).
 Changes the board and saves nothing: save it, or leave it unsaved on purpose. `<layer>` is a
 layer constant, e.g. `eTopOverlay`. Read the arcs' count back (the script above, with
-`eArcObject`).
+`eArcObject`). The coordinates are absolute, Altium's own, not the board's: (1000, 1000) mil
+lies off a board whose origin is elsewhere, so the script adds `Brd.XOrigin` and
+`Brd.YOrigin`, and the dot lands 1000 mil right of and above the board's origin. Put your
+own position in their place.
 
 Result: `added`.
 
-Proved by: not run yet. The fault and the stand-in are the item's (A100 (g)); the radius and
-width are this recipe's arithmetic, not a measured result. The scenario test runs it.
+Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
+written, on a copy, at the absolute (1000, 1000) mil, without the origin: the arcs' count
+went from 1 to 2, the new one read back radius 2.5, width 5, angles 0 to 360. The origin
+added since was not run. The fault and the stand-in are the item's (A100 (g)); that the
+dot covers its circle is this recipe's arithmetic, not a measured result.
 
 ```pascal
 var
@@ -270,8 +283,8 @@ Brd := PCBServer.GetPCBBoardByPath('<board>');
 PCBServer.PreProcess;
 A := PCBServer.PCBObjectFactory(eArcObject, eNoDimension, eCreate_Default);
 A.Layer := <layer>;
-A.XCenter := MilsToCoord(1000);
-A.YCenter := MilsToCoord(1000);
+A.XCenter := Brd.XOrigin + MilsToCoord(1000);
+A.YCenter := Brd.YOrigin + MilsToCoord(1000);
 A.Radius := MilsToCoord(2.5);
 A.LineWidth := MilsToCoord(5);
 A.StartAngle := 0;
@@ -338,9 +351,11 @@ Read it back by `get_footprint_primitives`, not by the script's own count.
 
 Result: `removed`, or `NOT FOUND` when the footprint holds no such object.
 
-Proved by: not run yet. The calls are the item's (A64 (d)), which held first time on a second
-library in the session that found them; this script is composed from them. The scenario test
-runs it and reads the region count back.
+Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
+written, on a copy: a new footprint with two regions on Mechanical 15, saved; the script
+gave `removed`, and after `reload_document` `get_footprint_primitives` read one region from
+the saved file. The calls are the item's (A64 (d)), which held first time on a second
+library in the session that found them.
 
 ```pascal
 var
@@ -401,7 +416,9 @@ Changes the board and saves nothing: save it, or leave it unsaved on purpose. `<
 the rule's name. `create_pcb_rule` takes no net scope, and no tool changes an existing
 rule's scope. The statement in the script sets Any Net, which a rule on objects with no net
 needs (a clearance around unplated mounting holes caught nothing under the default
-Different Nets Only); `eNetScope_DifferentNets` and `eNetScope_SameNet` are the others. To
+Different Nets Only); AD25's values are `eNetScope_DifferentNetsOnly` (0),
+`eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet` (2); the shorter `...DifferentNets` is
+not declared ("Undeclared identifier"), and `...SameNet` was not tried. To
 change the scope expression instead, put `R.Scope1Expression := '<scope>';` in its place. A
 mistyped keyword may match every object, so read what the rule matches afterwards
 (`which_rule`, or a `run_drc` filtered to the rule).
@@ -418,10 +435,12 @@ had put at 1 went to 2). If they moved, the order is not the one asked. `Rule.Pr
 n` raises an exception with an empty message and is no way to set it: remake the rule with
 `create_pcb_rule` (`replace`, `priority`).
 
-Proved by: not run yet. The calls are the item's (A114 (a), (b)): `Rule.NetScope :=
-eNetScope_AnyNet` saved and read back after a reopen, and three scopes changed by
-`Scope1Expression`; the priority step is A38's `RefreshRuleOrder`. The scenario test runs
-it.
+Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
+written, on a copy: a clearance rule's net scope read 0 before and 2 after. On a rule
+already Any Net, the call with no value changed moved that rule from priority 4 to 1 of its
+kind, as the result note above warns. The calls are the item's (A114 (a), (b)):
+`Rule.NetScope := eNetScope_AnyNet` saved and read back after a reopen, and three scopes
+changed by `Scope1Expression`; the priority step is A38's `RefreshRuleOrder`.
 
 ```pascal
 var
@@ -481,9 +500,10 @@ same way.
 
 Result: the kind's remaining rules as `name=priority;`, empty if none.
 
-Proved by: not run yet. The call is the item's (A114 (b)): three rules removed by
-`RemovePCBObject`; the notice and the priority step are as `create_pcb_rule`'s code has
-them. The scenario test runs it.
+Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
+written, on a copy: a rule removed, the kind's other four left at priorities 1 to 4. The
+call is the item's (A114 (b)): three rules removed by `RemovePCBObject`; the notice and the
+priority step are as `create_pcb_rule`'s code has them.
 
 ```pascal
 var

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A136 to A140.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A137 to A140.** Sorted
 2026-12-06, the sixth entry of 2026-12-06 (the scenario test of group 8's build,
 `build-20261206-133918`): A112, A99, A53 and A37 held and closed, a dialog holding a sandbox
 script closed and named, the iterator and PreProcess/PostProcess lint as built and the
@@ -1306,7 +1306,11 @@ stand where these do not change them):
   below, their own tests their proof, the check not run again; A138 and A139 (`run_drc`
   and a query compiler box), new, for the next run; A140, new, for the owner. The release
   record in `ffcae13`.
-- [ ] A136: committed
+- [x] A136: committed
+  One Sonnet subagent, 83,667 tokens, 3 minutes, 32 calls, offline. Six tests failing
+  before, `test_recipes` 12/12 after, offline 1018/1018; no description change. Its three
+  decisions written into the item by the main session as "Decided" lines. The sort in
+  `959d671`.
 - [ ] A137: committed
 - [ ] The report
 
@@ -3122,38 +3126,6 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
-### A136 - Four recipes run by group 8's scenario test say other than they did, and none has its Proved by line - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 8: the six recipes marked "Proved by: not run yet" in
-`docs/recipes.md`, each run once as written on a copy. Lettered as point 8's parts:
-(a) "A100 (a), (b)": ran, the coordinate right (`46200000`), but the text it prints is
-`4620`, not the `4620.00` the section's "Result" line gives (`FmtNum` drops trailing
-zeros).
-(b) "A100 (e)": ran (a track count), but its premise did not show on this build: right
-after `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96's fix). This
-file's intro says the same premise (from 2026-11-14).
-(c) "A100 (g)": ran, the full-circle arc added (count 1 to 2, radius 2.5, width 5, 0 to
-360, read back), but at Altium's absolute (1000, 1000) mil, off a board whose origin lies
-elsewhere: the recipe does not say its coordinates are absolute; `Brd.XOrigin` / `YOrigin`
-added would put it on the board.
-(e) "A114 (a)": ran (a clearance rule's net scope 0 before, 2 after), but it names
-`eNetScope_DifferentNets` as another value: "Undeclared identifier" on AD25. Altium's names
-are `eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet`
-(2) (`eNetScope_SameNet` not tried).
-Held as written: "A64 (d)" (8 (d), A64's Held line) and "A114 (b)" (8 (f), A114's Checked
-line). All six still read "Proved by: not run yet".
-
-To do: (a) the "Result" line gives the text as the script prints it (`4620`); (b) A100
-(e)'s recipe notes that its premise (a report focused after `run_drc`) did not show on this
-build; (c) A100 (g)'s recipe says its coordinates are absolute and adds `Brd.XOrigin` /
-`YOrigin`; (e) A114 (a)'s recipe names AD25's three values in place of
-`eNetScope_DifferentNets`; and each recipe the check ran gets its "Proved by" line from the
-check (those that held: the build and the point).
-
-Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01, its own
-test (`test_recipes`) its proof, because each is a wording fix of this run's recipes.
-
 ### A137 - `run_altium_script`'s `dialogs_dismissed` reads 0 when the query compiler's box was answered - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
@@ -3318,3 +3290,66 @@ remove them'" (the plural-kept test passed, as it should). After: the same two m
 OK; the offline set of `tests.yml`, 1012 tests OK.
 
 Fixed in `8c8255f`, released in `build-20261206-133918`.
+
+### A136 - Four recipes run by group 8's scenario test say other than they did, and none has its Proved by line - BUILT 2026-12-06, proof: its own test
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 8: the six recipes marked "Proved by: not run yet" in
+`docs/recipes.md`, each run once as written on a copy. Lettered as point 8's parts:
+(a) "A100 (a), (b)": ran, the coordinate right (`46200000`), but the text it prints is
+`4620`, not the `4620.00` the section's "Result" line gives (`FmtNum` drops trailing
+zeros).
+(b) "A100 (e)": ran (a track count), but its premise did not show on this build: right
+after `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96's fix). The
+recipe's text gave the same premise (from 2026-11-14).
+(c) "A100 (g)": ran, the full-circle arc added (count 1 to 2, radius 2.5, width 5, 0 to
+360, read back), but at Altium's absolute (1000, 1000) mil, off a board whose origin lies
+elsewhere: the recipe does not say its coordinates are absolute; `Brd.XOrigin` / `YOrigin`
+added would put it on the board.
+(e) "A114 (a)": ran (a clearance rule's net scope 0 before, 2 after), but it names
+`eNetScope_DifferentNets` as another value: "Undeclared identifier" on AD25. Altium's names
+are `eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet`
+(2) (`eNetScope_SameNet` not tried).
+Held as written: "A64 (d)" (8 (d), A64's Held line) and "A114 (b)" (8 (f), A114's Checked
+line). All six then read "Proved by: not run yet".
+
+Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01, its own
+test (`test_recipes`) its proof, because each is a wording fix of this run's recipes.
+
+Cause: the six recipes were written from the items' records and marked "not run yet"; the
+scenario test ran them and found three wordings that were not what ran (the printed text,
+the arc's absolute position, an undeclared constant), a premise that no longer shows, and
+no line recording the run.
+
+Fix, in `docs/recipes.md` only (no tool description, no server code): (a) A100 (a), (b)'s
+"Result" line reads `46200000|4620`; (b) A100 (e) notes that its premise did not show on
+the build; (c) A100 (g)'s text says its coordinates are absolute, and its arc's centre is
+`Brd.XOrigin + MilsToCoord(1000)` and `Brd.YOrigin + MilsToCoord(1000)` (this form not run:
+its Proved by line says the run was at the absolute position); (e) A114 (a) names AD25's
+three values with their numbers, and that the shorter `...DifferentNets` is undeclared;
+and all six sections' "Proved by" lines now name the scenario test of build
+`0.8.0-20261206-133918` and what it showed.
+
+Test: `tests.test_recipes`, offline, no Altium call (extended by 6 tests, each of which
+lints the file: no `eNetScope_` name outside AD25's three; none of the six left "not run
+yet"; each of the six has a Proved by line naming the build; the numbers' Result line;
+the arc recipe's "absolute" and its origin terms; A100 (e)'s "did not show"). The proof
+comparison of each script with the live test's now leaves the six out, and the check that
+some recipe is "not run yet" went: none is.
+Before, on the old file: 12 tests, 6 failed (11 failures counting the sections), e.g.
+AssertionError: 'Result: `46200000|4620`' not found in "A100 (a), (b) - numbers ... Result:
+`46200000|4620.00` ..."; AssertionError: {'eNetScope_AnyNet', 'eNetScope_SameNet',
+'eNetScope_DifferentNets'} not less than or equal to {'eNetScope_SameNetOnly',
+'eNetScope_AnyNet', 'eNetScope_DifferentNetsOnly'}; AssertionError: '0.8.0-20261206-133918'
+not found in "not run yet. ...". After: the module 12 OK; the offline set of `tests.yml`,
+1018 tests OK.
+
+Decided 2026-12-06 by the run, not the owner: the six recipes the scenario test ran are
+left out of `test_recipes`' match against a live test's script, and the check that some
+recipe still reads "not run yet" is dropped, because the scenario test, named in each
+"Proved by" line, is their proof and no live test runs them. Decided 2026-12-06 by the
+run, not the owner: A100 (g)'s "Proved by" says the check ran the arc at the absolute
+place and that the form with the board's origin was not run, because that is what ran.
+A114 (a)'s text keeps that `eNetScope_SameNet` was not tried, as the check has it.
+
+Fixed in the commit that moves it here; in no release yet (the next build carries it).

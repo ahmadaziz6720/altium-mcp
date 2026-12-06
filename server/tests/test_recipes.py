@@ -1,7 +1,8 @@
 """Offline tests of docs/recipes.md: run_altium_script's description names it
 by a path that exists, each script passes the sandbox's checks and raises none
 of its warnings, and each is the script its proof ran in Altium, unless its
-section says "Proved by: not run yet" (the scenario test runs those). No
+section says "Proved by: not run yet" (the scenario test runs those), or names
+the scenario test of the build that ran it (CHECKED). No
 Altium is touched: the live helpers are only asked for their script text, with
 the call that would run it replaced.
 
@@ -30,6 +31,12 @@ VALUES = {"<project>": r"C:\Work\Example.PrjPcb", "<sheet>": r"C:\Work\Example.S
           "<library>": r"C:\Work\Example.PcbLib", "<footprint>": "R0603", "<pcbkind>": "eRegionObject",
           "<layer>": "eTopOverlay", "<rule>": "Clearance"}
 NOT_RUN = "Proved by: not run yet"
+# The recipes the scenario test of build 0.8.0-20261206-133918 ran once each as
+# written, on a copy (A136): each section's "Proved by" line says what it showed.
+BUILD = "0.8.0-20261206-133918"
+CHECKED = {"A100 (a), (b)", "A100 (e)", "A100 (g)", "A64 (d)", "A114 (a)", "A114 (b)"}
+# The values of AD25's TNetScope (what a net scope can be set to)
+NET_SCOPES = {"eNetScope_DifferentNetsOnly", "eNetScope_SameNetOnly", "eNetScope_AnyNet"}
 
 
 def sections():
@@ -96,11 +103,45 @@ class DescriptionTest(unittest.TestCase):
 
 class RecipesTest(unittest.TestCase):
     def test_each_script_is_the_one_its_proof_ran(self):
-        self.assertEqual({k: s for k, s in scripts().items() if k not in not_run()}, proved())
+        ran_by_test = {k: s for k, s in scripts().items() if k not in not_run() | CHECKED}
+        self.assertEqual(ran_by_test, proved())
 
     def test_a_section_not_run_yet_holds_a_script(self):
-        self.assertTrue(not_run())
         self.assertLessEqual(not_run(), set(scripts()))
+
+    def test_no_recipe_the_scenario_test_ran_is_left_not_run_yet(self):
+        self.assertLessEqual(CHECKED, set(scripts()))
+        self.assertEqual(not_run() & CHECKED, set(), "a recipe the scenario test ran still reads 'not run yet'")
+
+    def test_each_recipe_the_scenario_test_ran_has_its_proved_by_line_naming_the_build(self):
+        by_key = dict(sections())
+        for code in sorted(CHECKED):
+            with self.subTest(code):
+                line = re.search(r"(?ms)^Proved by: (.*?)(?:\n\n|\Z)", by_key[code])
+                self.assertIsNotNone(line, "no Proved by line")
+                self.assertIn(BUILD, line.group(1))
+
+    def test_no_recipe_names_a_net_scope_value_outside_ad25s_three(self):
+        # eNetScope_DifferentNets is "Undeclared identifier" on AD25 (A136 (e))
+        for code, section in sections():
+            with self.subTest(code):
+                self.assertLessEqual(set(re.findall(r"eNetScope_\w+", section)), NET_SCOPES)
+
+    def test_the_numbers_recipe_gives_the_text_the_script_prints(self):
+        # FmtNum drops trailing zeros: 4620, not 4620.00 (A136 (a))
+        section = dict(sections())["A100 (a), (b)"]
+        self.assertIn("Result: `46200000|4620`", section)
+        self.assertNotIn("4620.00", section)
+
+    def test_the_arc_recipe_says_its_coordinates_are_absolute_and_adds_the_board_origin(self):
+        # (1000, 1000) mil is Altium's absolute position, off a board whose origin lies elsewhere (A136 (c))
+        self.assertIn("absolute", dict(sections())["A100 (g)"])
+        self.assertIn("A.XCenter := Brd.XOrigin + MilsToCoord(1000);", scripts()["A100 (g)"])
+        self.assertIn("A.YCenter := Brd.YOrigin + MilsToCoord(1000);", scripts()["A100 (g)"])
+
+    def test_the_board_by_path_recipe_notes_its_premise_did_not_show_on_the_build(self):
+        # Right after run_drc the board stayed GetCurrentPCBBoard on this build (A96's fix) (A136 (b))
+        self.assertIn("did not show", dict(sections())["A100 (e)"])
 
     def test_each_script_passes_the_sandbox_checks(self):
         for code, script in scripts().items():

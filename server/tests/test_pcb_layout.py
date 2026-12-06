@@ -133,6 +133,18 @@ class UnroutedTest(unittest.TestCase):
         self.assertEqual((out[1]["to_pad"], out[1]["inside"]), (None, False))
         self.assertEqual(board, "b.PcbDoc")
 
+    def test_q_lines_name_an_end_but_are_not_the_group(self):
+        # A23: Q pads (the other components') name an end like P pads do,
+        # and are flagged "other" so the group and its area stay the P pads'
+        pads, conns, _ = pl.parse_unrouted("\n".join([
+            "P|U1|1|0|0|N1", "Q|R1|2|1000000|0|N1", "C|N1|0|0|1000000|0|Top Layer|Top Layer"]))
+        self.assertEqual([p["other"] for p in pads], [False, True])
+        out = pl.label_connections(pads, conns)
+        self.assertEqual((out[0]["from_pad"], out[0]["to_pad"]), ("U1-1", "R1-2"))
+        # with no P line at all (a read by nets or the whole board) both ends are named
+        pads, conns, _ = pl.parse_unrouted("Q|U1|1|0|0|N1\nQ|R1|2|1000000|0|N1\nC|N1|0|0|1000000|0|Top Layer|Top Layer")
+        self.assertEqual([(c["from_pad"], c["to_pad"]) for c in pl.label_connections(pads, conns)], [("U1-1", "R1-2")])
+
 
 class BeyondAreaTest(unittest.TestCase):
     def _sq(self, x1, y1, x2, y2):

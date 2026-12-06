@@ -242,5 +242,123 @@ class LiveUnroutedTest(unittest.TestCase):
         self.assertEqual(un["connection_count"], 0, un)
 
 
+def pads_by_script(board):
+    """Every pad of a component on the board, read by a script on the objects:
+    [(name "R14-1", net, x, y in mils from the origin)]."""
+    out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Primitive;
+    S, NetName : String;
+Board := PCBServer.GetPCBBoardByPath('{board}');
+S := '';
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(ePadObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    if P.Component <> nil then
+    begin
+        NetName := '';
+        if P.Net <> nil then NetName := P.Net.Name;
+        S := S + P.Component.Name.Text + '-' + P.Name + '|' + NetName + '|' + IntToStr(P.X - Board.XOrigin) + '|' +
+             IntToStr(P.Y - Board.YOrigin) + #10;
+    end;
+    P := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""")
+    pads = []
+    for line in out.splitlines():
+        f = line.strip().split("|")
+        if len(f) == 4:
+            pads.append((f[0], f[1], int(f[2]) / 10000.0, int(f[3]) / 10000.0))
+    return pads
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(WIFI.exists(), f"Altium's example board is not at {WIFI}")
+class LiveUnroutedPadNamesTest(unittest.TestCase):
+    """A23: an end that lies on a pad's centre is named by that pad, whatever
+    the call was given (nets, or neither designators nor nets); the expected
+    names are read from the board by a script, not from the tool."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="unrouted_pads_")))
+        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.board = str(tmp / "unrouted.PcbDoc")
+        shutil.copyfile(WIFI, cls.board)
+        open_board(cls.board)
+        cls.addClassCleanup(close_all_under, str(tmp))
+        for net in (TWO_PAD, THREE_PAD):
+            out = tool(main.delete_pcb_objects(None, kinds=["track", "arc", "via"], net=net, board_path=cls.board))
+            assert out.get("deleted", 0) > 0, out
+        cls.pads = pads_by_script(cls.board)
+
+    def expected(self, net, pt):
+        names = {n for n, pad_net, x, y in self.pads
+                 if pad_net == net and abs(x - pt[0]) <= 0.5 and abs(y - pt[1]) <= 0.5}
+        self.assertLessEqual(len(names), 1, (net, pt, names))
+        return names.pop() if names else None
+
+    def assert_names(self, out, by_net):
+        self.assertTrue(out["success"], out)
+        self.assertEqual(out["by_net"], by_net, out)
+        named = 0
+        for c in out["connections"]:
+            for end in ("from", "to"):
+                want = self.expected(c["net"], c[end])
+                self.assertEqual(c[end + "_pad"], want, f"the {end} end of {c}")
+                named += want is not None
+        self.assertEqual(named, 2 * sum(by_net.values()), "every end of these connections is a pad's centre")
+
+    def test_read_by_nets_names_the_pads(self):
+        out = tool(main.get_unrouted_connections(None, nets=[TWO_PAD, THREE_PAD], board_path=self.board))
+        self.assert_names(out, {THREE_PAD: 2, TWO_PAD: 1})
+
+    def test_whole_board_read_names_the_pads(self):
+        out = tool(main.get_unrouted_connections(None, board_path=self.board))
+        self.assert_names(out, {THREE_PAD: 2, TWO_PAD: 1})
+
+    def test_read_by_designators_still_names_the_pads(self):
+        out = tool(main.get_unrouted_connections(None, designators=GROUP, board_path=self.board))
+        self.assert_names(out, {THREE_PAD: 2, TWO_PAD: 1})
+        self.assertEqual(out["missing_designators"], [])
+
+    def test_a_connection_leaving_the_group_names_the_far_pad(self):
+        """Read by U1 alone: the connection leaves the group, and its other
+        end is a pad of a component that was not named."""
+        out = tool(main.get_unrouted_connections(None, designators=["U1"], board_path=self.board))
+        self.assertTrue(out["success"], out)
+        ends = [c[end + "_pad"] for c in out["connections"] if c["net"] == THREE_PAD for end in ("from", "to")]
+        self.assertTrue(ends and all(ends), out)
+
+    def test_route_connections_failed_list_names_the_pads(self):
+        """route_connections builds its connections by get_unrouted_connections:
+        a read by nets, a dry run on a layer the ends are not on, so it fails."""
+        out = tool(main.route_connections(None, nets=[TWO_PAD], layers=["Bottom Layer"], dry_run=True,
+                                          board_path=self.board))
+        self.assertTrue(out["success"], out)
+        self.assertEqual(len(out["failed"]), 1, out)
+        f = out["failed"][0]
+        self.assertEqual({f["from_pad"], f["to_pad"]}, {self.expected(TWO_PAD, f["from"]), self.expected(TWO_PAD, f["to"])})
+        self.assertEqual({f["from_pad"], f["to_pad"]}, {"R14-1", "DS1-2"}, f)
+
+    def test_naming_the_far_pads_does_not_widen_a_group_read(self):
+        """Pads outside the group are named, but only the group's own
+        connections and the ones leaving it are listed."""
+        out = tool(main.get_unrouted_connections(None, designators=["R14"], board_path=self.board))
+        self.assertTrue(out["success"], out)
+        self.assertTrue(out["connections"], out)
+        for c in out["connections"]:
+            self.assertTrue((c["from_pad"] or "").startswith("R14-") or (c["to_pad"] or "").startswith("R14-")
+                            or c["inside"], c)
+        self.assertEqual(out["by_net"].get(TWO_PAD), 1, out)
+
+
 if __name__ == "__main__":
     unittest.main()

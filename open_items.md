@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A23, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A112, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
 2026-12-06, the fourth entry of 2026-12-06 (the scenario test of group 6 again (2)'s build,
 `build-20261206-090508`): A116 and A132 held and closed, `footprint_libraries` naming every
 part placed from a `.SchLib` (null where its link names no library) and the empty read's
@@ -1177,7 +1177,15 @@ stand where these do not change them):
   after; other live tests of the touched code 24/24 and 36/36, offline 1004/1004 (new
   offline module `test_path_key_scripts`); no description change. X2 1820 MB after, no
   document left. A42 in `2ad68c5`.
-- [ ] A23: committed
+- [x] A23: committed
+  One Sonnet subagent, 112,147 tokens, 12 minutes, 54 calls. Cause: the script sent pads
+  only for the named designators, so a read by nets or of the whole board, and
+  `route_connections`' failed list built from it, named no end. The script now adds the
+  other components' pads on the nets with a connection (`Q` lines), which only name ends;
+  the group, its area and filter stay the named pads'. New live class 3 of 5 failing
+  before, 6/6 after (a `route_connections` case added); `test_live_unrouted` 10/10,
+  `route_layers` 3/3, offline 1005/1005; `get_unrouted_connections` +3 characters. X2
+  2199 MB after, no document left. A36 in `a1efde9`.
 - [ ] Group 7: tests and release (build: )
 - [ ] Group 7: scenario test (session id: ), its outcome sorted
 - [x] A99: committed
@@ -1487,25 +1495,6 @@ Usage: compare two compiles by `errors` and their groups, not by `total`.
 
 Decided 2026-11-23 by the run, not the owner: not taken into this run, because its cause is
 unknown and looks to be Altium's, not a small fix in group 1's files.
-
-### A23 - `get_unrouted_connections` read by net names no pad - OPEN 2026-11-14
-
-With `nets` only, the
-connections come with `from_pad` and `to_pad` null even where an end is a pad's centre;
-the same connection read with `designators` names both ends. As the description says
-(pads are named with `designators`), but a caller reading by net needs a second call to
-know the pads. Local: name a pad whenever an end lies on one, whatever the group was given
-by; or, the smaller change, a line in the description. Usage until then: read with the
-net's `designators` to get the pads. (2026-11-14, fourth entry, 4.) Not in the run of
-2026-11-14's later groups (not in their files): for the next run.
-
-Met again 2026-11-30 (findings 2026-11-30, "fabrication outputs of two unrouted", point 1),
-build `0.7.0-20261115-172812`: a whole-board read, with neither `designators` nor `nets`,
-gave `from_pad` and `to_pad` null at both ends too.
-
-Met again 2026-12-06 (findings 2026-12-05, sixth entry, point 8), build
-`0.8.0-20261205-234756`: `get_unrouted_connections` gave `from_pad` and `to_pad` null for
-ends that are pads, and so did `route_connections`' failed list, which is new.
 
 ### A81 - The memory guard refuses a read of the unsaved flags, so a restart cannot be checked first - OPEN 2026-11-23
 
@@ -3489,5 +3478,62 @@ new test 36/36 OK. Offline: 1004 OK (`tests/test_path_key_scripts.py` added to t
 
 Not covered: a board open under its short name is still listed and saved under that name by
 Altium (its `FileName` is not changed); only the lookups are made equal.
+
+Fixed in the commit that moves it here.
+
+### A23 - `get_unrouted_connections` read by net names no pad - BUILT 2026-12-06, proof: the scenario test
+
+With `nets` only, the
+connections come with `from_pad` and `to_pad` null even where an end is a pad's centre;
+the same connection read with `designators` names both ends. As the description says
+(pads are named with `designators`), but a caller reading by net needs a second call to
+know the pads. Local: name a pad whenever an end lies on one, whatever the group was given
+by; or, the smaller change, a line in the description. Usage until then: read with the
+net's `designators` to get the pads. (2026-11-14, fourth entry, 4.) Not in the run of
+2026-11-14's later groups (not in their files): for the next run.
+
+Met again 2026-11-30 (findings 2026-11-30, "fabrication outputs of two unrouted", point 1),
+build `0.7.0-20261115-172812`: a whole-board read, with neither `designators` nor `nets`,
+gave `from_pad` and `to_pad` null at both ends too.
+
+Met again 2026-12-06 (findings 2026-12-05, sixth entry, point 8), build
+`0.8.0-20261205-234756`: `get_unrouted_connections` gave `from_pad` and `to_pad` null for
+ends that are pads, and so did `route_connections`' failed list, which is new.
+
+Decided 2026-12-01 (the plan, not the owner): a connection's end is named as a pad
+whenever it lies on a pad's centre, whatever the call was given (designators, nets, or
+neither).
+
+Cause: the script (`GetUnroutedConnections`, `pcb_layout.pas`) wrote `P` lines only for the
+pads of the components in `designators`, and `label_connections` names an end only from the
+pads it is given, so a read by nets or of the whole board had no pad to name. The group
+filter of a designators read (`from_pad or to_pad or inside`) leaned on the same fact:
+only the group's pads were named.
+
+Fix: after the connections are read, the script adds `Q` lines (same fields as `P`) for the
+pads of every other component on the nets that have a connection (a sorted list of those
+nets, so a whole-board read stays quick; nets with no connection write no pad).
+`parse_unrouted` reads both and flags a `Q` pad `other`; `get_unrouted_connections` takes
+the area, the missing designators and the group filter from the `P` pads only (the group is
+the set of their names), so a designators read lists the same connections as before and a
+connection leaving the group now has its far end named. `route_connections` builds its
+connections, and so the `from_pad`/`to_pad` of its `routed` and `failed` entries, by a call
+to `get_unrouted_connections`: the same code, fixed with it. The description of
+`designators` changed: 3 characters longer. A pad of no component (a free pad) has no
+designator and is not named.
+
+Test before: `tests/test_live_unrouted.py`, new class `LiveUnroutedPadNamesTest` (a copy of
+the WiFi example board with two nets' copper deleted, set up once; the pads under each end
+read by a script on the board's pad objects, not from the tool): 3 of the 5 tests then
+failed, by `nets` and by the whole board: "None != 'R15-1' : the from end of {'net':
+'NetC39_1', ... 'from_pad': None, 'to_pad': None ...}", and a read by `U1` alone: its
+connection `from_pad` None, `to_pad` 'U1-3'. The read by designators and the group-filter
+test passed on the old code, as they must after.
+After: that class 6/6 OK (a test of `route_connections`' failed list added: a dry run on a
+layer the ends are not on, `from_pad`/`to_pad` equal the script's), `test_live_unrouted`
+10/10 (the 2D and 3D open-connection tests among them), `test_live_route_layers` 3/3,
+`test_live_short_path_board`'s three `get_unrouted_connections` methods 3/3. Offline: 1005
+OK (`test_pcb_layout.py` gains a test of the `Q` lines). The boards the tests opened were
+closed unsaved; none left in Altium.
 
 Fixed in the commit that moves it here.

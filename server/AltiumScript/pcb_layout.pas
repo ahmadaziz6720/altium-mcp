@@ -753,7 +753,10 @@ end;
 // lines), one C|net|x1|y1|x2|y2|layer1|layer2 line each, on the nets in
 // NetNames (upper case) or on every net when it is empty; and P lines for the
 // pads of the components named in Designators, so the server can tell which
-// ends are their pads.
+// ends are their pads; then Q lines (same fields) for the pads of every other
+// component on the nets that have a connection, so an end that lies on one is
+// named whatever the call was given by (a Q pad names an end, it is not in the
+// group).
 function GetUnroutedConnections(NetNames: TStringList; Designators: TStringList): String;
 var
     Board    : IPCB_Board;
@@ -763,6 +766,8 @@ var
     Comp     : IPCB_Component;
     Prim     : IPCB_Primitive;
     Lines    : TStringList;
+    ConnNets : TStringList;
+    GroupNames : TStringList;
     NetName  : String;
     Net      : IPCB_Net;
     i        : Integer;
@@ -777,12 +782,19 @@ begin
     end;
     Lines := TStringList.Create;
     Comps := TInterfaceList.Create;
+    ConnNets := TStringList.Create;
+    ConnNets.Sorted := True;
+    ConnNets.Duplicates := dupIgnore;
+    GroupNames := TStringList.Create;
+    GroupNames.Sorted := True;
+    GroupNames.Duplicates := dupIgnore;
     try
         if Designators.Count > 0 then
             LayoutFindComponents(Board, Designators, Comps);
         for i := 0 to Comps.Count - 1 do
         begin
             Comp := Comps.Items[i];
+            GroupNames.Add(UpperCase(Comp.Name.Text));
             GIt := Comp.GroupIterator_Create;
             GIt.AddFilter_ObjectSet(MkSet(ePadObject));
             Prim := GIt.FirstPCBObject;
@@ -834,15 +846,41 @@ begin
             NetName := '';
             if Prim.Net <> nil then NetName := Prim.Net.Name;
             if (NetNames.Count = 0) or (NetNames.IndexOf(UpperCase(NetName)) >= 0) then
+            begin
                 Lines.Add('C|' + NetName + '|' + IntToStr(Prim.x1 - Board.XOrigin) + '|' + IntToStr(Prim.y1 - Board.YOrigin) + '|' +
                           IntToStr(Prim.x2 - Board.XOrigin) + '|' + IntToStr(Prim.y2 - Board.YOrigin) + '|' +
                           Layer2String(Prim.Layer1) + '|' + Layer2String(Prim.Layer2));
+                ConnNets.Add(UpperCase(NetName));
+            end;
             Prim := Iterator.NextPCBObject;
         end;
         Board.BoardIterator_Destroy(Iterator);
+
+        // The pads that can be a connection's end: those of the other
+        // components on the nets that have a connection
+        if ConnNets.Count > 0 then
+        begin
+            Iterator := Board.BoardIterator_Create;
+            Iterator.AddFilter_ObjectSet(MkSet(ePadObject));
+            Iterator.AddFilter_LayerSet(AllLayers);
+            Iterator.AddFilter_Method(eProcessAll);
+            Prim := Iterator.FirstPCBObject;
+            while Prim <> nil do
+            begin
+                if (Prim.Component <> nil) and (Prim.Net <> nil) then
+                    if (ConnNets.IndexOf(UpperCase(Prim.Net.Name)) >= 0) and
+                       (GroupNames.IndexOf(UpperCase(Prim.Component.Name.Text)) < 0) then
+                        Lines.Add('Q|' + Prim.Component.Name.Text + '|' + Prim.Name + '|' + IntToStr(Prim.X - Board.XOrigin) + '|' +
+                                  IntToStr(Prim.Y - Board.YOrigin) + '|' + Prim.Net.Name);
+                Prim := Iterator.NextPCBObject;
+            end;
+            Board.BoardIterator_Destroy(Iterator);
+        end;
         Lines.Add('B|' + Board.FileName);
         Result := Lines.Text;
     finally
+        GroupNames.Free;
+        ConnNets.Free;
         Comps.Free;
         Lines.Free;
     end;

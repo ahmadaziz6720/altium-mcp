@@ -6216,9 +6216,9 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
     to see what a group still lacks after placing and routing it.
 
     Args:
-        designators (list): Components whose nets to check. Their pads name
-            the ends of each connection (from_pad, to_pad), and unless area is
-            given, the area is their pads' extent grown by margin_mils.
+        designators (list): Components whose nets to check. Unless area is
+            given, the area is their pads' extent grown by margin_mils. An
+            end on a pad's centre is named (from_pad, to_pad) however you read.
         nets (list): Nets to check (exact names, any case). With neither
             designators nor nets, every net.
         area (list): [x1, y1, x2, y2] in mils from the board origin; each
@@ -6268,13 +6268,15 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
     text = response.get("result", "")
     if not isinstance(text, str) or text.startswith("ERROR"):
         return json.dumps({"success": False, "error": str(text)[:500]})
-    pads, conns, board = pcb_layout.parse_unrouted(text)
+    all_pads, conns, board = pcb_layout.parse_unrouted(text)
+    pads = [p for p in all_pads if not p["other"]]   # the named components' pads
     if box is None and pads:
         xs, ys = [p["x"] for p in pads], [p["y"] for p in pads]
         box = [min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin]
-    labelled = pcb_layout.label_connections(pads, conns, box)
+    labelled = pcb_layout.label_connections(all_pads, conns, box)
     if names:
-        labelled = [c for c in labelled if c["from_pad"] or c["to_pad"] or c["inside"]]
+        group = {f"{p['designator']}-{p['pad']}" for p in pads}
+        labelled = [c for c in labelled if c["from_pad"] in group or c["to_pad"] in group or c["inside"]]
     labelled.sort(key=lambda c: -c["length"])
     by_net = {}
     for c in labelled:

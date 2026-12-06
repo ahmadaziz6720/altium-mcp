@@ -344,12 +344,16 @@ def set_aside_beyond_area(layout, tolerance=0.01):
 
 
 def parse_unrouted(text):
-    """The bridge's get_unrouted_connections lines: (pads, connections, board)."""
+    """The bridge's get_unrouted_connections lines: (pads, connections, board).
+    A P line is a pad of a component the call named; a Q line, a pad of any
+    other component on a net with a connection ("other": True), which only
+    names a connection's end."""
     pads, conns, board = [], [], ""
     for line in text.splitlines():
         f = line.split("|")
-        if f[0] == "P":
-            pads.append({"designator": f[1], "pad": f[2], "x": _mil(f[3]), "y": _mil(f[4]), "net": f[5]})
+        if f[0] in ("P", "Q"):
+            pads.append({"designator": f[1], "pad": f[2], "x": _mil(f[3]), "y": _mil(f[4]), "net": f[5],
+                         "other": f[0] == "Q"})
         elif f[0] == "C":
             conns.append({"net": f[1], "from": [_mil(f[2]), _mil(f[3])], "to": [_mil(f[4]), _mil(f[5])],
                           "from_layer": f[6], "to_layer": f[7]})

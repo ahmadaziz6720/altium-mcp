@@ -3843,3 +3843,5 @@ Release `bin\0.8.0-20261206-133918` (`8c8255f`).
    the scope boards, lint cases, recipes, reads back, probes, close); largest
    `get_pcb_rules` 8.5k, `set_pcb_layer_stackup` 5.0k, `answer_altium_message` 4.2k (the
    raw DRC reply).
+
+Sorted into A137 (2), new, into the run's group 8; A138 (3), new; A139 (4), new; A140 (7), new; A136 (8), new, into the run's group 8. Held: A112 (1); A32 (2), (f) only; A99 (5); A53 (6); A37 (7); A64 (8), (d) only; A114 (8), closed.

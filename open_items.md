@@ -12,7 +12,17 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134.** Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A136 to A140.** Sorted
+2026-12-06, the sixth entry of 2026-12-06 (the scenario test of group 8's build,
+`build-20261206-133918`): A112, A99, A53 and A37 held and closed, a dialog holding a sandbox
+script closed and named, the iterator and PreProcess/PostProcess lint as built and the
+stack-up dry run listing the existing dielectric's values; A32 (f) and A64 (d) held, both
+items open for their other parts; A114's recipes checked, closed as it was; A136, new (four
+recipes corrected, each given its "Proved by" line), and A137, new (`dialogs_dismissed` 0
+for the query compiler's box answered), taken into group 8; A138, new (`run_drc` names the
+query compiler's box only as a message), and A139, new (the raw DRC reply after a box
+answered, reported as success), for the next run; A140, new (the stack-up dry run's count
+and `above`), for the owner. Sorted
 2026-12-06, the fifth entry of 2026-12-06 (the scenario test of group 7's build,
 `build-20261206-115024`): A68, A131, A42, A36 and A23 held and closed, `delete_at` removing
 one object per op, the `.SchLib` files a call opened closed, a sheet's flag kept when
@@ -597,6 +607,10 @@ release just registered, by the procedure in its `reports/uji-skenario.md`.
     `(HoleSize > 2mm)`, a script that only opens it; `run-time error` at "sandbox
     template", line 2, today. Files: `server/sandbox.py` (`map_error_line`),
     `server/main.py`, tests.
+  - A136 and A137, taken in from group 8's scenario test (2026-12-06), the last group, so
+    each its own test its proof and the check not run again: four recipes corrected and
+    given their "Proved by" lines (`docs/recipes.md`, `test_recipes`); `dialogs_dismissed`
+    reading 0 for an answered query compiler box (A32 (f)'s path).
 - **For the owner, prepared**: A1 and A7, Waiting for upstream pull requests not sent; once
   the update is in, the PR branches are cut from the new `upstream/main` (CLAUDE.md), the
   owner's to ask for.
@@ -1279,10 +1293,21 @@ stand where these do not change them):
   in both projects, tag pushed, release page with no files. The listing: +186 characters
   (+0.08%), most of it A112's. Waiting items given their commit and this build. A135 in
   `8c8255f`.
-- [ ] Group 8: scenario test (session id: `cc7adabd-106f-4dfa-8317-4d697e116e51`), its outcome sorted
+- [x] Group 8: scenario test (session id: `cc7adabd-106f-4dfa-8317-4d697e116e51`), its outcome sorted
   Altium restarted (771 files unchanged by hash, no dialog, the resident projects' flags
   cleared first), 646 MB; 1774 MB free. Launcher
   `%LOCALAPPDATA%\altium-mcp\checks\check_20261206-133918.ps1` (`-Resume` for a resume).
+  Started 13:42 as pid 3500, its transcript written at once; watched by `watch.py`; ended
+  13:55:48, EXIT 0, not resumed (14 minutes, 108 turns, $4.75); its entry committed in
+  `d9d0e43`. Sorted by one default-model subagent (126,459 tokens, 4 minutes, 34 calls), as
+  decided: A112, A99, A53 and A37 held
+  and closed, A32 (f) and A64 (d) held (both items Open for the rest), A114's recipes
+  checked; A136 (four recipes) and A137 (`dialogs_dismissed`), new, taken into group 8
+  below, their own tests their proof, the check not run again; A138 and A139 (`run_drc`
+  and a query compiler box), new, for the next run; A140, new, for the owner. The release
+  record in `ffcae13`.
+- [ ] A136: committed
+- [ ] A137: committed
 - [ ] The report
 
 ## Open
@@ -1402,6 +1427,13 @@ build), point 6: (c) held: bodies made by `create_footprints_batch` `MODEL3D`, s
 `SaveDoc`, read back by `get_footprint_primitives` with `placement` "saved library file",
 rotations and z offset as given and as the saved file's records hold them, `model_file` the
 full path. A64 stays Open for (a), (b) and (d).
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build),
+point 8 (d): (d)'s recipe, "A64 (d) - an object removed from an existing library footprint"
+in `docs/recipes.md`, run once as written on a copy: a new footprint with two regions on
+Mechanical 15, saved; the recipe gave `removed`, and after `reload_document`
+`get_footprint_primitives` read one region from the saved file. (d) is done as usage; its
+recipe's "Proved by" line is A136's. A64 stays Open for (a) and (b).
 
 ### A63 - No tool copies, deletes or extracts library parts - OPEN 2026-11-22
 
@@ -1766,8 +1798,8 @@ Met again 2026-12-05 (findings 2026-12-05, point 7), the scenario test of build
 "Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived on and
 the next script ran (A112's planned recovery, by hand).
 
-(f) BUILT 2026-12-06, proof: the scenario test (Run 2026-12-01, group 8); (a) to (e) stay
-Open. Cause: the query compiler's error box is the same `#32770` "... Continue execution?"
+(f) DONE 2026-12-06, held in the scenario test (its Held line below; BUILT 2026-12-06, Run
+2026-12-01, group 8); (a) to (e) stay Open. Cause: the query compiler's error box is the same `#32770` "... Continue execution?"
 a script error raises, so the watch takes it as the script's, and `map_error_line` gives its
 "Line:N, Char:C", which count in the query, as a place in the run file: line 2 is the
 template's `//` line, so "sandbox template", with the diagnosis that the statement there
@@ -1789,6 +1821,16 @@ run file is the query compiler's and `error` says so, a position on a code line 
 template stays "sandbox template", because only a query's position can fall where no Pascal
 is, and "run-time error" with the script's diagnosis sent the caller to their script. Fixed
 in `3930e82`, released in `build-20261206-133918`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build),
+point 2: (f) held, done: on a copy of an example board given a hole-size rule whose saved
+scope was made `(HoleSize > <n>mm)` in the file, a script that only opened it gave `error`
+"query compiler error", `altium_message` ") expected at Line:2, Char:56. Continue
+execution?", `location.where` "Altium's query compiler, on a rule scope of the board, not
+this script", recovered at the first attempt. On two copies of a small 2-layer board given
+the same kind of scope the open raised no box at all (Altium did not compile that scope at
+load there; a script read the bad scope on the board). `dialogs_dismissed` read 0 while the
+box was answered: A137. `run_drc` meeting the same box: A138. (a) to (e) stay Open.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
@@ -3080,6 +3122,98 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
+### A136 - Four recipes run by group 8's scenario test say other than they did, and none has its Proved by line - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 8: the six recipes marked "Proved by: not run yet" in
+`docs/recipes.md`, each run once as written on a copy. Lettered as point 8's parts:
+(a) "A100 (a), (b)": ran, the coordinate right (`46200000`), but the text it prints is
+`4620`, not the `4620.00` the section's "Result" line gives (`FmtNum` drops trailing
+zeros).
+(b) "A100 (e)": ran (a track count), but its premise did not show on this build: right
+after `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96's fix). This
+file's intro says the same premise (from 2026-11-14).
+(c) "A100 (g)": ran, the full-circle arc added (count 1 to 2, radius 2.5, width 5, 0 to
+360, read back), but at Altium's absolute (1000, 1000) mil, off a board whose origin lies
+elsewhere: the recipe does not say its coordinates are absolute; `Brd.XOrigin` / `YOrigin`
+added would put it on the board.
+(e) "A114 (a)": ran (a clearance rule's net scope 0 before, 2 after), but it names
+`eNetScope_DifferentNets` as another value: "Undeclared identifier" on AD25. Altium's names
+are `eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet`
+(2) (`eNetScope_SameNet` not tried).
+Held as written: "A64 (d)" (8 (d), A64's Held line) and "A114 (b)" (8 (f), A114's Checked
+line). All six still read "Proved by: not run yet".
+
+To do: (a) the "Result" line gives the text as the script prints it (`4620`); (b) A100
+(e)'s recipe notes that its premise (a report focused after `run_drc`) did not show on this
+build; (c) A100 (g)'s recipe says its coordinates are absolute and adds `Brd.XOrigin` /
+`YOrigin`; (e) A114 (a)'s recipe names AD25's three values in place of
+`eNetScope_DifferentNets`; and each recipe the check ran gets its "Proved by" line from the
+check (those that held: the build and the point).
+
+Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01, its own
+test (`test_recipes`) its proof, because each is a wording fix of this run's recipes.
+
+### A137 - `run_altium_script`'s `dialogs_dismissed` reads 0 when the query compiler's box was answered - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 2, in A32 (f)'s own path: a script that only opened a board
+whose saved rule scope Altium's query compiler could not compile gave `error` "query
+compiler error", the box answered and the run recovered at the first attempt, but the
+result's `dialogs_dismissed` read 0 while its `dialog_snapshots` lists the box's picture.
+The error itself was reported; the count says less than what was answered.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01: the
+count says what was answered, test first (offline where it can), its own test its proof;
+if the count is by design (the box closed by the recovery, not by the run's watch), the
+item closes as usage with one line why. Because it is small and in A32 (f)'s own path.
+
+### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 3, near A32 (f). On a small 2-layer board given a hole-size
+rule whose saved scope Altium's query compiler cannot compile (the board opened with no
+box), `run_drc` met the compiler's box at the check and failed with "Altium is showing a
+message during 'run_drc' that waits for an answer: 'X2' (#32770, buttons: OK, Cancel): )
+expected at Line:2, Char:56. Continue execution?", nothing saying it is the query compiler
+on a rule scope (the wording `run_altium_script` has since A32 (f)).
+`answer_altium_message("OK")` twice brought the same box back each time
+(`another_message`); `Cancel` let the check finish. Not reported as success.
+
+Proposed: local; `run_drc`'s message names the box as A32 (f) does (Altium's query compiler
+on a rule scope: fix the scope), and says that `Cancel` lets the check go on. Not decided;
+for the next run.
+
+### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 4, near A96 and A5. Once A138's box was answered
+(`Cancel`), the `run_drc` reply that `answer_altium_message` returned was the bridge's raw
+result, not the tool's: the call made with `rules=["Hole Size"]`, it listed 4 solder mask
+sliver violations (the filter not applied), with no `ran` and no `report`; the report's
+`.drc` and `.html` were left beside the board, and the `.html` open in Altium as a document
+(`list_open_documents` kind `PICKATASK`). Reported as success; 4.2k characters. A plain
+`run_drc` on another board in the same session deleted its report as A5 and A96 have it.
+
+Proposed: local; the reply of a call resumed by `answer_altium_message` goes through the
+tool's own handling (the filter, `ran`, `report`, the report's files removed and its
+document closed). Not decided; for the next run.
+
+### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - OPEN 2026-12-06
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 7, minors on A37's fix, which held. The 4-layer preset's
+dry run on a 2-layer stack listed 16 values (`would_change` the two outer coppers and the
+existing dielectric's four; `would_add` two layers, each with its copper thickness and a
+dielectric's values); the real call counted `changed` 15, `differences` []: which listed
+value was not written is not said (perhaps a new layer's value already at Altium's
+default). Both `would_add` entries say `above` "Bottom Layer", so their order is only the
+list's.
+
+Proposed: local; the dry run marks a listed value the call will find already set (or the
+call counts it), and `above` names each new layer's own place. Not decided; out of the run
+of 2026-12-01, for the owner.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -3143,292 +3277,6 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
-
-### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - BUILT 2026-12-05, proof: the scenario test
-
-The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
-coppers' thickness (1.4 to 1.378 mil); the call then reported `changed` 15: the existing
-core became the top prepreg (type, material, height 60 to 7.874 mil, constant 4.8 to 4.4)
-and the new layers' values were set. A dry run that understates what the call does to an
-existing layer. Local: `would_change` lists every value the call will write, the kept
-dielectrics' included, and the new layers' values under `would_add`; an offline test on that
-plan. (2026-11-15, second entry, 3.) For the next run.
-
-Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 3), build
-`0.7.0-20261115-172812`: a dry run asking a 2-layer board for a 4-layer stack with explicit
-layers gave `would_add` and an empty `would_change`; the real call reported `changed` 18.
-
-2026-12-05 (the run, group 7). Cause: `layer_stack.value_changes` compared only the outer
-coppers and the surface layers when the plan added or removed a layer ("which dielectric
-Altium keeps is its own"), though the call writes every value of the final list, position by
-position, onto the stack as it is after the layers are added and removed; and `would_add`
-named a new layer's type and place but none of its values. Fixed: `value_changes` takes the
-plan and compares every kept layer, the dielectrics between kept coppers included; a layer
-added brings its copper and the dielectric below it, a layer removed takes the dielectric
-below it, and the dielectrics that stay are taken in order. `would_add` gains, per new
-layer, the copper's thickness and a `dielectric` with the values listed for the one below
-it (only the keys given). The description is not changed (0 characters).
-
-Decided 2026-12-05 by the run, not the owner: the dielectric that stays is taken in order
-and the new layer's dielectric is the one below it, because that is what the 2-layer to
-4-layer call did (the core became the top prepreg, the finding's four values) and the call
-writes each value of the list to its position either way, so every `to` is true; only a
-`from` for a removal or for a layer added between kept layers rests on the convention, and
-the code says so.
-
-Decided 2026-12-05 by the run, not the owner: the new layers' values are under `would_add`
-and none of them under `would_change`, because a new layer has no value to change from, as
-the item says.
-
-Test before: `tests.test_layer_stack`, the new
-`ToolTest.test_dry_run_lists_every_value_the_call_writes` (the tool's dry run of the 4-layer
-preset on a 2-layer stack given as data, the bridge faked), 38 tests, FAILED (errors=1):
-`KeyError: (3, 'dielectric_type')`, the core's four values absent from `would_change`.
-
-Test after: `tests.test_layer_stack` 39/39 (the old dry-run test, which asserted the core
-was left out, changed to the new rule, and one added for a layer removed); the whole list of
-`tests.yml` 921/921. Offline only, nothing run in Altium: the scenario test shows a dry run
-of the 4-layer preset on a 2-layer board listing the core's four values, and the call's
-`changed` matching the count of values listed.
-
-Fixed in `c1492b1`, released in `build-20261205-194401`.
-
-### A99 - A script that changes objects inside the `BoardIterator` that finds them runs without end - BUILT 2026-12-05, proof: the scenario test
-
-Sorted out of the entries of 2026-11-25 (fifth), point 4; 2026-11-30 ("silkscreen of a dense
-four-layer board", point 1; "a board made smaller", point 1; "silkscreen and design rules",
-point 4), build `0.7.0-20261115-172812`: four sessions. A modify (`BeginModify`, a property
-or `MoveToXY`, `EndModify`) re-inserts the object and the iterator meets it again: 2000
-passes over the same two pads; 275,148 iterations on 251 vias until the loop guard (110 s);
-100,685 moves of 20 texts, thrown off the board, until the guard; 3000 passes, 30k
-characters returned. Success reported where the script's own bound stopped it. The loop
-guard worked as described. Workaround, held each time: collect the targets first (a
-`TInterfaceList`), destroy the iterator, then change them.
-
-Proposed by the entries: a line in `run_altium_script`'s description, or a lint warning on a
-modify inside a `BoardIterator` loop. Not decided.
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, three sessions: a loop changing a free pad's `X`
-(findings 2026-12-01, "a second board of a project group placed", point 4: 11,800 log lines, a 131k-character
-result the caller could not read); `MoveToXY` of pads ("a rule's scope tested", point 7, the
-guard skipping the script's later loops); and on rules, `Scope1Expression` set between modify
-notices inside a `BoardIterator` over `eRuleObject` (findings 2026-12-02, "a board's nets named", point 5:
-about 15,000 lines, 992k characters, later rules not reached). The guard held each time;
-collecting first, then changing, worked. Its lint warning is planned in the run of 2026-12-01
-(group 6).
-
-Fixed 2026-12-05: `run_altium_script` warns, and does not refuse, on a modify inside a loop
-that an iterator's `NextPCBObject` drives. The modify is `.BeginModify`, `.MoveToXY`, a
-`PCBM_BeginModify` notice, or `Scope1Expression` set; the loop is a `while ... do` or a
-`repeat ... until` whose own statements (not a loop nested in it) call `.NextPCBObject`,
-with the modify anywhere in its body, a nested loop's included. The warning names the line
-of the modify and of the loop and the workaround: collect the targets first (e.g. in a
-`TInterfaceList`), destroy the iterator, then change them. One warning per script, at the
-first modify, in the same `warnings` list as A48's (`sandbox.iterator_modify_warnings`,
-called beside `removal_notice_warnings`); `skip_lint` skips it. A script that collects in
-the iterator loop and changes in a later loop over the list, as in the workaround, is
-silent. The description is not changed (0 characters): the warning carries the workaround.
-
-Decided 2026-12-05 by the run, not the owner: only a loop driven by `NextPCBObject` is
-looked at, a `for` loop or a schematic iterator not, and only the four forms the item names
-count as a modify (`MoveByXY` and a bare property set with no modify notice do not), because
-a warning that fires on a correct script gets ignored, and these are the forms met in the
-sessions; one more form is one more word in the pattern.
-
-Decided 2026-12-05 by the run, not the owner: one warning per script, at the first modify,
-because the fix is the same for every loop and A48's warning is one per script too.
-
-Test before: `tests.test_sandbox`, the new `IteratorModifyTest` (14 tests, errors=14:
-`AttributeError: module 'sandbox' has no attribute 'iterator_modify_warnings'`) and, through
-`run_altium_script` with Altium faked,
-`RunScriptWarningTest.test_modify_inside_an_iterator_loop_runs_and_warns` (the script ran
-and reported success with no warning: `KeyError: 'warnings'`); `RunScriptWarningTest` 6
-tests, FAILED (failures=1, errors=1).
-
-Test after: `IteratorModifyTest` 14/14 and `RunScriptWarningTest` 6/6 (20 with the existing
-ones of the two classes), `tests.test_sandbox` 129/129, the whole list of `tests.yml`
-938/938. `IteratorModifyTest` includes the cases that must stay silent: collecting first and
-changing after, a modify before or after the loop, a modify in an outer loop outside the
-inner iterator loop, a loop with no `NextPCBObject`, a comment or a string. Offline only,
-nothing run in Altium: the scenario test runs one script that moves pads inside the iterator
-loop and checks that `warnings` names the line and the workaround, and the same job done
-collect-first with none.
-
-A known limit: a `while` whose body is one statement holding `if ... else` is read as ending
-at the `else`, so a modify after it in that body is not warned.
-
-Fixed in `333475b`, released in `build-20261205-194401`.
-
-### A53 - `run_altium_script`'s lint refuses scripts that run - BUILT 2026-12-05, proof: the scenario test
-
-(a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
-with its own `var` block is refused ("'X' is not declared"), the lint reading only the
-leading block (declared globally, Altium itself refuses `procedure`: "Unknown identifier").
-Workaround: every variable in the leading block, the procedure inlined.
-(b) 2026-11-19 (fourteenth), point 2: a script opening several sheets in turn, its groups
-balanced at run time, refused with "1 PreProcess but 2 PostProcess call(s)": the lint
-counts calls in the text. `skip_lint=True` ran it, no group left open.
-A9 (closed) was another declaration fault of the same lint.
-
-Proposed: local; each procedure's `var` block read; for (b), refused only when the text has
-fewer `PostProcess` than `PreProcess`; offline tests for both. Not decided.
-
-(c) 2026-11-25 (findings 2026-11-25 (third), point 1), build `0.7.0-20261115-172812`: a
-script whose first line is a `{ ... }` comment, its `var` block after it, was refused with
-"'Ws' is not declared" for every variable of that block; the comment moved inside `begin`
-ran. The lint looks for the leading block only at the very top. Reported as a refusal,
-nothing run.
-
-Met again, same build: (b) a script writing into eight sheets in turn, one
-`PreProcess`/`PostProcess` pair per sheet at run time, refused with "1 PreProcess but 2
-PostProcess call(s)", run with `skip_lint=True` (findings 2026-11-23, "a second board's
-project library", point 3); (a) a nested `procedure` refused ("'Tx' is not declared"), then
-by Altium ("Unknown identifier: procedure") once its variables were global (2026-11-30,
-"silkscreen and design rules", point 5).
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: (b) a script opening one undo group per document
-in a loop refused with "1 PreProcess but 2 PostProcess call(s)", run with `skip_lint` (findings 2026-12-01,
-"a second board's project made from the first's library", point 2); (a) a nested `procedure`
-refused for its locals, then by Altium ("Unknown identifier: procedure", the tool's location
-line 2) once they were global (same entry, point 3); again in another session ("'j' is not
-declared"; findings 2026-12-02, "four boards of one project group read", point 7); and a local `function`
-using `Result` refused ("'Result' is not declared"; "a board's nets named", point 10). Held in
-the same lint: `Pin.DM_PartDesignator` refused with "use DM_LogicalPartDesignator", which was
-right. Upstream's lint, merged in `ad25` and not released, reads functions and procedures: R1
-says whether (a) is left.
-
-Checked 2026-12-05 after the update (R1): upstream's lint, merged, no longer refuses (a) or
-(c). Offline, through the lint as `run_altium_script` calls it: a `procedure` after the var
-block with its own `var` block passes, and so does a `function` using `Result` and a local; a
-leading `{ }`, `(* *)` or `//` comment before the var block passes, the block found after it.
-Live, on a copy of Altium's SpiritLevel-SL1 example, the procedure script ran (`success` true,
-its result 2). (b) is still refused: one `PreProcess` and two `PostProcess` in the text,
-balanced at run time, give "1 PreProcess but 2 PostProcess call(s)" (a pair inside a loop
-passes). For group 8: (c)'s offline test does not fail today, and (a) is met; (b) is what is
-left.
-
-Fixed 2026-12-05 (Run 2026-12-01, group 8). (a) and (c) are met by the update: upstream's
-lint, merged, reads each routine's `var` block and finds the leading block after a comment
-(R1's check above). Two offline tests guard them: they passed before the fix, so they are
-regression guards written after the fact, not tests of it. (b): the cause was `lint_script`
-counting `.PreProcess` and `.PostProcess` in the text and refusing any difference, so a
-script balanced at run time (one `PreProcess` and a `PostProcess` in each branch of an
-`if/else`, or a pair per document in a loop) was refused with "1 PreProcess but 2
-PostProcess call(s)". The fix is the item's proposal: refused only when the text has fewer
-`PostProcess` than `PreProcess` (message unchanged). More `PostProcess` than `PreProcess`
-runs, with a line in the result's `warnings` (`unmatched_postprocess_warnings`, joined with
-the A48 and A99 ones; none with `skip_lint`).
-
-Test before:
-`LintAcceptsScriptsThatRunTest.test_a_balanced_pair_per_document_run_time_passes` failed
-with "Lists differ: ["1 PreProcess but 2 PostProcess call(s): an edit that is never closed
-breaks Altium's undo history"] != []"; the two warning tests errored (no such function).
-After: 7 new tests (6 on the lint and the warning, 1 through `run_altium_script`'s result),
-the new class and `RunScriptWarningTest` OK (13), the full offline set of `tests.yml` 945
-tests OK (938 before).
-
-Decided 2026-12-05 by the run, not the owner: fewer `PostProcess` than `PreProcess` stays a
-refusal, because the item proposed it and a group left open is what breaks Altium's undo
-(the sandbox closes it at the end and reports `undo_groups_closed`, but the lint stops it
-before Altium is called). Decided 2026-12-05 by the run, not the owner: more `PostProcess`
-than `PreProcess` is warned of, not passed in silence, because a `PostProcess` with no open
-group is closed by nothing, and a result should say the text is unbalanced when the lint no
-longer does. Decided 2026-12-05 by the run, not the owner: the tool description is not
-changed (0 characters), its "a PreProcess without PostProcess are refused" still holds.
-
-A known limit: the lint counts calls in the text, so a script balanced at run time with more
-`PreProcess` than `PostProcess` in it (a `PreProcess` in each branch of an `if/else`, one
-`PostProcess` after it) is still refused; `skip_lint=True` runs it and the sandbox closes
-any group it leaves open. Offline only, nothing run in Altium: the scenario test runs a
-script with one `PreProcess` and a `PostProcess` in each of two branches and checks that it
-runs with the one warning, and that a script with a `PreProcess` and no `PostProcess` is
-still refused.
-
-Fixed in `ad34870`, released in `build-20261205-194401`.
-
-### A112 - `run_altium_script` leaves Altium wedged with no dialog named, and its recovery fails - BUILT 2026-12-06, proof: the scenario test
-
-Sorted out of the entries of 2026-12-01 ("a second board's project made from the first's
-library", point 1; "a vendor's footprint copied", point 3), build `0.7.0-20261115-172812`. Two scripts hung Altium: one
-closing a project (A62's close, which held in an earlier session), one with
-`RunProcess('PCB:ChangeViewMode')` (3D) then `RunProcess('PCB:Zoom')` with no parameters, most
-likely waiting for a click. Each moved to the background after 120 s, then "no result after
-120 s", `"executor_wedged": true`, `"recovery": {"recovered": false, "attempts": 3}`, no
-dialog snapshot; the next `get_screenshot` refused ("A script of ours was stuck in Altium's
-debugger and stopping it did not free Altium. Check the Altium window for an open dialog").
-The owner freed Altium by hand (Esc, the second time); what Altium showed was not reported.
-Not reported as success. `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` did not hang
-(2026-12-01, "a library footprint's 3D body checked", point 2). Near A32 (c).
-
-Proposed: local; the wedge's report names what Altium shows (its foreground window, a command
-waiting for a click), and a usage line that a process waiting for input (`PCB:Zoom` with no
-parameters) hangs the script.
-
-Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed: the
-foreground window's title and class and any dialog named in the wedge's result, no picture;
-the recovery tries upstream's `dismiss_dialog` once where R1 found it meets that window; one
-line in the description.
-
-Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
-merged, names no window when it gives up: with Altium not responding, `executor_wedged` true
-and no recovery tried; else the debugger stopped (`recovery`). Upstream's `dismiss_dialog`
-closes one of Altium's own dialogs as its close box does (`WM_CLOSE`), a window
-`get_altium_windows` lists (class, title, modal), never the main window; a command waiting
-for a click (`PCB:Zoom` with no parameters) shows no dialog, so there it has nothing to close.
-The wedge was not run live (group 8's test). For group 8: `get_altium_windows`' list is what
-the wedge's result can name, and the recovery's `dismiss_dialog` meets a dialog only, not a
-command waiting for a click.
-
-Seen 2026-12-05 in the scenario test of build `0.8.0-20261205-114339` (findings 2026-12-05,
-point 3), for group 8: `get_altium_windows` lists the resident bridge's own off-screen form
-(`TScriptForm`, "altium-mcp resident <tag> <time>") as `kind` "dialog", `modal` false, and
-`modal` true while a message box was open. `dismiss_dialog` takes any window that list gives,
-so it could close the resident form (not tried): the recovery's `dismiss_dialog` must skip
-that form. Near A34. The same entry, point 7 (A32), shows the recovery working by hand:
-`get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
-`dismiss_dialog("Confirm")` freed Altium.
-
-Cause, found 2026-12-06 (Run 2026-12-01, group 8): `RunProcess('PCB:Zoom')` with no
-parameters does not wait for a click, as the item and the plan had it: it opens Altium's
-"Zoom Value (0.001x..4x)" box (`TStringEditDialog`, modal, on the second screen here, not
-over the main window) and the script waits on it. The code and Altium win over the plan's
-figure. The run's watch answers only message boxes (`#32770`, `TMessageForm`, the run
-parameters form: `sandbox.altium_dialogs`), so the box stayed; Altium was not hung (a modal
-loop), so the recovery ran, its Stop and three probe runs queued behind the box, and the
-result said `recovered` false with no window named. `dismiss_dialog` on the box freed
-Altium at once (the probe, by hand).
-
-Fix: where the recovery fails, `_recover_wedged` closes the topmost modal dialog of
-`get_altium_windows`' list, the resident bridge's form skipped (`blocking_dialog`), as
-`dismiss_dialog` does (`WM_CLOSE`, shared `_close_dialog`), once, then one more recovery;
-`recovery.dialog_closed` names it (class, title, closed) and the diagnosis says the dialog
-held the script and the script went on from there. Where Altium stays stuck (not
-responding, or the recovery failed) the result gains `altium_windows`: `front` (class and
-title of Altium's window in front: its topmost dialog, else its main frame) and `dialogs`
-(class, title, modal, and the text of a Windows message box; no picture, no rectangle), the
-resident form left out (`wedge_view`); also on "Altium never started the script" when a
-dialog is open. One line in the tool's description on `PCB:Zoom` and `Client.SendMessage`,
-one in its Returns: +204 characters (7,319 to 7,523 in the docstring).
-
-Test before: `tests.test_live_script_wedge` (new, live, a copy of the SpiritLevel-SL1
-board) failed with "'TStringEditDialog' not found in 'null' : the window holding the script
-is not named", the result `executor_wedged` true, `recovery` {recovered false, attempts 3},
-98 s. After: that test OK (1, 83 s: the box closed, read by Win32, a probe run finishes,
-`recovered` true after 4 attempts); 3 new offline tests in `test_screenshot_target`; the
-offline set of `tests.yml` 1008 tests OK. `test_live_windows`'
-`test_a_sandbox_script_leaves_the_foreground_where_it_was` fails (Altium in front about
-320 ms) on this change and the same on `HEAD`'s code, run apart: not from this fix.
-
-Decided 2026-12-06 by the run, not the owner: the window "in front" is Altium's topmost own
-window, not the system's foreground window, because the server hands the foreground back to
-the user's program during a run (another program's title must not be reported) and
-Altium's thread named no active window then. Decided 2026-12-06 by the run, not the owner:
-the recovery closes only a modal dialog, because a modeless one does not hold a script, and
-only after the three plain recovery attempts fail, as the plan has it. Not met: a command
-that does wait for a click in the view shows no dialog, so it is named by its main frame
-only and the recovery still fails there.
-
-Fixed in `4e9bcd2`, released in `build-20261206-133918`.
 
 ### A135 - Two wordings of group 7's fixes: the `designators` description narrower than the server, the `delete_at` warning plural for one - BUILT 2026-12-06, proof: its own test
 

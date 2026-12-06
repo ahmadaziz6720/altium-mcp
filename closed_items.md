@@ -3090,6 +3090,16 @@ does that step itself, because the batch DRC orders a kind's rules by that value
 `Priority`, so a script that adds, deletes or changes rules would leave the DRC's order as it
 was, and the step changes no `Priority` read back (A38).
 
+Checked 2026-12-06 by the run's check: point 8 (e), (f): build 0.8.0-20261206-133918,
+findings 2026-12-06 (the entry of that build), each recipe run once as written on a copy.
+(e) "A114 (a)" ran: a clearance rule's net scope read 0 before (an untouched copy) and 2
+after; on a rule already Any Net, the modify with no value changed moved that rule from
+priority 4 to 1 of its kind, as the recipe warns. Its text names `eNetScope_DifferentNets`
+as another value: "Undeclared identifier" on AD25; Altium's names are
+`eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet` (2):
+the recipe's fix is A136 (e). (f) "A114 (b)" ran: a rule removed, the kind's other four at
+priorities 1 to 4.
+
 ### A38 - A rule priority set by the tools is not what `run_drc` uses until the board is reopened - CLOSED 2026-12-05
 
 `create_pcb_rule`'s `priority` and `create_pcb_rules_preset` order the rules by
@@ -5095,6 +5105,324 @@ by `nets`, with no filter and by `designators` each named `from_pad`/`to_pad`, a
 `route_connections(layers=["Bottom Layer"], dry_run=true)`'s failed entry named both pads.
 The end Altium gives lay 0.08 mil from the pad's centre (script read) and was named, which
 the `designators` description ("An end on a pad's centre is named") does not say: A135.
+
+### A112 - `run_altium_script` leaves Altium wedged with no dialog named, and its recovery fails - CLOSED 2026-12-06
+
+Sorted out of the entries of 2026-12-01 ("a second board's project made from the first's
+library", point 1; "a vendor's footprint copied", point 3), build `0.7.0-20261115-172812`. Two scripts hung Altium: one
+closing a project (A62's close, which held in an earlier session), one with
+`RunProcess('PCB:ChangeViewMode')` (3D) then `RunProcess('PCB:Zoom')` with no parameters, most
+likely waiting for a click. Each moved to the background after 120 s, then "no result after
+120 s", `"executor_wedged": true`, `"recovery": {"recovered": false, "attempts": 3}`, no
+dialog snapshot; the next `get_screenshot` refused ("A script of ours was stuck in Altium's
+debugger and stopping it did not free Altium. Check the Altium window for an open dialog").
+The owner freed Altium by hand (Esc, the second time); what Altium showed was not reported.
+Not reported as success. `Client.SendMessage('PCB:Zoom', 'Action=All', ...)` did not hang
+(2026-12-01, "a library footprint's 3D body checked", point 2). Near A32 (c).
+
+Proposed: local; the wedge's report names what Altium shows (its foreground window, a command
+waiting for a click), and a usage line that a process waiting for input (`PCB:Zoom` with no
+parameters) hangs the script.
+
+Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed: the
+foreground window's title and class and any dialog named in the wedge's result, no picture;
+the recovery tries upstream's `dismiss_dialog` once where R1 found it meets that window; one
+line in the description.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
+merged, names no window when it gives up: with Altium not responding, `executor_wedged` true
+and no recovery tried; else the debugger stopped (`recovery`). Upstream's `dismiss_dialog`
+closes one of Altium's own dialogs as its close box does (`WM_CLOSE`), a window
+`get_altium_windows` lists (class, title, modal), never the main window; a command waiting
+for a click (`PCB:Zoom` with no parameters) shows no dialog, so there it has nothing to close.
+The wedge was not run live (group 8's test). For group 8: `get_altium_windows`' list is what
+the wedge's result can name, and the recovery's `dismiss_dialog` meets a dialog only, not a
+command waiting for a click.
+
+Seen 2026-12-05 in the scenario test of build `0.8.0-20261205-114339` (findings 2026-12-05,
+point 3), for group 8: `get_altium_windows` lists the resident bridge's own off-screen form
+(`TScriptForm`, "altium-mcp resident <tag> <time>") as `kind` "dialog", `modal` false, and
+`modal` true while a message box was open. `dismiss_dialog` takes any window that list gives,
+so it could close the resident form (not tried): the recovery's `dismiss_dialog` must skip
+that form. Near A34. The same entry, point 7 (A32), shows the recovery working by hand:
+`get_altium_windows` named the "Confirm" box (`#32770`, modal) a wedged script waited on, and
+`dismiss_dialog("Confirm")` freed Altium.
+
+Cause, found 2026-12-06 (Run 2026-12-01, group 8): `RunProcess('PCB:Zoom')` with no
+parameters does not wait for a click, as the item and the plan had it: it opens Altium's
+"Zoom Value (0.001x..4x)" box (`TStringEditDialog`, modal, on the second screen here, not
+over the main window) and the script waits on it. The code and Altium win over the plan's
+figure. The run's watch answers only message boxes (`#32770`, `TMessageForm`, the run
+parameters form: `sandbox.altium_dialogs`), so the box stayed; Altium was not hung (a modal
+loop), so the recovery ran, its Stop and three probe runs queued behind the box, and the
+result said `recovered` false with no window named. `dismiss_dialog` on the box freed
+Altium at once (the probe, by hand).
+
+Fix: where the recovery fails, `_recover_wedged` closes the topmost modal dialog of
+`get_altium_windows`' list, the resident bridge's form skipped (`blocking_dialog`), as
+`dismiss_dialog` does (`WM_CLOSE`, shared `_close_dialog`), once, then one more recovery;
+`recovery.dialog_closed` names it (class, title, closed) and the diagnosis says the dialog
+held the script and the script went on from there. Where Altium stays stuck (not
+responding, or the recovery failed) the result gains `altium_windows`: `front` (class and
+title of Altium's window in front: its topmost dialog, else its main frame) and `dialogs`
+(class, title, modal, and the text of a Windows message box; no picture, no rectangle), the
+resident form left out (`wedge_view`); also on "Altium never started the script" when a
+dialog is open. One line in the tool's description on `PCB:Zoom` and `Client.SendMessage`,
+one in its Returns: +204 characters (7,319 to 7,523 in the docstring).
+
+Test before: `tests.test_live_script_wedge` (new, live, a copy of the SpiritLevel-SL1
+board) failed with "'TStringEditDialog' not found in 'null' : the window holding the script
+is not named", the result `executor_wedged` true, `recovery` {recovered false, attempts 3},
+98 s. After: that test OK (1, 83 s: the box closed, read by Win32, a probe run finishes,
+`recovered` true after 4 attempts); 3 new offline tests in `test_screenshot_target`; the
+offline set of `tests.yml` 1008 tests OK. `test_live_windows`'
+`test_a_sandbox_script_leaves_the_foreground_where_it_was` fails (Altium in front about
+320 ms) on this change and the same on `HEAD`'s code, run apart: not from this fix.
+
+Decided 2026-12-06 by the run, not the owner: the window "in front" is Altium's topmost own
+window, not the system's foreground window, because the server hands the foreground back to
+the user's program during a run (another program's title must not be reported) and
+Altium's thread named no active window then. Decided 2026-12-06 by the run, not the owner:
+the recovery closes only a modal dialog, because a modeless one does not hold a script, and
+only after the three plain recovery attempts fail, as the plan has it. Not met: a command
+that does wait for a click in the view shows no dialog, so it is named by its main frame
+only and the recovery still fails there.
+
+Fixed in `4e9bcd2`, released in `build-20261206-133918`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build), point 1: a script `ResetParameters; RunProcess('PCB:Zoom')` (timeout 60) on a board
+gave "no result after 60 s", `recovery` {recovered true, attempts 4, `dialog_closed`
+{TStringEditDialog, "Zoom Value (0.001x..4x)", closed true}}, the diagnosis naming the
+dialog; after it `get_altium_windows` listed only the resident form and a probe script ran,
+about two minutes in all. The box opened on the second screen, not over the main window,
+and was found there. A stuck run (`Sleep(90000)`, timeout 20) gave "Altium is not
+responding", `executor_wedged` true and `altium_windows` {`front` the main window
+(TDocumentForm), `dialogs` []}; Altium came free by itself after the sleep. A command truly
+waiting for a click in the view was not reachable as a stuck case:
+`RunProcess('PCB:PlaceVia')` returned at once and the next script ran, so the "Not met"
+above stays untried.
+
+### A99 - A script that changes objects inside the `BoardIterator` that finds them runs without end - CLOSED 2026-12-06
+
+Sorted out of the entries of 2026-11-25 (fifth), point 4; 2026-11-30 ("silkscreen of a dense
+four-layer board", point 1; "a board made smaller", point 1; "silkscreen and design rules",
+point 4), build `0.7.0-20261115-172812`: four sessions. A modify (`BeginModify`, a property
+or `MoveToXY`, `EndModify`) re-inserts the object and the iterator meets it again: 2000
+passes over the same two pads; 275,148 iterations on 251 vias until the loop guard (110 s);
+100,685 moves of 20 texts, thrown off the board, until the guard; 3000 passes, 30k
+characters returned. Success reported where the script's own bound stopped it. The loop
+guard worked as described. Workaround, held each time: collect the targets first (a
+`TInterfaceList`), destroy the iterator, then change them.
+
+Proposed by the entries: a line in `run_altium_script`'s description, or a lint warning on a
+modify inside a `BoardIterator` loop. Not decided.
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, three sessions: a loop changing a free pad's `X`
+(findings 2026-12-01, "a second board of a project group placed", point 4: 11,800 log lines, a 131k-character
+result the caller could not read); `MoveToXY` of pads ("a rule's scope tested", point 7, the
+guard skipping the script's later loops); and on rules, `Scope1Expression` set between modify
+notices inside a `BoardIterator` over `eRuleObject` (findings 2026-12-02, "a board's nets named", point 5:
+about 15,000 lines, 992k characters, later rules not reached). The guard held each time;
+collecting first, then changing, worked. Its lint warning is planned in the run of 2026-12-01
+(group 6).
+
+Fixed 2026-12-05: `run_altium_script` warns, and does not refuse, on a modify inside a loop
+that an iterator's `NextPCBObject` drives. The modify is `.BeginModify`, `.MoveToXY`, a
+`PCBM_BeginModify` notice, or `Scope1Expression` set; the loop is a `while ... do` or a
+`repeat ... until` whose own statements (not a loop nested in it) call `.NextPCBObject`,
+with the modify anywhere in its body, a nested loop's included. The warning names the line
+of the modify and of the loop and the workaround: collect the targets first (e.g. in a
+`TInterfaceList`), destroy the iterator, then change them. One warning per script, at the
+first modify, in the same `warnings` list as A48's (`sandbox.iterator_modify_warnings`,
+called beside `removal_notice_warnings`); `skip_lint` skips it. A script that collects in
+the iterator loop and changes in a later loop over the list, as in the workaround, is
+silent. The description is not changed (0 characters): the warning carries the workaround.
+
+Decided 2026-12-05 by the run, not the owner: only a loop driven by `NextPCBObject` is
+looked at, a `for` loop or a schematic iterator not, and only the four forms the item names
+count as a modify (`MoveByXY` and a bare property set with no modify notice do not), because
+a warning that fires on a correct script gets ignored, and these are the forms met in the
+sessions; one more form is one more word in the pattern.
+
+Decided 2026-12-05 by the run, not the owner: one warning per script, at the first modify,
+because the fix is the same for every loop and A48's warning is one per script too.
+
+Test before: `tests.test_sandbox`, the new `IteratorModifyTest` (14 tests, errors=14:
+`AttributeError: module 'sandbox' has no attribute 'iterator_modify_warnings'`) and, through
+`run_altium_script` with Altium faked,
+`RunScriptWarningTest.test_modify_inside_an_iterator_loop_runs_and_warns` (the script ran
+and reported success with no warning: `KeyError: 'warnings'`); `RunScriptWarningTest` 6
+tests, FAILED (failures=1, errors=1).
+
+Test after: `IteratorModifyTest` 14/14 and `RunScriptWarningTest` 6/6 (20 with the existing
+ones of the two classes), `tests.test_sandbox` 129/129, the whole list of `tests.yml`
+938/938. `IteratorModifyTest` includes the cases that must stay silent: collecting first and
+changing after, a modify before or after the loop, a modify in an outer loop outside the
+inner iterator loop, a loop with no `NextPCBObject`, a comment or a string. Offline only,
+nothing run in Altium: the scenario test runs one script that moves pads inside the iterator
+loop and checks that `warnings` names the line and the workaround, and the same job done
+collect-first with none.
+
+A known limit: a `while` whose body is one statement holding `if ... else` is read as ending
+at the `else`, so a modify after it in that body is not warned.
+
+Fixed in `333475b`, released in `build-20261205-194401`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build), point 5: a script calling `BeginModify`, a property and `EndModify` inside a `while`
+loop driven by `NextPCBObject` ran with `warnings` "line 17: BeginModify inside the loop
+over an iterator (line 15, NextPCBObject): ... Collect the targets first (e.g. in a
+TInterfaceList), destroy the iterator, then change them", the lines right; the same job
+done collect-first gave no warning.
+
+### A53 - `run_altium_script`'s lint refuses scripts that run - CLOSED 2026-12-06
+
+(a) 2026-11-18 (second), point 11, and 2026-11-19 (fifth), point 6: a nested `procedure`
+with its own `var` block is refused ("'X' is not declared"), the lint reading only the
+leading block (declared globally, Altium itself refuses `procedure`: "Unknown identifier").
+Workaround: every variable in the leading block, the procedure inlined.
+(b) 2026-11-19 (fourteenth), point 2: a script opening several sheets in turn, its groups
+balanced at run time, refused with "1 PreProcess but 2 PostProcess call(s)": the lint
+counts calls in the text. `skip_lint=True` ran it, no group left open.
+A9 (closed) was another declaration fault of the same lint.
+
+Proposed: local; each procedure's `var` block read; for (b), refused only when the text has
+fewer `PostProcess` than `PreProcess`; offline tests for both. Not decided.
+
+(c) 2026-11-25 (findings 2026-11-25 (third), point 1), build `0.7.0-20261115-172812`: a
+script whose first line is a `{ ... }` comment, its `var` block after it, was refused with
+"'Ws' is not declared" for every variable of that block; the comment moved inside `begin`
+ran. The lint looks for the leading block only at the very top. Reported as a refusal,
+nothing run.
+
+Met again, same build: (b) a script writing into eight sheets in turn, one
+`PreProcess`/`PostProcess` pair per sheet at run time, refused with "1 PreProcess but 2
+PostProcess call(s)", run with `skip_lint=True` (findings 2026-11-23, "a second board's
+project library", point 3); (a) a nested `procedure` refused ("'Tx' is not declared"), then
+by Altium ("Unknown identifier: procedure") once its variables were global (2026-11-30,
+"silkscreen and design rules", point 5).
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`: (b) a script opening one undo group per document
+in a loop refused with "1 PreProcess but 2 PostProcess call(s)", run with `skip_lint` (findings 2026-12-01,
+"a second board's project made from the first's library", point 2); (a) a nested `procedure`
+refused for its locals, then by Altium ("Unknown identifier: procedure", the tool's location
+line 2) once they were global (same entry, point 3); again in another session ("'j' is not
+declared"; findings 2026-12-02, "four boards of one project group read", point 7); and a local `function`
+using `Result` refused ("'Result' is not declared"; "a board's nets named", point 10). Held in
+the same lint: `Pin.DM_PartDesignator` refused with "use DM_LogicalPartDesignator", which was
+right. Upstream's lint, merged in `ad25` and not released, reads functions and procedures: R1
+says whether (a) is left.
+
+Checked 2026-12-05 after the update (R1): upstream's lint, merged, no longer refuses (a) or
+(c). Offline, through the lint as `run_altium_script` calls it: a `procedure` after the var
+block with its own `var` block passes, and so does a `function` using `Result` and a local; a
+leading `{ }`, `(* *)` or `//` comment before the var block passes, the block found after it.
+Live, on a copy of Altium's SpiritLevel-SL1 example, the procedure script ran (`success` true,
+its result 2). (b) is still refused: one `PreProcess` and two `PostProcess` in the text,
+balanced at run time, give "1 PreProcess but 2 PostProcess call(s)" (a pair inside a loop
+passes). For group 8: (c)'s offline test does not fail today, and (a) is met; (b) is what is
+left.
+
+Fixed 2026-12-05 (Run 2026-12-01, group 8). (a) and (c) are met by the update: upstream's
+lint, merged, reads each routine's `var` block and finds the leading block after a comment
+(R1's check above). Two offline tests guard them: they passed before the fix, so they are
+regression guards written after the fact, not tests of it. (b): the cause was `lint_script`
+counting `.PreProcess` and `.PostProcess` in the text and refusing any difference, so a
+script balanced at run time (one `PreProcess` and a `PostProcess` in each branch of an
+`if/else`, or a pair per document in a loop) was refused with "1 PreProcess but 2
+PostProcess call(s)". The fix is the item's proposal: refused only when the text has fewer
+`PostProcess` than `PreProcess` (message unchanged). More `PostProcess` than `PreProcess`
+runs, with a line in the result's `warnings` (`unmatched_postprocess_warnings`, joined with
+the A48 and A99 ones; none with `skip_lint`).
+
+Test before:
+`LintAcceptsScriptsThatRunTest.test_a_balanced_pair_per_document_run_time_passes` failed
+with "Lists differ: ["1 PreProcess but 2 PostProcess call(s): an edit that is never closed
+breaks Altium's undo history"] != []"; the two warning tests errored (no such function).
+After: 7 new tests (6 on the lint and the warning, 1 through `run_altium_script`'s result),
+the new class and `RunScriptWarningTest` OK (13), the full offline set of `tests.yml` 945
+tests OK (938 before).
+
+Decided 2026-12-05 by the run, not the owner: fewer `PostProcess` than `PreProcess` stays a
+refusal, because the item proposed it and a group left open is what breaks Altium's undo
+(the sandbox closes it at the end and reports `undo_groups_closed`, but the lint stops it
+before Altium is called). Decided 2026-12-05 by the run, not the owner: more `PostProcess`
+than `PreProcess` is warned of, not passed in silence, because a `PostProcess` with no open
+group is closed by nothing, and a result should say the text is unbalanced when the lint no
+longer does. Decided 2026-12-05 by the run, not the owner: the tool description is not
+changed (0 characters), its "a PreProcess without PostProcess are refused" still holds.
+
+A known limit: the lint counts calls in the text, so a script balanced at run time with more
+`PreProcess` than `PostProcess` in it (a `PreProcess` in each branch of an `if/else`, one
+`PostProcess` after it) is still refused; `skip_lint=True` runs it and the sandbox closes
+any group it leaves open. Offline only, nothing run in Altium: the scenario test runs a
+script with one `PreProcess` and a `PostProcess` in each of two branches and checks that it
+runs with the one warning, and that a script with a `PreProcess` and no `PostProcess` is
+still refused.
+
+Fixed in `ad34870`, released in `build-20261205-194401`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build), point 6: a script starting with a `{ }` comment, its `var` block after it, ran with
+no warning; one `PreProcess` and a `PostProcess` in each branch of an `if/else` ran with
+the warning "1 PreProcess but 2 PostProcess call(s) in the text: fine if the groups balance
+at run time ..."; a `PreProcess` with no `PostProcess` was still refused.
+
+### A37 - `set_pcb_layer_stackup`'s dry run leaves out the existing dielectric's changes - CLOSED 2026-12-06
+
+The 4-layer preset's dry run on a 2-layer board listed in `would_change` only the outer
+coppers' thickness (1.4 to 1.378 mil); the call then reported `changed` 15: the existing
+core became the top prepreg (type, material, height 60 to 7.874 mil, constant 4.8 to 4.4)
+and the new layers' values were set. A dry run that understates what the call does to an
+existing layer. Local: `would_change` lists every value the call will write, the kept
+dielectrics' included, and the new layers' values under `would_add`; an offline test on that
+plan. (2026-11-15, second entry, 3.) For the next run.
+
+Met again 2026-11-25 (findings 2026-11-25 (eleventh), point 3), build
+`0.7.0-20261115-172812`: a dry run asking a 2-layer board for a 4-layer stack with explicit
+layers gave `would_add` and an empty `would_change`; the real call reported `changed` 18.
+
+2026-12-05 (the run, group 7). Cause: `layer_stack.value_changes` compared only the outer
+coppers and the surface layers when the plan added or removed a layer ("which dielectric
+Altium keeps is its own"), though the call writes every value of the final list, position by
+position, onto the stack as it is after the layers are added and removed; and `would_add`
+named a new layer's type and place but none of its values. Fixed: `value_changes` takes the
+plan and compares every kept layer, the dielectrics between kept coppers included; a layer
+added brings its copper and the dielectric below it, a layer removed takes the dielectric
+below it, and the dielectrics that stay are taken in order. `would_add` gains, per new
+layer, the copper's thickness and a `dielectric` with the values listed for the one below
+it (only the keys given). The description is not changed (0 characters).
+
+Decided 2026-12-05 by the run, not the owner: the dielectric that stays is taken in order
+and the new layer's dielectric is the one below it, because that is what the 2-layer to
+4-layer call did (the core became the top prepreg, the finding's four values) and the call
+writes each value of the list to its position either way, so every `to` is true; only a
+`from` for a removal or for a layer added between kept layers rests on the convention, and
+the code says so.
+
+Decided 2026-12-05 by the run, not the owner: the new layers' values are under `would_add`
+and none of them under `would_change`, because a new layer has no value to change from, as
+the item says.
+
+Test before: `tests.test_layer_stack`, the new
+`ToolTest.test_dry_run_lists_every_value_the_call_writes` (the tool's dry run of the 4-layer
+preset on a 2-layer stack given as data, the bridge faked), 38 tests, FAILED (errors=1):
+`KeyError: (3, 'dielectric_type')`, the core's four values absent from `would_change`.
+
+Test after: `tests.test_layer_stack` 39/39 (the old dry-run test, which asserted the core
+was left out, changed to the new rule, and one added for a layer removed); the whole list of
+`tests.yml` 921/921. Offline only, nothing run in Altium: the scenario test shows a dry run
+of the 4-layer preset on a 2-layer board listing the core's four values, and the call's
+`changed` matching the count of values listed.
+
+Fixed in `c1492b1`, released in `build-20261205-194401`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build), point 7: `set_pcb_layer_stackup(preset="4_layer_1.6mm_7628", dry_run=true)` on a
+2-layer stack listed in `would_change` the two outer coppers (1.4 to 1.378 mil) and the
+existing dielectric's four values (type to PrePreg, material to FR-4 7628, 60 to 7.874 mil,
+4.8 to 4.4), and in `would_add` two layers, each with its copper thickness (0.689) and a
+`dielectric` (Core FR-4 43.1102 4.6; PrePreg FR-4 7628 7.874 4.4); the real call gave
+`changed` 15, `differences` [], the stack read back as asked. The dry run's 16 values
+against the call's 15, and both `would_add` entries saying `above` "Bottom Layer", are
+A140.
 
 ## Not items
 

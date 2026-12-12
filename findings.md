@@ -3845,3 +3845,118 @@ Release `bin\0.8.0-20261206-133918` (`8c8255f`).
    raw DRC reply).
 
 Sorted into A137 (2), new, into the run's group 8; A138 (3), new; A139 (4), new; A140 (7), new; A136 (8), new, into the run's group 8. Held: A112 (1); A32 (2), (f) only; A99 (5); A53 (6); A37 (7); A64 (8), (d) only; A114 (8), closed.
+
+**2026-12-06: a footprint copied between two project libraries, a part swapped for a wider sibling, net labels added, a project compiled by script**
+
+Release `0.8.0-20261206-133918`.
+
+1. **`run_altium_script` froze Altium on `GetWorkspace.DM_OpenProject(<path>, True)` followed by `DM_Compile`**,
+   for a project not yet open in the workspace, a few seconds after `edit_schematic` had saved two of its
+   sheets and a library of it had been saved by `SaveDoc`. The tool returned after 120 s "no result after
+   120 s: the script is still running and Altium is not responding", last step `sandbox start` (so the hang
+   came before the first `SandboxLog`, in the open), `executor_wedged: true`. X2.EXE stayed Not Responding with
+   CPU flat (0.14 s in 5 s) for over 5 minutes; `get_altium_windows` listed only the resident script form, no
+   modal dialog; `get_screenshot` (`current` and `dialog`) "Screenshot operation timed out". Only ending X2.EXE
+   freed it (the owner's word). After the restart `get_erc_violations` with `project_path` opened and
+   compiled the same project at once, and a script reading `DM_DocumentFlattened` of the workspace's project
+   (no open, no compile) ran in seconds. The usage note in `open_items.md` on a script that opens a project
+   names exactly `DM_OpenProject(<path>, True)`. Proposed: the usage line says to open and compile a project with
+   `get_erc_violations(project_path=...)` first and let a script only read the flattened document; whether
+   the freeze was the open or the compile is not known. New.
+2. **A63, met again**: a footprint copied from one project library to another took `get_footprint_primitives`,
+   a spec written off its dump and `create_footprints_batch`; the embedded STEP had no file on disk and no tool
+   extracts it, so it came out of the source `.PcbLib` offline: olefile, the footprint's `Data` stream's
+   `MODELID` matched to the `|ID=` order in `Library/Models/Data`, the `Library/Models/<n>` stream
+   zlib-decompressed (the STEP's own header names the part). Read back after the save the same way: model,
+   offset and rotations equal to the source's. Worked first time; the matching step is a recipe candidate for A63 (c).
+3. **A69, met again** (a part swapped in place): `delete_component` then `place_component` at the old origin in one
+   `edit_schematic` call; the library part carried only `MPN` and the footprint, so the seven BOM parameters
+   were set again by `set_parameter`, read first from the old part by script. The pins landed on their old
+   points, the netlist equal. A swap op that keeps the old part's parameters would save the read and seven ops.
+4. A lesson: `GetState_CurrentFootprintModelName` does not exist on a placed `ISch_Component` ("Undeclared
+   identifier"); the footprint is read by iterating `eImplementation` children (`ModelType`, `ModelName`,
+   `IsCurrent`).
+
+**2026-12-06: a second project's sheets edited, its BOM parameters set, while another project stayed focused**
+
+Release `0.8.0-20261206-133918`.
+
+1. `get_schematic_data` answered with another project's parts, reported as success (A67 (g), met again in another
+   form). Two projects open, the first one's board in front; `get_erc_violations(project_path=<second>)` compiled the
+   second, then `get_schematic_data(["R1", "R5", "U1"])`, called twice, returned the first project's R1, R5 and U1
+   with their sheets' paths, designators both projects use. The (g) fix's note says "the compiled project is the
+   focused one": here it was not, the first project's board staying in front. Nothing in the result says which
+   project was read but the sheet paths. Worked around: the second project's components read by script through
+   `OpenSchDoc` on its sheet paths. A `project_path` argument, or the project read named at the result's top, would
+   have caught it.
+2. `get_screenshot(target="document:<full path of a closed sheet>", open_if_closed=true)` failed with "No Altium
+   window found", `restored_document` and `closed_again: true` in the same result, while Altium was running and
+   answering every other call (`get_server_status` resident bridge alive, `edit_schematic` and `run_altium_script`
+   working the same minute). No open item names it. Worked around by `render_sheet`, which reads the file and
+   served the whole job (S5's picture) at about 600 x 330 px a call.
+
+**2026-12-06: net class directives by blanket, rules before routing**
+
+Release `0.8.0-20261206-133918`.
+
+1. New: a schematic blanket made by `run_altium_script` (`SchObjectFactory(eBlanket)`, four
+   vertices, `RegisterSchObjectInContainer`, `SCHM_PrimitiveRegistration`) with a `ClassName`
+   parameter set on its edge gave no net class at compile (`preview_eco` and
+   `DM_DocumentFlattened.DM_NetClasses` alike) while it crossed the wires only partway, both
+   wire ends outside it. Drawn to enclose the wires wholly, the class came, every wire's net
+   in it. Reported success both times. The new blanket also drew solid black over the labels
+   (`IsSolid` default true), then grey-hatched with `IsSolid := False`, `Transparent := True`;
+   readable with `AreaColor := $FFFFFF`, `LineStyle := eLineStyleDashed`. A103, met again
+   (no tool places a directive); `edit_schematic` could take an `add_blanket` op with these
+   defaults.
+2. New: `render_sheet` draws neither parameter sets nor blankets, so a directive's glyph over
+   a pin is not seen there; seen only by `get_screenshot` of the document, after
+   `Sch:Zoom Action=Document` by script (the document view was panned to an empty area and
+   the first capture blank grey).
+3. New: `run_altium_script`'s automatic snapshot copied nothing for a script that builds
+   every path from one prefix string (`P := 'C:\...\'; OpenSchDoc(P + 'x.SchDoc')`): "the
+   script names no document by its full path". Two sheets changed with no rollback. Passing
+   `snapshot=[...]` works; the note could say that a path built from parts is not seen.
+4. A11, met again: Update PCB of 20 net renames done by script on the board's `IPCB_Net.Name`;
+   `preview_eco` clean after. The lint warned "BeginModify inside the loop over an iterator"
+   for nets; 20 renamed, no loop. A118, met again: JP pads' paste read by script
+   (`PasteMaskExpansionMode` 1, rule).
+
+**2026-12-06: audit follow-up on a four-sheet schematic: values, test pads, a note**
+
+Release `0.8.0-20261206-133918`.
+
+1. New: `get_screenshot` with `target` `"document:<sheet>.SchDoc"` on a minimized Altium
+   failed with "No Altium window found", which reads as Altium not running; the same call
+   with `view_type` `sch` said "Altium window is too small to capture (199x34); is it
+   minimized?". The document target could give the second message. Worked around by
+   `render_sheet`, which reads the file and served every check of the job.
+2. A69 (a), met again: a free text note's wording changed by `run_altium_script` (eLabel
+   iterator, `Text` set inside BeginModify/EndModify), no `edit_schematic` op for it. (b)
+   held: `set_parameter` with name `Comment` set a placed part's Comment, read back by
+   `get_project_components`.
+
+**2026-12-06: audit follow-up on a seven-sheet schematic: a connector swapped for a wider one, parts and test pads added, descriptions fixed**
+
+Release `0.8.0-20261206-133918`.
+
+1. A65, met again, with a detail: `create_symbols_batch` with `GRAPHIC|rectangle|1|1|1|...`
+   drew the body's line in blue (`Color` 16711680) where every symbol of the same library
+   made earlier has Altium's dark red (128) on the light yellow fill (11599871). Reported
+   success; seen only by a script reading `ISch_Rectangle.Color`. Fixed by script
+   (`Color := 128`, the library saved). A colour field on the rectangle record would do it.
+2. A63, met again: a footprint with an embedded STEP copied from one project's PcbLib to
+   another's. `get_footprint_primitives` gave the pads, tracks and the body's placement,
+   `create_footprints_batch` rebuilt it, but the STEP itself had to be taken out of the
+   source library offline (olefile: the footprint's `MODELID` matched to
+   `Library/Models/Data`'s record index, the stream zlib-inflated). Read back after the
+   save: pads, tracks and the body's offset and rotations equal to the source's.
+3. A69 (a), met again: two free-text notes added and two rewritten by
+   `run_altium_script` (`SchObjectFactory(eLabel)`, `RegisterSchObjectInContainer`, the
+   font and colour copied from a note already on the sheet), and three placed parts'
+   `ComponentDescription` set the same way; no `edit_schematic` op for either.
+4. Lesson, held: a component's footprint links read by the recipe A56 (b)
+   (`eImplementation` iterator, `ExportToParameters`); `GetState_SchImplementationFirst`
+   on an `IDispatch` component is "Undeclared identifier", and so is
+   `DM_IsModified` on a project's logical document. The files' times on disk served for
+   the save check.

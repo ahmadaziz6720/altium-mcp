@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A140.** The run of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146.** Sorted 2026-12-12, the five design sessions' entries of 2026-12-06 (seventh to eleventh, on `build-20261206-133918`): A141, new (a script opening and compiling a project froze Altium, no dialog), A142, new (`get_schematic_data` read the focused project's parts, not the compiled one's, reported as success), A143, new (`get_screenshot`'s `document:` target says no Altium window when it is minimized), A144, new (`render_sheet` draws no parameter set or blanket), A145, new (the automatic snapshot misses a path built from parts), A146, new (the iterator lint warned on a script with no such loop), all for the owner; A63, A65, A69 (a, d, f), A11 and A118 met again, a line in A69 (b) (`set_parameter` sets a Comment); A56's recipe held, closed as it was. The run of
 2026-12-01 is done (2026-12-06), its section moved to `closed_items.md`; A136 and A137,
 fixed in its last steps, wait under Waiting for the next release. Sorted
 2026-12-06, the sixth entry of 2026-12-06 (the scenario test of group 8's build,
@@ -407,6 +407,17 @@ Held 2026-12-06: build 0.8.0-20261206-041220, findings 2026-12-06 (the scenario 
 build), point 6: (c) held, the dump fed back: a text given as `'.Designator'` at 360 read
 back as `.Designator` at 0, and the bodies' placement read from the saved file as A64 (c)'s.
 A63 stays Open for (a), (b), (d), (e) and the rest of (c).
+
+Met again 2026-12-06, build `0.8.0-20261206-133918`, two sessions, (c) and (e) (findings 2026-12-06, "a
+footprint copied between two project libraries", point 2; "audit follow-up on a
+seven-sheet schematic", point 2): a footprint with an embedded STEP copied between two
+projects' libraries by `get_footprint_primitives`, a spec written off its dump and
+`create_footprints_batch`, the STEP taken out of the source `.PcbLib` offline with
+`olefile`; read back after the save, model, offset, rotations, pads and tracks equal to the
+source's. The match (e)'s trap needs, the same in both: the footprint's `Data` stream's
+`MODELID` matched to the record order (`|ID=`) in `Library/Models/Data`, then
+`Library/Models/<n>` zlib-inflated; the STEP's own header names the part, a check. A recipe
+candidate for (c) and (e); neither entry gives the script.
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
 
@@ -1077,6 +1088,33 @@ decided.
 build `0.7.0-20261115-172812`. By script: `SchServer.FontManager.GetFontSpec` to read, `GetFontID(size, 0, ...)` for a
 new one, `FontId` set. Not decided.
 
+Met again 2026-12-06, build `0.8.0-20261206-133918`, four sessions:
+(d) a part swapped for a wider sibling by `delete_component` then `place_component` at the
+old origin in one `edit_schematic` call, the pins on their old points and the netlist equal;
+the library part carried only `MPN` and the footprint, so seven BOM parameters, read from
+the old part by script first, were set again by `set_parameter` (findings 2026-12-06, "a
+footprint copied between two project libraries", point 3). Proposed by the entry: a swap op
+that keeps the old part's parameters.
+(a) a free text note's wording changed by script (an `eLabel` iterator, `Text` set inside
+BeginModify/EndModify) ("audit follow-up on a four-sheet schematic", point 2); two notes
+added (`SchObjectFactory(eLabel)`, `RegisterSchObjectInContainer`, font and colour copied
+from a note already on the sheet) and two rewritten, and three placed parts'
+`ComponentDescription` set the same way ("audit follow-up on a seven-sheet schematic",
+point 3).
+(b) a placed part's Comment set by `edit_schematic`'s `set_parameter` with name `Comment`,
+read back by `get_project_components` ("audit follow-up on a four-sheet schematic", point
+2): the Comment needs no script.
+(f) a net class directive drawn as a blanket by script (`SchObjectFactory(eBlanket)`, four
+vertices, `RegisterSchObjectInContainer`, `SCHM_PrimitiveRegistration`, a `ClassName`
+parameter on its edge) ("net class directives by blanket", point 1; the entry named A103,
+but a directive on a sheet is this part's). A blanket crossing the wires only partway, both
+wire ends outside it, gave no net class at compile (`preview_eco` and
+`DM_DocumentFlattened.DM_NetClasses` alike); drawn to enclose the wires wholly, every
+wire's net was in the class. Reported success both times. A new blanket is drawn solid
+black over the labels (`IsSolid` true by default); readable with `IsSolid := False`,
+`Transparent := True`, `AreaColor := $FFFFFF`, `LineStyle := eLineStyleDashed`. Proposed by
+the entry: an `add_blanket` op with these defaults.
+
 ### A102 - No tool places free silkscreen text and lines, nor checks them all at once - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-30 ("silkscreen of a dense four-layer board", point 5;
@@ -1201,6 +1239,13 @@ item's record lacked: seven pins of an MCU symbol moved on the library symbol an
 placed instance alike (`Pin.Location` between `SCHM_BeginModify` and `SCHM_EndModify`,
 `SaveDoc`), so a later update from the library changes nothing; `check_schematic` clean, the
 netlist right. Not read back from the saved library in the entry.
+
+Met again 2026-12-06 (findings 2026-12-06, "audit follow-up on a seven-sheet schematic",
+point 1), build `0.8.0-20261206-133918`: `create_symbols_batch` with `GRAPHIC|rectangle|1|1|1|...` drew the
+body's line blue (`Color` 16711680) where every symbol made earlier in the same library has
+Altium's dark red (128) on the light yellow fill (11599871). Reported success; seen only by a
+script reading `ISch_Rectangle.Color`, fixed by script (`Color := 128`, the library saved).
+Beside the missing colour field, the default the record draws with is not Altium's.
 
 ### A67 - Tool descriptions leave out what a caller needs - OPEN 2026-11-22
 
@@ -1753,6 +1798,10 @@ Update PCB would change, as data, nothing saved: on a copy of Altium's SpiritLev
 it listed 3 parts to add, a comment change, a net to add and 4 renames in 1.5 s. Not met:
 running the update, and the pad-against-netlist comparison after it.
 
+Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", point 4),
+build `0.8.0-20261206-133918`: an Update PCB of 20 net renames done by script on the board's `IPCB_Net.Name`;
+`preview_eco` clean after.
+
 ### A15 - Parts come from local `.SchLib` and `.PcbLib` files only - OPEN 2026-11-12
 
 `build_schematic` and
@@ -1914,6 +1963,10 @@ Checked 2026-12-05 after the update (R1): not met. Upstream's `query_objects` gi
 name, net, layer and bounds only: on a copy of Altium's SpiritLevel-SL1 example a pad came
 with no paste or mask value, and a 3D body as `object 12` on "3D Body Top" with no model name.
 
+Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", point 4),
+build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
+the rule).
+
 ### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
@@ -2041,6 +2094,98 @@ list's.
 Proposed: local; the dry run marks a listed value the call will find already set (or the
 call counts it), and `above` names each new layer's own place. Not decided; out of the run
 of 2026-12-01, for the owner.
+
+### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - OPEN 2026-12-12
+
+Sorted out of the entry of 2026-12-06 ("a footprint copied between two project libraries",
+point 1), build `0.8.0-20261206-133918`. A script `GetWorkspace.DM_OpenProject(<path>, True)` then
+`DM_Compile`, for a project not yet open in the workspace, a few seconds after
+`edit_schematic` had saved two of its sheets and a library of it had been saved by
+`SaveDoc`, gave after 120 s "no result after 120 s: the script is still running and Altium
+is not responding", last step `sandbox start` (the hang before the first `SandboxLog`, in
+the open), `executor_wedged` true. Altium stayed Not Responding, CPU flat (0.14 s in 5 s),
+over 5 minutes; `get_altium_windows` listed only the resident script form, no modal dialog;
+`get_screenshot` (`current` and `dialog`) "Screenshot operation timed out". Only ending
+X2.EXE freed it. After the restart `get_erc_violations(project_path)` opened and compiled
+the same project at once, and a script reading the workspace project's
+`DM_DocumentFlattened` (no open, no compile) ran in seconds. Not reported as success.
+Whether the open or the compile hung is not known. A112 (closed, its fix in this build)
+names what Altium shows; here Altium showed nothing, so there was nothing to name or close.
+The intro's line on a script that opens a project names exactly `DM_OpenProject(<path>,
+True)`.
+
+Proposed by the entry: usage; the line says a project is opened and compiled by
+`get_erc_violations(project_path=...)` first, and a script only reads the flattened
+document. Not decided: met once, its cause unknown.
+
+### A142 - `get_schematic_data` reads the focused project, not the one just compiled, and names neither - OPEN 2026-12-12
+
+Sorted out of the entry of 2026-12-06 ("a second project's sheets edited", point 1), build
+`0.8.0-20261206-133918`. Two projects open, the first one's board in front;
+`get_erc_violations(project_path=<second>)` compiled the second, then `get_schematic_data`
+for three designators both projects use, called twice, returned the first project's parts
+with their sheets' paths. Reported success; nothing in the result names the project read
+but those paths. Worked around by reading the second project's parts by script, through
+`OpenSchDoc` on its sheet paths. A67 (g)'s fix (held) and A132 take the compiled project to
+be the focused one: here it was not, the other project's board staying in front. Near A67
+(e), the board tools that read the focused board and name none.
+
+Proposed by the entry: a `project_path` argument, or the project read named at the
+result's top. Not decided; the owner's word on new arguments (the intro, 2026-11-22) bears
+on it.
+
+### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - OPEN 2026-12-12
+
+Sorted out of the entries of 2026-12-06 ("a second project's sheets edited", point 2;
+"audit follow-up on a four-sheet schematic", point 1; "net class directives by blanket",
+point 2), build `0.8.0-20261206-133918`.
+(a) `get_screenshot(target="document:<full path of a closed sheet>", open_if_closed=true)`
+failed with "No Altium window found", `restored_document` and `closed_again: true` in the
+same result, while Altium answered every other call that minute (`get_server_status`'s
+resident bridge alive, `edit_schematic`, `run_altium_script`). In another session Altium was
+minimized: the `document:` target gave the same "No Altium window found", which reads as
+Altium not running, where `view_type` `sch` said "Altium window is too small to capture
+(199x34); is it minimized?". Whether the first session's Altium was minimized is not said.
+Both worked around by `render_sheet`. Not reported as success.
+(b) a `document:` capture of a sheet whose view was panned to an empty area came back blank
+grey; after `Sch:Zoom Action=Document` by script the next showed the sheet. Whether this
+target goes through A60 (a)'s fit is not read here.
+
+Proposed by the entries: (a) the `document:` target gives the minimized message. Not
+decided; (b) not proposed.
+
+### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
+
+Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
+`0.8.0-20261206-133918`. A directive's glyph over a pin, or a blanket over wires, is not in `render_sheet`'s
+picture, so a check of a sheet made on it does not see them; seen only by `get_screenshot`
+of the document (A143 (b)).
+
+Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
+them out. Not decided.
+
+### A145 - `run_altium_script`'s automatic snapshot misses a document whose path the script builds from parts - OPEN 2026-12-12
+
+Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 3), build
+`0.8.0-20261206-133918`. A script building every path from one prefix
+(`P := 'C:\...\'; OpenSchDoc(P + 'x.SchDoc')`) got no snapshot, the note saying "the script
+names no document by its full path". Two sheets changed with no rollback. Passing
+`snapshot=[...]` works.
+
+Proposed by the entry: usage; the note (`nothing_snapshotted_note`) says a path built from
+parts is not seen either. Not decided.
+
+### A146 - `run_altium_script`'s lint warns of BeginModify inside an iterator loop for a script with no such loop - OPEN 2026-12-12
+
+Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 4), build
+`0.8.0-20261206-133918`, the build that carries A99's lint (closed). A script renaming 20 nets on a board
+(`IPCB_Net.Name`) drew the warning "BeginModify inside the loop over an iterator" for the
+nets; the entry says no loop over an iterator made the change. A warning, the run went
+through. The script is not in the entry, so which construct the lint read as the loop is not
+known.
+
+Proposed by the sort: local; the lint's test given a script of that shape once one is at
+hand. Not decided.
 
 ## Waiting
 

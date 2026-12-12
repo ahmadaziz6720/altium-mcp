@@ -3877,6 +3877,8 @@ Release `0.8.0-20261206-133918`.
    identifier"); the footprint is read by iterating `eImplementation` children (`ModelType`, `ModelName`,
    `IsCurrent`).
 
+Sorted into A141 (1), new; A63 (2), met again; A69 (3), met again. Held: A56 (4), closed.
+
 **2026-12-06: a second project's sheets edited, its BOM parameters set, while another project stayed focused**
 
 Release `0.8.0-20261206-133918`.
@@ -3894,6 +3896,8 @@ Release `0.8.0-20261206-133918`.
    answering every other call (`get_server_status` resident bridge alive, `edit_schematic` and `run_altium_script`
    working the same minute). No open item names it. Worked around by `render_sheet`, which reads the file and
    served the whole job (S5's picture) at about 600 x 330 px a call.
+
+Sorted into A142 (1), new; A143 (2), new.
 
 **2026-12-06: net class directives by blanket, rules before routing**
 
@@ -3922,6 +3926,8 @@ Release `0.8.0-20261206-133918`.
    for nets; 20 renamed, no loop. A118, met again: JP pads' paste read by script
    (`PasteMaskExpansionMode` 1, rule).
 
+Sorted into A69 (1), met again; A143 (2), new; A144 (2), new; A145 (3), new; A11 (4), met again; A118 (4), met again; A146 (4), new.
+
 **2026-12-06: audit follow-up on a four-sheet schematic: values, test pads, a note**
 
 Release `0.8.0-20261206-133918`.
@@ -3935,6 +3941,8 @@ Release `0.8.0-20261206-133918`.
    iterator, `Text` set inside BeginModify/EndModify), no `edit_schematic` op for it. (b)
    held: `set_parameter` with name `Comment` set a placed part's Comment, read back by
    `get_project_components`.
+
+Sorted into A143 (1), new; A69 (2), (a) met again, a line in (b).
 
 **2026-12-06: audit follow-up on a seven-sheet schematic: a connector swapped for a wider one, parts and test pads added, descriptions fixed**
 
@@ -3960,3 +3968,5 @@ Release `0.8.0-20261206-133918`.
    on an `IDispatch` component is "Undeclared identifier", and so is
    `DM_IsModified` on a project's logical document. The files' times on disk served for
    the save check.
+
+Sorted into A65 (1), met again; A63 (2), met again; A69 (3), met again. Held: A56 (4), closed.

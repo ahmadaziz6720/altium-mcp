@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A140, A141, A143 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
 `build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
 A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
 lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
@@ -358,12 +358,12 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A142: committed cab306c; 124k tokens, 7 min, 34 calls (Sonnet)
-- [x] A138 and A139: committed; 222k tokens, 17 min, 42 calls (default model)
-- [ ] A122: committed
+- [x] A138 and A139: committed fc963cc; 222k tokens, 17 min, 42 calls (default model)
+- [x] A122: committed; 127k tokens, 11 min, 34 calls (Sonnet)
 - [ ] A151: committed
 - [ ] A152 and A153: committed
 - [ ] Group 1: tests and release (build: ); with `AnswerTest` of `test_live_windows` too (A139)
-- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] Group 1: check (session id: ), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
 - [ ] The report
 
 ## Open
@@ -2168,22 +2168,6 @@ Met again 2026-12-05 (the scenario test of build `0.8.0-20261205-162656`, named 
 session's report, not in its findings entry): `render_pcb` still painted the board one flat
 grey.
 
-### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-05, point 4, the scenario test of build
-`0.8.0-20261205-114339`, small; the tool is upstream's, new in the update (A84).
-`route_path` with `via_size` and `via_hole` left at 0 took the board's routing via style
-rule's preferred values and placed a via 15 mil across with a 15 mil hole (no annular ring);
-`check` passed it, no warning, `success` true. The rule was the board's own odd one, but a
-via no fabricator can make went in silently.
-
-Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
-whichever way the values came. Not decided.
-
-Decided 2026-12-25 in the plan, not the owner: a refusal, not a warning, nothing left on
-the board, because no fabricator can make such a via and other tools here refuse the
-same sizes already. Taken into the run of 2026-12-25.
-
 ### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
@@ -2631,3 +2615,45 @@ hidden from the driver so that it is left open: answered Run DRC, "None is not T
 the folder as before and no report open in Altium. Offline 1072/1072. Not run after the
 change (the host was under 450 MB free): `LiveDrcProjectTest`, and `AnswerTest` in
 `test_live_windows`. Fixed in the commit that moves it here.
+
+### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - BUILT 2026-12-25, proof: the scenario test
+
+Sorted out of the entry of 2026-12-05, point 4, the scenario test of build
+`0.8.0-20261205-114339`, small; the tool is upstream's, new in the update (A84).
+`route_path` with `via_size` and `via_hole` left at 0 took the board's routing via style
+rule's preferred values and placed a via 15 mil across with a 15 mil hole (no annular ring);
+`check` passed it, no warning, `success` true. The rule was the board's own odd one, but a
+via no fabricator can make went in silently.
+
+Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
+whichever way the values came. Not decided.
+
+Decided 2026-12-25 in the plan, not the owner: a refusal, not a warning, nothing left on
+the board, because no fabricator can make such a via and other tools here refuse the
+same sizes already. Taken into the run of 2026-12-25.
+
+Cause: `GeoRoute` (`pcb_utils.pas`) placed each via with the sizes given or the rule's and
+never compared hole with diameter; `route_path` (`main.py`) passed two such arguments on.
+Only `route_path` calls `GeoRoute`: no other tool is affected.
+
+Fix: both given as arguments, `route_path` refuses before Altium, a dry run too.
+Otherwise `GeoRoute` compares each via once it is on the board, takes the whole route off
+in the same undo step and gives both sizes and where each came from (argument, the rule by
+name, or the default with no rule). The description says so (99 characters longer). No new
+argument.
+
+Decided 2026-12-25 by the run, not the owner: a refused via leaves out `AnalyzeNet`,
+because with it the refusal still split the net's other tracks on the test board (8519
+tracks, arcs and vias before, 8603 after), and nothing was routed. A placed route and
+`undo_on_violation` call it as before; whether a route taken off by `undo_on_violation`
+leaves such splits was not looked at.
+
+Before: `tests.test_bridge_json`'s new test, real call and dry run, failed ("True is not
+false", the dry run's plan returned as success); live, `LiveRouteViaHoleTest`
+(`test_live_route_layers`), on a copy of SL1 whose via style rules prefer a hole as large
+as the via, "the board's copper changed", the reply a success with a via of size 35.4331,
+hole 35.4331. After: that class 3 of 3 (every track, arc and via of the board the same
+before and after both refusals; a 24/12 via still placed),
+`test_live_other_documents_unmodified`'s `test_route_path` 1 of 1, offline 1073 of 1073.
+A dry run with a size from the rule still says no via size. Fixed in the commit that moves
+it here.

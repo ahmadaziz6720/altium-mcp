@@ -154,5 +154,111 @@ class LiveRouteLayersTest(unittest.TestCase):
         # would break the clearance, the grid's step at the pad is kept)
 
 
+def copper_snapshot(board):
+    """Every track, arc and via of the board, with its net and place, read by
+    script."""
+    out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Primitive;
+    N : String;
+    L : TStringList;
+Board := PCBServer.GetPCBBoardByPath('{board}');
+L := TStringList.Create;
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eTrackObject, eArcObject, eViaObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    N := '';
+    if P.Net <> nil then N := P.Net.Name;
+    L.Add(IntToStr(P.ObjectId) + '|' + N + '|' + IntToStr(P.BoundingRectangle.Left) + '|'
+          + IntToStr(P.BoundingRectangle.Bottom) + '|' + IntToStr(P.BoundingRectangle.Right) + '|'
+          + IntToStr(P.BoundingRectangle.Top));
+    P := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := L.Text;
+L.Free;""")
+    return sorted(line.strip() for line in out.splitlines() if line.strip())
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(SL1.exists(), f"Altium's example board is not at {SL1}")
+class LiveRouteViaHoleTest(unittest.TestCase):
+    """route_path refuses a via whose hole is not smaller than its diameter,
+    nothing left on the board (A122)."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="route_via_live_")))
+        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.board = str(tmp / "via.PcbDoc")
+        shutil.copyfile(SL1, cls.board)
+        cls.addClassCleanup(close_all_under, str(tmp))
+        open_board(cls.board)
+        # every routing via style rule of the copy prefers a hole as large as its via
+        out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    R : IPCB_Rule;
+    S : String;
+Board := PCBServer.GetPCBBoardByPath('{cls.board}');
+S := '';
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eRuleObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+R := It.FirstPCBObject;
+while R <> nil do
+begin
+    if R.RuleKind = eRule_RoutingViaStyle then
+    begin
+        R.BeginModify;
+        R.MaxHoleWidth := R.PreferedWidth;
+        R.PreferedHoleWidth := R.PreferedWidth;
+        R.EndModify;
+        S := S + IntToStr(R.PreferedWidth) + '|' + IntToStr(R.PreferedHoleWidth) + #13#10;
+    end;
+    R := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""")
+        rules = [line.strip().split("|") for line in out.splitlines() if line.strip()]
+        if not rules or any(d != h for d, h in rules):
+            raise AssertionError(f"the copy has no via style rule with hole = diameter: {out}")
+        cls.rule_mils = int(rules[0][0]) / 10000
+
+    def route(self, **kw):
+        return tool(main.route_path(None, "GND", [-3000, 1000], [[-2900, 1000, "Bottom Layer"], [-2800, 1000]],
+                                    layer="Top Layer", width=10, board_path=self.board, **kw))
+
+    def refused(self, *sources, **kw):
+        before = copper_snapshot(self.board)
+        out = self.route(**kw)
+        after = copper_snapshot(self.board)
+        self.assertEqual((len(after), after), (len(before), before), f"the board's copper changed: {out}")
+        self.assertFalse(out.get("success"), out)
+        self.assertIn("not smaller than", out["error"])
+        for source in sources:
+            self.assertIn(source, out["error"])
+
+    def test_hole_and_diameter_from_the_rule(self):
+        self.refused("routing via style rule")
+
+    def test_diameter_from_the_argument_hole_from_the_rule(self):
+        self.refused("routing via style rule", "via_size argument", via_size=self.rule_mils - 1)
+
+    def test_z_a_normal_via_is_placed(self):
+        before = copper_of(self.board, ["GND"])[1]
+        out = self.route(via_size=24, via_hole=12)
+        self.assertTrue(out.get("success"), out)
+        vias = copper_of(self.board, ["GND"])[1]
+        self.assertEqual(len(vias) - len(before), 1, out)
+
+
 if __name__ == "__main__":
     unittest.main()

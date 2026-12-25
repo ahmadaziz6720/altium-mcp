@@ -9235,6 +9235,7 @@ var
     i, Pairs, L, LowL, HighL, Hard : Integer;
     Removed : Boolean;
     Bad    : String;
+    BadVia, SizeFrom, HoleFrom : String;
 begin
     Net := FindBoardNet(Board, NetName);
     if Net = nil then
@@ -9291,6 +9292,7 @@ begin
         Pairs := 0;
         Hard := 0;
         Removed := False;
+        BadVia := '';
         // PostProcess must run whatever happens, or Altium's undo stays broken
         PCBServer.PreProcess;
         try
@@ -9339,6 +9341,7 @@ begin
                 if ViaHole > 0 then Via.HoleSize := ViaHole else Via.HoleSize := MilsToCoord(10);
                 Board.AddPCBObject(Via);
                 PCBServer.SendMessageToRobots(Board.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, Via.I_ObjectAddress);
+                Rule := nil;
                 if (ViaSize <= 0) or (ViaHole <= 0) then
                 begin
                     Rule := Board.FindDominantRuleForObject(Via, eRule_RoutingViaStyle);
@@ -9351,13 +9354,26 @@ begin
                     end;
                 end;
                 Created.Add(Via);
+                // A hole not smaller than the diameter leaves no ring. A rule's
+                // sizes are known only now, with the via on the board.
+                if Via.HoleSize >= Via.Size then
+                begin
+                    if Rule <> nil then SizeFrom := 'routing via style rule ' + Rule.Name
+                    else SizeFrom := 'default, no routing via style rule';
+                    HoleFrom := SizeFrom;
+                    if ViaSize > 0 then SizeFrom := 'via_size argument';
+                    if ViaHole > 0 then HoleFrom := 'via_hole argument';
+                    BadVia := 'via_hole ' + QueryNumber(CoordToMils(Via.HoleSize)) + ' mil (' + HoleFrom +
+                              ') is not smaller than its diameter ' + QueryNumber(CoordToMils(Via.Size)) +
+                              ' mil (' + SizeFrom + '): no fabricator can make such a via';
+                end;
             end;
-            if Check then
+            if Check and (BadVia = '') then
                 GeoCheckObjects(Board, Created, Items, GeoLargestGap(Board) + MilsToCoord(1), Pairs, Hard);
             for i := 0 to Created.Count - 1 do
                 Made.Add('"' + JSONEscapeString(GeoRecord(Created.Items[i])) + '"');
             // Taken off inside the same undo step it was added in
-            if Undo and (Hard > 0) then
+            if (BadVia <> '') or (Undo and (Hard > 0)) then
             begin
                 for i := 0 to Created.Count - 1 do
                 begin
@@ -9372,17 +9388,23 @@ begin
             PCBServer.PostProcess;
         end;
         // Bring the ratsnest up to date on the net, as place_copper does, or
-        // the lines the route now connects stay drawn
-        Board.AnalyzeNet(Net);
+        // the lines the route now connects stay drawn. Not after a refused via:
+        // it may split the net's other tracks, and nothing was routed.
+        if BadVia = '' then Board.AnalyzeNet(Net);
         Board.ViewManager_FullUpdate;
-        AddJSONProperty(Props, 'board_path', Board.FileName);
-        AddJSONInteger(Props, 'origin_x', Board.XOrigin);
-        AddJSONInteger(Props, 'origin_y', Board.YOrigin);
-        AddJSONBoolean(Props, 'removed_again', Removed);
-        AddJSONInteger(Props, 'pairs_checked', Pairs);
-        Props.Add(BuildJSONArray(Made, 'created'));
-        Props.Add(BuildJSONArray(Items, 'violations'));
-        Result := BuildJSONObject(Props);
+        if BadVia <> '' then
+            Result := 'ERROR: ' + BadVia + '; nothing was left on the board'
+        else
+        begin
+            AddJSONProperty(Props, 'board_path', Board.FileName);
+            AddJSONInteger(Props, 'origin_x', Board.XOrigin);
+            AddJSONInteger(Props, 'origin_y', Board.YOrigin);
+            AddJSONBoolean(Props, 'removed_again', Removed);
+            AddJSONInteger(Props, 'pairs_checked', Pairs);
+            Props.Add(BuildJSONArray(Made, 'created'));
+            Props.Add(BuildJSONArray(Items, 'violations'));
+            Result := BuildJSONObject(Props);
+        end;
     finally
         TrackList.Free;
         ViaList.Free;

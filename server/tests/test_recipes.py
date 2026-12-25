@@ -160,6 +160,14 @@ class RecipesTest(unittest.TestCase):
                 self.assertEqual(sandbox.unmatched_postprocess_warnings(lines), [])
                 self.assertIn("ResultText :=", sandbox.build_script(TEMPLATE, script, "log", "out").text)
 
+    def test_a_board_notice_goes_by_dispatchmessage(self):
+        # SendMessageToRobots marks other open boards and libraries modified (A147)
+        for code, script in scripts().items():
+            with self.subTest(code):
+                changes = script.count(".AddPCBObject(") + script.count(".RemovePCBObject(")
+                self.assertEqual(len(re.findall(r"\.DispatchMessage\([^;]*PCBM_BoardRegisteration", script)), changes)
+                self.assertEqual(script.count("PCBM_BoardRegisteration"), changes)
+
     def test_a_script_that_removes_sends_the_notice(self):
         # Without it the compile keeps the removed object (A48 b)
         for code, script in scripts().items():

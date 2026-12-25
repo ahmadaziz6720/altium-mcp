@@ -18,6 +18,13 @@ How to use one:
 - A script that removes a schematic object sends `SCHM_PrimitiveRegistration` naming that
   object, one notice for each. Without it the project compile keeps the object, and the
   compile tools report success with it (A48 b).
+- A script that adds an object to a board, or removes one, sends the notice by
+  `Brd.DispatchMessage`, as the scripts here do. `PCBServer.SendMessageToRobots` in its
+  place also marks the PCB document or library in front modified, and with none in front (a
+  schematic is) every open one, though nothing in them changed; a "save all" then rewrites
+  them (A147).
+- An object added to a board is taken back by Undo only when that board was in front at
+  `PreProcess`.
 
 ## A55 - a project's documents and unsaved flag, by path
 
@@ -264,14 +271,17 @@ layer constant, e.g. `eTopOverlay`. Read the arcs' count back (the script above,
 `eArcObject`). The coordinates are absolute, Altium's own, not the board's: (1000, 1000) mil
 lies off a board whose origin is elsewhere, so the script adds `Brd.XOrigin` and
 `Brd.YOrigin`, and the dot lands 1000 mil right of and above the board's origin. Put your
-own position in their place.
+own position in their place. The board must be open; the script brings it in front, so that
+one Undo takes the dot back.
 
 Result: `added`.
 
-Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
-written, on a copy, at the absolute (1000, 1000) mil, without the origin: the arcs' count
-went from 1 to 2, the new one read back radius 2.5, width 5, angles 0 to 360. The origin
-added since was not run. The fault and the stand-in are the item's (A100 (g)); that the
+Proved by: `test_live_other_documents_unmodified`, which runs it as written with a schematic
+in front and another board and a library open: one arc more, its centre 1000 mil from the
+board's origin both ways, taken back by one Undo and brought again by Redo, and only its
+own board marked modified (A147). The scenario test of build `0.8.0-20261206-133918` (A136)
+ran it before without the origin and with `SendMessageToRobots`: the arc read back radius
+2.5, width 5, angles 0 to 360. The fault and the stand-in are the item's (A100 (g)); that the
 dot covers its circle is this recipe's arithmetic, not a measured result.
 
 ```pascal
@@ -279,6 +289,7 @@ var
     Brd : IPCB_Board;
     A : IPCB_Arc;
 begin
+Client.ShowDocument(Client.GetDocumentByPath('<board>'));
 Brd := PCBServer.GetPCBBoardByPath('<board>');
 PCBServer.PreProcess;
 A := PCBServer.PCBObjectFactory(eArcObject, eNoDimension, eCreate_Default);
@@ -290,7 +301,7 @@ A.LineWidth := MilsToCoord(5);
 A.StartAngle := 0;
 A.EndAngle := 360;
 Brd.AddPCBObject(A);
-PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, A.I_ObjectAddress);
+Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, A.I_ObjectAddress);
 PCBServer.PostProcess;
 ResultText := 'added';
 end;
@@ -342,10 +353,11 @@ script. What held is the selection and `PCB:Clear` on the library's board, after
 `SetState_CurrentComponent`.
 
 To add a primitive, the same way round: `Lib.SetState_CurrentComponent(Fp)`, then
-`Lib.Board.AddPCBObject(T)` and `PCBServer.SendMessageToRobots(Lib.Board.I_ObjectAddress,
+`Lib.Board.AddPCBObject(T)` and `Lib.Board.DispatchMessage(Lib.Board.I_ObjectAddress,
 c_Broadcast, PCBM_BoardRegisteration, T.I_ObjectAddress)`, in board units (the library
-origin included), then `SaveDoc`. A track added by `Fp.AddPCBObject(T)` is counted in the
-script, saved, and gone from the file.
+origin included), then `SaveDoc`. A track added so was there after a save and a reopen, and
+no other document was marked modified (A147, a probe, no test). A track added by
+`Fp.AddPCBObject(T)` is counted in the script, saved, and gone from the file.
 
 Read it back by `get_footprint_primitives`, not by the script's own count.
 
@@ -495,13 +507,17 @@ end;
 ## A114 (b) - a rule deleted
 
 Changes the board and saves nothing. No tool deletes a rule. `<rule>` is the rule's name.
+Undo does not bring the rule back, with the board in front or not: note the rule first
+(`get_pcb_rules`).
 The DRC-order step of the section above follows the removal, and the result is read the
 same way.
 
 Result: the kind's remaining rules as `name=priority;`, empty if none.
 
-Proved by: the scenario test of build `0.8.0-20261206-133918` (A136), which ran it once as
-written, on a copy: a rule removed, the kind's other four left at priorities 1 to 4. The
+Proved by: `test_live_other_documents_unmodified`, which runs it as written with a schematic
+in front and another board and a library open: one rule fewer, and only its own board marked
+modified (A147). The scenario test of build `0.8.0-20261206-133918` (A136) ran it before
+with `SendMessageToRobots`: the kind's other four rules left at priorities 1 to 4. The
 call is the item's (A114 (b)): three rules removed by `RemovePCBObject`; the notice and the
 priority step are as `create_pcb_rule`'s code has them.
 
@@ -533,7 +549,7 @@ begin
   K := R.RuleKind;
   PCBServer.PreProcess;
   Brd.RemovePCBObject(R);
-  PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, R.I_ObjectAddress);
+  Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, R.I_ObjectAddress);
   PCBServer.PostProcess;
   S := '';
   It := Brd.BoardIterator_Create;

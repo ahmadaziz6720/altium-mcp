@@ -1624,12 +1624,16 @@ def no_schematic_data_message(read) -> str:
 async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
     """
     Get schematic data for components in Altium
-    
+
+    Reads the focused project, not the one last compiled: bringing another
+    project's document to the front in Altium changes it.
+
     Args:
         cmp_designators (list): List of designators of the components (e.g., ["R1", "C5", "U3"])
     
     Returns:
-        str: JSON object with schematic component data for requested designators
+        str: JSON object: project_path (the project read), then the data of
+             the requested designators
     """
     logger.info(f"Getting schematic data for components: {cmp_designators}")
     
@@ -1647,18 +1651,21 @@ async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
     
     # Get the schematic data
     schematic_data = response.get("result", [])
-    
-    if isinstance(schematic_data, dict) or not schematic_data:
-        message = no_schematic_data_message(schematic_data)
-        logger.info(message)
-        return json.dumps({"error": message})
 
     try:
         # Parse the data if it's a string
-        if isinstance(schematic_data, str):
-            schematic_list = json.loads(schematic_data)
-        else:
-            schematic_list = schematic_data
+        if isinstance(schematic_data, str) and schematic_data.strip():
+            schematic_data = json.loads(schematic_data)
+        # {project_path, components}; without components, the counts of an
+        # empty read
+        read = schematic_data if isinstance(schematic_data, dict) else {}
+        project = {"project_path": read["project_path"]} if "project_path" in read else {}
+        schematic_list = read.get("components")
+
+        if not schematic_list:
+            message = no_schematic_data_message(read)
+            logger.info(message)
+            return json.dumps({**project, "error": message})
 
         # Filter components by designator
         components = []
@@ -1676,9 +1683,10 @@ async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
                 missing_designators.append(designator)
         
         result = {
+            **project,
             "components": components,
         }
-        
+
         if missing_designators:
             result["missing_designators"] = missing_designators
             logger.info(f"Some designators not found in schematic data: {missing_designators}")

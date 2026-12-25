@@ -1751,13 +1751,18 @@ begin
             Exit;
         end;
 
-        // Build the final JSON array
+        // The components with the project they were read from, which need
+        // not be the one last compiled (A142)
+        ReadProps := TStringList.Create;
         OutputLines := TStringList.Create;
         try
-            OutputLines.Text := BuildJSONArray(ComponentsArray);
+            AddJSONProperty(ReadProps, 'project_path', Project.DM_ProjectFullPath);
+            ReadProps.Add(BuildJSONArray(ComponentsArray, 'components', 1));
+            OutputLines.Text := BuildJSONObject(ReadProps, 0);
             Result := WriteJSONToFile(OutputLines, ROOT_DIR+'temp_schematic_data.json');
         finally
             OutputLines.Free;
+            ReadProps.Free;
         end;
     finally
         ComponentsArray.Free;

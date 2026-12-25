@@ -499,9 +499,11 @@ class AltiumScriptTest(unittest.TestCase):
                     f"Command failed: {response.get('error', 'Unknown error')}")
         
         # Validate the result structure
-        schematic_data = response.get("result", [])
-        self.assertIsInstance(schematic_data, list, "Result should be a list")
-        
+        result = response.get("result", {})
+        self.assertIn("project_path", result, "Result should name the project read")
+        schematic_data = result.get("components", [])
+        self.assertIsInstance(schematic_data, list, "components should be a list")
+
         # Check if we got any components
         if len(schematic_data) == 0:
             vprint("WARNING: No schematic components found. This is unusual.", VERBOSITY_NORMAL)

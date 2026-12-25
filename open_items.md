@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A141, A143 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
 `build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
 A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
 lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
@@ -357,7 +357,7 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A142: committed
+- [x] A142: committed; 124k tokens, 7 min, 34 calls (Sonnet)
 - [ ] A138 and A139: committed
 - [ ] A122: committed
 - [ ] A151: committed
@@ -2312,25 +2312,6 @@ Proposed by the entry: usage; the line says a project is opened and compiled by
 `get_erc_violations(project_path=...)` first, and a script only reads the flattened
 document. Not decided: met once, its cause unknown.
 
-### A142 - `get_schematic_data` reads the focused project, not the one just compiled, and names neither - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-06 ("a second project's sheets edited", point 1), build
-`0.8.0-20261206-133918`. Two projects open, the first one's board in front;
-`get_erc_violations(project_path=<second>)` compiled the second, then `get_schematic_data`
-for three designators both projects use, called twice, returned the first project's parts
-with their sheets' paths. Reported success; nothing in the result names the project read
-but those paths. Worked around by reading the second project's parts by script, through
-`OpenSchDoc` on its sheet paths. A67 (g)'s fix (held) and A132 take the compiled project to
-be the focused one: here it was not, the other project's board staying in front. Near A67
-(e), the board tools that read the focused board and name none.
-
-Proposed by the entry: a `project_path` argument, or the project read named at the
-result's top. Not decided; the owner's word on new arguments (the intro, 2026-11-22) bears
-on it.
-
-Decided 2026-12-25 by the owner: the project read is named in the result; no
-`project_path` argument. Taken into the run of 2026-12-25.
-
 ### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-06 ("a second project's sheets edited", point 2;
@@ -2554,3 +2535,42 @@ from a workspace, which still names it, was not run. Released in `build-20261225
 Held 2026-12-25: the scenario test of build 0.8.1-20261225-223905 (findings 2026-12-25,
 second entry, point 2): no `workspace` in `details`, in the dry run or the real one, for
 parts from a `.SchLib`. Waits for the upstream PR.
+
+### A142 - `get_schematic_data` reads the focused project, not the one just compiled, and names neither - BUILT 2026-12-25, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 ("a second project's sheets edited", point 1), build
+`0.8.0-20261206-133918`. Two projects open, the first one's board in front;
+`get_erc_violations(project_path=<second>)` compiled the second, then `get_schematic_data`
+for three designators both projects use, called twice, returned the first project's parts
+with their sheets' paths. Reported success; nothing in the result names the project read
+but those paths. Worked around by reading the second project's parts by script, through
+`OpenSchDoc` on its sheet paths. A67 (g)'s fix (held) and A132 take the compiled project to
+be the focused one: here it was not, the other project's board staying in front. Near A67
+(e), the board tools that read the focused board and name none.
+
+Proposed by the entry: a `project_path` argument, or the project read named at the
+result's top. Not decided; the owner's word on new arguments (the intro, 2026-11-22) bears
+on it.
+
+Decided 2026-12-25 by the owner: the project read is named in the result; no
+`project_path` argument. Taken into the run of 2026-12-25.
+
+Decided 2026-12-25 by the run, not the owner: the description says that bringing another
+project's document to the front in Altium changes the focused project, and does not name
+`focus_document`, because that is a command of the bridge and no tool a caller has. An empty
+read also gets `project_path` above its message, as the item's "components found or not".
+
+Cause: `GetSchematicData` reads `DM_FocusedProject`, a compile with `project_path` does not
+focus the project it compiles while another project's document is in front, and the reply
+held the components alone. Fix: the script's reply is `{project_path, components}`, and
+`get_schematic_data` puts `project_path` at the top of its result, designators found or not;
+the empty read's message is as before. Its description grew by two lines on this.
+
+Test before, `test_the_result_names_the_project_read_not_the_one_compiled` in
+`tests/test_live_schematic_data_message.py`, AD25: "the result does not name the project
+read: its keys are ['components', 'missing_designators']". After: the module's 4 live tests
+pass, and the offline 1060. The module's empty-sheet test first failed on the same cause,
+a library in front, on its own check that the compile had focused its project, before the
+call under test: its project now has a board, shown before the compile. The change to
+`tests/test_altium_script.py` (the reply's new shape) was not run: it asks for Enter at the
+keyboard. Fixed in the commit that moves it here.

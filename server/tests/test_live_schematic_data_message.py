@@ -1,5 +1,6 @@
 """Live test of get_schematic_data's "No schematic data found" in a running
-Altium Designer (A67 (g)): the tool reads the sheets of the focused project,
+Altium Designer (A67 (g)), and of the project its result names (A142).
+The tool reads the sheets of the focused project,
 and with a library (or a document outside a project) in front there are none,
 so it answered a bare "No schematic data found" for designators that are on
 sheets of a project open in Altium. The message now says which project it read,
@@ -19,7 +20,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, script
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
+                               open_board, open_project, script)
 
 if LIVE:
     import main
@@ -30,6 +32,7 @@ SHEET = SL1 / "SL_Power.SchDoc"
 LIBRARY = SL1 / "Libraries" / "SpiritLevel_2E.SchLib"
 # A top sheet of sheet symbols: no component on it
 TOP_SHEET = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Bluetooth Sentinel\Host_Controller.SchDoc")
+BOARD = SL1 / "SL1 Xilinx Spartan-IIE PQ208 Rev1.02.PcbDoc"
 DESIGNATOR = "R13"
 
 
@@ -43,12 +46,27 @@ def is_open(path):
     return script(f"ResultText := BoolToStr(Client.GetDocumentByPath('{path}') <> nil, True);").strip() == "True"
 
 
+def front_document():
+    return script("ResultText := '';\nif Client.CurrentView <> nil then "
+                  "ResultText := Client.CurrentView.OwnerDocument.FileName;").strip()
+
+
+def show_again(path):
+    """Bring the document that was in front back, if it is still open."""
+    script(f"Obj1 := Client.GetDocumentByPath('{path}');\n"
+           "if Obj1 <> nil then Client.ShowDocument(Obj1);\nResultText := 'shown';")
+
+
+def close_project(path):
+    script(f"GetWorkspace.DM_CloseProject('{path}');\nResultText := 'closed';")
+
+
 def get_data(designators):
     return json.loads(asyncio.run(main.get_schematic_data(None, designators)))
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)
-@unittest.skipUnless(SHEET.exists() and LIBRARY.exists() and TOP_SHEET.exists(),
+@unittest.skipUnless(SHEET.exists() and LIBRARY.exists() and TOP_SHEET.exists() and BOARD.exists(),
                      "Altium's example files are not there")
 class LiveSchematicDataMessageTest(unittest.TestCase):
     @classmethod
@@ -91,6 +109,7 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
         message = out.get("error", "")
         self.assertTrue(message.startswith("No schematic data found"), out)
         self.assertIn(focused, message, f"the message does not name the project it read ({focused}): {message}")
+        self.assertEqual(out.get("project_path"), focused, out)
         self.assertIn("0 schematic sheets", message, message)
         self.assertIn("focus", message.lower(), message)
         self.assertIn("open", message.lower(), message)
@@ -110,7 +129,16 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
         # Altium holds that one open when it reads (1 of 1)
         sheet = str(self.tmp / "Top.SchDoc")
         shutil.copyfile(TOP_SHEET, sheet)
-        project = self.project("Top.PrjPcb", ["Top.SchDoc"])
+        # The project's board in front focuses it: a compile alone does not
+        # when a document of another project is in front (A142)
+        board = str(self.tmp / "Board.PcbDoc")
+        shutil.copyfile(BOARD, board)
+        project = self.project("Top.PrjPcb", ["Top.SchDoc", "Board.PcbDoc"])
+        self.addCleanup(show_again, front_document())
+        self.addCleanup(close_project, project)
+        self.addCleanup(close_all_under, str(self.tmp))
+        open_project(project)
+        open_board(board)
         self.compile(project)
         self.assertEqual(focused_project().lower(), project.lower())
         self.assertFalse(is_open(sheet), "the fixture left the sheet open")
@@ -146,6 +174,45 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
         self.assertIn("with 2 schematic sheets, 1 of them open", message, message)
         self.assertNotIn("focus the project", message, message)
         self.assertIn("hold no component", message, message)
+
+    def test_the_result_names_the_project_read_not_the_one_compiled(self):
+        # A142: two projects open that share a designator, the second one
+        # compiled with the first one's board in front. The call reads the
+        # focused project, and the result must say which one that was
+        projects, sheets = [], []
+        for name in ("a", "b"):
+            folder = self.tmp / name
+            folder.mkdir()
+            sheets.append(str(folder / "SL_Power.SchDoc"))
+            shutil.copyfile(SHEET, sheets[-1])
+            documents = ["SL_Power.SchDoc"]
+            if name == "a":
+                board = str(folder / "Board.PcbDoc")
+                shutil.copyfile(BOARD, board)
+                documents.append("Board.PcbDoc")
+            projects.append(self.project(str(Path(name) / f"{name.upper()}.PrjPcb"), documents))
+        before = front_document()
+        # Cleanups run last first: documents, then projects, then the front
+        self.addCleanup(show_again, before)
+        for project in projects:
+            self.addCleanup(close_project, project)
+        self.addCleanup(close_all_under, str(self.tmp))
+        open_project(projects[0])
+        open_board(board)
+        self.compile(projects[1])
+        focused = focused_project()
+        self.assertEqual(focused.lower(), projects[0].lower(), "the first project is not the focused one")
+
+        out = get_data([DESIGNATOR, "NOSUCH1"])
+        self.assertEqual(out.get("project_path", "").lower(), focused.lower(),
+                         f"the result does not name the project read: its keys are {list(out)}")
+        self.assertEqual(list(out)[0], "project_path")
+        self.assertEqual([c["sheet"].lower() for c in out["components"]], [sheets[0].lower()], out)
+        self.assertEqual(out["missing_designators"], ["NOSUCH1"])
+        # None of the designators found: the project is still named
+        out = get_data(["NOSUCH1"])
+        self.assertEqual(out["components"], [], out)
+        self.assertEqual(out.get("project_path", "").lower(), focused.lower(), out)
 
 
 if __name__ == "__main__":

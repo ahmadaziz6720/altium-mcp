@@ -1,11 +1,12 @@
-"""Unit tests for get_schematic_data's answer when the script found no
-component (A67 (g)), the bridge faked. No Altium.
+"""Unit tests for get_schematic_data's answer, the bridge faked: the message
+when the script found no component (A67 (g)) and the project named at the
+result's top (A142). No Altium.
 
 Run from server/:  python -m unittest tests.test_schematic_data_message -v
 
 What the script reads in Altium (the focused project, its sheets and how many
 are open) is checked live in tests/test_live_schematic_data_message.py; here
-the message made from what the script reports.
+the result made from what the script reports.
 """
 import asyncio
 import json
@@ -56,11 +57,24 @@ class NoSchematicDataTest(unittest.TestCase):
         for empty in ([], "", None):
             self.assertEqual(get(empty), {"error": "No schematic data found"}, repr(empty))
 
-    def test_components_are_answered_as_before(self):
+    def test_an_empty_read_names_the_project_at_the_top(self):
+        out = get({"project_path": "P.PrjPcb", "schematic_sheets": 1, "sheets_open": 0})
+        self.assertEqual(list(out), ["project_path", "error"])
+        self.assertEqual(out["project_path"], "P.PrjPcb")
+
+    def test_components_come_after_the_project_read(self):
         sheet = [{"designator": "R1", "sheet": "A.SchDoc"}, {"designator": "C2", "sheet": "A.SchDoc"}]
-        out = get(sheet, ("R1", "X9"))
-        self.assertEqual(out["components"], [sheet[0]])
-        self.assertEqual(out["missing_designators"], ["X9"])
+        read = {"project_path": "C:\\Work\\A.PrjPcb", "components": sheet}
+        for result in (read, json.dumps(read)):
+            out = get(result, ("R1", "X9"))
+            self.assertEqual(list(out), ["project_path", "components", "missing_designators"])
+            self.assertEqual(out["project_path"], read["project_path"])
+            self.assertEqual(out["components"], [sheet[0]])
+            self.assertEqual(out["missing_designators"], ["X9"])
+
+    def test_no_designator_found_still_names_the_project(self):
+        out = get({"project_path": "P.PrjPcb", "components": [{"designator": "R1"}]}, ("X9",))
+        self.assertEqual(out, {"project_path": "P.PrjPcb", "components": [], "missing_designators": ["X9"]})
 
 
 if __name__ == "__main__":

@@ -1,12 +1,14 @@
 """Live test of create_footprints_batch given a layer name Altium does not
 know (A128).
 
-String2Layer gives 0, no layer, for a name it does not know ("Mechanical 13"
-for "Mechanical Layer 13", Altium's name, as get_footprint_primitives gives
-it). The batch put the line's object on that layer: a 3D body on no layer was
-counted in models_added with no problem and was gone from the saved file, the
-call reporting success. Each such line is now refused, named in problems, and
-nothing is made for it; the other lines are made as before.
+String2Layer gives 0, no layer, for a name it does not know. The batch put
+the line's object on that layer: a 3D body on no layer was counted in
+models_added with no problem and was gone from the saved file, the call
+reporting success. Since upstream 0.8.1 the name the editor shows for a
+mechanical layer ("Mechanical 13" for "Mechanical Layer 13") and one the
+library gave a layer are looked up too, and are good names. A line with any
+other name is refused, named in problems, and nothing is made for it; the
+other lines are made as before.
 
 See tests/live_altium.py for how to run it. It works on a copy of a footprint
 library of the "Harness Demo MB" example Altium installs (skipped when it is
@@ -30,7 +32,8 @@ if LIVE:
 NAME = "LAYER_NAME_TEST"
 # The lines of the footprint, after FPLIB (line 1) and FOOTPRINT (line 2):
 # (kind, the record after the kind, the layer name it gives or None when the
-# name is good). Each bad name is one String2Layer gives 0 for (probed).
+# name is good). Each bad name is one String2Layer gives 0 for (probed)
+# and no mechanical layer has.
 LINES = [
     ("PAD", "1|-60|0|0|Top Layer|0|0|0|0|0|40|50|2", None),
     ("PAD", "2|60|0|0|Top Layr|0|0|0|0|0|40|50|2", "Top Layr"),
@@ -39,10 +42,10 @@ LINES = [
     ("ARC", "0|0|80|0|360|5|Top Overlay2", "Top Overlay2"),
     ("FILL", "-10|-10|10|10|0|Top Pastee", "Top Pastee"),
     ("VIA", "0|100|30|15|Top Layer|Bottom Layr", "Bottom Layr"),
-    ("REGION", "Mechanical 15|0|-20|-20|20|-20|20|20", "Mechanical 15"),
+    ("REGION", "Mechanical 15|0|-20|-20|20|-20|20|20", None),
     ("TEXT", "0|60|40|6|0|Top Silk|0|0|.Designator", "Top Silk"),
     ("MODEL3D", "{step}|Mechanical Layer 13|0|0|0|0", None),
-    ("MODEL3D", "{step}|Mechanical 13|0|0|0|0", "Mechanical 13"),
+    ("MODEL3D", "{step}|Mechanical 13|0|0|0|0", None),
     ("MODEL3D", "{step}|No Layer|0|0|0|0", "No Layer"),
 ]
 FIRST = 3  # the line number of LINES[0] in the spec file
@@ -123,7 +126,7 @@ class LiveFootprintLayerNamesTest(unittest.TestCase):
 
     def test_the_saved_file_holds_the_bodies_counted(self):
         saved = pcblib_file.body_placements(self.lib, [NAME]).get(NAME, [])
-        self.assertEqual(len(saved), 1, saved)
+        self.assertEqual(len(saved), 2, saved)
         self.assertEqual(self.out.get("models_added"), len(saved), self.out)
 
     def test_each_bad_line_is_named_in_problems(self):

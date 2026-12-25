@@ -140,6 +140,18 @@ class ToolTest(unittest.TestCase):
             self.assertEqual(json.loads(Path(out["full_list"]).read_text(encoding="utf-8")), data)
             self.assertEqual(Path(out["full_list"]).parent, Path(tmp))
 
+    def test_the_suppressed_violations_are_asked_for(self):
+        # The script leaves them out unless asked; the full list keeps them
+        import main
+        sent = []
+
+        async def command(name, params, what):
+            sent.append((name, params))
+            return "ERROR: none"
+        with mock.patch.object(main, "_simple_command", command):
+            asyncio.run(main.get_erc_violations(None))
+        self.assertEqual([(n, p.get("include_suppressed")) for n, p in sent], [("get_erc_violations", True)])
+
     def test_an_error_passes_through(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self.run_tool("ERROR: No project is focused", tmp), "ERROR: No project is focused")

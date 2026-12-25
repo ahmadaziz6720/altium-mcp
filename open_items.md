@@ -12,7 +12,9 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146, A148 to A150.** Sorted 2026-12-25, the entry of 2026-12-25 (the scenario test of the build that merges
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146.** Worked 2026-12-25 after the sort below: A147, A148 and A149
+fixed, in Waiting for the next release's scenario test; A150 not taken, closed.
+Sorted 2026-12-25, the entry of 2026-12-25 (the scenario test of the build that merges
 upstream 0.8.1, `build-20261225-115647`): A136 and A137 held and closed; A147, new (two
 recipes mark every open PCB document modified), A148, new (`replace_component` calls a
 connected net open and leaves a wire stub), A149, new (its `details` name a workspace not
@@ -2195,38 +2197,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - OPEN 2026-12-25
-
-Sorted out of the entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-115647`), point 5. The new pin landed exactly on the far end of a short wire
-from the old pin (wire 100 mil, pin moved 100 mil along it). Reported: `wires_not_moved`,
-"the wire is too short for the move", and the warning "the nets there are open until they
-are reconnected". The net was not open: the pin sits on the junction the wire led to, and
-`compare_netlist` said the same netlist. The old stub stays on the sheet under the new pin;
-`check_schematic` then lists it as a dangling wire and the pin as a pin tap. The call
-reported success. Workaround: `delete_at` the stub.
-
-Proposed: upstream, whose tool it is: that case told apart, the stub removed or named as
-left over, no warning of an open net. Not decided.
-
-### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - OPEN 2026-12-25
-
-Sorted out of the entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-115647`), point 6. The new part came from the `.SchLib` given, and `details`
-carried `workspace` with the old part's library name: it reads as the new item's source. The
-replacement itself was right. Small.
-
-Proposed: upstream, with A148: the field left out when `library` is given. Not decided.
-
-### A150 - `render_sheet` draws a CJK character as an empty box - OPEN 2026-12-25
-
-Sorted out of the entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-115647`), point 7. A CJK character in a parameter is drawn as an empty box;
-Greek, the micro sign and plus-minus are right, and the text on the sheet read back right.
-Reported as success. Small.
-
-Proposed: usage, or not taken, unless a design needs such text. Not decided.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2339,3 +2309,49 @@ three documents marked. The tools run there and passing with no change: `place_v
 goes upstream. Not run: `place_label_block`, whose script sends the same notice, and
 `place_copper` by `layout`. The test is skipped while a board or library not its own is open,
 as the fault would mark it. Not released yet.
+
+### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: the scenario test, then the upstream PR, not sent yet
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 5. The new pin landed exactly on the far end of a short wire
+from the old pin (wire 100 mil, pin moved 100 mil along it). Reported: `wires_not_moved`,
+"the wire is too short for the move", and the warning "the nets there are open until they
+are reconnected". The net was not open: the pin sits on the junction the wire led to, and
+`compare_netlist` said the same netlist. The old stub stays on the sheet under the new pin;
+`check_schematic` then lists it as a dangling wire and the pin as a pin tap. The call
+reported success. Workaround: `delete_at` the stub.
+
+Proposed: upstream, whose tool it is: that case told apart, the stub removed or named as
+left over, no warning of an open net. Not decided.
+
+Fixed in `3d2eaa6`. A wire end that cannot follow its pin is looked at again: where a wire
+with a vertex at the pin's old place touches the new one, the pin is on its wire still, and
+neither `wires_not_moved` nor the warning names it. The stub under it is taken off the sheet
+(only its segment, when the wire goes on from there) and listed in `wires_removed`, when
+nothing is on it and another wire or a pin is at its far end; otherwise the wire is kept and
+listed in `wires_kept` with the reason (a label, port, junction, marker or other pin on it,
+another wire, a corner at the old place, nothing else at its far end). A dry run says the
+same and changes nothing. A pin past its wire's far end is reported as open, as before.
+Live test `tests/test_live_replace_wires.py`, the netlist Altium compiles compared before and
+after each case: 9/9 pass in AD25; on the old script 8 fail, the ninth being the net that is
+open. One Undo brings a shortened wire back, and the saved file has no stub. Of the reasons
+to keep a wire, the label, the other wire and the corner were run live; the port, power
+port, junction, No ERC marker, directive, other pin and nothing at the far end were not, nor
+a mirrored part. The four tests of `test_live_replace_component` pass; offline set
+1058/1058. Not released yet.
+Seen on the way, not changed: a pin that moved with no wire at its old place at all ("no wire
+ends at the pin") gets the same warning of an open net, also when it was on no net.
+
+### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - BUILT 2026-12-25, proof: the scenario test, then the upstream PR, not sent yet
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 6. The new part came from the `.SchLib` given, and `details`
+carried `workspace` with the old part's library name: it reads as the new item's source. The
+replacement itself was right. Small.
+
+Proposed: upstream, with A148: the field left out when `library` is given. Not decided.
+
+Fixed in `3d2eaa6`, with A148: `details` has `workspace` only when the new part came from
+one. Live test `test_no_workspace_named_for_a_part_from_a_file` in
+`tests/test_live_replace_wires.py`: passes in AD25, fails on the old script. A replacement
+from a workspace, which still names it, was not run. Not released yet.

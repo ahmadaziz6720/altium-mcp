@@ -5579,6 +5579,18 @@ scenario test of that build (findings 2026-12-25, point 2), in Altium: a board w
 scope the query compiler cannot compile, opened by script, gave "query compiler error",
 `dialogs_dismissed` 1, title "X2", one picture, recovered at the first attempt.
 
+### A150 - `render_sheet` draws a CJK character as an empty box - DECIDED AGAINST 2026-12-25
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 7. A CJK character in a parameter is drawn as an empty box;
+Greek, the micro sign and plus-minus are right, and the text on the sheet read back right.
+Reported as success. Small.
+
+Proposed: usage, or not taken, unless a design needs such text. Not decided.
+
+Decided 2026-12-25 by the owner: not taken. The text on the sheet itself is right; only
+`render_sheet`'s picture shows the box.
+
 ## Not items
 
 ## Run 2026-11-14

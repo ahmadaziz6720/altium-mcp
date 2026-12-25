@@ -366,8 +366,11 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 - [x] A122: committed 4a0e25e; 127k tokens, 11 min, 34 calls (Sonnet)
 - [x] A151: committed d3118f2; 100k tokens, 7 min, 17 calls (default model)
 - [x] A152 and A153: committed ea314d4; 99k tokens, 5 min, 18 calls (Sonnet)
-- [ ] Group 1: tests and release (build: ); started 2026-12-26 00:20; with `AnswerTest` of `test_live_windows` too (A139)
-- [ ] Group 1: check (session id: ), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
+- [x] Group 1: tests and release (build: `0.8.1-20261226-004526`, commit 7f43846): offline 1075/1075, live
+  53/53 with `AnswerTest` of `test_live_windows` too (A139), one class per call; Altium restarted
+  three times, no project file changed; the listing 230,343 to 230,740 characters; registered in
+  both projects, tag and release page made
+- [ ] Group 1: check (session id: dc98a558-f99d-4ffc-8362-be605c6fd74a, launcher `check_20261226-004526.ps1`, 1,435 MB free after a restart), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
 - [ ] The report
 
 ## Open
@@ -2476,7 +2479,8 @@ pass, and the offline 1060. The module's empty-sheet test first failed on the sa
 a library in front, on its own check that the compile had focused its project, before the
 call under test: its project now has a board, shown before the compile. The change to
 `tests/test_altium_script.py` (the reply's new shape) was not run: it asks for Enter at the
-keyboard. Fixed in the commit that moves it here.
+keyboard. Fixed in `cab306c`,
+released in `build-20261226-004526`.
 
 ### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - BUILT 2026-12-25, proof: the scenario test
 
@@ -2524,8 +2528,8 @@ small example board, a saved hole-size rule with a bad scope, `rules=["Hole Size
 "the compiler's box was left up", with this item's message, `success` false. After: 1/1, the
 filter applied, the report gone, the bad scope still on the board. Offline 1072/1072 (12 new
 in `test_drc`, with A139). Not run after the change: `QueryCompilerDialogTest`, whose setup is
-now a function both classes use (the host was under 450 MB free). Fixed in the commit that
-moves it here.
+now a function both classes use (the host was under 450 MB free). Fixed in `fc963cc`,
+released in `build-20261226-004526`.
 
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: the scenario test
 
@@ -2572,7 +2576,8 @@ hidden from the driver so that it is left open: answered Run DRC, "None is not T
 `success` true with no violation, as a clean board. After: the class 4/4 and `LiveDrcTest` 5/5,
 the folder as before and no report open in Altium. Offline 1072/1072. Not run after the
 change (the host was under 450 MB free): `LiveDrcProjectTest`, and `AnswerTest` in
-`test_live_windows`. Fixed in the commit that moves it here.
+`test_live_windows`. Fixed in `fc963cc`,
+released in `build-20261226-004526`.
 
 ### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - BUILT 2026-12-25, proof: the scenario test
 
@@ -2613,8 +2618,8 @@ as the via, "the board's copper changed", the reply a success with a via of size
 hole 35.4331. After: that class 3 of 3 (every track, arc and via of the board the same
 before and after both refusals; a 24/12 via still placed),
 `test_live_other_documents_unmodified`'s `test_route_path` 1 of 1, offline 1073 of 1073.
-A dry run with a size from the rule still says no via size. Fixed in the commit that moves
-it here.
+A dry run with a size from the rule still says no via size. Fixed in `4a0e25e`,
+released in `build-20261226-004526`.
 
 ### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - BUILT 2026-12-26, proof: the upstream PR, not sent yet
 
@@ -2656,7 +2661,8 @@ the marker on the reason's text. After: 14 of 14 in AD25; for the four the compi
 is the same before and after, the pin is on the net of the other pin its object joins (the
 power port's and the label's by name), and the saved file has no dangling wire there.
 `test_live_replace_component` 4 of 4, offline 1073 of 1073. No description changed. Goes with
-A148's upstream PR. Fixed in the commit that moves it here.
+A148's upstream PR. Fixed in `d3118f2`,
+released in `build-20261226-004526`.
 
 ### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - BUILT 2026-12-26, proof: the upstream PR, not sent yet
 
@@ -2677,7 +2683,8 @@ Fix: the four are null then, and the `note` says the wires are known after a rea
 Before: `test_mirrored_dry_run_gives_spacing_only` failed with `AssertionError: [{'pin': '2',
 'from': [1100.0, 100.0], 'to': [1200.0, 100.0]}] is not None : wires_moved`. After: offline
 1,075 tests OK; live `test_live_replace_component` 4 OK, `test_live_replace_wires` 14 OK.
-Goes upstream in A148's PR. Fixed in the commit that moves it here.
+Goes upstream in A148's PR. Fixed in `ea314d4`,
+released in `build-20261226-004526`.
 
 ### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - BUILT 2026-12-26, proof: the scenario test
 
@@ -2714,4 +2721,5 @@ Decided 2026-12-25 by the run, not the owner: `pins_unchanged` is given as 0 whe
 changed, and left out in a mirrored part's dry run, where every pin is listed, because a count
 is a true value only where the new positions are known.
 
-Fixed in the commit that moves it here.
+Fixed in `ea314d4`,
+released in `build-20261226-004526`.

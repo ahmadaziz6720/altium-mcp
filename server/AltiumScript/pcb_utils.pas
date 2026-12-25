@@ -9235,7 +9235,8 @@ var
     i, Pairs, L, LowL, HighL, Hard : Integer;
     Removed : Boolean;
     Bad    : String;
-    BadVia, SizeFrom, HoleFrom : String;
+    BadVia, SizeFrom, HoleFrom, WasModified : String;
+    AskedSize, AskedHole : Integer;
 begin
     Net := FindBoardNet(Board, NetName);
     if Net = nil then
@@ -9293,6 +9294,7 @@ begin
         Hard := 0;
         Removed := False;
         BadVia := '';
+        WasModified := QueryModifiedFlag(Board);
         // PostProcess must run whatever happens, or Altium's undo stays broken
         PCBServer.PreProcess;
         try
@@ -9361,10 +9363,21 @@ begin
                     if Rule <> nil then SizeFrom := 'routing via style rule ' + Rule.Name
                     else SizeFrom := 'default, no routing via style rule';
                     HoleFrom := SizeFrom;
+                    // The values asked for, not the via's: Altium raises a
+                    // via's size to its hole (A155)
+                    AskedSize := MilsToCoord(20);
+                    AskedHole := MilsToCoord(10);
+                    if Rule <> nil then
+                    begin
+                        AskedSize := Rule.PreferedWidth;
+                        AskedHole := Rule.PreferedHoleWidth;
+                    end;
+                    if ViaSize > 0 then AskedSize := ViaSize;
+                    if ViaHole > 0 then AskedHole := ViaHole;
                     if ViaSize > 0 then SizeFrom := 'via_size argument';
                     if ViaHole > 0 then HoleFrom := 'via_hole argument';
-                    BadVia := 'via_hole ' + QueryNumber(CoordToMils(Via.HoleSize)) + ' mil (' + HoleFrom +
-                              ') is not smaller than its diameter ' + QueryNumber(CoordToMils(Via.Size)) +
+                    BadVia := 'via_hole ' + QueryNumber(CoordToMils(AskedHole)) + ' mil (' + HoleFrom +
+                              ') is not smaller than its diameter ' + QueryNumber(CoordToMils(AskedSize)) +
                               ' mil (' + SizeFrom + '): no fabricator can make such a via';
                 end;
             end;
@@ -9388,9 +9401,14 @@ begin
             PCBServer.PostProcess;
         end;
         // Bring the ratsnest up to date on the net, as place_copper does, or
-        // the lines the route now connects stay drawn. Not after a refused via:
-        // it may split the net's other tracks, and nothing was routed.
-        if BadVia = '' then Board.AnalyzeNet(Net);
+        // the lines the route now connects stay drawn. Net.Rebuild, not
+        // Board.AnalyzeNet: analyzing splits the net's other tracks (A154).
+        // With the route taken off nothing changed: the board's modified flag
+        // is put back as it was found (A155).
+        if Removed then
+            QueryPutModifiedFlag(Board, WasModified)
+        else
+            Net.Rebuild;
         Board.ViewManager_FullUpdate;
         if BadVia <> '' then
             Result := 'ERROR: ' + BadVia + '; nothing was left on the board'

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A154 to A157.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A156, A157.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -397,7 +397,7 @@ No other plugin's hook asked a question at this session's start; the run keeps n
   `check_20261226-004526.ps1`, 1,435 MB free after a restart), its outcome sorted: one run, no
   resume, 11 min, 93 turns, no error; held A142, A138, A122, A151, A152 and A153; A139 not
   covered; new A154 to A157; entry committed f34e8fe
-- [ ] A154 and A155: committed
+- [x] A154 and A155: committed; 113k tokens, 7 min, 23 calls (Sonnet); a placed route split them too
 - [ ] A156 and A157: committed
 - [ ] Group 1 again (2): tests and release (build: ), their own tests the proof, the check not run again
 - [ ] The report
@@ -2355,44 +2355,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A154 - `route_path` with `undo_on_violation` leaves the net's other tracks split and reports the route as taken off again - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
-point 5; the question A122 left open. On a copy of a larger example board (8519 tracks, arcs
-and vias), a ground route in an empty place, refused for its width: 8229 tracks before, 8313
-after, all 84 new ones on that net (279 to 363), arcs and vias the same. Two `PCB:Undo` did
-not take them back. Reported as "taken off again (undo_on_violation)", and the description
-says nothing of it is left: a success with a wrong result. Not met on a small board: a route
-begun in the middle of a track and refused for a short left that net's six tracks and the
-board's counts as they were.
-
-Likely cause, not checked: `GeoRoute` (`pcb_utils.pas`) calls `Board.AnalyzeNet` after every
-route but one refused for its via, so also after one it took off again. `pcb_layout.pas`
-already avoids that call for `Net.Rebuild` (its comment: analyzing removes every connection
-of the net and joined straight track segments).
-
-Proposed: local; the cause confirmed first, then no `AnalyzeNet` after a route that was taken
-off, as A122's refusal has it.
-
-Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
-test its proof, because it is small and in the files this run changed.
-
-### A155 - `route_path`'s refusal of a via with no ring can name a wrong diameter, and one of a rule's values leaves the board marked modified - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
-point 6, small; the refusal itself is right (A122, closed). `via_hole` 22 with the rule's
-diameter 15 says "its diameter 22 mil (routing via style rule ...)"; `via_size` 10 with the
-rule's hole 23.622 says "its diameter 23.622 mil (via_size argument)". Altium seems to raise
-the via's size to its hole, and the message reads the via. A refusal of values from the rule
-also leaves the board marked modified, though nothing was left on it.
-
-Proposed: local; the message names the value asked for (the argument's or the rule's), not
-the via's after Altium raised it; the modified flag is put back as it was found when nothing
-was left on the board.
-
-Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
-test its proof, because it is small and in the files this run changed.
-
 ### A156 - `run_drc`'s `scope_warning` speaks of one rule where several scopes may not compile - OPEN 2026-12-26
 
 Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
@@ -2677,3 +2639,63 @@ Checked 2026-12-26 by the scenario test of build 0.8.1-20261226-004526 (findings
 point 8): held. Two mirrored parts in a dry run: the four wire lists null, the `note` says
 why; the real run then removed the stub of each. It waits for its upstream PR.
 
+### A154 - `route_path` with `undo_on_violation` leaves the net's other tracks split and reports the route as taken off again - BUILT 2026-12-26, proof: its live tests
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 5; the question A122 left open. On a copy of a larger example board (8519 tracks, arcs
+and vias), a ground route in an empty place, refused for its width: 8229 tracks before, 8313
+after, all 84 new ones on that net (279 to 363), arcs and vias the same. Two `PCB:Undo` did
+not take them back. Reported as "taken off again (undo_on_violation)", and the description
+says nothing of it is left: a success with a wrong result. Not met on a small board: a route
+begun in the middle of a track and refused for a short left that net's six tracks and the
+board's counts as they were.
+
+Likely cause, not checked: `GeoRoute` (`pcb_utils.pas`) calls `Board.AnalyzeNet` after every
+route but one refused for its via, so also after one it took off again. `pcb_layout.pas`
+already avoids that call for `Net.Rebuild` (its comment: analyzing removes every connection
+of the net and joined straight track segments).
+
+Proposed: local; the cause confirmed first, then no `AnalyzeNet` after a route that was taken
+off, as A122's refusal has it.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause, confirmed: `Board.AnalyzeNet` in `GeoRoute` splits the net's other tracks. A placed
+route did the same, unsaid: on a fresh copy of the example board a clean route of 3 objects
+took the ground net from 375 tracks, arcs and vias to 462 instead of 378, 47 of the old ones
+gone.
+Fix: `GeoRoute` calls `Net.Rebuild` for a route that stays, and neither for one taken off.
+A live read shows the ratsnest line a placed route connects gone after it. `GeoRoute` had the
+only call of `AnalyzeNet` in `server/AltiumScript`; no other caller is left.
+Before (`LiveRouteTakenOffTest`): taken off, `AssertionError: 459 != 375 : the net's copper
+changed`; placed, `AssertionError: Tuples differ: (462, 47) != (378, 0)`. After: the class's
+5 tests OK, `LiveRouteViaHoleTest` 3 OK, offline 1,075 OK.
+`test_live_other_documents_unmodified` (its `route_path` case) was skipped: it does not run
+while documents that are not its own are open. Fixed in the commit that moves it here.
+
+### A155 - `route_path`'s refusal of a via with no ring can name a wrong diameter, and one of a rule's values leaves the board marked modified - BUILT 2026-12-26, proof: its live tests
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 6, small; the refusal itself is right (A122, closed). `via_hole` 22 with the rule's
+diameter 15 says "its diameter 22 mil (routing via style rule ...)"; `via_size` 10 with the
+rule's hole 23.622 says "its diameter 23.622 mil (via_size argument)". Altium seems to raise
+the via's size to its hole, and the message reads the via. A refusal of values from the rule
+also leaves the board marked modified, though nothing was left on it.
+
+Proposed: local; the message names the value asked for (the argument's or the rule's), not
+the via's after Altium raised it; the modified flag is put back as it was found when nothing
+was left on the board.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause: the message read the via's sizes after Altium had raised its diameter to the hole, and
+adding and removing the route left the document marked modified.
+Fix: the message gives the values asked for (the argument's, else the rule's preferred, else
+the default); when the route was taken off, for a via with no ring or by
+`undo_on_violation`, the modified flag is put back as it was found.
+Before: `via_hole` alone, `AssertionError: 42.433 != 35.4331` (the diameter named);
+`via_size` alone, `AssertionError: 23.622 != 21.622`. After: both OK, the board found
+unmodified left unmodified after each refusal, in `LiveRouteTakenOffTest` (5 OK).
+Fixed in the commit that moves it here.

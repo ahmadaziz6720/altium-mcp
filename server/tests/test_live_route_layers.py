@@ -14,12 +14,13 @@ tool's own output and are checked as such; the board after a real run is
 read from Altium by script.
 """
 import math
+import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board, script, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, modified, open_board, script, tool
 
 if LIVE:
     import main
@@ -258,6 +259,157 @@ ResultText := S;""")
         self.assertTrue(out.get("success"), out)
         vias = copper_of(self.board, ["GND"])[1]
         self.assertEqual(len(vias) - len(before), 1, out)
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(SL1.exists(), f"Altium's example board is not at {SL1}")
+class LiveRouteTakenOffTest(unittest.TestCase):
+    """A route that leaves nothing on the board leaves the net's other tracks
+    and the board's modified flag as they were (A154, A155), and the refusal
+    of a via with no ring names the values asked for (A155)."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="route_off_live_")))
+        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.board = str(tmp / "off.PcbDoc")
+        shutil.copyfile(SL1, cls.board)
+        cls.addClassCleanup(close_all_under, str(tmp))
+        open_board(cls.board)
+
+    def unmark(self):
+        script(f"Client.GetDocumentByPath('{self.board}').SetModified(False);\nResultText := 'ok';")
+        self.assertFalse(modified(self.board))
+
+    def gnd(self):
+        return [line for line in copper_snapshot(self.board) if line.split("|")[1] == "GND"]
+
+    def route(self, **kw):
+        return tool(main.route_path(None, "GND", [-3000, 1000], [[-2900, 1000, "Bottom Layer"], [-2800, 1000]],
+                                    layer="Top Layer", board_path=self.board, **kw))
+
+    def rule_sizes(self):
+        """The preferred diameter and hole of the board's via style rule, mil."""
+        out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    R : IPCB_Rule;
+    S : String;
+Board := PCBServer.GetPCBBoardByPath('{self.board}');
+S := '';
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eRuleObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+R := It.FirstPCBObject;
+while R <> nil do
+begin
+    if (R.RuleKind = eRule_RoutingViaStyle) and R.Enabled then
+        S := S + IntToStr(R.PreferedWidth) + '|' + IntToStr(R.PreferedHoleWidth) + #13#10;
+    R := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""")
+        rules = {line.strip() for line in out.splitlines() if line.strip()}
+        self.assertEqual(len(rules), 1, f"the case needs one via style: {out}")
+        size, hole = rules.pop().split("|")
+        return int(size) / 10000, int(hole) / 10000
+
+    def assert_refused_naming(self, hole, hole_from, size, size_from, **kw):
+        self.unmark()
+        before = self.gnd()
+        out = self.route(width=10, **kw)
+        self.assertFalse(out.get("success"), out)
+        found = re.search(r"via_hole ([\d.]+) mil \((.+?)\) is not smaller than its diameter ([\d.]+) mil \((.+?)\):",
+                          out["error"])
+        self.assertTrue(found, out)
+        self.assertAlmostEqual(float(found[1]), hole, 3, out["error"])
+        self.assertIn(hole_from, found[2])
+        self.assertAlmostEqual(float(found[3]), size, 3, out["error"])
+        self.assertIn(size_from, found[4])
+        self.assertEqual(self.gnd(), before)
+        self.assertFalse(modified(self.board), "the refusal left the board marked modified")
+
+    def test_a_hole_alone_names_the_rules_diameter(self):
+        size, _ = self.rule_sizes()
+        self.assert_refused_naming(size + 7, "via_hole argument", size, "routing via style rule", via_hole=size + 7)
+
+    def test_b_size_alone_names_the_rules_hole(self):
+        _, hole = self.rule_sizes()
+        self.assert_refused_naming(hole, "routing via style rule", hole - 2, "via_size argument", via_size=hole - 2)
+
+    def test_c_a_route_taken_off_leaves_the_nets_tracks(self):
+        self.unmark()
+        before = self.gnd()
+        out = self.route(width=1, undo_on_violation=True)
+        self.assertTrue(out.get("removed_again"), out)
+        after = self.gnd()
+        self.assertEqual(len(after), len(before), "the net's copper changed")
+        self.assertEqual(after, before, "the net's copper changed")
+        self.assertFalse(modified(self.board), "nothing was left, yet the board is marked modified")
+
+    def test_d_a_placed_route_leaves_the_nets_tracks(self):
+        before = self.gnd()
+        out = self.route(width=10, via_size=24, via_hole=12)
+        self.assertTrue(out.get("success"), out)
+        after = self.gnd()
+        added = len(out["tracks"]) + len(out["vias"])
+        lost = [line for line in before if line not in after]
+        self.assertEqual((len(after), len(lost)), (len(before) + added, 0), "the net's other copper changed")
+
+    def connections(self, net):
+        return int(script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Primitive;
+    C : Integer;
+Board := PCBServer.GetPCBBoardByPath('{self.board}');
+C := 0;
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eConnectionObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    if (P.Net <> nil) and (P.Net.Name = '{net}') then C := C + 1;
+    P := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := IntToStr(C);""").strip())
+
+    def test_e_a_placed_route_takes_its_ratsnest_line_away(self):
+        net = "LEDS0"
+        out = tool(main.delete_pcb_objects(None, kinds=["track", "arc", "via"], net=net, board_path=self.board))
+        self.assertTrue(out.get("success"), out)
+        script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    N : IPCB_Net;
+Board := PCBServer.GetPCBBoardByPath('{self.board}');
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eNetObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+N := It.FirstPCBObject;
+while N <> nil do
+begin
+    if N.Name = '{net}' then N.Rebuild;
+    N := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := 'ok';""")
+        lay = tool(main.get_layout(None, area=[-20000, -20000, 20000, 20000], include_pads=True,
+                                   board_path=self.board))
+        pads = [p for p in lay["pads"] if p["net"] == net]
+        before = self.connections(net)
+        self.assertGreater(before, 0, pads)
+        self.assertEqual(len(pads), 2, pads)
+        a, b = (f"{p['designator']}-{p['pad']}" for p in pads)
+        out = tool(main.route_path(None, net, a, [b], width=8, board_path=self.board))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(self.connections(net), before - 1, f"the line the route connects is still drawn: {out}")
 
 
 if __name__ == "__main__":

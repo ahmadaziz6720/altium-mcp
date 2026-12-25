@@ -12,9 +12,14 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146.** Sorted 2026-12-12, the five design sessions' entries of 2026-12-06 (seventh to eleventh, on `build-20261206-133918`): A141, new (a script opening and compiling a project froze Altium, no dialog), A142, new (`get_schematic_data` read the focused project's parts, not the compiled one's, reported as success), A143, new (`get_screenshot`'s `document:` target says no Altium window when it is minimized), A144, new (`render_sheet` draws no parameter set or blanket), A145, new (the automatic snapshot misses a path built from parts), A146, new (the iterator lint warned on a script with no such loop), all for the owner; A63, A65, A69 (a, d, f), A11 and A118 met again, a line in A69 (b) (`set_parameter` sets a Comment); A56's recipe held, closed as it was. The run of
-2026-12-01 is done (2026-12-06), its section moved to `closed_items.md`; A136 and A137,
-fixed in its last steps, wait under Waiting for the next release. Sorted
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A150.** Sorted 2026-12-25, the entry of 2026-12-25 (the scenario test of the build that merges
+upstream 0.8.1, `build-20261225-115647`): A136 and A137 held and closed; A147, new (two
+recipes mark every open PCB document modified), A148, new (`replace_component` calls a
+connected net open and leaves a wire stub), A149, new (its `details` name a workspace not
+used), A150, new (`render_sheet` draws a CJK character as a box), all for the owner; A145
+met again; `replace_component` from a workspace, or on a mirrored or multi-part component,
+not covered. Sorted 2026-12-12, the five design sessions' entries of 2026-12-06 (seventh to eleventh, on `build-20261206-133918`): A141, new (a script opening and compiling a project froze Altium, no dialog), A142, new (`get_schematic_data` read the focused project's parts, not the compiled one's, reported as success), A143, new (`get_screenshot`'s `document:` target says no Altium window when it is minimized), A144, new (`render_sheet` draws no parameter set or blanket), A145, new (the automatic snapshot misses a path built from parts), A146, new (the iterator lint warned on a script with no such loop), all for the owner; A63, A65, A69 (a, d, f), A11 and A118 met again, a line in A69 (b) (`set_parameter` sets a Comment); A56's recipe held, closed as it was. The run of
+2026-12-01 is done (2026-12-06), its section moved to `closed_items.md`. Sorted
 2026-12-06, the sixth entry of 2026-12-06 (the scenario test of group 8's build,
 `build-20261206-133918`): A112, A99, A53 and A37 held and closed, a dialog holding a sandbox
 script closed and named, the iterator and PreProcess/PostProcess lint as built and the
@@ -120,7 +125,7 @@ of the new items are tools missing for schematic and library work; those that re
 with a wrong result are A45, A48, A50, A66 and A71, and A63 (c) and A64 (a) lost work
 silently.
 
-The run of 2026-12-01 is done (2026-12-06): the update to upstream 0.8.0 and eight groups, eleven releases; its section, every step ticked and its report the last step's lines, moved to `closed_items.md`. What it left is filed: A136 and A137 under Waiting for the next release, A138 and A139 for the next run, A121, A122, A125, A130, A133, A134 and A140 for the owner, and the parts of A32, A63, A64, A67, A73 and A100 still open.
+The run of 2026-12-01 is done (2026-12-06): the update to upstream 0.8.0 and eight groups, eleven releases; its section, every step ticked and its report the last step's lines, moved to `closed_items.md`. What it left is filed: A136 and A137, since held and closed, A138 and A139 for the next run, A121, A122, A125, A130, A133, A134 and A140 for the owner, and the parts of A32, A63, A64, A67, A73 and A100 still open.
 
 The owner, 2026-11-22, on the items above: "gw gamau bikin fitur tapi terus2an dan konsumsi
 token tambah gede" (no stream of features that keeps growing token use). Every tool and
@@ -2175,6 +2180,9 @@ names no document by its full path". Two sheets changed with no rollback. Passin
 Proposed by the entry: usage; the note (`nothing_snapshotted_note`) says a path built from
 parts is not seen either. Not decided.
 
+Met again 2026-12-25 (findings 2026-12-25, point 8), build `0.8.1-20261225-115647`: a run that
+saved a library under a path joined from two strings took no snapshot, the same note.
+
 ### A146 - `run_altium_script`'s lint warns of BeginModify inside an iterator loop for a script with no such loop - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 4), build
@@ -2186,6 +2194,62 @@ known.
 
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
+
+### A147 - Two recipes in `docs/recipes.md` mark every open PCB document and PcbLib modified, not only their own board - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 4. Recipe A100 (g) run on one board, reported as success,
+marked four unrelated open documents modified. Isolated on three copies, the flags read
+after each statement: an empty `PreProcess`/`PostProcess` marks none; `Brd.AddPCBObject`
+marks its own board only; `PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast,
+PCBM_BoardRegisteration, A.I_ObjectAddress)` marks every open PCB document and library. The
+object itself is only on its own board. The harm is the next step: a "save all", or a save
+question answered Yes, rewrites files nobody edited.
+With `Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration,
+A.I_ObjectAddress)` in its place only the own board was marked; whether it does all the
+first form does (undo, for one) was not checked.
+A second recipe there has the same line for a region (not run). The server's own scripts
+hold the same call for an added object in 16 places (`pcb_utils.pas`, `pcb_layout.pas`):
+`place_vias` with one via did not mark the witnesses, why is not known, and the other tools
+were not checked.
+
+Proposed: local. First a live test, two other boards or libraries open as witnesses, over
+the tools that add an object (tracks, regions, polygons, rules, footprints), to know
+whether it is the recipes alone; then the recipes on `DispatchMessage` once undo is
+checked, and A100 (g)'s "Proved by" line saying the form with the origin ran (A136). A tool
+that has the fault goes upstream too. Not decided.
+
+### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 5. The new pin landed exactly on the far end of a short wire
+from the old pin (wire 100 mil, pin moved 100 mil along it). Reported: `wires_not_moved`,
+"the wire is too short for the move", and the warning "the nets there are open until they
+are reconnected". The net was not open: the pin sits on the junction the wire led to, and
+`compare_netlist` said the same netlist. The old stub stays on the sheet under the new pin;
+`check_schematic` then lists it as a dangling wire and the pin as a pin tap. The call
+reported success. Workaround: `delete_at` the stub.
+
+Proposed: upstream, whose tool it is: that case told apart, the stub removed or named as
+left over, no warning of an open net. Not decided.
+
+### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 6. The new part came from the `.SchLib` given, and `details`
+carried `workspace` with the old part's library name: it reads as the new item's source. The
+replacement itself was right. Small.
+
+Proposed: upstream, with A148: the field left out when `library` is given. Not decided.
+
+### A150 - `render_sheet` draws a CJK character as an empty box - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 7. A CJK character in a parameter is drawn as an empty box;
+Greek, the micro sign and plus-minus are right, and the text on the sheet read back right.
+Reported as success. Small.
+
+Proposed: usage, or not taken, unless a design needs such text. Not decided.
 
 ## Waiting
 
@@ -2251,99 +2315,3 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
 
-### A136 - Four recipes run by group 8's scenario test say other than they did, and none has its Proved by line - BUILT 2026-12-06, proof: its own test
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 8: the six recipes marked "Proved by: not run yet" in
-`docs/recipes.md`, each run once as written on a copy. Lettered as point 8's parts:
-(a) "A100 (a), (b)": ran, the coordinate right (`46200000`), but the text it prints is
-`4620`, not the `4620.00` the section's "Result" line gives (`FmtNum` drops trailing
-zeros).
-(b) "A100 (e)": ran (a track count), but its premise did not show on this build: right
-after `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96's fix). The
-recipe's text gave the same premise (from 2026-11-14).
-(c) "A100 (g)": ran, the full-circle arc added (count 1 to 2, radius 2.5, width 5, 0 to
-360, read back), but at Altium's absolute (1000, 1000) mil, off a board whose origin lies
-elsewhere: the recipe does not say its coordinates are absolute; `Brd.XOrigin` / `YOrigin`
-added would put it on the board.
-(e) "A114 (a)": ran (a clearance rule's net scope 0 before, 2 after), but it names
-`eNetScope_DifferentNets` as another value: "Undeclared identifier" on AD25. Altium's names
-are `eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet`
-(2) (`eNetScope_SameNet` not tried).
-Held as written: "A64 (d)" (8 (d), A64's Held line) and "A114 (b)" (8 (f), A114's Checked
-line). All six then read "Proved by: not run yet".
-
-Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01, its own
-test (`test_recipes`) its proof, because each is a wording fix of this run's recipes.
-
-Cause: the six recipes were written from the items' records and marked "not run yet"; the
-scenario test ran them and found three wordings that were not what ran (the printed text,
-the arc's absolute position, an undeclared constant), a premise that no longer shows, and
-no line recording the run.
-
-Fix, in `docs/recipes.md` only (no tool description, no server code): (a) A100 (a), (b)'s
-"Result" line reads `46200000|4620`; (b) A100 (e) notes that its premise did not show on
-the build; (c) A100 (g)'s text says its coordinates are absolute, and its arc's centre is
-`Brd.XOrigin + MilsToCoord(1000)` and `Brd.YOrigin + MilsToCoord(1000)` (this form not run:
-its Proved by line says the run was at the absolute position); (e) A114 (a) names AD25's
-three values with their numbers, and that the shorter `...DifferentNets` is undeclared;
-and all six sections' "Proved by" lines now name the scenario test of build
-`0.8.0-20261206-133918` and what it showed.
-
-Test: `tests.test_recipes`, offline, no Altium call (extended by 6 tests, each of which
-lints the file: no `eNetScope_` name outside AD25's three; none of the six left "not run
-yet"; each of the six has a Proved by line naming the build; the numbers' Result line;
-the arc recipe's "absolute" and its origin terms; A100 (e)'s "did not show"). The proof
-comparison of each script with the live test's now leaves the six out, and the check that
-some recipe is "not run yet" went: none is.
-Before, on the old file: 12 tests, 6 failed (11 failures counting the sections), e.g.
-AssertionError: 'Result: `46200000|4620`' not found in "A100 (a), (b) - numbers ... Result:
-`46200000|4620.00` ..."; AssertionError: {'eNetScope_AnyNet', 'eNetScope_SameNet',
-'eNetScope_DifferentNets'} not less than or equal to {'eNetScope_SameNetOnly',
-'eNetScope_AnyNet', 'eNetScope_DifferentNetsOnly'}; AssertionError: '0.8.0-20261206-133918'
-not found in "not run yet. ...". After: the module 12 OK; the offline set of `tests.yml`,
-1018 tests OK.
-
-Decided 2026-12-06 by the run, not the owner: the six recipes the scenario test ran are
-left out of `test_recipes`' match against a live test's script, and the check that some
-recipe still reads "not run yet" is dropped, because the scenario test, named in each
-"Proved by" line, is their proof and no live test runs them. Decided 2026-12-06 by the
-run, not the owner: A100 (g)'s "Proved by" says the check ran the arc at the absolute
-place and that the form with the board's origin was not run, because that is what ran.
-A114 (a)'s text keeps that `eNetScope_SameNet` was not tried, as the check has it.
-
-Fixed in the commit that moves it here; in no release yet (the next build carries it).
-
-### A137 - `run_altium_script`'s `dialogs_dismissed` reads 0 when the query compiler's box was answered - BUILT 2026-12-06, proof: its own test
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 2, in A32 (f)'s own path: a script that only opened a board
-whose saved rule scope Altium's query compiler could not compile gave `error` "query
-compiler error", the box answered and the run recovered at the first attempt, but the
-result's `dialogs_dismissed` read 0 while its `dialog_snapshots` lists the box's picture.
-The error itself was reported; the count says less than what was answered.
-
-Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01: the
-count says what was answered, test first (offline where it can), its own test its proof;
-if the count is by design (the box closed by the recovery, not by the run's watch), the
-item closes as usage with one line why. Because it is small and in A32 (f)'s own path.
-
-Cause: not by design in the item's sense. The run's watch itself answers the box (Cancel,
-`sandbox.answer_dialog`) and lists its picture, then stops watching; the recovery only
-stops the debugger after. But `dismissed`, behind `dialogs_dismissed` and
-`dismissed_dialog_titles`, held only the other boxes the watch closed after 6 s, never the
-script-error box (`... Continue execution?`, or the Error box of a syntax error), so every
-query compiler, compile or run-time error read 0.
-
-Fix, in `server/main.py` (`run_altium_script`'s watch): the error box it answers is added
-to `dismissed`, so the count and the titles name it (`"X2"` for that box). No tool
-description changed; the result grows by the one title.
-
-Test: `tests.test_sandbox.RunScriptErrorBoxCountTest`, offline, Altium faked: the query
-compiler's box comes up after the launch and is answered; the result must say "query
-compiler error", one picture, `dialogs_dismissed` 1 and the title. Before, on the old
-code: AssertionError: 0 != 1 (`dialogs_dismissed` 0, `dismissed_dialog_titles` [],
-`dialog_snapshots` one picture, as the scenario test had it). After: OK; the offline set
-of `tests.yml`, 1019 tests OK. No live check: the offline test reaches the count.
-
-Fixed in the commit that moves it here; in no release yet (the next build carries it).

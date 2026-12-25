@@ -4027,3 +4027,5 @@ Release `0.8.1-20261225-115647`. Small 2-layer board, one sheet, everything on c
 
 Not covered: `replace_component` from a workspace, on a mirrored or multi-part component; a
 part from an Access DbLib; whether a relinked footprint is reported for a replaced part.
+
+Sorted into A147 (4), new; A148 (5), new; A149 (6), new; A150 (7), new; A145 (8), met again. Held: A137 (2); A136 (3). Nothing to file (1): held.

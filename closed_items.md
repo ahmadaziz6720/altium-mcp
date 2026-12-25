@@ -5469,6 +5469,116 @@ Held 2026-12-06: its own offline tests (`test_tool_docs`, `test_sch_edit`), the 
 status named, 30/30 on `8c8255f`, and the offline set 1012/1012 in group 8's pass on build
 0.8.0-20261206-133918, which carries the fix; `test_live_delete_at_one` 1/1 there too.
 
+### A136 - Four recipes run by group 8's scenario test say other than they did, and none has its Proved by line - CLOSED 2026-12-25
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 8: the six recipes marked "Proved by: not run yet" in
+`docs/recipes.md`, each run once as written on a copy. Lettered as point 8's parts:
+(a) "A100 (a), (b)": ran, the coordinate right (`46200000`), but the text it prints is
+`4620`, not the `4620.00` the section's "Result" line gives (`FmtNum` drops trailing
+zeros).
+(b) "A100 (e)": ran (a track count), but its premise did not show on this build: right
+after `run_drc` the board stayed `GetCurrentPCBBoard` (no report opened, A96's fix). The
+recipe's text gave the same premise (from 2026-11-14).
+(c) "A100 (g)": ran, the full-circle arc added (count 1 to 2, radius 2.5, width 5, 0 to
+360, read back), but at Altium's absolute (1000, 1000) mil, off a board whose origin lies
+elsewhere: the recipe does not say its coordinates are absolute; `Brd.XOrigin` / `YOrigin`
+added would put it on the board.
+(e) "A114 (a)": ran (a clearance rule's net scope 0 before, 2 after), but it names
+`eNetScope_DifferentNets` as another value: "Undeclared identifier" on AD25. Altium's names
+are `eNetScope_DifferentNetsOnly` (0), `eNetScope_SameNetOnly` (1) and `eNetScope_AnyNet`
+(2) (`eNetScope_SameNet` not tried).
+Held as written: "A64 (d)" (8 (d), A64's Held line) and "A114 (b)" (8 (f), A114's Checked
+line). All six then read "Proved by: not run yet".
+
+Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01, its own
+test (`test_recipes`) its proof, because each is a wording fix of this run's recipes.
+
+Cause: the six recipes were written from the items' records and marked "not run yet"; the
+scenario test ran them and found three wordings that were not what ran (the printed text,
+the arc's absolute position, an undeclared constant), a premise that no longer shows, and
+no line recording the run.
+
+Fix, in `docs/recipes.md` only (no tool description, no server code): (a) A100 (a), (b)'s
+"Result" line reads `46200000|4620`; (b) A100 (e) notes that its premise did not show on
+the build; (c) A100 (g)'s text says its coordinates are absolute, and its arc's centre is
+`Brd.XOrigin + MilsToCoord(1000)` and `Brd.YOrigin + MilsToCoord(1000)` (this form not run:
+its Proved by line says the run was at the absolute position); (e) A114 (a) names AD25's
+three values with their numbers, and that the shorter `...DifferentNets` is undeclared;
+and all six sections' "Proved by" lines now name the scenario test of build
+`0.8.0-20261206-133918` and what it showed.
+
+Test: `tests.test_recipes`, offline, no Altium call (extended by 6 tests, each of which
+lints the file: no `eNetScope_` name outside AD25's three; none of the six left "not run
+yet"; each of the six has a Proved by line naming the build; the numbers' Result line;
+the arc recipe's "absolute" and its origin terms; A100 (e)'s "did not show"). The proof
+comparison of each script with the live test's now leaves the six out, and the check that
+some recipe is "not run yet" went: none is.
+Before, on the old file: 12 tests, 6 failed (11 failures counting the sections), e.g.
+AssertionError: 'Result: `46200000|4620`' not found in "A100 (a), (b) - numbers ... Result:
+`46200000|4620.00` ..."; AssertionError: {'eNetScope_AnyNet', 'eNetScope_SameNet',
+'eNetScope_DifferentNets'} not less than or equal to {'eNetScope_SameNetOnly',
+'eNetScope_AnyNet', 'eNetScope_DifferentNetsOnly'}; AssertionError: '0.8.0-20261206-133918'
+not found in "not run yet. ...". After: the module 12 OK; the offline set of `tests.yml`,
+1018 tests OK.
+
+Decided 2026-12-06 by the run, not the owner: the six recipes the scenario test ran are
+left out of `test_recipes`' match against a live test's script, and the check that some
+recipe still reads "not run yet" is dropped, because the scenario test, named in each
+"Proved by" line, is their proof and no live test runs them. Decided 2026-12-06 by the
+run, not the owner: A100 (g)'s "Proved by" says the check ran the arc at the absolute
+place and that the form with the board's origin was not run, because that is what ran.
+A114 (a)'s text keeps that `eNetScope_SameNet` was not tried, as the check has it.
+
+Fixed in `65b38f0`, released in `build-20261225-115647`.
+
+Held 2026-12-25: its own offline test (`tests.test_recipes`), the proof its status named,
+in the offline set, 1056/1056 on the merge that build 0.8.1-20261225-115647 carries; and the
+scenario test of that build (findings 2026-12-25, point 3) ran A100 (g) as written now, the
+form its "Proved by" line says was not run: the arc at (1000, 1000) mil from the board's
+origin, on the board, radius 2.5, width 5, 0 to 360. The recipe's line still says that form
+was not run (A147 changes the same recipe).
+
+### A137 - `run_altium_script`'s `dialogs_dismissed` reads 0 when the query compiler's box was answered - CLOSED 2026-12-25
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 2, in A32 (f)'s own path: a script that only opened a board
+whose saved rule scope Altium's query compiler could not compile gave `error` "query
+compiler error", the box answered and the run recovered at the first attempt, but the
+result's `dialogs_dismissed` read 0 while its `dialog_snapshots` lists the box's picture.
+The error itself was reported; the count says less than what was answered.
+
+Decided 2026-12-06 by the run, not the owner: taken into group 8 of Run 2026-12-01: the
+count says what was answered, test first (offline where it can), its own test its proof;
+if the count is by design (the box closed by the recovery, not by the run's watch), the
+item closes as usage with one line why. Because it is small and in A32 (f)'s own path.
+
+Cause: not by design in the item's sense. The run's watch itself answers the box (Cancel,
+`sandbox.answer_dialog`) and lists its picture, then stops watching; the recovery only
+stops the debugger after. But `dismissed`, behind `dialogs_dismissed` and
+`dismissed_dialog_titles`, held only the other boxes the watch closed after 6 s, never the
+script-error box (`... Continue execution?`, or the Error box of a syntax error), so every
+query compiler, compile or run-time error read 0.
+
+Fix, in `server/main.py` (`run_altium_script`'s watch): the error box it answers is added
+to `dismissed`, so the count and the titles name it (`"X2"` for that box). No tool
+description changed; the result grows by the one title.
+
+Test: `tests.test_sandbox.RunScriptErrorBoxCountTest`, offline, Altium faked: the query
+compiler's box comes up after the launch and is answered; the result must say "query
+compiler error", one picture, `dialogs_dismissed` 1 and the title. Before, on the old
+code: AssertionError: 0 != 1 (`dialogs_dismissed` 0, `dismissed_dialog_titles` [],
+`dialog_snapshots` one picture, as the scenario test had it). After: OK; the offline set
+of `tests.yml`, 1019 tests OK. No live check: the offline test reaches the count.
+
+Fixed in `68358db`, released in `build-20261225-115647`.
+
+Held 2026-12-25: its own offline test (`tests.test_sandbox`), the proof its status named,
+in the offline set, 1056/1056 on the merge that build 0.8.1-20261225-115647 carries; and the
+scenario test of that build (findings 2026-12-25, point 2), in Altium: a board whose rule
+scope the query compiler cannot compile, opened by script, gave "query compiler error",
+`dialogs_dismissed` 1, title "X2", one picture, recovered at the first attempt.
+
 ## Not items
 
 ## Run 2026-11-14

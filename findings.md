@@ -3970,3 +3970,60 @@ Release `0.8.0-20261206-133918`.
    the save check.
 
 Sorted into A65 (1), met again; A63 (2), met again; A69 (3), met again. Held: A56 (4), closed.
+
+**2026-12-25: scenario test of the release that merges upstream 0.8.1, with the arc recipe on the board's origin (A136) and the count of answered boxes (A137)**
+
+Release `0.8.1-20261225-115647`. Small 2-layer board, one sheet, everything on copies.
+
+1. Held, each used once: `replace_component` from a `.SchLib` (dry run: sheet and library
+   files and modified flags unchanged, `save` true ignored; three real replacements: unique
+   ID, designator and hidden comment kept, two wire ends moved with their pin, library
+   closed again, `compare_netlist` the same; refused with a clear reason: other pin numbers,
+   a pin pointing another way, unknown symbol, unknown designator). First part placed from a
+   symbol: a unique ID of its own, kept over save and reload. `add_no_erc`: `SuppressAll`
+   on, two markers took three violations of two kinds out of `total`, `suppressed` 23 to
+   26. `add_junction`: default dark red, two `#RRGGBB` read back right, a bad colour refused
+   with nothing done. Text outside ASCII in a script, its result, its log and on the sheet;
+   outside a string refused. File, program, COM and script-process calls refused before
+   Altium, all named with their lines, also with `skip_lint`; the same words in a comment or
+   a string, `List.Append` and `FileExists` not refused. `preview_eco`: none on a clean
+   project; replaced parts matched by unique ID; a pin map swapped to `(1:2),(2:1)` gave the
+   two pads' net changes. `get_erc_violations` still grouped, with `full_list`.
+2. A137, held: a board whose rule scope the query compiler cannot compile, opened by script:
+   "query compiler error", `dialogs_dismissed` 1, title "X2", one picture, recovered at the
+   first attempt.
+3. A136 (c), held: recipe A100 (g) as written now puts the arc at (1000, 1000) mil from the
+   board's origin, on the board, radius 2.5, width 5, 0 to 360. Its Proved by line can say
+   the form with the origin ran.
+4. **Recipe A100 (g) marks every open PCB document and PcbLib modified, not only its own
+   board**, reported as success. Four unrelated documents open and unmodified before the
+   session read modified after it. Isolated on three copies (a board worked on, another board
+   and a `.PcbLib` as witnesses), flags read after each statement: an empty
+   `PreProcess`/`PostProcess` marks none; `Brd.AddPCBObject` marks its own board only;
+   `PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast,
+   PCBM_BoardRegisteration, A.I_ObjectAddress)` marks all three. The arc itself was only on
+   its own board. The danger is the next step: a "save all", or a save question answered Yes,
+   rewrites files nobody edited. With `Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast,
+   PCBM_BoardRegisteration, A.I_ObjectAddress)` in its place only the own board was marked
+   (whether it does all the first form does, undo for one, not checked). Another recipe in
+   `docs/recipes.md` has the same line for a region (not run). `place_vias`, one via, did not
+   mark the witnesses, though the server's own scripts hold the same call; why it differs,
+   and the other tools that hold it, not checked.
+5. `replace_component`, a false warning and a leftover: the new pin landed exactly on the far
+   end of a short wire from the old pin (wire 100 mil, pin moved 100 mil along it).
+   Reported: `wires_not_moved`, "the wire is too short for the move", and the warning "the
+   nets there are open until they are reconnected". The net was not open: the pin sits on the
+   junction the wire led to, and `compare_netlist` said the same netlist. The old stub stays
+   on the sheet, under the new pin; `check_schematic` then lists it as a dangling wire and
+   the pin as a pin tap. Expected: that case told apart, and the stub removed or named as
+   left over. Workaround: `delete_at` the stub.
+6. `replace_component` with `library`: `details` carries `workspace` with the old part's
+   library name, though no workspace was used and the new part came from the file given.
+   Small, but it reads as the new item's source.
+7. `render_sheet` draws a CJK character in a parameter as an empty box; Greek, the micro sign
+   and plus-minus are right. The text on the sheet itself read back right. Small.
+8. A145, met again: a run that saved a library under a path joined from two strings took no
+   snapshot ("names no document by its full path").
+
+Not covered: `replace_component` from a workspace, on a mirrored or multi-part component; a
+part from an Access DbLib; whether a relinked footprint is reported for a replaced part.

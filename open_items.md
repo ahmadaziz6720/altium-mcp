@@ -130,6 +130,9 @@ of the new items are tools missing for schematic and library work; those that re
 with a wrong result are A45, A48, A50, A66 and A71, and A63 (c) and A64 (a) lost work
 silently.
 
+A run is planned, 2026-12-25: seven items in one group (A122, A138, A139, A142, A151 to
+A153), its section just above the open items.
+
 The run of 2026-12-01 is done (2026-12-06): the update to upstream 0.8.0 and eight groups, eleven releases; its section, every step ticked and its report the last step's lines, moved to `closed_items.md`. What it left is filed: A136 and A137, since held and closed, A138 and A139 for the next run, A121, A122, A125, A130, A133, A134 and A140 for the owner, and the parts of A32, A63, A64, A67, A73 and A100 still open.
 
 The owner, 2026-11-22, on the items above: "gw gamau bikin fitur tapi terus2an dan konsumsi
@@ -193,6 +196,175 @@ A10 to A16 come from a review of the tools against a whole design flow (schemati
 missing library parts, ERC; a board with its rules and layer stack; placement; routing,
 DRC; fabrication outputs for an assembly service), not from a session's entry: what the
 flow needs that no tool does (2026-11-12). They are features, not faults.
+
+## Run 2026-12-25
+
+Seven items in one group: four that report success with a wrong result or let one through
+(A142, A139, A122, A151), the message A139 starts from (A138), and two small ones in A151's
+code (A152, A153). Phase 2 unattended after the opening answer, across as many sessions as
+it needs, from the first step not ticked below. The rest of `## Open` is out (*Items*).
+`upstream/main` has no commit `ad25` lacks (fetched 2026-12-25), so no update is in it.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
+  run's: the option that keeps the server's checks honest and its results true, the smaller
+  change when two are equal, written into its item as "Decided <date> by the run, not the
+  owner: ..., because ..." and listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument; a
+  result made smaller by default, not behind a flag. The listing is measured before and
+  after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the venv).
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that
+  finds no way, stays Open with what was tried written into it, its partial code in a stash
+  named for it (`git stash push -m "run 2026-12-25 <code>" -- <files>`), and the run goes
+  on. A permission prompt or a dialog nobody answers is the one thing it cannot pass: it
+  writes where it stood below and stops, the steps that need no Altium going on first.
+- **One subagent per checklist line**, the main session thin; serial, one at a time in the
+  main tree on `ad25`, never beside a live test or the scenario test. Models: Sonnet for
+  A142, A122, and A152 with A153; the default model for A138 with A139, for A151 and for
+  the check's sort. The tests and the release are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-01.md`, read with this run's
+  date and section and the new session's scratchpad in place of the old ones it names.
+  A figure here that disagrees with the code or Altium: the code and Altium win, and it
+  says so.
+- **Altium's restart** is the main session's (`restart_altium.ps1` in the same folder,
+  which hashes the projects' files before and compares them after): when it hangs, when X2
+  is over 2.5 GB, or when the host is under about 450 MB free. Before it, `modflag.py`
+  there lists the modified documents: one that no test made is the owner's, and there is no
+  restart then. The save dialog is answered Save None only when all it lists are the tests'
+  documents.
+- **The group**: the offline tests in full (`.github/workflows/tests.yml`), then live, one
+  class per call in the foreground, `test_live_schematic_data_message`, `test_live_drc`,
+  `test_live_query_compiler_dialog`, `test_live_route_layers`, `test_live_replace_component`
+  and `test_live_replace_wires`, with any new module; the release by `CLAUDE.md`, *Release
+  and run*, steps 1 to 5, registered in every project that registers it (two on 2026-12-25);
+  then the check. At most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
+  the release.
+
+### The check
+
+A headless session in `C:\Users\Ahmad Aziz\Data\Project\claude_altium`, as the backlog
+plugin's `skills/run/check.md` runs it. Under 1.5 GB free, Altium is restarted first, as
+above; still under it, the check starts anyway, written on its line. Altium is started from
+`C:\Program Files\Altium\AD25\X2.EXE` and left to finish loading.
+
+The launcher is `%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after
+`check_20261206-133918.ps1` there (its `-Resume` for a resume), started detached by
+`Start-Process`, for which a permission rule stands. It runs, from the test project,
+`claude -p "<sentence>" --session-id <uuid> --permission-mode auto --allowedTools mcp__altium-mcp --add-dir "C:\Users\Ahmad Aziz\Data\Project\altium-mcp" --output-format json`,
+and ends with an `EXIT <code>` line. The last check of Run 2026-12-01 took 14 minutes.
+
+The sentence: `Uji skenario release <v>-<stamp> (A142, A138, A139, A122, A151, A152, A153),
+menurut reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
+get_project_info, get_board_summary). A142: dua project terbuka dengan designator yang sama,
+yang kedua di-compile sementara board project pertama di depan; apakah hasil
+get_schematic_data menyebut project yang dibaca. A138: run_drc dengan filter rules di salinan
+board yang file tersimpannya punya scope rule yang tidak bisa dikompilasi. A139: kotak lain
+yang muncul saat run_drc, kalau bisa dibuat, dijawab lewat answer_altium_message; filter, ran
+dan report di balasannya, dan file report di folder board. A122: route_path dengan via yang
+lubangnya tidak lebih kecil dari diameternya, dari argumen dan dari rule; isi board
+sesudahnya. A151: replace_component dengan power port, port, atau net label saja di ujung
+wire; netlist sebelum dan sesudah, dan check_schematic. A152: dry run part yang di-mirror.
+A153: dua belas part dalam satu panggilan, ukuran balasannya (dulu 29.000 karakter), dan
+apakah ada yang hilang yang dibutuhkan pembaca. Mesin ini dua monitor: dialog Altium muncul
+di layar laptop. Skenario baru ditulis ke prosedur dengan baseline-nya. Finding ke
+findings.md fork, baris hasil dan pemetaan di prosedur; jangan commit. Tutup semua dokumen
+uji tanpa simpan di akhir. Akhiri dengan laporan sepuluh baris: tiap item lolos atau gagal,
+finding baru.`
+
+What it finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line,
+but A151 and A152, which go with A148's upstream PR: a `Checked` line, still Waiting,
+`proof: the upstream PR, not sent yet`; **a fix not holding**, back under `## Open`, fixed
+and checked again while a round is left; **a new point, small and in these files**, a new
+item, its own test its proof; **a new point needing the owner**, a new Open item for the
+owner.
+
+### Items
+
+- **A142** (Sonnet). `GetSchematicData` (`schematic_utils.pas`) reads `DM_FocusedProject`:
+  its reply gains the project's path, and `get_schematic_data` (`main.py`) gives it as
+  `project_path` at the top of the result, components found or not. The description says in
+  one line that the focused project is read, and that `focus_document` changes it. Test to
+  start from: two projects open that share a designator, the second compiled, the first
+  one's board in front; the result names the first. The empty read's message (A67 (g), A132)
+  stays. Not done: a `project_path` argument, a change of focus.
+- **A138 with A139** (default model). (1) `run_drc` answers the query compiler's box itself:
+  a `#32770` window of Altium's whose text ends in "Continue execution?", while its own
+  check runs, gets Cancel each time it comes, up to a cap; any other box is left as now.
+  The result gives a warning with the box's text: a rule scope did not compile, so that rule
+  cannot be taken as checked; the rule is named only if Altium's text or the board tells
+  which. `pcb_query.watch_errors` answers the same box already. (2) What `run_drc` does with
+  its reply after the bridge (`ran`, the filters, `report`, the report's files and document
+  removed) becomes a function of its own, and a `run_drc` left waiting on another message
+  has its reply go through it in `answer_altium_message`, both where the button is pressed
+  and where the listing finds the reply in. The dialog driver ends with the first call, so
+  `ran` is judged again then, never assumed. Test to start from: A138's saved bad scope with
+  `rules=` given (`test_live_query_compiler_dialog` makes such a board); offline, a waiting
+  `run_drc` reply answered. Files: `main.py`, `drc.py`, `altium_messages.py`.
+- **A122** (Sonnet). `route_path` refuses a via whose hole is not smaller than its diameter,
+  with both values and where each came from. Both given: refused before Altium, a dry run
+  too, as `_route_params` (`main.py`) and `pcb_edit.changes` do for other tools. From the
+  board's via style rule, or one of each: `GeoRoute` (`pcb_utils.pas`) knows them only once
+  the via is on the board, so the route is taken off again in the same undo step, nothing
+  left. Test to start from: a copy board whose rule prefers a hole as large as the via; the
+  board's vias counted by script before and after. A dry run does not read the rule: its
+  plan says no via size, as now.
+- **A151** (default model). A probe first: a power port, a port, and a net label, each alone
+  right on a pin's end, compiled; which of them holds the net. Those that do count at the
+  stub's far end as a wire or a pin does (`HeldThere`), and the stub is removed; those that
+  do not are kept, the reason naming what is there. Found for none: A151 stays Open, what
+  was tried written into it. Test to start from: a power port alone at the far end in
+  `test_live_replace_wires`, the netlist the same before and after, the saved file with no
+  dangling wire. File: `schematic_utils.pas`.
+- **A152 with A153** (Sonnet; offline but for one live pass), after A151. In
+  `sch_edit.replace_report`: the four wire lists null in a mirrored part's dry run (A152).
+  Else an empty list is left out; a pin with the same place, direction and name is only
+  counted (`pins_unchanged`); `pin_spacing` gives only the pairs that changed,
+  `spacing_changed` staying; `shown_texts` only the texts in `overlapping_texts`. No warning
+  goes. The description's lines on them (`main.py`, `edit_schematic`) follow, no longer than
+  now. Test to start from: `test_sch_edit`'s cases, and the size of a reply for a part of
+  ten pins, one moved, before and after.
+- **Out of this run**: every other open item, among them those marked for the next run (A31
+  to A34, A39, A43), as the owner agreed to these seven; the upstream PRs of A1, A2, A7,
+  A148 and A149, which wait for the owner's word.
+
+### Lessons
+
+- Run 2026-12-01's *Lessons* (`closed_items.md`) hold: read what a tool did from Altium or
+  the saved file, not from its result; a costly setup once per class; every document a test
+  made closed unsaved, none left without a path; a fix's live tests once, after it is whole.
+- This machine has two monitors: Altium's dialogs come up on the laptop's screen.
+
+### Opening answer
+
+The owner, 2026-12-25, in one question of four:
+
+- Grants: "Semua, fase 2 sesi baru", the option that read: "Commit per item, push ad25,
+  folder release + venv, daftar ulang altium-mcp di semua project yang memakainya (sekarang
+  clove sorter dan claude_altium), tag build-*, halaman release di fork, uji skenario
+  headless (claude -p, di-stop/resume kalau macet), commit entry uji skenario tanpa nanya,
+  restart X2.EXE kalau hang atau memori kurang (dokumen lo yang belum disimpan: tidak
+  di-restart), dialog simpan dijawab Save None hanya untuk dokumen buatan tes. Satu subagent
+  per item. Tanpa PR."
+- A138, A139: "Cancel otomatis + balasan dirapikan".
+- A142: "Sebut project di hasil". Turned down: a `project_path` argument.
+- Extras: A153 and A152, both taken.
+
+No other plugin's hook asked a question at this session's start; the run keeps no timer.
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [ ] A142: committed
+- [ ] A138 and A139: committed
+- [ ] A122: committed
+- [ ] A151: committed
+- [ ] A152 and A153: committed
+- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] The report
 
 ## Open
 
@@ -2008,6 +2180,10 @@ via no fabricator can make went in silently.
 Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
 whichever way the values came. Not decided.
 
+Decided 2026-12-25 in the plan, not the owner: a refusal, not a warning, nothing left on
+the board, because no fabricator can make such a via and other tools here refuse the
+same sizes already. Taken into the run of 2026-12-25.
+
 ### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
@@ -2075,6 +2251,10 @@ Proposed: local; `run_drc`'s message names the box as A32 (f) does (Altium's que
 on a rule scope: fix the scope), and says that `Cancel` lets the check go on. Not decided;
 for the next run.
 
+Decided 2026-12-25 by the owner: `run_drc` presses Cancel on that box itself, and the
+result warns that a rule's scope did not compile, so that rule cannot be taken as
+checked. Taken into the run of 2026-12-25, with A139.
+
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
@@ -2089,6 +2269,10 @@ sliver violations (the filter not applied), with no `ran` and no `report`; the r
 Proposed: local; the reply of a call resumed by `answer_altium_message` goes through the
 tool's own handling (the filter, `ran`, `report`, the report's files removed and its
 document closed). Not decided; for the next run.
+
+Decided 2026-12-25 by the owner: a `run_drc` reply that comes after
+`answer_altium_message` goes through the tool's own handling, as proposed. Taken into
+the run of 2026-12-25, with A138.
 
 ### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - OPEN 2026-12-06
 
@@ -2143,6 +2327,9 @@ be the focused one: here it was not, the other project's board staying in front.
 Proposed by the entry: a `project_path` argument, or the project read named at the
 result's top. Not decided; the owner's word on new arguments (the intro, 2026-11-22) bears
 on it.
+
+Decided 2026-12-25 by the owner: the project read is named in the result; no
+`project_path` argument. Taken into the run of 2026-12-25.
 
 ### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - OPEN 2026-12-12
 
@@ -2213,6 +2400,11 @@ Proposed: local, and in A148's upstream PR: a power port at the far end counts a
 pin there does, once a live test shows that one right on the pin holds the net (not known).
 A port or a net label alone there is the same question. Not decided.
 
+Decided 2026-12-25 in the plan, not the owner: a power port, a port or a net label at the
+far end counts as a wire or a pin does only where the probe shows that one alone on the
+pin holds the net, because a stub removed wrongly opens a net. Taken into the run of
+2026-12-25.
+
 ### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - OPEN 2026-12-25
 
 Sorted out of the second entry of 2026-12-25 (the scenario test of build
@@ -2223,6 +2415,9 @@ Sorted out of the second entry of 2026-12-25 (the scenario test of build
 Proposed: local, and in A148's upstream PR: the four lists null in that case, as the pins'
 new positions are. Not decided.
 
+Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the four lists null in
+that case, as proposed.
+
 ### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - OPEN 2026-12-25
 
 Sorted out of the second entry of 2026-12-25 (the scenario test of build
@@ -2231,6 +2426,12 @@ characters, much of it pins that did not move, text boxes and empty lists. Fine 
 
 Proposed: local: empty lists and pins that did not move left out, or counted, when a call
 replaces several parts; the shown texts' boxes only where two overlap. Not decided.
+
+Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the reply made smaller.
+
+Decided 2026-12-25 in the plan, not the owner: smaller for one part as for several,
+because the token rule (the intro, 2026-11-22) wants a result small by default; what is
+left out is in the run's *Items*.
 
 ## Waiting
 

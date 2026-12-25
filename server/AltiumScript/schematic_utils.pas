@@ -5008,6 +5008,12 @@ begin
                 else if Obj.ObjectId = ePort then
                 begin
                     if PortEndAt(Obj, X, Y, Tol) then Why := 'a port is on it';
+                    if PortEndAt(Obj, TX, TY, Tol) then HeldThere := True;
+                end
+                // One of these alone on a pin's end holds its net, as a port does
+                else if (Obj.ObjectId = eNetLabel) or (Obj.ObjectId = ePowerObject) then
+                begin
+                    if (Abs(Obj.Location.X - TX) <= Tol) and (Abs(Obj.Location.Y - TY) <= Tol) then HeldThere := True;
                 end;
                 Obj := Iterator.NextSchObject;
             end;
@@ -5049,7 +5055,7 @@ begin
             Doc.SchIterator_Destroy(Iterator);
         end;
         if (Why = '') and (not HeldThere) then
-            Why := 'no other wire or pin is at its far end';
+            Why := 'no other wire, pin, port, power port or net label is at its far end';
 
         if Why <> '' then
         begin

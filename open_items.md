@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A152, A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
 `build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
 A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
 lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
@@ -359,8 +359,8 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 - [x] Phase 1: the opening question asked and answered
 - [x] A142: committed cab306c; 124k tokens, 7 min, 34 calls (Sonnet)
 - [x] A138 and A139: committed fc963cc; 222k tokens, 17 min, 42 calls (default model)
-- [x] A122: committed; 127k tokens, 11 min, 34 calls (Sonnet)
-- [ ] A151: committed
+- [x] A122: committed 4a0e25e; 127k tokens, 11 min, 34 calls (Sonnet)
+- [x] A151: committed; 100k tokens, 7 min, 17 calls (default model)
 - [ ] A152 and A153: committed
 - [ ] Group 1: tests and release (build: ); with `AnswerTest` of `test_live_windows` too (A139)
 - [ ] Group 1: check (session id: ), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
@@ -2313,24 +2313,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - OPEN 2026-12-25
-
-Sorted out of the second entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-223905`), point 4. A pin, a 100 mil wire and a ground symbol: the new pin
-lands on the symbol, the wire is kept, "no other wire or pin is at its far end"
-(`wires_kept`). The net is right and nothing is warned, but the wire stays under the pin and
-`check_schematic` lists it as dangling, as in A148's first report. Reported as success.
-Workaround: `delete_at` the wire (not run there).
-
-Proposed: local, and in A148's upstream PR: a power port at the far end counts as a wire or a
-pin there does, once a live test shows that one right on the pin holds the net (not known).
-A port or a net label alone there is the same question. Not decided.
-
-Decided 2026-12-25 in the plan, not the owner: a power port, a port or a net label at the
-far end counts as a wire or a pin does only where the probe shows that one alone on the
-pin holds the net, because a stub removed wrongly opens a net. Taken into the run of
-2026-12-25.
-
 ### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - OPEN 2026-12-25
 
 Sorted out of the second entry of 2026-12-25 (the scenario test of build
@@ -2657,3 +2639,45 @@ before and after both refusals; a 24/12 via still placed),
 `test_live_other_documents_unmodified`'s `test_route_path` 1 of 1, offline 1073 of 1073.
 A dry run with a size from the rule still says no via size. Fixed in the commit that moves
 it here.
+
+### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - BUILT 2026-12-26, proof: the upstream PR, not sent yet
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 4. A pin, a 100 mil wire and a ground symbol: the new pin
+lands on the symbol, the wire is kept, "no other wire or pin is at its far end"
+(`wires_kept`). The net is right and nothing is warned, but the wire stays under the pin and
+`check_schematic` lists it as dangling, as in A148's first report. Reported as success.
+Workaround: `delete_at` the wire (not run there).
+
+Proposed: local, and in A148's upstream PR: a power port at the far end counts as a wire or a
+pin there does, once a live test shows that one right on the pin holds the net (not known).
+A port or a net label alone there is the same question. Not decided.
+
+Decided 2026-12-25 in the plan, not the owner: a power port, a port or a net label at the
+far end counts as a wire or a pin does only where the probe shows that one alone on the
+pin holds the net, because a stub removed wrongly opens a net. Taken into the run of
+2026-12-25.
+
+Probe, live, 2026-12-26: two parts, the same object alone right on a pin's end of each, no
+wire, the project compiled and the netlist read. Each of the three holds the net: with a
+power port and with a net label both pins are on the net it names; with a port, by its left,
+right or lower end, both pins are on one net. Controls: with nothing there, or the ports
+100 mil off the pins, two nets.
+
+Cause: `SettleWireAtPin` (`schematic_utils.pas`) took only a wire or a pin at the stub's far
+end as holding the net. Fix: a power port, a net label, or either end of a port there counts
+too, and the stub is removed.
+
+Decided 2026-12-25 by the run, not the owner: the reason for a stub that is kept says what
+is missing ("no other wire, pin, port, power port or net label is at its far end"), not what
+else is there, because all three objects hold the net and none is left to name; a No ERC
+marker alone there still keeps the wire.
+
+Test: `tests/test_live_replace_wires.py`, five new cases (power port, port by its left end,
+port by its upper end, net label, No ERC marker). Before: 5 of 5 failed, the four stubs in
+`wires_kept` ("Lists differ: [] != [('2', [2600, 6600], [2700, 6600])]" for the power port),
+the marker on the reason's text. After: 14 of 14 in AD25; for the four the compiled netlist
+is the same before and after, the pin is on the net of the other pin its object joins (the
+power port's and the label's by name), and the saved file has no dangling wire there.
+`test_live_replace_component` 4 of 4, offline 1073 of 1073. No description changed. Goes with
+A148's upstream PR. Fixed in the commit that moves it here.

@@ -6,12 +6,15 @@ by one whose pin sits further out, in a running Altium Designer.
   pin, is taken off the sheet where nothing else needs it (only its first
   segment, when the wire goes on), and otherwise kept and named with the
   reason. The netlist is the same either way, compiled by Altium.
+- A power port, a port or a net label alone at the far end holds the net on
+  the pin itself, so that stub is taken off too (A151).
 - A pin that lands past the far end is still reported as open.
 - details names no workspace for a part that came from a .SchLib (A149).
 
 See tests/live_altium.py for how to run it. The symbols and the sheet are the
 test's own, made in a temporary folder and closed unsaved at the end.
 """
+import asyncio
 import shutil
 import tempfile
 import unittest
@@ -21,6 +24,7 @@ from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkout
 
 if LIVE:
     import main
+    import netlist_diff
     import win32api
 
 # Pin 2's connection point is 600 mil right of the origin, 700 on the new one
@@ -35,8 +39,11 @@ PIN|2|B|eElectricPassive|eRotate0|500|0|1|200
 
 # The replaced part of each case: at x 2000, so that its pin 2 goes from
 # x 2600 to 2700, in a row of its own
-ROW = {"U1": 1000, "U2": 1700, "U3": 2400, "U4": 3100, "U5": 3800, "U6": 4500, "U7": 5200, "U8": 5900}
+ROW = {"U1": 1000, "U2": 1700, "U3": 2400, "U4": 3100, "U5": 3800, "U6": 4500, "U7": 5200, "U8": 5900,
+       "U9": 6600, "U10": 7300, "U11": 8000, "U12": 8700, "U13": 9400}
 X, OLD, NEW, FAR = 2000, 2600, 2700, 3000
+# The part of each case whose pin 1 the same power port, port or label holds
+PARTNER = {"U9": "R12", "U10": "R13", "U11": "R14", "U12": "R15"}
 
 
 def wires(lib):
@@ -94,6 +101,29 @@ def wires(lib):
     y = ROW["U8"]
     wire((OLD, y), (NEW, y), (NEW, y + 200), (FAR, y + 200))
     part("R11", FAR + 200, y + 200)
+    # A stub to one object alone, a second one right on another part's pin
+    for designator, partner in PARTNER.items():
+        y = ROW[designator]
+        wire((OLD, y), (NEW, y))
+        part(partner, FAR + 700, y)
+    y, pin = ROW["U9"], FAR + 500
+    for x in (NEW, pin):
+        ops.append({"op": "add_power_port", "x": x, "y": y, "text": "RAIL_A"})
+    # Each port by its left end, and by its right one
+    y = ROW["U10"]
+    for x in (NEW, pin - 300):
+        ops.append({"op": "add_port", "x": x, "y": y, "name": "PORT_A", "width": 300})
+    y = ROW["U11"]
+    for x in (NEW, pin):
+        ops.append({"op": "add_net_label", "x": x, "y": y, "text": "SIG_D"})
+    # A vertical port, by its upper end
+    y = ROW["U12"]
+    for x in (NEW, pin):
+        ops.append({"op": "add_port", "x": x, "y": y - 300, "name": "PORT_B", "width": 300, "style": "top"})
+    # A stub to a No ERC marker, which holds nothing
+    y = ROW["U13"]
+    wire((OLD, y), (NEW, y))
+    ops.append({"op": "add_no_erc", "x": NEW, "y": y})
     return ops
 
 
@@ -140,6 +170,12 @@ class LiveReplaceWiresTest(unittest.TestCase):
         self.assertNotIn("error", out, out)
         return out.get("summary")
 
+    def net_of(self, pin):
+        """The net Altium compiles a pin ("R1-2") on, now."""
+        source, error = asyncio.run(main._bridge_json("get_eco_source", {"project_path": str(self.project)}))
+        self.assertFalse(error)
+        return netlist_diff.from_source(source)[pin]
+
     def wires_at(self, x, y):
         """The vertices, in mil, of each wire with one at x, y."""
         out = script("var Doc : ISch_Document; It : ISch_Iterator; W : ISch_Wire; K : Integer; S : String;\nbegin\n"
@@ -169,6 +205,45 @@ class LiveReplaceWiresTest(unittest.TestCase):
             self.assertEqual([(w["pin"], w["from"], w["to"]) for w in d[where]], [("2", [OLD, y], [NEW, y])], d)
             self.assertEqual(d[other], [])
         return detail
+
+    def check_held_by_one_object(self, designator, net=None):
+        """The stub to a power port, port or net label alone goes, the pin
+        stays on its net, and the saved file has no dangling wire there."""
+        y, partner = ROW[designator], f"{PARTNER[designator]}-1"
+        self.assertEqual(self.net_of(f"{designator}-2"), self.net_of(partner), "the case is drawn wrong")
+        self.check_connected(designator, removed=True)
+        self.assertEqual(self.net_of(f"{designator}-2"), self.net_of(partner), "the net is open")
+        if net:
+            self.assertEqual(self.net_of(partner), net)
+        self.assertEqual(self.wires_at(OLD, y), [], "the stub is left under the new pin")
+        self.check_no_dangling_wire(y)
+
+    def check_no_dangling_wire(self, y):
+        """Saves the sheet and reads the file."""
+        out = tool(main.edit_schematic(None, str(self.sheet), [
+            {"op": "add_junction", "x": 500, "y": y}], save=True))
+        self.assertTrue(out.get("success"), out)
+        issues = tool(main.check_schematic(None, str(self.sheet)))["results"][0]["issues"]
+        dangling = [i for i in issues if i["type"] == "dangling_wire"]
+        self.assertEqual([i for i in dangling if str(y) in str(i)], [], "the stub is in the saved file")
+
+    def test_the_stub_to_a_power_port_is_removed(self):
+        self.check_held_by_one_object("U9", "RAIL_A")
+
+    def test_the_stub_to_a_port_is_removed(self):
+        self.check_held_by_one_object("U10")
+
+    def test_the_stub_to_a_net_label_is_removed(self):
+        self.check_held_by_one_object("U11", "SIG_D")
+
+    def test_the_stub_to_a_ports_other_end_is_removed(self):
+        self.check_held_by_one_object("U12")
+
+    def test_a_stub_to_a_no_erc_marker_is_kept(self):
+        detail = self.check_connected("U13", removed=False)
+        self.assertEqual(detail["wires_kept"][0]["reason"],
+                         "no other wire, pin, port, power port or net label is at its far end")
+        self.assertEqual(len(self.wires_at(OLD, ROW["U13"])), 1)
 
     def test_the_stub_to_a_passing_wire_is_removed(self):
         self.check_connected("U1", removed=True)
@@ -215,12 +290,7 @@ class LiveReplaceWiresTest(unittest.TestCase):
                "RunProcess('Sch:Undo');\nResultText := 'done';")
         self.assertEqual(self.wires_at(OLD, y), whole, "one Undo did not bring the wire back")
         self.replace("U8")
-        out = tool(main.edit_schematic(None, str(self.sheet), [
-            {"op": "add_junction", "x": 500, "y": 500}], save=True))
-        self.assertTrue(out.get("success"), out)
-        issues = tool(main.check_schematic(None, str(self.sheet)))["results"][0]["issues"]
-        dangling = [i for i in issues if i["type"] == "dangling_wire"]
-        self.assertEqual([i for i in dangling if str(y) in str(i)], [], "the stub is in the saved file")
+        self.check_no_dangling_wire(y)
 
     def test_no_workspace_named_for_a_part_from_a_file(self):
         out = tool(main.edit_schematic(None, str(self.sheet), [

@@ -5841,6 +5841,149 @@ the same twelve parts in one call, 29,000 characters before, 22,400 now, about 1
 nothing a reader needs missing (moved pins, wires, reasons, the one warning). Not covered: a
 part with many pins, in Altium. The indentation left in the reply is A105 (i).
 
+### A154 - `route_path` with `undo_on_violation` leaves the net's other tracks split and reports the route as taken off again - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 5; the question A122 left open. On a copy of a larger example board (8519 tracks, arcs
+and vias), a ground route in an empty place, refused for its width: 8229 tracks before, 8313
+after, all 84 new ones on that net (279 to 363), arcs and vias the same. Two `PCB:Undo` did
+not take them back. Reported as "taken off again (undo_on_violation)", and the description
+says nothing of it is left: a success with a wrong result. Not met on a small board: a route
+begun in the middle of a track and refused for a short left that net's six tracks and the
+board's counts as they were.
+
+Likely cause, not checked: `GeoRoute` (`pcb_utils.pas`) calls `Board.AnalyzeNet` after every
+route but one refused for its via, so also after one it took off again. `pcb_layout.pas`
+already avoids that call for `Net.Rebuild` (its comment: analyzing removes every connection
+of the net and joined straight track segments).
+
+Proposed: local; the cause confirmed first, then no `AnalyzeNet` after a route that was taken
+off, as A122's refusal has it.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause, confirmed: `Board.AnalyzeNet` in `GeoRoute` splits the net's other tracks. A placed
+route did the same, unsaid: on a fresh copy of the example board a clean route of 3 objects
+took the ground net from 375 tracks, arcs and vias to 462 instead of 378, 47 of the old ones
+gone.
+Fix: `GeoRoute` calls `Net.Rebuild` for a route that stays, and neither for one taken off.
+A live read shows the ratsnest line a placed route connects gone after it. `GeoRoute` had the
+only call of `AnalyzeNet` in `server/AltiumScript`; no other caller is left.
+Before (`LiveRouteTakenOffTest`): taken off, `AssertionError: 459 != 375 : the net's copper
+changed`; placed, `AssertionError: Tuples differ: (462, 47) != (378, 0)`. After: the class's
+5 tests OK, `LiveRouteViaHoleTest` 3 OK, offline 1,075 OK.
+`test_live_other_documents_unmodified` (its `route_path` case) was skipped: it does not run
+while documents that are not its own are open. Fixed in
+`3e7aa03`, released in `build-20261226-013137`.
+
+Held 2026-12-26: its live tests in `LiveRouteTakenOffTest` with the build's code: the net's
+tracks, arcs and vias the same after a route taken off, and only the route's own added after one
+that stays (the class and `LiveRouteViaHoleTest` 8/8 together, `LiveRouteLayersTest` 3/3).
+The scenario test was not run on this build.
+
+### A155 - `route_path`'s refusal of a via with no ring can name a wrong diameter, and one of a rule's values leaves the board marked modified - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 6, small; the refusal itself is right (A122, closed). `via_hole` 22 with the rule's
+diameter 15 says "its diameter 22 mil (routing via style rule ...)"; `via_size` 10 with the
+rule's hole 23.622 says "its diameter 23.622 mil (via_size argument)". Altium seems to raise
+the via's size to its hole, and the message reads the via. A refusal of values from the rule
+also leaves the board marked modified, though nothing was left on it.
+
+Proposed: local; the message names the value asked for (the argument's or the rule's), not
+the via's after Altium raised it; the modified flag is put back as it was found when nothing
+was left on the board.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause: the message read the via's sizes after Altium had raised its diameter to the hole, and
+adding and removing the route left the document marked modified.
+Fix: the message gives the values asked for (the argument's, else the rule's preferred, else
+the default); when the route was taken off, for a via with no ring or by
+`undo_on_violation`, the modified flag is put back as it was found.
+Before: `via_hole` alone, `AssertionError: 42.433 != 35.4331` (the diameter named);
+`via_size` alone, `AssertionError: 23.622 != 21.622`. After: both OK, the board found
+unmodified left unmodified after each refusal, in `LiveRouteTakenOffTest` (5 OK).
+Fixed in
+`3e7aa03`, released in `build-20261226-013137`.
+
+Held 2026-12-26: its live tests in `LiveRouteTakenOffTest` with the build's code: the values
+asked for named, `via_hole` alone and `via_size` alone, and the board left unmodified.
+The scenario test was not run on this build.
+
+### A156 - `run_drc`'s `scope_warning` speaks of one rule where several scopes may not compile - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 2, small. On a board with 22 rules whose scope does not compile, `run_drc` finished and
+warned of "a rule's scope" and "that rule"; a script opening that board met one box for all
+22. A reader who corrects one takes the rest as checked.
+
+Proposed: local; "at least one rule" in the warning, and the description's line on it the
+same.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause: the warning was written for the one box of one bad scope. Fix: `ScopeBoxes.warning`
+says that at least one rule's scope did not compile, so any rule with such a scope cannot be
+taken as checked. The description's two lines say the same, at the length they had.
+
+Test before, `test_the_compilers_box_is_in_the_result` (`tests/test_drc.py`): "At least one
+rule's scope did not compile" not found in "A rule's scope did not compile, so that rule
+cannot be taken as checked ...". After: offline 1079/1079, and `DrcCompilerBoxTest` 1/1 on
+AD25. Fixed in
+`1190ade`, released in `build-20261226-013137`.
+
+Held 2026-12-26: `test_the_compilers_box_is_in_the_result` (offline 1079/1079) and
+`DrcCompilerBoxTest` in Altium with the build's code. A board with several such scopes was not
+run again.
+The scenario test was not run on this build.
+
+### A157 - `run_drc` can take a report file made up to 2 s before the call as its own check's - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 3, small, near A5 (closed). An earlier `.drc` made just before the call, read-only so
+that Altium could not write its own, was given as this check's `report` (`violations` null,
+`rules` []), with `deleted` and `restored` true; the file itself was intact. From the code:
+`drc.find_report` allows 2 s before the start, and `drc.written_since` is asked only for a
+call resumed after a message (A139).
+
+Proposed: local; only a report written since the check began counts, in every call and not
+only a resumed one.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause: the 2 s came with `run_drc`'s first commit, with no reason recorded; they are slack
+for a file's time lagging the clock (by up to 2 s on FAT), and they let a report made just
+before the call through. Fix: `drc.find_report` takes the folder's state noted before the
+check, and a report that was there counts only when its time or content changed
+(`written_since`), in every call. A result of a check that ran with no report says so in
+`report_note`. On AD25, with the earlier `.drc` read-only, Altium still wrote the `.html`
+page: that page is now removed, or put back, as with a report, and `page_left` says why
+when it cannot be. No description changed for this.
+
+Decided 2026-12-26 by the run, not the owner:
+- The 2 s stay, because a report the check wrote must not be missed, and the noted state is
+  what tells an earlier one apart. Where no state was noted (the board's name not read when
+  the dialog came), the time alone counts, as before.
+- A page written without its report is cleared, because the folder is left as the call found
+  it, and the old code cleared it only by taking the earlier report for its own.
+
+Test before, `test_a_report_made_just_before_the_call_is_not_its_own` in `LiveDrcTest`
+(`tests/test_live_drc.py`), AD25: "'report' unexpectedly found in {..." (`ran` true,
+`violations` null, `rules` [], `deleted` and `restored` true); the offline one in
+`test_drc` failed the same way. The first run after the report fix left the `.html` page
+beside the board. After: `LiveDrcTest` 6/6, `LiveDrcProjectTest` 8/8, `LiveDrcRepourTest`
+4/4, `DrcCompilerBoxTest` 1/1, offline 1079/1079. Fixed in
+`1190ade`, released in `build-20261226-013137`.
+
+Held 2026-12-26: `test_a_report_made_just_before_the_call_is_not_its_own` in `LiveDrcTest`
+(6/6), with `LiveDrcProjectTest` 8/8 and `LiveDrcRepourTest` 4/4, on the build's code.
+The scenario test was not run on this build.
+
 ## Not items
 
 ## Run 2026-11-14
@@ -7763,3 +7906,227 @@ stand where these do not change them):
     `screenshot_fit` 0/2 sejak update belum dicek terhadap itu.
   - Pertanyaan hook yang tidak ditanyakan: hook `core` (pindah sesi) muncul di prompt
     owner tengah run; tidak ditanyakan karena prompt melanjutkan pekerjaan yang sama.
+
+## Run 2026-12-25
+
+Seven items in one group: four that report success with a wrong result or let one through
+(A142, A139, A122, A151), the message A139 starts from (A138), and two small ones in A151's
+code (A152, A153). Phase 2 unattended after the opening answer, across as many sessions as
+it needs, from the first step not ticked below. The rest of `## Open` is out (*Items*).
+`upstream/main` has no commit `ad25` lacks (fetched 2026-12-25), so no update is in it.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
+  run's: the option that keeps the server's checks honest and its results true, the smaller
+  change when two are equal, written into its item as "Decided <date> by the run, not the
+  owner: ..., because ..." and listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument; a
+  result made smaller by default, not behind a flag. The listing is measured before and
+  after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the venv).
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that
+  finds no way, stays Open with what was tried written into it, its partial code in a stash
+  named for it (`git stash push -m "run 2026-12-25 <code>" -- <files>`), and the run goes
+  on. A permission prompt or a dialog nobody answers is the one thing it cannot pass: it
+  writes where it stood below and stops, the steps that need no Altium going on first.
+- **One subagent per checklist line**, the main session thin; serial, one at a time in the
+  main tree on `ad25`, never beside a live test or the scenario test. Models: Sonnet for
+  A142, A122, and A152 with A153; the default model for A138 with A139, for A151 and for
+  the check's sort. The tests and the release are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-01.md`, read with this run's
+  date and section and the new session's scratchpad in place of the old ones it names.
+  A figure here that disagrees with the code or Altium: the code and Altium win, and it
+  says so.
+- **Altium's restart** is the main session's (`restart_altium.ps1` in the same folder,
+  which hashes the projects' files before and compares them after): when it hangs, when X2
+  is over 2.5 GB, or when the host is under about 450 MB free. Before it, `modflag.py`
+  there lists the modified documents: one that no test made is the owner's, and there is no
+  restart then. The save dialog is answered Save None only when all it lists are the tests'
+  documents.
+- **The group**: the offline tests in full (`.github/workflows/tests.yml`), then live, one
+  class per call in the foreground, `test_live_schematic_data_message`, `test_live_drc`,
+  `test_live_query_compiler_dialog`, `test_live_route_layers`, `test_live_replace_component`
+  and `test_live_replace_wires`, with any new module; the release by `CLAUDE.md`, *Release
+  and run*, steps 1 to 5, registered in every project that registers it (two on 2026-12-25);
+  then the check. At most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
+  the release.
+
+### The check
+
+A headless session in `C:\Users\Ahmad Aziz\Data\Project\claude_altium`, as the backlog
+plugin's `skills/run/check.md` runs it. Under 1.5 GB free, Altium is restarted first, as
+above; still under it, the check starts anyway, written on its line. Altium is started from
+`C:\Program Files\Altium\AD25\X2.EXE` and left to finish loading.
+
+The launcher is `%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after
+`check_20261206-133918.ps1` there (its `-Resume` for a resume), started detached by
+`Start-Process`, for which a permission rule stands. It runs, from the test project,
+`claude -p "<sentence>" --session-id <uuid> --permission-mode auto --allowedTools mcp__altium-mcp --add-dir "C:\Users\Ahmad Aziz\Data\Project\altium-mcp" --output-format json`,
+and ends with an `EXIT <code>` line. The last check of Run 2026-12-01 took 14 minutes.
+
+The sentence: `Uji skenario release <v>-<stamp> (A142, A138, A139, A122, A151, A152, A153),
+menurut reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
+get_project_info, get_board_summary). A142: dua project terbuka dengan designator yang sama,
+yang kedua di-compile sementara board project pertama di depan; apakah hasil
+get_schematic_data menyebut project yang dibaca. A138: run_drc dengan filter rules di salinan
+board yang file tersimpannya punya scope rule yang tidak bisa dikompilasi. A139: kotak lain
+yang muncul saat run_drc, kalau bisa dibuat, dijawab lewat answer_altium_message; filter, ran
+dan report di balasannya, dan file report di folder board. A122: route_path dengan via yang
+lubangnya tidak lebih kecil dari diameternya, dari argumen dan dari rule; isi board
+sesudahnya. A151: replace_component dengan power port, port, atau net label saja di ujung
+wire; netlist sebelum dan sesudah, dan check_schematic. A152: dry run part yang di-mirror.
+A153: dua belas part dalam satu panggilan, ukuran balasannya (dulu 29.000 karakter), dan
+apakah ada yang hilang yang dibutuhkan pembaca. Mesin ini dua monitor: dialog Altium muncul
+di layar laptop. Skenario baru ditulis ke prosedur dengan baseline-nya. Finding ke
+findings.md fork, baris hasil dan pemetaan di prosedur; jangan commit. Tutup semua dokumen
+uji tanpa simpan di akhir. Akhiri dengan laporan sepuluh baris: tiap item lolos atau gagal,
+finding baru.`
+
+What it finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line,
+but A151 and A152, which go with A148's upstream PR: a `Checked` line, still Waiting,
+`proof: the upstream PR, not sent yet`; **a fix not holding**, back under `## Open`, fixed
+and checked again while a round is left; **a new point, small and in these files**, a new
+item, its own test its proof; **a new point needing the owner**, a new Open item for the
+owner.
+
+### Items
+
+- **A142** (Sonnet). `GetSchematicData` (`schematic_utils.pas`) reads `DM_FocusedProject`:
+  its reply gains the project's path, and `get_schematic_data` (`main.py`) gives it as
+  `project_path` at the top of the result, components found or not. The description says in
+  one line that the focused project is read, and that `focus_document` changes it. Test to
+  start from: two projects open that share a designator, the second compiled, the first
+  one's board in front; the result names the first. The empty read's message (A67 (g), A132)
+  stays. Not done: a `project_path` argument, a change of focus.
+- **A138 with A139** (default model). (1) `run_drc` answers the query compiler's box itself:
+  a `#32770` window of Altium's whose text ends in "Continue execution?", while its own
+  check runs, gets Cancel each time it comes, up to a cap; any other box is left as now.
+  The result gives a warning with the box's text: a rule scope did not compile, so that rule
+  cannot be taken as checked; the rule is named only if Altium's text or the board tells
+  which. `pcb_query.watch_errors` answers the same box already. (2) What `run_drc` does with
+  its reply after the bridge (`ran`, the filters, `report`, the report's files and document
+  removed) becomes a function of its own, and a `run_drc` left waiting on another message
+  has its reply go through it in `answer_altium_message`, both where the button is pressed
+  and where the listing finds the reply in. The dialog driver ends with the first call, so
+  `ran` is judged again then, never assumed. Test to start from: A138's saved bad scope with
+  `rules=` given (`test_live_query_compiler_dialog` makes such a board); offline, a waiting
+  `run_drc` reply answered. Files: `main.py`, `drc.py`, `altium_messages.py`.
+- **A122** (Sonnet). `route_path` refuses a via whose hole is not smaller than its diameter,
+  with both values and where each came from. Both given: refused before Altium, a dry run
+  too, as `_route_params` (`main.py`) and `pcb_edit.changes` do for other tools. From the
+  board's via style rule, or one of each: `GeoRoute` (`pcb_utils.pas`) knows them only once
+  the via is on the board, so the route is taken off again in the same undo step, nothing
+  left. Test to start from: a copy board whose rule prefers a hole as large as the via; the
+  board's vias counted by script before and after. A dry run does not read the rule: its
+  plan says no via size, as now.
+- **A151** (default model). A probe first: a power port, a port, and a net label, each alone
+  right on a pin's end, compiled; which of them holds the net. Those that do count at the
+  stub's far end as a wire or a pin does (`HeldThere`), and the stub is removed; those that
+  do not are kept, the reason naming what is there. Found for none: A151 stays Open, what
+  was tried written into it. Test to start from: a power port alone at the far end in
+  `test_live_replace_wires`, the netlist the same before and after, the saved file with no
+  dangling wire. File: `schematic_utils.pas`.
+- **A152 with A153** (Sonnet; offline but for one live pass), after A151. In
+  `sch_edit.replace_report`: the four wire lists null in a mirrored part's dry run (A152).
+  Else an empty list is left out; a pin with the same place, direction and name is only
+  counted (`pins_unchanged`); `pin_spacing` gives only the pairs that changed,
+  `spacing_changed` staying; `shown_texts` only the texts in `overlapping_texts`. No warning
+  goes. The description's lines on them (`main.py`, `edit_schematic`) follow, no longer than
+  now. Test to start from: `test_sch_edit`'s cases, and the size of a reply for a part of
+  ten pins, one moved, before and after.
+- **A154 with A155** (Sonnet), found by the check. (1) `route_path` with `undo_on_violation`
+  leaves nothing changed on the net: confirm that `AnalyzeNet` after the route is what splits
+  its other tracks, then leave it out when the route was taken off. (2) The refusal of a via
+  with no ring names the value asked for, the argument's or the rule's, not the via's after
+  Altium raised it, and the board's modified flag is put back as found when nothing was left
+  on it. Test to start from: live, on a copy of Altium's larger example board, the net's
+  tracks counted by script before and after a route taken off by `undo_on_violation`; and the
+  message's values with `via_hole` alone and with `via_size` alone, the flag read before and
+  after. Files: `pcb_utils.pas`, `main.py`.
+- **A156 with A157** (Sonnet), found by the check. (1) `scope_warning` says "at least one
+  rule", and the description's line on it follows, no longer than now. (2) Only a report
+  written since the check began is taken as its own, in every call and not only a resumed one.
+  Test to start from: offline first (`test_drc`), an earlier report made within 2 s before the
+  call and the warning's text; then a live run of `LiveDrcTest` and `DrcCompilerBoxTest`.
+  Files: `drc.py`, `main.py`.
+- **Out of this run**: every other open item, among them those marked for the next run (A31
+  to A34, A39, A43), as the owner agreed to these seven; the upstream PRs of A1, A2, A7,
+  A148 and A149, which wait for the owner's word.
+
+### Lessons
+
+- Run 2026-12-01's *Lessons* (`closed_items.md`) hold: read what a tool did from Altium or
+  the saved file, not from its result; a costly setup once per class; every document a test
+  made closed unsaved, none left without a path; a fix's live tests once, after it is whole.
+- This machine has two monitors: Altium's dialogs come up on the laptop's screen.
+- A live test past its call's timeout goes on in the background: the next one is started only
+  when no `unittest` process is left. Two at once lost a script's reply, and the one left
+  waiting cancelled the other's dialogs (`AnswerTest` 0/4 beside it, 4/4 alone).
+  `LiveRouteLayersTest` takes over 180 s: one or two of its tests per call.
+
+### Opening answer
+
+The owner, 2026-12-25, in one question of four:
+
+- Grants: "Semua, fase 2 sesi baru", the option that read: "Commit per item, push ad25,
+  folder release + venv, daftar ulang altium-mcp di semua project yang memakainya (sekarang
+  clove sorter dan claude_altium), tag build-*, halaman release di fork, uji skenario
+  headless (claude -p, di-stop/resume kalau macet), commit entry uji skenario tanpa nanya,
+  restart X2.EXE kalau hang atau memori kurang (dokumen lo yang belum disimpan: tidak
+  di-restart), dialog simpan dijawab Save None hanya untuk dokumen buatan tes. Satu subagent
+  per item. Tanpa PR."
+- A138, A139: "Cancel otomatis + balasan dirapikan".
+- A142: "Sebut project di hasil". Turned down: a `project_path` argument.
+- Extras: A153 and A152, both taken.
+
+No other plugin's hook asked a question at this session's start; the run keeps no timer.
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [x] A142: committed cab306c; 124k tokens, 7 min, 34 calls (Sonnet)
+- [x] A138 and A139: committed fc963cc; 222k tokens, 17 min, 42 calls (default model)
+- [x] A122: committed 4a0e25e; 127k tokens, 11 min, 34 calls (Sonnet)
+- [x] A151: committed d3118f2; 100k tokens, 7 min, 17 calls (default model)
+- [x] A152 and A153: committed ea314d4; 99k tokens, 5 min, 18 calls (Sonnet)
+- [x] Group 1: tests and release (build: `0.8.1-20261226-004526`, commit 7f43846): offline 1075/1075, live
+  53/53 with `AnswerTest` of `test_live_windows` too (A139), one class per call; Altium restarted
+  three times, no project file changed; the listing 230,343 to 230,740 characters; registered in
+  both projects, tag and release page made
+- [x] Group 1: check (session id: dc98a558-f99d-4ffc-8362-be605c6fd74a, launcher
+  `check_20261226-004526.ps1`, 1,435 MB free after a restart), its outcome sorted: one run, no
+  resume, 11 min, 93 turns, no error; held A142, A138, A122, A151, A152 and A153; A139 not
+  covered; new A154 to A157; entry committed f34e8fe
+- [x] A154 and A155: committed 3e7aa03; 113k tokens, 7 min, 23 calls (Sonnet); a placed route split them too
+- [x] A156 and A157: committed 1190ade; 126k tokens, 12 min, 28 calls (Sonnet)
+- [x] Group 1 again (2): tests and release (build: `0.8.1-20261226-013137`, commit d27cfd7): offline 1079/1079,
+  live 33/33 on the changed code (`test_live_route_layers` 11, `test_live_drc` 20,
+  `test_live_query_compiler_dialog` 2); the listing 230,739 characters; registered in both
+  projects, tag and release page made; their own tests the proof, the check not run again
+- [x] The report
+  - Run 2026-12-25 selesai 2026-12-26, satu sesi fase 2: tujuh item plus empat temuan ujinya,
+    dua release, satu uji skenario.
+  - Closed, lolos uji skenario: A142, A138, A122, A153. Closed dengan tesnya sendiri (ada di
+    `build-20261226-013137`): A154, A155, A156, A157.
+  - Waiting: A151 (`d3118f2`) dan A152 (`ea314d4`), lolos uji skenario, menunggu PR upstream
+    bersama A148 dan A149; A139 (`fc963cc`), tes live-nya lolos, uji skenario tidak bisa
+    memunculkan kotak lain saat `run_drc`, menunggu sesi yang ketemu kotak seperti itu.
+  - Baru, untuk owner: A158 (PR upstream untuk `route_path`), A105 (i) (indentasi balasan).
+  - Keputusan run (baris "Decided ... by the run" di itemnya): A142 deskripsinya tidak
+    menyebut `focus_document`, karena bukan tool; A138 Cancel sejak skrip mulai, paling banyak
+    20 kotak, rule tidak disebut; A139 `ran` true hanya kalau ada report baru, dan buktinya
+    diganti; A122 tanpa `AnalyzeNet` sesudah tolakan; A151 alasan menyebut apa yang tidak ada;
+    A152 dan A153 semua daftar kosong dihilangkan, null tetap; A154 sampai A157 masuk run; A157
+    kelonggaran 2 detik tetap; putaran kedua tanpa uji skenario ulang.
+  - Model sesuai plan, tidak ada yang pindah. Langkah tambahan: A154 dengan A155, A156 dengan
+    A157, dan release putaran kedua.
+  - Release: `0.8.1-20261226-004526` (uji skenario: enam lolos, A139 tidak teruji, empat
+    temuan baru) lalu `0.8.1-20261226-013137`. Listing tool 230,343 lalu 230,739 karakter.
+  - Biaya: subagent item 124k, 222k, 127k, 100k, 99k, 113k dan 126k token (5 sampai 17 menit),
+    sort 131k; uji skenario 11 menit, 93 giliran. Altium di-restart lima kali, tidak ada file
+    project yang berubah.
+  - Tidak dijalankan: kasus `route_path` di `test_live_other_documents_unmodified` sesudah A154
+    (dilewati selama dokumen lain terbuka), dan cek singkat di sesi baru untuk build kedua.
+  - Pertanyaan hook yang tidak ditanyakan: tidak ada.

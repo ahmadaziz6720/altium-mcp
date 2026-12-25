@@ -4029,3 +4029,40 @@ Not covered: `replace_component` from a workspace, on a mirrored or multi-part c
 part from an Access DbLib; whether a relinked footprint is reported for a replaced part.
 
 Sorted into A147 (4), new; A148 (5), new; A149 (6), new; A150 (7), new; A145 (8), met again. Held: A137 (2); A136 (3). Nothing to file (1): held.
+
+**2026-12-25: scenario test of the release that fixes the stub under a replaced part's pin (A148), the `workspace` in its details (A149) and the recipes that marked other PCB documents modified (A147)**
+
+Release `0.8.1-20261225-223905`. Small 2-layer board, one sheet, everything on copies.
+
+1. A148, held. The case it came from (pin moved 100 mil along a 100 mil wire): `wires_removed`
+   names the stub in the dry run and in the real one, no warning, the netlist the same,
+   no dangling wire left in the saved file. Then twelve parts replaced in one call, the
+   netlist compared before and after: the only change was the one part whose pin went past
+   its wire's end, and it alone got the open-net warning. The reasons not run live before,
+   each right: a port, a power port, a junction, a No ERC marker, another pin on the stub,
+   nothing at the far end (`wires_kept`). Also right: a mirrored part (stub removed), a net
+   label exactly on the far end (stub removed, the net keeps its name), two parts facing each
+   other on one 200 mil wire (the first shortens it, the second removes the rest, pin on pin).
+2. A149, held: no `workspace` in `details`, dry run or real, for parts from a `.SchLib`.
+3. A147, held, with another board, a `.PcbLib` and four unrelated PCB documents open as
+   witnesses. A schematic in front: recipe A100 (g) as written (one arc, right place, one
+   Undo takes it back, Redo brings it again) and A114 (b) as written (one rule fewer, the
+   kind's others at priorities 1 to 4). The library in front: a track added to a footprint as
+   A64 (d) says (there after a save and a reload). Each marked its own document only.
+   `place_vias` with `board_path` marked no witness either.
+4. A148, small, a leftover: a stub whose far end has only a power port (pin, 100 mil wire,
+   ground symbol) is kept, "no other wire or pin is at its far end". The net is right and
+   nothing is warned, but the wire stays under the new pin and `check_schematic` lists it as
+   dangling, as in the first report. Expected: removed as for a wire or a pin at the far end,
+   if a power port right on the pin holds the net (not tried). Workaround: `delete_at` the
+   wire (not run here).
+5. A148, small: the dry run of a mirrored part gives `wires_moved`, `wires_not_moved`,
+   `wires_removed` and `wires_kept` all empty, where the real run removed a wire. The `note`
+   says only `pin_spacing` is exact, but an empty list reads as "no wire touched"; null, as
+   the pins' new positions are, would not.
+6. Size: twelve `replace_component` in one call returned 29,000 characters, about 2,400 a
+   part, much of it pins that did not move, text boxes and empty lists. Fine for one part,
+   costly for a batch.
+
+Not covered: `place_label_block` and `place_copper` by `layout` (A147, the old notice); a
+replacement from a workspace, which should still name it (A149); a directive on the stub.

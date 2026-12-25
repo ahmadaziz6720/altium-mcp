@@ -336,6 +336,10 @@ owner.
   the saved file, not from its result; a costly setup once per class; every document a test
   made closed unsaved, none left without a path; a fix's live tests once, after it is whole.
 - This machine has two monitors: Altium's dialogs come up on the laptop's screen.
+- A live test past its call's timeout goes on in the background: the next one is started only
+  when no `unittest` process is left. Two at once lost a script's reply, and the one left
+  waiting cancelled the other's dialogs (`AnswerTest` 0/4 beside it, 4/4 alone).
+  `LiveRouteLayersTest` takes over 180 s: one or two of its tests per call.
 
 ### Opening answer
 
@@ -361,8 +365,8 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 - [x] A138 and A139: committed fc963cc; 222k tokens, 17 min, 42 calls (default model)
 - [x] A122: committed 4a0e25e; 127k tokens, 11 min, 34 calls (Sonnet)
 - [x] A151: committed d3118f2; 100k tokens, 7 min, 17 calls (default model)
-- [x] A152 and A153: committed; 99k tokens, 5 min, 18 calls (Sonnet)
-- [ ] Group 1: tests and release (build: ); with `AnswerTest` of `test_live_windows` too (A139)
+- [x] A152 and A153: committed ea314d4; 99k tokens, 5 min, 18 calls (Sonnet)
+- [ ] Group 1: tests and release (build: ); started 2026-12-26 00:20; with `AnswerTest` of `test_live_windows` too (A139)
 - [ ] Group 1: check (session id: ), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
 - [ ] The report
 

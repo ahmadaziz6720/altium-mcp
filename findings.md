@@ -4068,3 +4068,57 @@ Not covered: `place_label_block` and `place_copper` by `layout` (A147, the old n
 replacement from a workspace, which should still name it (A149); a directive on the stub.
 
 Sorted into A151 (4), new; A152 (5), new; A153 (6), new. Held: A148 (1); A149 (2); A147 (3).
+
+**2026-12-26: scenario test of the release that names the project read (A142), answers the query compiler's box in `run_drc` (A138, A139), refuses a via with no ring (A122) and settles stubs and the reply of `replace_component` (A151 to A153)**
+
+Release `0.8.1-20261226-004526`. A small 2-layer board with one sheet, a second project copied
+from it, and copies of a larger example board; unrelated projects open, none marked modified.
+
+1. A142, held. Two projects with the same designators, the second compiled with
+   `project_path`, the first one's board in front: `get_schematic_data` gave the first as
+   `project_path`, matching each part's sheet, also with no designator found. With the
+   second one's board in front it named the second.
+2. A138, held. A board not yet open, its saved hole-size scope not compiling,
+   `rules=["Hole Size"]`: no box left, `ran` true, `scope_warning`, the filter applied, the
+   report gone from the folder. A second run on the open board was silent, as the warning
+   says. Small: `run_drc` on a board with 22 such rules also finished, but its warning speaks
+   of one rule ("a rule's scope", "that rule"); a script opening that board met one box for
+   all 22. A reader who corrects one takes the rest as checked; "at least one rule" would not
+   mislead.
+3. A139, not tested live: no other box could be raised during `run_drc` from the caller's side.
+   Tried: the 22 bad scopes (no box left over), read-only report files, a pour's `Poured` set
+   false by script (it stayed true), a new track and via over a pour (no repour message). Met
+   on the way, small (near A5): an earlier `.drc` made a few seconds before the call, read-only
+   so that Altium could not write its own, was given as this check's `report` (`violations`
+   null, `rules` []), with `deleted` and `restored` true; the file was intact. From the code:
+   `find_report` allows 2 s before the start, and `written_since` is asked only for a resumed
+   call.
+4. A122, held. Hole equal to and larger than the diameter from the arguments (one a dry run),
+   both from the rule, and one of each: all refused, each value with its source; tracks, arcs,
+   vias and the sum of their coordinates the same before and after.
+5. **`route_path` with `undo_on_violation` leaves the net's other tracks split** (the question
+   A122 left open), reported as "taken off again" and described as "nothing of it is left". On
+   the larger board (8519 tracks, arcs and vias), a ground route in an empty place, refused for
+   its width: tracks 8229 before, 8313 after, all 84 new ones on that net (279 to 363); arcs
+   and vias the same. Two `PCB:Undo` did not take them back. Not on the small board: a route
+   begun in the middle of a track and refused for a short left that net's six tracks and the
+   board's counts as they were. Likely `AnalyzeNet`, as in A122 (not checked).
+6. A122, small: the refusal can name a wrong value. `via_hole` 22 with the rule's diameter 15
+   says "its diameter 22 mil (routing via style rule ...)"; `via_size` 10 with the rule's hole
+   23.622 says "its diameter 23.622 mil (via_size argument)". Altium seems to raise the via's
+   size to its hole, and the message reads the via. The refusal is right. A refusal of values
+   from the rule also leaves the board marked modified, though nothing was left on it.
+7. A151, held. Only a power port, a net label, a port by its left end, a port by its right end
+   (mirrored part) and a power port (mirrored part) at the stub's far end, each net joined to a
+   second part by name: the stub removed in all five, no warning, the netlist the same, no
+   dangling wire there in the saved file. The stubs with something on them were kept, each with
+   its reason.
+8. A152, held: two mirrored parts in a dry run, the four wire lists null, the `note` says why;
+   the real run then removed the stub of each.
+9. A153, held: the same twelve parts in one call, 29,000 characters before, 22,400 now, about
+   1,870 a part. Nothing a reader needs was missing (moved pins, wires, reasons, the one
+   warning). For two-pin parts little could go: about 10,000 of it is indentation, and 5,400
+   the overlapping texts with their boxes, which every part here had.
+
+Not covered: A139's late reply in Altium; A153 on a part with many pins; a replacement from a
+workspace.

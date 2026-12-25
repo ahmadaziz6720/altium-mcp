@@ -5591,6 +5591,63 @@ Proposed: usage, or not taken, unless a design needs such text. Not decided.
 Decided 2026-12-25 by the owner: not taken. The text on the sheet itself is right; only
 `render_sheet`'s picture shows the box.
 
+### A147 - Two recipes in `docs/recipes.md` mark every open PCB document and PcbLib modified, not only their own board - CLOSED 2026-12-25
+
+Sorted out of the entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-115647`), point 4. Recipe A100 (g) run on one board, reported as success,
+marked four unrelated open documents modified. Isolated on three copies, the flags read
+after each statement: an empty `PreProcess`/`PostProcess` marks none; `Brd.AddPCBObject`
+marks its own board only; `PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast,
+PCBM_BoardRegisteration, A.I_ObjectAddress)` marks every open PCB document and library. The
+object itself is only on its own board. The harm is the next step: a "save all", or a save
+question answered Yes, rewrites files nobody edited.
+With `Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration,
+A.I_ObjectAddress)` in its place only the own board was marked; whether it does all the
+first form does (undo, for one) was not checked.
+A second recipe there has the same line for a region (not run). The server's own scripts
+hold the same call for an added object in 16 places (`pcb_utils.pas`, `pcb_layout.pas`):
+`place_vias` with one via did not mark the witnesses, why is not known, and the other tools
+were not checked.
+
+Proposed: local. First a live test, two other boards or libraries open as witnesses, over
+the tools that add an object (tracks, regions, polygons, rules, footprints), to know
+whether it is the recipes alone; then the recipes on `DispatchMessage` once undo is
+checked, and A100 (g)'s "Proved by" line saying the form with the origin ran (A136). A tool
+that has the fault goes upstream too. Not decided.
+
+Fixed in `745bc23`, the recipes only. What marks them is the document in front, found by
+probes on copies with the flags read after each notice: `PCBServer.SendMessageToRobots` with
+`PCBM_BoardRegisteration` marks, beside its own board, the PCB document or library in front;
+with a schematic in front, every open one (a document opened and never shown too); with its
+own board in front, none. That is why `place_vias` marked nothing: a PCB tool brings its
+board in front before its script runs (`FocusBoardByPath`, `FocusBoardForCommand`).
+`Brd.DispatchMessage` marked its own board only in every case.
+Undo does not depend on the notice: an arc added while a schematic was in front was not
+taken back by Undo with either form, and with its board in front it was, with both, Redo and
+a save and reopen holding. So A100 (g) brings its board in front and sends `DispatchMessage`;
+A114 (b) sends `DispatchMessage`, and says that Undo does not bring the rule back (neither
+form, in front or not); A64 (d)'s line on adding a primitive names `DispatchMessage` too (a
+track added so held after a save and a reopen). A114 (a), whose notices are
+`PCBM_BeginModify` and `PCBM_EndModify`, marks its own board only and stays as it was.
+A100 (g)'s "Proved by" line now names a run with the origin (A136).
+Live test `tests/test_live_other_documents_unmodified.py`, a schematic in front and another
+board and a library open: 12/12 pass in AD25; before the fix A100 (g) and A114 (b) fail, all
+three documents marked. The tools run there and passing with no change: `place_vias`,
+`place_copper` (each kind), `place_polygon_pour`, `place_cutout`, `route_track`,
+`route_path`, `create_pcb_rule` (added, replaced, at priority 2), `modify_pcb_objects`,
+`delete_pcb_objects`, `create_footprints_batch` (a body on the footprint shown). So nothing
+goes upstream. Not run: `place_label_block`, whose script sends the same notice, and
+`place_copper` by `layout`. The test is skipped while a board or library not its own is open,
+as the fault would mark it. Released in
+`build-20261225-223905`.
+
+Held 2026-12-25: the scenario test of build 0.8.1-20261225-223905 (findings 2026-12-25,
+second entry, point 3): with another board, a `.PcbLib` and four unrelated PCB documents
+open, recipes A100 (g) and A114 (b) as written, a schematic in front, and a track added to a
+footprint as A64 (d) says, the library in front, each marked its own document only; one Undo
+took the arc back and Redo brought it again. `place_vias` marked no other document either.
+`place_label_block` and `place_copper` by `layout` were not run there.
+
 ## Not items
 
 ## Run 2026-11-14

@@ -4066,3 +4066,5 @@ Release `0.8.1-20261225-223905`. Small 2-layer board, one sheet, everything on c
 
 Not covered: `place_label_block` and `place_copper` by `layout` (A147, the old notice); a
 replacement from a workspace, which should still name it (A149); a directive on the stub.
+
+Sorted into A151 (4), new; A152 (5), new; A153 (6), new. Held: A148 (1); A149 (2); A147 (3).

@@ -12,8 +12,11 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146.** Worked 2026-12-25 after the sort below: A147, A148 and A149
-fixed, in Waiting for the next release's scenario test; A150 not taken, closed.
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+`build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
+A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
+lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
+the owner. A150 not taken by the owner, closed.
 Sorted 2026-12-25, the entry of 2026-12-25 (the scenario test of the build that merges
 upstream 0.8.1, `build-20261225-115647`): A136 and A137 held and closed; A147, new (two
 recipes mark every open PCB document modified), A148, new (`replace_component` calls a
@@ -2197,6 +2200,38 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
+### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - OPEN 2026-12-25
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 4. A pin, a 100 mil wire and a ground symbol: the new pin
+lands on the symbol, the wire is kept, "no other wire or pin is at its far end"
+(`wires_kept`). The net is right and nothing is warned, but the wire stays under the pin and
+`check_schematic` lists it as dangling, as in A148's first report. Reported as success.
+Workaround: `delete_at` the wire (not run there).
+
+Proposed: local, and in A148's upstream PR: a power port at the far end counts as a wire or a
+pin there does, once a live test shows that one right on the pin holds the net (not known).
+A port or a net label alone there is the same question. Not decided.
+
+### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - OPEN 2026-12-25
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 5. `wires_moved`, `wires_not_moved`, `wires_removed` and
+`wires_kept` are all empty, where the real run removed a wire. The `note` says that only
+`pin_spacing` is exact, but an empty list reads as "no wire touched". Small.
+
+Proposed: local, and in A148's upstream PR: the four lists null in that case, as the pins'
+new positions are. Not decided.
+
+### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - OPEN 2026-12-25
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 6. Twelve parts replaced in one call returned 29,000
+characters, much of it pins that did not move, text boxes and empty lists. Fine for one part.
+
+Proposed: local: empty lists and pins that did not move left out, or counted, when a call
+replaces several parts; the shown texts' boxes only where two overlap. Not decided.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2261,56 +2296,7 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
 
-### A147 - Two recipes in `docs/recipes.md` mark every open PCB document and PcbLib modified, not only their own board - BUILT 2026-12-25, proof: the scenario test
-
-Sorted out of the entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-115647`), point 4. Recipe A100 (g) run on one board, reported as success,
-marked four unrelated open documents modified. Isolated on three copies, the flags read
-after each statement: an empty `PreProcess`/`PostProcess` marks none; `Brd.AddPCBObject`
-marks its own board only; `PCBServer.SendMessageToRobots(Brd.I_ObjectAddress, c_Broadcast,
-PCBM_BoardRegisteration, A.I_ObjectAddress)` marks every open PCB document and library. The
-object itself is only on its own board. The harm is the next step: a "save all", or a save
-question answered Yes, rewrites files nobody edited.
-With `Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration,
-A.I_ObjectAddress)` in its place only the own board was marked; whether it does all the
-first form does (undo, for one) was not checked.
-A second recipe there has the same line for a region (not run). The server's own scripts
-hold the same call for an added object in 16 places (`pcb_utils.pas`, `pcb_layout.pas`):
-`place_vias` with one via did not mark the witnesses, why is not known, and the other tools
-were not checked.
-
-Proposed: local. First a live test, two other boards or libraries open as witnesses, over
-the tools that add an object (tracks, regions, polygons, rules, footprints), to know
-whether it is the recipes alone; then the recipes on `DispatchMessage` once undo is
-checked, and A100 (g)'s "Proved by" line saying the form with the origin ran (A136). A tool
-that has the fault goes upstream too. Not decided.
-
-Fixed in `745bc23`, the recipes only. What marks them is the document in front, found by
-probes on copies with the flags read after each notice: `PCBServer.SendMessageToRobots` with
-`PCBM_BoardRegisteration` marks, beside its own board, the PCB document or library in front;
-with a schematic in front, every open one (a document opened and never shown too); with its
-own board in front, none. That is why `place_vias` marked nothing: a PCB tool brings its
-board in front before its script runs (`FocusBoardByPath`, `FocusBoardForCommand`).
-`Brd.DispatchMessage` marked its own board only in every case.
-Undo does not depend on the notice: an arc added while a schematic was in front was not
-taken back by Undo with either form, and with its board in front it was, with both, Redo and
-a save and reopen holding. So A100 (g) brings its board in front and sends `DispatchMessage`;
-A114 (b) sends `DispatchMessage`, and says that Undo does not bring the rule back (neither
-form, in front or not); A64 (d)'s line on adding a primitive names `DispatchMessage` too (a
-track added so held after a save and a reopen). A114 (a), whose notices are
-`PCBM_BeginModify` and `PCBM_EndModify`, marks its own board only and stays as it was.
-A100 (g)'s "Proved by" line now names a run with the origin (A136).
-Live test `tests/test_live_other_documents_unmodified.py`, a schematic in front and another
-board and a library open: 12/12 pass in AD25; before the fix A100 (g) and A114 (b) fail, all
-three documents marked. The tools run there and passing with no change: `place_vias`,
-`place_copper` (each kind), `place_polygon_pour`, `place_cutout`, `route_track`,
-`route_path`, `create_pcb_rule` (added, replaced, at priority 2), `modify_pcb_objects`,
-`delete_pcb_objects`, `create_footprints_batch` (a body on the footprint shown). So nothing
-goes upstream. Not run: `place_label_block`, whose script sends the same notice, and
-`place_copper` by `layout`. The test is skipped while a board or library not its own is open,
-as the fault would mark it. Not released yet.
-
-### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: the scenario test, then the upstream PR, not sent yet
+### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: the upstream PR, not sent yet
 
 Sorted out of the entry of 2026-12-25 (the scenario test of build
 `0.8.1-20261225-115647`), point 5. The new pin landed exactly on the far end of a short wire
@@ -2338,11 +2324,19 @@ open. One Undo brings a shortened wire back, and the saved file has no stub. Of 
 to keep a wire, the label, the other wire and the corner were run live; the port, power
 port, junction, No ERC marker, directive, other pin and nothing at the far end were not, nor
 a mirrored part. The four tests of `test_live_replace_component` pass; offline set
-1058/1058. Not released yet.
+1058/1058. Released in `build-20261225-223905`.
 Seen on the way, not changed: a pin that moved with no wire at its old place at all ("no wire
 ends at the pin") gets the same warning of an open net, also when it was on no net.
 
-### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - BUILT 2026-12-25, proof: the scenario test, then the upstream PR, not sent yet
+Held 2026-12-25: the scenario test of build 0.8.1-20261225-223905 (findings 2026-12-25,
+second entry, point 1): in the case it came from the stub removed, no warning, the netlist
+the same and no dangling wire in the saved file; then twelve parts in one call, the one pin
+that went past its wire's end the only net changed and the only one warned of. Run there for
+the first time, each right: a port, a power port, a junction, a No ERC marker or another pin
+on the stub, nothing at its far end, and a mirrored part. A directive on the stub was not
+run. What is left of it is A151 and A152. Waits for the upstream PR.
+
+### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - BUILT 2026-12-25, proof: the upstream PR, not sent yet
 
 Sorted out of the entry of 2026-12-25 (the scenario test of build
 `0.8.1-20261225-115647`), point 6. The new part came from the `.SchLib` given, and `details`
@@ -2354,4 +2348,8 @@ Proposed: upstream, with A148: the field left out when `library` is given. Not d
 Fixed in `3d2eaa6`, with A148: `details` has `workspace` only when the new part came from
 one. Live test `test_no_workspace_named_for_a_part_from_a_file` in
 `tests/test_live_replace_wires.py`: passes in AD25, fails on the old script. A replacement
-from a workspace, which still names it, was not run. Not released yet.
+from a workspace, which still names it, was not run. Released in `build-20261225-223905`.
+
+Held 2026-12-25: the scenario test of build 0.8.1-20261225-223905 (findings 2026-12-25,
+second entry, point 2): no `workspace` in `details`, in the dry run or the real one, for
+parts from a `.SchLib`. Waits for the upstream PR.

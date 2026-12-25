@@ -16,6 +16,11 @@ answers the Run press with a "Design Rule Check" message (Run DRC, Cancel,
 Repour Polygons and Run DRC) and the check waits on it. drive_dialog presses
 Run DRC: the board is checked as it is, its pours not changed, and the
 outcome says the message was met.
+
+A rule scope Altium's query compiler cannot compile raises its "... Continue
+execution?" box, as the board is opened or as the check runs. ScopeBoxes
+answers each with Cancel, which ends that scope only (OK brings the same box
+back), and the result warns that the rule cannot be taken as checked (A138).
 """
 import asyncio
 import ctypes
@@ -26,6 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
+import pcb_query
 from sandbox import _process_name, _window_text
 
 DIALOG_CLASS = "TDesignRuleCheckForm"
@@ -37,6 +43,11 @@ REPOUR_TITLE = "Design Rule Check"
 REPOUR_RUN = "run drc"
 REPOUR_REPOUR = "repour polygons and run drc"
 REPOUR_CANCEL = "cancel"
+# The query compiler's box, and how many of them one check answers: a name no
+# rule scope knows can fail again for every object tested
+SCOPE_CLASS = "#32770"
+SCOPE_END = "Continue execution?"
+MAX_SCOPE_BOXES = 20
 
 
 def button_key(text: str) -> str:
@@ -51,6 +62,12 @@ def is_repour_prompt(cls: str, title: str, buttons) -> bool:
     keys = {button_key(b) for b in buttons}
     return (cls == REPOUR_CLASS and title.strip() == REPOUR_TITLE
             and REPOUR_RUN in keys and REPOUR_REPOUR in keys)
+
+
+def is_scope_box(cls: str, text: str) -> bool:
+    """Whether a window is the query compiler's box, by its class and the end
+    of its text."""
+    return cls == SCOPE_CLASS and text.strip().endswith(SCOPE_END)
 
 
 def find_dialog() -> Optional[int]:
@@ -251,6 +268,91 @@ async def drive_dialog(outcome: DialogOutcome, progress_file: Path, keep_alive: 
                 pass
             touched = now
         await asyncio.sleep(poll)
+
+
+class ScopeBoxes:
+    """The query compiler's boxes one check met, and their answer."""
+
+    def __init__(self, cap: int = MAX_SCOPE_BOXES):
+        self.cap = cap
+        self.cancelled = 0
+        self.texts: List[str] = []      # each box's text once, without its question
+        self._answering = False
+
+    def handles(self, cls: str, text: str) -> bool:
+        """Whether a window is a box answer() takes care of: not before the
+        check's script runs, nor past the cap (left open then, as any other)."""
+        return self._answering and self.cancelled < self.cap and is_scope_box(cls, text)
+
+    def add(self, text: str) -> None:
+        text = " ".join(text.split())
+        if text.endswith(SCOPE_END):
+            text = text[:-len(SCOPE_END)].strip()
+        if text not in self.texts:
+            self.texts.append(text)
+
+    async def answer(self, poll: float = 0.1, again: float = 2.0) -> None:
+        """Press Cancel on each box as it comes, up to the cap; runs until
+        cancelled by the caller. One still up `again` seconds later is
+        pressed again."""
+        self._answering = True
+        last, at = None, 0.0
+        try:
+            while self.cancelled < self.cap:
+                for hwnd, text, _ in pcb_query._error_dialogs():
+                    now = time.monotonic()
+                    if not is_scope_box(SCOPE_CLASS, text) or (hwnd == last and now - at < again):
+                        continue
+                    self.cancelled += 1
+                    self.add(text)
+                    pcb_query._cancel(hwnd)
+                    last, at = hwnd, now
+                    if self.cancelled >= self.cap:
+                        break
+                await asyncio.sleep(poll)
+        finally:
+            self._answering = False
+
+    def warning(self) -> dict:
+        """{"scope_warning": ...} for the result, or {} when none came."""
+        if not self.texts:
+            return {}
+        return {"scope_warning": (
+            "A rule's scope did not compile, so that rule cannot be taken as checked, whatever the "
+            "violations and the report say of it. Altium's query compiler said: "
+            + "; ".join(f'"{t}"' for t in self.texts)
+            + ". It does not say which rule: get_pcb_rules lists the scopes. It says so once each time the "
+              "board is opened: the next run_drc on the open board is silent about it. Correct the scope, "
+              "then run_drc again.")}
+
+
+@dataclass
+class Check:
+    """One run_drc call: what it asked for, and what was seen of its check
+    before its reply. Kept while the call waits on a message of Altium's, so
+    that the reply read later gets the same handling (A139)."""
+    board_path: str
+    max_violations: int
+    rules: List[str]
+    nets: List[str]
+    area: Optional[list]
+    keep_report: bool
+    started: float = field(default_factory=time.time)
+    outcome: DialogOutcome = field(default_factory=DialogOutcome)
+    boxes: ScopeBoxes = field(default_factory=ScopeBoxes)
+    # What the board's folder held where the report goes, before the check
+    snap: Optional["ReportSnapshot"] = None
+
+    @property
+    def filtered(self) -> bool:
+        return bool(self.rules or self.nets or self.area is not None)
+
+    def answered(self, cls: str, title: str, buttons, text: str, pressed: str) -> None:
+        """A message of this check's that the caller answered."""
+        if is_scope_box(cls, text):
+            self.boxes.add(text)
+        elif is_repour_prompt(cls, title, buttons) and button_key(pressed) == REPOUR_RUN:
+            self.outcome.repour_prompt = True
 
 
 _RULE_RE = re.compile(r"^Processing Rule : (.*)$")
@@ -463,6 +565,19 @@ def _is_left_folder(folder: Path) -> bool:
         return False
     try:
         return all(c.is_file() and _is_left_file(c) for c in folder.iterdir())
+    except OSError:
+        return False
+
+
+def written_since(report: Path, snap: Optional[ReportSnapshot]) -> bool:
+    """Whether a report found is a new one: neither the earlier one `snap`
+    holds nor one an earlier call left. find_report's time alone lets one
+    written just before the call through."""
+    if _is_left_file(report):
+        return False
+    earlier = snap.files.get(_key(report)) if snap is not None else None
+    try:
+        return earlier is None or report.stat().st_mtime_ns != earlier[2]
     except OSError:
         return False
 

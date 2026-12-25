@@ -12,7 +12,9 @@ made for it, are deleted once read, unless keep_report), and a compile
 call leaves no file in it. A21: after copper under a pour was deleted,
 Altium answers the Run press with a "Design Rule Check" message (Run DRC,
 Cancel, Repour Polygons and Run DRC); the check presses Run DRC, leaves the
-pours as they are and says the message was met.
+pours as they are and says the message was met. A139: that message taken for
+one run_drc does not know, so left open: once answer_altium_message has
+answered it, the reply is the tool's own.
 
 See tests/live_altium.py for how to run it. It works on copies of the small
 WiFi board of the "Mini PC" example Altium installs (skipped when it is not
@@ -499,6 +501,50 @@ class LiveDrcRepourTest(unittest.TestCase):
         self.assertEqual(script(POURS % self.board).strip(), pours, "the pours were repoured")
         self.assertTrue(modified(self.board), "the deleted tracks are an unsaved change")
         self.assertTrue(out["board_modified"])
+
+    def left_waiting(self, **kw):
+        """run_drc with its driver blind to the repour message, the one box a
+        check can be made to raise: it is left open, as any other is."""
+        for net in ("NetDS1_2", "NetC39_1"):
+            out = tool(main.delete_pcb_objects(None, kinds=["track", "arc", "via"], net=net,
+                                               board_path=self.board))
+            self.assertGreater(out.get("deleted", 0), 0, out)
+        before = listing(Path(self.board).parent)
+        with mock.patch.object(drc, "is_repour_prompt", return_value=False), \
+                mock.patch.object(drc, "find_repour_prompt", return_value=None):
+            out = tool(main.run_drc(None, board_path=self.board, **kw))
+        self.assertFalse(out["success"], out)
+        self.assertIn("left open", out["error"])
+        self.assertTrue(repour_prompts(), "the message is not up")
+        return before
+
+    def assert_nothing_left(self, before):
+        folder = Path(self.board).parent
+        self.assertEqual(repour_prompts(), [], "the message was left up")
+        self.assertEqual(listing(folder), before, "the call left its report beside the board")
+        self.assertEqual(report_documents(str(folder)), [], "the report is still open in Altium")
+
+    def test_the_reply_after_an_answered_message_is_the_tools(self):
+        # A139: it was the bridge's raw result, the filter not applied
+        before = self.left_waiting(rules=["Clearance"])
+        out = tool(main.answer_altium_message(None, button="Run DRC"))
+        self.assertEqual(out.get("outcome"), "replied", out)
+        reply = out["reply"]
+        self.assertIs(reply.get("ran"), True, out)
+        self.assertEqual(reply["violation_count"], 3, out)
+        self.assertEqual((reply.get("matching_count"), reply["violations"]), (0, []), out)
+        self.assertGreater(reply["report"]["rules_omitted"], 0, out)
+        self.assertIs(reply["report"].get("deleted"), True, out)
+        self.assert_nothing_left(before)
+
+    def test_a_check_cancelled_by_the_answer_did_not_run(self):
+        before = self.left_waiting()
+        out = tool(main.answer_altium_message(None, button="Cancel"))
+        self.assertEqual(out.get("outcome"), "replied", out)
+        self.assertIs(out["reply"].get("ran"), False, out)
+        self.assertIs(out["reply"]["success"], False, out)
+        self.assertNotIn("report", out["reply"], out)
+        self.assert_nothing_left(before)
 
     def test_no_repour_message_no_field(self):
         out = tool(main.run_drc(None, board_path=self.board))

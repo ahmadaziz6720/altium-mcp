@@ -3,6 +3,7 @@
 Run from server/:  python -m unittest tests.test_drc -v
 """
 import asyncio
+import json
 import os
 import sys
 import tempfile
@@ -13,7 +14,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
+import altium_messages  # noqa: E402
 import drc  # noqa: E402
+import main  # noqa: E402
 
 REPORT = """Protel Design System Design Rule Check
 PCB File : C:\\x\\board.PcbDoc
@@ -439,6 +442,228 @@ class RepourPromptTest(unittest.TestCase):
 
     def test_button_key(self):
         self.assertEqual(drc.button_key(" &Run DRC "), "run drc")
+
+
+BOX = ") expected at Line:2, Char:56.\r\nContinue execution?"
+
+
+class ScopeBoxesTest(unittest.TestCase):
+    """A138: the query compiler's box on a rule scope is cancelled by the
+    check, up to a cap, and named in the result."""
+
+    def run_boxes(self, looks, boxes=None, **kw):
+        """answer() over the looks, each the boxes up then as (hwnd, text);
+        returns the boxes object and the windows cancelled."""
+        boxes = boxes or drc.ScopeBoxes()
+        cancelled = []
+        left = iter(looks)
+
+        async def go():
+            task = asyncio.create_task(boxes.answer(poll=0, **kw))
+            for _ in range(len(looks) + 5):
+                await asyncio.sleep(0)
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        with mock.patch.object(drc.pcb_query, "_error_dialogs", lambda: [(h, s, 0) for h, s in next(left, [])]), \
+                mock.patch.object(drc.pcb_query, "_cancel", cancelled.append):
+            asyncio.run(go())
+        return boxes, cancelled
+
+    def test_each_box_is_cancelled_once(self):
+        boxes, cancelled = self.run_boxes([[(1, BOX)], [(1, BOX)], [], [(2, BOX)]])
+        self.assertEqual(cancelled, [1, 2])
+        self.assertEqual(boxes.texts, [") expected at Line:2, Char:56."], "the same text is named once")
+        warning = boxes.warning()["scope_warning"]
+        self.assertIn(") expected at Line:2, Char:56.", warning)
+        self.assertIn("cannot be taken as checked", warning)
+        self.assertNotIn("Continue execution", warning)
+        self.assertIn("once each time the board is opened", warning)
+
+    def test_a_box_that_stays_is_pressed_again(self):
+        self.assertEqual(self.run_boxes([[(1, BOX)]] * 3, again=0)[1], [1, 1, 1])
+
+    def test_past_the_cap_it_is_left(self):
+        boxes, cancelled = self.run_boxes([[(n, BOX)] for n in range(1, 6)], drc.ScopeBoxes(cap=3))
+        self.assertEqual(cancelled, [1, 2, 3])
+        self.assertFalse(boxes.handles("#32770", BOX))
+
+    def test_another_box_is_left(self):
+        boxes, cancelled = self.run_boxes([[(1, "Continue execution? Save first")]])
+        self.assertEqual((cancelled, boxes.warning()), ([], {}))
+        self.assertFalse(drc.is_scope_box("TMessageForm", BOX))
+
+    def test_handled_only_while_the_check_runs(self):
+        # A box open before the check's script runs is not the check's
+        boxes = drc.ScopeBoxes()
+        self.assertFalse(boxes.handles("#32770", BOX))
+        boxes._answering = True
+        self.assertTrue(boxes.handles("#32770", BOX))
+        self.assertFalse(boxes.handles("#32770", "Save changes?"))
+
+
+class RunDrcReplyTest(unittest.TestCase):
+    """run_drc with the bridge faked: its result, and that of a reply that
+    came only after the call ended on a message (A139)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        # The long path, as Altium gives it back
+        self.dir = Path(main.long_path(tmp.name)) / "prj"
+        self.dir.mkdir()
+        self.board = self.dir / "b.PcbDoc"
+        self.board.write_text("board")
+        self.report = self.dir / "Design Rule Check - b.drc"
+        self.response = Path(tmp.name) / "response.json"
+        last_board = Path(tmp.name) / "last_board.txt"
+        last_board.write_text(str(self.board))
+        self.commands = []
+
+        async def acquire(timeout):
+            return True
+        bridge = main.altium_bridge
+        lock = mock.Mock(acquire=acquire)
+        for target, name, value in ((main, "RESPONSE_FILE", self.response),
+                                    (main, "LAST_BOARD_FILE", last_board),
+                                    (main, "_message_picture", lambda m: "p.png"),
+                                    (main.foreground, "ForegroundGuard", lambda f: mock.MagicMock()),
+                                    (drc, "drive_dialog", self.driver),
+                                    (bridge, "_exchange_lock", lock), (bridge, "_waiting", None),
+                                    (bridge, "execute_command", self.execute)):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    async def driver(self, outcome, progress_file, before_press=None):
+        if self.posted:
+            before_press()
+            outcome.seen = outcome.posted = True
+        await asyncio.sleep(60)
+
+    async def execute(self, command, params, handled=None, watcher=None, finish=None, **kw):
+        self.commands.append(command)
+        await asyncio.sleep(0)   # the driver starts
+        if command != "run_drc":
+            return {"success": True, "result": {"success": True}}
+        if self.left is None:
+            self.write_report()
+            for text in self.boxes:
+                with mock.patch.object(drc.pcb_query, "_error_dialogs", lambda: [(1, text, 0)]), \
+                        mock.patch.object(drc.pcb_query, "_cancel"):
+                    task = asyncio.create_task(watcher(asyncio.Event()))
+                    await asyncio.sleep(0.01)
+                    task.cancel()
+            return self.reply()
+        main.altium_bridge._waiting = {"command": command, "request_id": "ab", "mutating": False,
+                                       "hwnd": self.left.hwnd, "finish": finish, "answered": []}
+        return altium_messages.failure(command, [], self.left, None, False)
+
+    posted, left, boxes = True, None, ()
+
+    def write_report(self):
+        self.report.write_text(REPORT)
+        self.report.with_suffix(".html").write_text("page")
+
+    def reply(self, rid="ab"):
+        return {"success": True, "request_id": rid, "result": {
+            "success": True, "board": str(self.board), "violation_count": 2, "violations": [
+                {"rule": "HoleSize", "description": "Hole Size Constraint: (3mm > 2mm) Via"},
+                {"rule": "Sliver", "description": "Minimum Solder Mask Sliver Constraint: (0.1mm < 0.2mm)"}]}}
+
+    def start(self, message=None, **kw):
+        self.left = message
+        return json.loads(asyncio.run(main.run_drc(None, board_path=str(self.board), rules=["Hole Size"], **kw)))
+
+    def answer(self, button="", check_ran=True, up=()):
+        if check_ran:
+            self.write_report()
+        self.response.write_text(json.dumps(self.reply()))
+        looks = [list(up), []]
+        with mock.patch.object(altium_messages, "find", lambda handled=None: looks.pop(0) if looks else []), \
+                mock.patch.object(altium_messages, "press", return_value=True), \
+                mock.patch.object(altium_messages, "_is_window", return_value=False), \
+                mock.patch.object(main.altium_bridge, "_waiting_reply", self.waiting_reply(not up)):
+            return json.loads(asyncio.run(main.answer_altium_message(None, button=button)))
+
+    def waiting_reply(self, there):
+        """The reply is in only once the button was pressed, unless there."""
+        real, asked = main.altium_bridge._waiting_reply, []
+
+        def read():
+            asked.append(1)
+            return real() if there or len(asked) > 1 else None
+        return read
+
+    OTHER = altium_messages.Message(7, "TMessageForm", "Confirm", "", ["&Yes", "&No", "Cancel"])
+
+    def assert_whole(self, out):
+        """The tool's own result: filtered, the report read and removed."""
+        self.assertTrue(out["success"], out)
+        self.assertTrue(out["ran"], out)
+        self.assertEqual((out["matching_count"], [v["rule"] for v in out["violations"]]), (1, ["HoleSize"]))
+        self.assertEqual(out["report"]["rules_omitted"], 3, out["report"])
+        self.assertIs(out["report"]["deleted"], True, out["report"])
+        self.assertEqual([p.name for p in self.dir.iterdir()], ["b.PcbDoc"], "the report was left")
+        self.assertIn("close_report_document", self.commands)
+
+    def test_a_check_with_no_message(self):
+        out = self.start()
+        self.assertTrue(out["ran"], out)
+        self.assertNotIn("scope_warning", out)
+        self.assertNotIn("error", out)
+
+    def test_the_compilers_box_is_in_the_result(self):
+        self.boxes = [BOX]
+        out = self.start()
+        self.assertTrue(out["success"], out)
+        self.assertIn(") expected", out["scope_warning"])
+
+    def test_reply_after_the_button_is_the_tools(self):
+        for posted in (True, False):    # the message came after the dialog, or before it
+            with self.subTest(posted=posted):
+                self.posted, self.commands = posted, []
+                first = self.start(self.OTHER)
+                self.assertFalse(first["success"])
+                self.assertIn("left open", first["error"])
+                out = self.answer("Yes", up=[self.OTHER])
+                self.assertEqual(out["outcome"], "replied", out)
+                self.assertIn("reported success", out["note"])
+                self.assertIsNone(main.altium_bridge._waiting)
+                self.assert_whole(out["reply"])
+
+    def test_reply_found_by_the_listing_is_the_tools(self):
+        self.posted = False
+        self.start(self.OTHER)
+        out = self.answer()
+        self.assertEqual((out["messages"], out["command"]), ([], "run_drc"))
+        self.assert_whole(out["reply"])
+
+    def test_ran_is_judged_again_not_assumed(self):
+        # The Run press was sent, but the answer cancelled the check: no
+        # report, and the reply's violations are not a result
+        self.start(self.OTHER)
+        out = self.answer("Cancel", check_ran=False, up=[self.OTHER])
+        self.assertIs(out["reply"]["ran"], False, out)
+        self.assertIs(out["reply"]["success"], False, out)
+        self.assertNotIn("report", out["reply"])
+        self.assertIn("not known to have run", out["note"])
+
+    def test_an_earlier_report_does_not_show_that_it_ran(self):
+        self.posted = False
+        self.write_report()
+        self.start(self.OTHER)
+        out = self.answer("Cancel", check_ran=False, up=[self.OTHER])
+        self.assertIs(out["reply"]["ran"], False, out)
+        self.assertTrue(self.report.is_file(), "the user's earlier report is gone")
+
+    def test_a_compilers_box_the_caller_answered_is_warned_of(self):
+        self.start(self.OTHER)
+        box = altium_messages.Message(8, "#32770", "X2", BOX, ["OK", "Cancel"])
+        out = self.answer("Cancel", up=[box])
+        self.assertIn(") expected", out["reply"]["scope_warning"], out)
 
 
 class ViolationTest(unittest.TestCase):

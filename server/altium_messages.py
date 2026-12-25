@@ -6,7 +6,8 @@ No tool knew of most of them, so a call waited out the bridge's limit (up to
 30 minutes) and its result, when it came, did not say why. The bridge now
 reads Altium's top-level message windows while it waits:
 
-- one a tool's own driver answers (run_drc's repour message) is left to it;
+- one a tool's own driver answers (run_drc's repour message, and the query
+  compiler's box on a rule scope) is left to it;
 - one with a single OK or Close button is pressed, the command goes on, and
   the call fails naming it, with what the command answered after it;
 - one with choices is left open for the user and the call fails at once
@@ -16,7 +17,8 @@ reads Altium's top-level message windows while it waits:
 The server never answers a message with choices itself; the caller does,
 with answer_altium_message (A29): it lists the open messages, presses the
 button asked for by its caption, and reads back what the command that waited
-on the message then answered.
+on the message then answered, put through the tool's own handling where the
+tool gave execute_command a `finish` (run_drc, A139).
 
 Altium's own message boxes (TMessageForm) draw their text where it cannot be
 read from outside, so each message is kept as a picture too, one per window.

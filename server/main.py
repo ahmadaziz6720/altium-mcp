@@ -517,9 +517,13 @@ class AltiumBridge:
         self._exchange_lock = ExchangeLock(EXCHANGE_DIR / "bridge.lock")
         # The command a call left waiting on an Altium message with choices
         # (A24), for answer_altium_message to read its reply (A29): command,
-        # request_id, mutating, and hwnd of the message it waits on (None
-        # once that is not known)
+        # request_id, mutating, hwnd of the message it waits on (None once
+        # that is not known), finish (execute_command's) and answered, the
+        # (message, caption) pairs answered for it since
         self._waiting: Optional[Dict[str, Any]] = None
+        # execute_command's finish, for the one command running (under the
+        # command lock)
+        self._finish = None
         # The resident bridge (A30), and how many times starting it failed in
         # a row in this server's run (after two, calls launch the script)
         self.resident = resident.Resident(RESIDENT_ROOT)
@@ -564,7 +568,8 @@ class AltiumBridge:
     async def execute_command(self, command: str, params: Dict[str, Any], timeout: float = RESPONSE_TIMEOUT,
                               handled=None,
                               watcher: Optional[Callable[[asyncio.Event], Awaitable[None]]] = None,
-                              leave_altium_in_front: bool = False) -> Dict[str, Any]:
+                              leave_altium_in_front: bool = False,
+                              finish: Optional[Callable[[dict, list], Awaitable[dict]]] = None) -> Dict[str, Any]:
         """Execute a command in Altium via the bridge script.
 
         handled(message) is True for an Altium message the calling tool
@@ -580,6 +585,11 @@ class AltiumBridge:
         seconds to end, else stopped in Altium before the locks are released,
         so the Stop cannot reach the next command's script; the response
         has "aborted": true.
+
+        finish(reply, answered), if given, is what the tool does with a reply
+        that comes only after the call ended waiting on a message: it makes
+        the tool's result of it for answer_altium_message (A139). answered
+        lists the messages answered in between, each (message, caption).
 
         Altium takes the foreground for every command; it is given back to
         whoever had it (foreground_guard.py) unless leave_altium_in_front.
@@ -613,6 +623,7 @@ class AltiumBridge:
                 # foreground, and with it the keyboard, where the user has it,
                 # unless a capture wants Altium in front
                 self._leave_altium_in_front = leave_altium_in_front
+                self._finish = finish
                 with (contextlib.nullcontext() if leave_altium_in_front
                       else foreground.ForegroundGuard(_bring_to_front)):
                     if watcher is None:
@@ -621,6 +632,7 @@ class AltiumBridge:
                         response = await self._execute_watched(command, params, timeout, watcher, handled)
             finally:
                 self._leave_altium_in_front = False
+                self._finish = None
                 self._exchange_lock.release()
         return _lift_failed_result(response)
 
@@ -634,6 +646,14 @@ class AltiumBridge:
         except OSError:
             return None
         return altium_messages.reply_for(text, w["request_id"])
+
+    @staticmethod
+    async def _finished(waited: Dict[str, Any], reply: dict) -> dict:
+        """The reply of the command that waited, as its tool gives it. Runs
+        with no lock held: the tool may call Altium again."""
+        if waited["finish"] is None:
+            return reply
+        return await waited["finish"](_lift_failed_result(reply), waited["answered"])
 
     async def answer_message(self, button: str = "", title: str = "",
                              wait: float = RESPONSE_TIMEOUT) -> Dict[str, Any]:
@@ -662,10 +682,10 @@ class AltiumBridge:
                 out["messages"].append(d)
             reply = self._waiting_reply()
             if reply is not None:
-                out["reply"], out["command"] = reply, w["command"]
+                self._waiting = None
+                out["reply"], out["command"] = await self._finished(w, reply), w["command"]
                 out["note"] = (f"'{w['command']}', which had waited on a message, has replied "
                                f"(reply).")
-                self._waiting = None
             elif not found:
                 out["note"] = "No Altium message is open."
             return out
@@ -684,23 +704,37 @@ class AltiumBridge:
                                  f"s, and the message may be its own. Retry when it has ended, or "
                                  f"answer it in Altium."}
             try:
-                return await self._answer_locked(button, title, wait)
+                failed, m, caption, w, reply, next_message, waited = await self._answer_locked(button, title, wait)
             finally:
                 self._exchange_lock.release()
         finally:
             self._command_lock.release()
+        if failed is not None:
+            return failed
+        if w is None:
+            return altium_messages.after_answer(m, caption, None, None, None, 0, False)
+        if reply is not None:
+            reply = await self._finished(w, reply)
+        return altium_messages.after_answer(m, caption, w["command"], reply, next_message,
+                                            waited, w["mutating"])
 
-    async def _answer_locked(self, button: str, title: str, wait: float) -> Dict[str, Any]:
+    async def _answer_locked(self, button: str, title: str, wait: float) -> tuple:
+        """(why it failed, or None; the message; the caption pressed; the
+        command that waited on it, or None; its reply; the next message; how
+        long the reply was waited for)."""
+        def failed(result: dict) -> tuple:
+            return result, None, None, None, None, None, 0
+
         found = await asyncio.to_thread(altium_messages.find)
         m, why = altium_messages.pick(found, title)
         if m is None:
             for f in found:
                 f.picture = await asyncio.to_thread(_message_picture, f)
-            return {"success": False, "error": why, "altium_messages": [f.as_dict() for f in found]}
+            return failed({"success": False, "error": why, "altium_messages": [f.as_dict() for f in found]})
         m.picture = await asyncio.to_thread(_message_picture, m)  # the record of what was answered
         caption = altium_messages.matching_button(m, button)
         if caption is None:
-            return altium_messages.no_such_button(m, button)
+            return failed(altium_messages.no_such_button(m, button))
         w = self._waiting
         # The command waits on this message, or on one that is gone (answered
         # in Altium) and this may be its next; not once its reply is in
@@ -709,20 +743,20 @@ class AltiumBridge:
         logger.warning(f"Pressing '{caption}' on an Altium message, as the caller asked: {m.describe()}")
         with foreground.ForegroundGuard(_bring_to_front):
             if not await asyncio.to_thread(altium_messages.press, m, caption):
-                return {"success": False,
-                        "error": f"'{caption.replace('&', '')}' was pressed on '{m.title}', but the "
-                                 f"message is still open after 2 s: {m.describe()}. Answer it in "
-                                 f"Altium.",
-                        "altium_messages": [m.as_dict()]}
+                return failed({"success": False,
+                               "error": f"'{caption.replace('&', '')}' was pressed on '{m.title}', but "
+                                        f"the message is still open after 2 s: {m.describe()}. Answer "
+                                        f"it in Altium.",
+                               "altium_messages": [m.as_dict()]})
             if not waits:
-                return altium_messages.after_answer(m, caption, None, None, None, 0, False)
+                return None, m, caption, None, None, None, 0
+            w["answered"].append((m, caption))
             reply, next_message, waited = await self._wait_after_answer(m.hwnd, wait)
         if reply is not None:
             self._waiting = None
         else:
             w["hwnd"] = next_message.hwnd if next_message is not None else None
-        return altium_messages.after_answer(m, caption, w["command"], reply, next_message,
-                                            waited, w["mutating"])
+        return None, m, caption, w, reply, next_message, waited
 
     async def _wait_after_answer(self, answered: int, wait: float):
         """(reply, None, s) once the waiting command's reply is in; (None,
@@ -1084,7 +1118,8 @@ class AltiumBridge:
                 # goes on once it is answered, and its late reply is told
                 # apart by its request_id (answer_altium_message reads it)
                 self._waiting = {"command": command, "request_id": request_id,
-                                 "mutating": mutating, "hwnd": left.hwnd}
+                                 "mutating": mutating, "hwnd": left.hwnd,
+                                 "finish": self._finish, "answered": []}
                 return altium_messages.failure(command, pressed, left, None, mutating)
 
             if response_text is None:
@@ -8556,6 +8591,8 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
     checked as it is and its pours are not changed, and the result gives
     "repour_prompt": true with a "repour_note" (a pour may be out of date:
     repour_polygons, then run_drc again).
+    "scope_warning" says that a rule's scope did not compile, with Altium's
+    words: that rule cannot be taken as checked.
 
     A cancelled check leaves no violations, exactly like a clean board, so
     "ran" says whether the check really ran: the Run button was pressed and
@@ -8609,53 +8646,85 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
     if area is not None and (not isinstance(area, (list, tuple)) or len(area) != 4 or not all(
             isinstance(v, (int, float)) and not isinstance(v, bool) for v in area)):
         return json.dumps({"success": False, "error": "area is [x1, y1, x2, y2] in mils from the board origin"})
-    filtered = bool(rules or nets or area is not None)
 
     board_path = long_path(board_path)
     logger.info(f"Running DRC on {board_path or 'the focused board'}")
-    started = time.time()
-    outcome = drc.DialogOutcome()
+    check = drc.Check(board_path, int(max_violations), rules, nets, area, keep_report)
+
     # What the board's folder holds where the report goes, taken once the
     # dialog is up (the board brought to the front and named in
     # LAST_BOARD_FILE) and before the check writes anything
-    before = {}
-
     def take_snapshot():
         lines = read_altium_text(LAST_BOARD_FILE).strip().splitlines()
         if lines:
-            before["snap"] = drc.snapshot_reports(lines[0].strip())
+            check.snap = drc.snapshot_reports(lines[0].strip())
 
-    driver = asyncio.create_task(drc.drive_dialog(outcome, PROGRESS_FILE, before_press=take_snapshot))
+    async def finish(reply: dict, answered: list) -> dict:
+        for m, caption in answered:
+            check.answered(m.cls, m.title, m.buttons, m.text, caption)
+        return await _drc_result(check, reply, resumed=True)
+
+    driver = asyncio.create_task(drc.drive_dialog(check.outcome, PROGRESS_FILE, before_press=take_snapshot))
     try:
-        # Its repour message is the driver's to answer
+        # Its repour message is the driver's to answer, and the query
+        # compiler's box the watcher's
         response = await altium_bridge.execute_command(
-            "run_drc", handled=lambda m: drc.is_repour_prompt(m.cls, m.title, m.buttons),
+            "run_drc", handled=lambda m: (drc.is_repour_prompt(m.cls, m.title, m.buttons)
+                                          or check.boxes.handles(m.cls, m.text)),
+            watcher=lambda abort: check.boxes.answer(), finish=finish,
             params={"board_path": board_path,
                         # filtered: the violations Altium kept (500 unless its
                         # limit was raised), up to a cap, then filter
-                        "max_violations": drc.FILTER_FETCH if filtered else int(max_violations)})
+                        "max_violations": drc.FILTER_FETCH if check.filtered else check.max_violations})
     finally:
         driver.cancel()
         try:
             await driver
         except asyncio.CancelledError:
             pass
+    if check.snap is None and board_path and not check.outcome.seen:
+        # Left waiting on a message before the dialog came: nothing is
+        # written yet, and the check may still run once it is answered
+        check.snap = drc.snapshot_reports(board_path)
+    return json.dumps(await _drc_result(check, response), indent=2)
 
+
+async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
+    """run_drc's result from the bridge's reply (check: drc.Check): whether
+    the check ran, the filters, and Altium's report read and removed.
+
+    resumed: the reply came after the call had ended on a message, which
+    answer_altium_message answered (A139). Nobody watched the dialog then,
+    and the answer may have cancelled the check, so only a report written
+    since the call began shows that it ran."""
+    import drc
+
+    outcome, rules = check.outcome, check.rules
     if not response.get("success", False):
         # A command that failed may have left the dialog open: only a close
         # seen counts
-        return json.dumps({"success": False, "ran": outcome.pressed,
-                           "error": f"DRC failed: {response.get('error', 'unknown error')}"})
+        return {"success": False, "ran": outcome.pressed and not resumed,
+                "error": f"DRC failed: {response.get('error', 'unknown error')}", **check.boxes.warning()}
     result = response.get("result", {})
     if isinstance(result, str):
         try:
             result = json.loads(result, strict=False)
         except ValueError:
-            return json.dumps({"success": False, "error": f"unexpected reply: {result[:200]}"})
+            return {"success": False, "error": f"unexpected reply: {result[:200]}"}
 
-    ran = outcome.ran_after_reply()
+    checked_board = result.get("board", check.board_path)
+    report = drc.find_report(checked_board, check.started)
+    if resumed and report is not None and not drc.written_since(report, check.snap):
+        report = None
+    ran = report is not None if resumed else outcome.ran_after_reply()
     out = {"success": True, "ran": ran}
-    if not ran:
+    if not ran and resumed:
+        out["success"] = False
+        out["error"] = ("The check is not known to have run: Altium wrote no report of it after the message "
+                        "it waited on was answered (the answer may have cancelled it, or the report is "
+                        "turned off in the Design Rule Checker dialog). violation_count is what is on the "
+                        "board now, not a result. Run run_drc again.")
+    elif not ran:
         out["success"] = False
         out["error"] = ("The check did not run: " +
                         ("Altium's repour message would not take Run DRC and was cancelled. "
@@ -8673,16 +8742,17 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
                 "they were poured) and Run DRC was pressed: the board was checked with its pours "
                 "as they are, not repoured, so a pour may be out of date. repour_polygons, then "
                 "run_drc again, checks the board as it will be made.")
+    out.update(check.boxes.warning())
     out.update({k: v for k, v in result.items() if k != "success"})
     # By how much each violation fails, as numbers; then the filters
     for v in out.get("violations", []):
         v.update(drc.measurement(v.get("description", "")))
     fetched_violations = out.get("violations", [])
-    if filtered:
+    if check.filtered:
         fetched = out.get("violations", [])
-        picked = [v for v in fetched if drc.matches(v, rules, nets, area)]
+        picked = [v for v in fetched if drc.matches(v, rules, check.nets, check.area)]
         out["matching_count"] = len(picked)
-        out["violations"] = picked[:max(0, int(max_violations))]
+        out["violations"] = picked[:max(0, check.max_violations)]
         if out.get("violation_count", 0) > len(fetched):
             out["filter_note"] = (f"The filters looked at the first {len(fetched)} of "
                                   f"{out['violation_count']} violations; matching_count may be low.")
@@ -8693,8 +8763,6 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
     # A check that did not run wrote no report: one found is another run's,
     # and its counts would read as a result. Either way the folder is left
     # as the call found it (remove_report keeps what was there before).
-    checked_board = result.get("board", board_path)
-    report = drc.find_report(checked_board, started)
     if report is not None and ran:
         try:
             out["report"] = {"path": str(report),
@@ -8702,8 +8770,8 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
                                                  fetched_violations)}
         except OSError:
             pass
-    if report is not None and not keep_report:
-        snap = before.get("snap")
+    if report is not None and not check.keep_report:
+        snap = check.snap
         if snap is not None and drc._key(snap.board) != drc._key(checked_board):
             snap = None   # another board's folder
         # Altium keeps the report's page open as a document, and holds the
@@ -8721,7 +8789,7 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
         out["complete"] = False
         out["note"] = ("Altium stopped the check at its violation limit (set in its Design Rule "
                        "Checker dialog), so the board may have more violations than violation_count.")
-    return json.dumps(out, indent=2)
+    return out
 
 @_tool(read_only=True)
 async def get_pcb_layer_stackup(ctx: Context) -> str:

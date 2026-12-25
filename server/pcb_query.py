@@ -225,6 +225,10 @@ def _error_dialogs():
     return found
 
 
+def _cancel(h) -> None:
+    ctypes.windll.user32.PostMessageW(h, 0x0111, 2, 0)        # WM_COMMAND IDCANCEL
+
+
 def _message_boxes(title: str):
     user32 = ctypes.windll.user32
     found = []
@@ -279,6 +283,6 @@ async def watch_errors(errors: List[str], abort: asyncio.Event) -> None:
             if len(errors) == 1:
                 ctypes.windll.user32.SendMessageW(ok, 0x00F5, 0, 0)        # BM_CLICK: continue
             else:
-                ctypes.windll.user32.PostMessageW(h, 0x0111, 2, 0)        # WM_COMMAND IDCANCEL
+                _cancel(h)
                 abort.set()
         await asyncio.sleep(0.2)

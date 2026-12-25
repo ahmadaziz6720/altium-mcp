@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A138 to A141, A143 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A122, A125, A130, A133, A134, A140, A141, A143 to A146, A151 to A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
 `build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
 A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
 lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
@@ -357,12 +357,12 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] A142: committed; 124k tokens, 7 min, 34 calls (Sonnet)
-- [ ] A138 and A139: committed
+- [x] A142: committed cab306c; 124k tokens, 7 min, 34 calls (Sonnet)
+- [x] A138 and A139: committed; 222k tokens, 17 min, 42 calls (default model)
 - [ ] A122: committed
 - [ ] A151: committed
 - [ ] A152 and A153: committed
-- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: tests and release (build: ); with `AnswerTest` of `test_live_windows` too (A139)
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2235,45 +2235,6 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
-### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 3, near A32 (f). On a small 2-layer board given a hole-size
-rule whose saved scope Altium's query compiler cannot compile (the board opened with no
-box), `run_drc` met the compiler's box at the check and failed with "Altium is showing a
-message during 'run_drc' that waits for an answer: 'X2' (#32770, buttons: OK, Cancel): )
-expected at Line:2, Char:56. Continue execution?", nothing saying it is the query compiler
-on a rule scope (the wording `run_altium_script` has since A32 (f)).
-`answer_altium_message("OK")` twice brought the same box back each time
-(`another_message`); `Cancel` let the check finish. Not reported as success.
-
-Proposed: local; `run_drc`'s message names the box as A32 (f) does (Altium's query compiler
-on a rule scope: fix the scope), and says that `Cancel` lets the check go on. Not decided;
-for the next run.
-
-Decided 2026-12-25 by the owner: `run_drc` presses Cancel on that box itself, and the
-result warns that a rule's scope did not compile, so that rule cannot be taken as
-checked. Taken into the run of 2026-12-25, with A139.
-
-### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 4, near A96 and A5. Once A138's box was answered
-(`Cancel`), the `run_drc` reply that `answer_altium_message` returned was the bridge's raw
-result, not the tool's: the call made with `rules=["Hole Size"]`, it listed 4 solder mask
-sliver violations (the filter not applied), with no `ran` and no `report`; the report's
-`.drc` and `.html` were left beside the board, and the `.html` open in Altium as a document
-(`list_open_documents` kind `PICKATASK`). Reported as success; 4.2k characters. A plain
-`run_drc` on another board in the same session deleted its report as A5 and A96 have it.
-
-Proposed: local; the reply of a call resumed by `answer_altium_message` goes through the
-tool's own handling (the filter, `ran`, `report`, the report's files removed and its
-document closed). Not decided; for the next run.
-
-Decided 2026-12-25 by the owner: a `run_drc` reply that comes after
-`answer_altium_message` goes through the tool's own handling, as proposed. Taken into
-the run of 2026-12-25, with A138.
-
 ### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
@@ -2574,3 +2535,99 @@ a library in front, on its own check that the compile had focused its project, b
 call under test: its project now has a board, shown before the compile. The change to
 `tests/test_altium_script.py` (the reply's new shape) was not run: it asks for Enter at the
 keyboard. Fixed in the commit that moves it here.
+
+### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - BUILT 2026-12-25, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 3, near A32 (f). On a small 2-layer board given a hole-size
+rule whose saved scope Altium's query compiler cannot compile (the board opened with no
+box), `run_drc` met the compiler's box at the check and failed with "Altium is showing a
+message during 'run_drc' that waits for an answer: 'X2' (#32770, buttons: OK, Cancel): )
+expected at Line:2, Char:56. Continue execution?", nothing saying it is the query compiler
+on a rule scope (the wording `run_altium_script` has since A32 (f)).
+`answer_altium_message("OK")` twice brought the same box back each time
+(`another_message`); `Cancel` let the check finish. Not reported as success.
+
+Proposed: local; `run_drc`'s message names the box as A32 (f) does (Altium's query compiler
+on a rule scope: fix the scope), and says that `Cancel` lets the check go on. Not decided;
+for the next run.
+
+Decided 2026-12-25 by the owner: `run_drc` presses Cancel on that box itself, and the
+result warns that a rule's scope did not compile, so that rule cannot be taken as
+checked. Taken into the run of 2026-12-25, with A139.
+
+Decided 2026-12-25 by the run, not the owner:
+- The box is cancelled from the moment the command's script runs, the board's opening
+  included, because Altium raised it there, before the Design Rule Checker dialog, on the
+  test's board. A box open before that is another's, and is left.
+- At most 20 boxes a call, because a name no scope knows can fail again for every object;
+  the next one is left open and named, as any other message.
+- The rule is not named: neither the box nor the reply tells which, and trying each scope
+  would raise more boxes.
+
+Cause: `run_drc` knew only Altium's repour message; every other box with choices was left
+open for the caller. Fix: `drc.ScopeBoxes`, the command's watcher, posts Cancel to a
+`#32770` of Altium's whose text ends in "Continue execution?" (found and cancelled by
+`pcb_query`'s own functions), and the result gains `scope_warning`: a rule's scope did not
+compile, so that rule cannot be taken as checked, with Altium's text. The description of
+`run_drc` grew by two lines on it (125 characters).
+
+Limit, seen on AD25: Altium raises the box once each time the board is opened. A second
+`run_drc` on the open board met no box and gave no warning, and warned again after the
+board was closed and opened; so a board whose box another tool answered at its opening
+gives none either. `scope_warning` says so.
+
+Test before, `DrcCompilerBoxTest` in `tests/test_live_query_compiler_dialog.py` (a copy of a
+small example board, a saved hole-size rule with a bad scope, `rules=["Hole Size"]`), AD25:
+"the compiler's box was left up", with this item's message, `success` false. After: 1/1, the
+filter applied, the report gone, the bad scope still on the board. Offline 1072/1072 (12 new
+in `test_drc`, with A139). Not run after the change: `QueryCompilerDialogTest`, whose setup is
+now a function both classes use (the host was under 450 MB free). Fixed in the commit that
+moves it here.
+
+### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 4, near A96 and A5. Once A138's box was answered
+(`Cancel`), the `run_drc` reply that `answer_altium_message` returned was the bridge's raw
+result, not the tool's: the call made with `rules=["Hole Size"]`, it listed 4 solder mask
+sliver violations (the filter not applied), with no `ran` and no `report`; the report's
+`.drc` and `.html` were left beside the board, and the `.html` open in Altium as a document
+(`list_open_documents` kind `PICKATASK`). Reported as success; 4.2k characters. A plain
+`run_drc` on another board in the same session deleted its report as A5 and A96 have it.
+
+Proposed: local; the reply of a call resumed by `answer_altium_message` goes through the
+tool's own handling (the filter, `ran`, `report`, the report's files removed and its
+document closed). Not decided; for the next run.
+
+Decided 2026-12-25 by the owner: a `run_drc` reply that comes after
+`answer_altium_message` goes through the tool's own handling, as proposed. Taken into
+the run of 2026-12-25, with A138.
+
+Decided 2026-12-25 by the run, not the owner:
+- In a reply read after a message, `ran` is true only when Altium wrote a report of the check
+  since the call began, because the answer may have cancelled the check after the Run press
+  was sent. With no report `ran` and `success` are false, and the error says the check is not
+  known to have run (the report may be turned off in the dialog).
+- A query compiler's box the caller answered itself gives A138's `scope_warning` too, and
+  the repour message answered Run DRC its `repour_note`, so the result does not depend on who
+  pressed.
+
+Cause: `answer_altium_message` gave back what the bridge had written; the tool's handling
+ran only in the call that had ended. Fix: that handling is `_drc_result` (`main.py`), and
+`execute_command` takes a `finish` kept with the waiting command (`_waiting`), which makes the
+tool's result of a late reply, where the button is pressed and where the listing finds the
+reply in, once the locks are released. Other tools give no `finish`: their late reply is the
+bridge's, as before.
+
+Limit: the dialog driver still ends with the first call. A message met before the Design
+Rule Checker dialog comes, once answered, leaves that dialog up for someone to press Run;
+the reply is then read by `answer_altium_message` with no button.
+
+Test before, two in `LiveDrcRepourTest` (`tests/test_live_drc.py`), AD25, the repour message
+hidden from the driver so that it is left open: answered Run DRC, "None is not True" for
+`ran`, 3 violations of another rule listed; answered Cancel, "None is not False", the reply
+`success` true with no violation, as a clean board. After: the class 4/4 and `LiveDrcTest` 5/5,
+the folder as before and no report open in Altium. Offline 1072/1072. Not run after the
+change (the host was under 450 MB free): `LiveDrcProjectTest`, and `AnswerTest` in
+`test_live_windows`. Fixed in the commit that moves it here.

@@ -466,11 +466,16 @@ def replace_report(detail: dict, unit: str = "mil") -> dict:
     """A replace_component detail from the bridge, for the caller.
 
     Coordinates come in internal units and go out in `unit`. Added:
-    pin_spacing, the distance between each two pins before and after, which
-    rotation and mirroring do not change, so it is right in a dry run of a
-    mirrored part too; and overlapping_texts, the pairs of shown texts whose
-    boxes overlap (the new item's comment over one of its shown parameters,
-    say); not for a mirrored part in a dry run, which is not mirrored yet.
+    pin_spacing, the distance between each two pins before and after where it
+    changed, which rotation and mirroring do not change, so it is right in a
+    dry run of a mirrored part too; and overlapping_texts, the pairs of shown
+    texts whose boxes overlap (the new item's comment over one of its shown
+    parameters, say); not for a mirrored part in a dry run, which is not
+    mirrored yet, and whose wire lists are null: not known.
+
+    Left out to keep the reply small: a pin with the same place, direction and
+    name (counted in pins_unchanged), a shown text that overlaps none, and an
+    empty list.
     """
     scale = COORD_PER[unit]
 
@@ -484,31 +489,34 @@ def replace_report(detail: dict, unit: str = "mil") -> dict:
     final = detail.get("positions_final", True)
     # A mirrored part in a dry run is not mirrored yet: its pin positions and
     # directions are not the ones a real run gives, so they are left out
+    changed = [p for p in pins if not final or
+               (p["old_x"], p["old_y"], p["old_direction"], p["name"]) !=
+               (p["new_x"], p["new_y"], p["new_direction"], p["new_name"])]
     out["pins"] = [{"pin": p["pin"], "name": p["name"], "new_name": p["new_name"],
                     "old": [u(p["old_x"]), u(p["old_y"])],
                     "new": [u(p["new_x"]), u(p["new_y"])] if final else None,
                     "direction_changed": p["old_direction"] != p["new_direction"] if final else None}
-                   for p in pins]
-    if not final:
-        out["note"] = ("mirrored part in a dry run: only pin_spacing is exact; the new positions are known "
-                       "after a real run")
+                   for p in changed]
+    if final:
+        out["pins_unchanged"] = len(pins) - len(changed)
+    else:
+        out["note"] = ("mirrored part in a dry run: only pin_spacing and spacing_changed are exact; the new "
+                       "positions and the wires are known after a real run")
     spacing = []
     for i, a in enumerate(pins):
         for b in pins[i + 1:]:
             old = ((a["old_x"] - b["old_x"]) ** 2 + (a["old_y"] - b["old_y"]) ** 2) ** 0.5
             new = ((a["new_x"] - b["new_x"]) ** 2 + (a["new_y"] - b["new_y"]) ** 2) ** 0.5
             spacing.append({"pins": [a["pin"], b["pin"]], "old": u(old), "new": u(new)})
-    out["pin_spacing"] = spacing
-    out["spacing_changed"] = any(abs(s["old"] - s["new"]) > 1e-6 for s in spacing)
+    out["pin_spacing"] = [s for s in spacing if abs(s["old"] - s["new"]) > 1e-6]
+    out["spacing_changed"] = bool(out["pin_spacing"])
     for key in WIRE_LISTS:
         out[key] = [dict({k: v for k, v in w.items() if k not in ("from_x", "from_y", "to_x", "to_y")},
                          **{"from": [u(w["from_x"]), u(w["from_y"])], "to": [u(w["to_x"]), u(w["to_y"])]})
-                    for w in detail.get(key) or []]
+                    for w in detail.get(key) or []] if final else None
     texts = detail.get("shown_texts") or []
-    out["shown_texts"] = [{"name": t["name"], "text": t["text"],
-                           "box": [u(t["left"]), u(t["bottom"]), u(t["right"]), u(t["top"])]} for t in texts]
     warnings = []
-    if out["wires_not_moved"] and out.get("positions_final"):
+    if out["wires_not_moved"]:
         warnings.append("pins " + ", ".join(w["pin"] for w in out["wires_not_moved"]) +
                         (" would move" if detail.get("dry_run") else " moved") +
                         " without their wires (see wires_not_moved): the nets there are open until they "
@@ -527,9 +535,13 @@ def replace_report(detail: dict, unit: str = "mil") -> dict:
     if warnings:
         out["warnings"] = warnings
     if final:
-        out["overlapping_texts"] = [[a["name"], b["name"]] for i, a in enumerate(texts) for b in texts[i + 1:]
-                                    if _boxes_overlap(a, b)]
-    return out
+        pairs = [(a, b) for i, a in enumerate(texts) for b in texts[i + 1:] if _boxes_overlap(a, b)]
+        out["overlapping_texts"] = [[a["name"], b["name"]] for a, b in pairs]
+        out["shown_texts"] = [{"name": t["name"], "text": t["text"],
+                               "box": [u(t["left"]), u(t["bottom"]), u(t["right"]), u(t["top"])]}
+                              for t in texts if any(t in pair for pair in pairs)]
+    # null stays: it says "not known", which an absent or empty list would not
+    return {k: v for k, v in out.items() if v != []}
 
 
 def wire_vertex_report(detail: dict, unit: str = "mil") -> dict:

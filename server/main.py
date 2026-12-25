@@ -3404,13 +3404,13 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
                         lists them all in new_footprints, and which one the
                         board keeps is decided by Design > Update PCB, so
                         check it there), the unique ID old/new/kept,
-                        each pin's connection point before and after,
-                        pin_spacing, the wires moved and not moved, the
-                        shown texts, and overlapping_texts (a comment over
-                        a shown parameter, say). dry_run
-                        loads the item and reports without changing the
-                        sheet; for a mirrored part only pin_spacing is
-                        exact then (positions_final is false). Single-part
+                        changed pins before and after (the rest are
+                        pins_unchanged), changed pin_spacing, the wires,
+                        overlapping_texts (a comment over a parameter)
+                        and their shown_texts. Empty lists are left out.
+                        dry_run loads the item and reports, the sheet
+                        unchanged; if mirrored, its wire lists are null
+                        (positions_final false). Single-part
                         parts only. Check the result with compare_netlist
                         (it compiles unsaved edits too); render_sheet
                         reads the saved file, so it shows the result

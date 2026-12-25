@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A152, A153.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
 `build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
 A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
 lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
@@ -360,8 +360,8 @@ No other plugin's hook asked a question at this session's start; the run keeps n
 - [x] A142: committed cab306c; 124k tokens, 7 min, 34 calls (Sonnet)
 - [x] A138 and A139: committed fc963cc; 222k tokens, 17 min, 42 calls (default model)
 - [x] A122: committed 4a0e25e; 127k tokens, 11 min, 34 calls (Sonnet)
-- [x] A151: committed; 100k tokens, 7 min, 17 calls (default model)
-- [ ] A152 and A153: committed
+- [x] A151: committed d3118f2; 100k tokens, 7 min, 17 calls (default model)
+- [x] A152 and A153: committed; 99k tokens, 5 min, 18 calls (Sonnet)
 - [ ] Group 1: tests and release (build: ); with `AnswerTest` of `test_live_windows` too (A139)
 - [ ] Group 1: check (session id: ), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
 - [ ] The report
@@ -2313,34 +2313,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - OPEN 2026-12-25
-
-Sorted out of the second entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-223905`), point 5. `wires_moved`, `wires_not_moved`, `wires_removed` and
-`wires_kept` are all empty, where the real run removed a wire. The `note` says that only
-`pin_spacing` is exact, but an empty list reads as "no wire touched". Small.
-
-Proposed: local, and in A148's upstream PR: the four lists null in that case, as the pins'
-new positions are. Not decided.
-
-Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the four lists null in
-that case, as proposed.
-
-### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - OPEN 2026-12-25
-
-Sorted out of the second entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-223905`), point 6. Twelve parts replaced in one call returned 29,000
-characters, much of it pins that did not move, text boxes and empty lists. Fine for one part.
-
-Proposed: local: empty lists and pins that did not move left out, or counted, when a call
-replaces several parts; the shown texts' boxes only where two overlap. Not decided.
-
-Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the reply made smaller.
-
-Decided 2026-12-25 in the plan, not the owner: smaller for one part as for several,
-because the token rule (the intro, 2026-11-22) wants a result small by default; what is
-left out is in the run's *Items*.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2681,3 +2653,61 @@ is the same before and after, the pin is on the net of the other pin its object 
 power port's and the label's by name), and the saved file has no dangling wire there.
 `test_live_replace_component` 4 of 4, offline 1073 of 1073. No description changed. Goes with
 A148's upstream PR. Fixed in the commit that moves it here.
+
+### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - BUILT 2026-12-26, proof: the upstream PR, not sent yet
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 5. `wires_moved`, `wires_not_moved`, `wires_removed` and
+`wires_kept` are all empty, where the real run removed a wire. The `note` says that only
+`pin_spacing` is exact, but an empty list reads as "no wire touched". Small.
+
+Proposed: local, and in A148's upstream PR: the four lists null in that case, as the pins'
+new positions are. Not decided.
+
+Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the four lists null in
+that case, as proposed.
+
+Cause: `sch_edit.replace_report` made a list for each of the four wire keys, whether or not the
+wires had been looked at; the bridge looks at none in a mirrored part's dry run.
+Fix: the four are null then, and the `note` says the wires are known after a real run.
+Before: `test_mirrored_dry_run_gives_spacing_only` failed with `AssertionError: [{'pin': '2',
+'from': [1100.0, 100.0], 'to': [1200.0, 100.0]}] is not None : wires_moved`. After: offline
+1,075 tests OK; live `test_live_replace_component` 4 OK, `test_live_replace_wires` 14 OK.
+Goes upstream in A148's PR. Fixed in the commit that moves it here.
+
+### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - BUILT 2026-12-26, proof: the scenario test
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 6. Twelve parts replaced in one call returned 29,000
+characters, much of it pins that did not move, text boxes and empty lists. Fine for one part.
+
+Proposed: local: empty lists and pins that did not move left out, or counted, when a call
+replaces several parts; the shown texts' boxes only where two overlap. Not decided.
+
+Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the reply made smaller.
+
+Decided 2026-12-25 in the plan, not the owner: smaller for one part as for several,
+because the token rule (the intro, 2026-11-22) wants a result small by default; what is
+left out is in the run's *Items*.
+
+Cause: the report gave every pin, every pair of pins, every shown text and every empty list.
+Fix, in `sch_edit.replace_report`, for one part as for several: an empty list is left out; a
+pin with the same place, direction and name is only counted (`pins_unchanged`); `pin_spacing`
+gives the changed pairs, `spacing_changed` staying; `shown_texts` only the texts in
+`overlapping_texts`; every warning stays. The description's lines on them follow (3,529 to
+3,525 characters), as does `README.md`. A ten-pin part with one pin moved: the reply went from
+10,430 to 2,516 characters (offline, `indent=2` as sent).
+Before: `test_sch_edit`, 40 tests, 6 failures and 1 error, among them `test_report_in_mil`
+(`Lists differ`: both pins given, not the moved one) and `test_a_pin_renamed_or_turned_is_listed`
+(`KeyError: 'pins_unchanged'`). After: offline 1,075 tests OK; live
+`test_live_replace_component` 4 OK, `test_live_replace_wires` 14 OK.
+
+Decided 2026-12-25 by the run, not the owner: the empty-list rule covers every list in the
+report (`new_footprints`, `pins`, `pin_spacing` and `overlapping_texts` too), and a null stays,
+because null says "not known" where an absent list says "none".
+
+Decided 2026-12-25 by the run, not the owner: `pins_unchanged` is given as 0 when every pin
+changed, and left out in a mirrored part's dry run, where every pin is listed, because a count
+is a true value only where the new positions are known.
+
+Fixed in the commit that moves it here.

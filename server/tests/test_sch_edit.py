@@ -342,22 +342,49 @@ class ReplaceComponentTest(unittest.TestCase):
     def test_footprint_models_listed(self):
         r = replace_report(dict(self.DETAIL, new_footprint="FP-LD", new_footprints="FP-LD,FP-MD"))
         self.assertEqual(r["new_footprints"], ["FP-LD", "FP-MD"])
-        self.assertEqual(replace_report(dict(self.DETAIL, new_footprints=""))["new_footprints"], [])
+        self.assertNotIn("new_footprints", replace_report(dict(self.DETAIL, new_footprints="")))
 
     def test_report_in_mil(self):
         r = replace_report(self.DETAIL)
-        self.assertEqual(r["pins"][1]["old"], [1100.0, 100.0])
-        self.assertEqual(r["pins"][1]["new"], [1200.0, 100.0])
-        self.assertFalse(r["pins"][1]["direction_changed"])
+        # Pin 1 has its place, direction and name: it is only counted
+        self.assertEqual(r["pins"], [{"pin": "2", "name": "K", "new_name": "K", "old": [1100.0, 100.0],
+                                      "new": [1200.0, 100.0], "direction_changed": False}])
+        self.assertEqual(r["pins_unchanged"], 1)
         self.assertEqual(r["pin_spacing"], [{"pins": ["1", "2"], "old": 400.0, "new": 500.0}])
         self.assertTrue(r["spacing_changed"])
         self.assertEqual(r["wires_moved"], [{"pin": "2", "from": [1100.0, 100.0], "to": [1200.0, 100.0]}])
         self.assertNotIn("warnings", r)
+        for key in ("wires_not_moved", "wires_removed", "wires_kept"):
+            self.assertNotIn(key, r)
+
+    def test_a_pin_renamed_or_turned_is_listed(self):
+        a, b = self.DETAIL["pins"]
+        for change in ({"new_name": "AN"}, {"new_direction": 0}, {"new_y": 1100000}):
+            r = replace_report(dict(self.DETAIL, pins=[dict(a, **change), b]))
+            self.assertEqual([p["pin"] for p in r["pins"]], ["1", "2"], change)
+            self.assertEqual(r["pins_unchanged"], 0, change)
+
+    def test_only_the_spacings_that_changed_are_given(self):
+        a, b = self.DETAIL["pins"]
+        third = dict(a, pin="3", old_y=2000000, new_y=2000000)
+        r = replace_report(dict(self.DETAIL, pins=[a, b, third]))
+        self.assertEqual([s["pins"] for s in r["pin_spacing"]], [["1", "2"], ["2", "3"]])
+        self.assertTrue(r["spacing_changed"])
+        r = replace_report(dict(self.DETAIL, pins=[a, third], wires_moved=[]))
+        self.assertIs(r["spacing_changed"], False)
+        self.assertEqual(r["pins_unchanged"], 2)
+        for key in ("pins", "pin_spacing", "wires_moved"):
+            self.assertNotIn(key, r)
 
     def test_overlapping_texts(self):
         r = replace_report(self.DETAIL)
         self.assertEqual(r["overlapping_texts"], [["Comment", "Value"]])
-        self.assertEqual(r["shown_texts"][1], {"name": "Comment", "text": "X_PART", "box": [0.0, 0.02, 0.09, 0.03]})
+        # Only the texts that overlap are given, not the designator
+        self.assertEqual([t["name"] for t in r["shown_texts"]], ["Comment", "Value"])
+        self.assertEqual(r["shown_texts"][0], {"name": "Comment", "text": "X_PART", "box": [0.0, 0.02, 0.09, 0.03]})
+        apart = replace_report(dict(self.DETAIL, shown_texts=self.DETAIL["shown_texts"][:2]))
+        self.assertNotIn("shown_texts", apart)
+        self.assertNotIn("overlapping_texts", apart)
         # A dry run shows the texts posed as a real run would, unless the part is mirrored
         self.assertEqual(replace_report(dict(self.DETAIL, dry_run=True))["overlapping_texts"], [["Comment", "Value"]])
         self.assertNotIn("overlapping_texts", replace_report(dict(self.DETAIL, dry_run=True, positions_final=False)))
@@ -376,7 +403,8 @@ class ReplaceComponentTest(unittest.TestCase):
         wire = {"pin": "2", "from_x": 11000000, "from_y": 1000000, "to_x": 12000000, "to_y": 1000000}
         r = replace_report(dict(self.DETAIL, wires_moved=[], wires_removed=[wire]))
         self.assertEqual(r["wires_removed"], [{"pin": "2", "from": [1100.0, 100.0], "to": [1200.0, 100.0]}])
-        self.assertEqual((r["wires_not_moved"], r["wires_kept"]), ([], []))
+        self.assertNotIn("wires_not_moved", r)
+        self.assertNotIn("wires_kept", r)
         self.assertNotIn("warnings", r)
         r = replace_report(dict(self.DETAIL, wires_moved=[], wires_kept=[dict(wire, reason="a net label is on it")]))
         self.assertEqual(r["wires_kept"], [{"pin": "2", "reason": "a net label is on it", "from": [1100.0, 100.0],
@@ -397,8 +425,14 @@ class ReplaceComponentTest(unittest.TestCase):
         r = replace_report(dict(self.DETAIL, dry_run=True, positions_final=False))
         self.assertIsNone(r["pins"][1]["new"])
         self.assertIsNone(r["pins"][1]["direction_changed"])
+        # What became of the wires is not known either: null, not "none"
+        for key in ("wires_moved", "wires_not_moved", "wires_removed", "wires_kept"):
+            self.assertIn(key, r)
+            self.assertIsNone(r[key], key)
+        self.assertEqual(len(r["pins"]), 2)
+        self.assertNotIn("pins_unchanged", r)
         self.assertEqual(r["pin_spacing"][0]["new"], 500.0)
-        self.assertIn("only pin_spacing is exact", r["note"])
+        self.assertIn("only pin_spacing and spacing_changed are exact", r["note"])
 
     def test_mirrored_part_checked_after_placing(self):
         r = replace_report(dict(self.DETAIL, mirrored_as_before=False, pins_pointing_another_way="1 2"))

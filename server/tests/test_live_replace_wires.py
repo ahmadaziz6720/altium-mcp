@@ -201,9 +201,9 @@ class LiveReplaceWiresTest(unittest.TestCase):
         where, other = ("wires_removed", "wires_kept") if removed else ("wires_kept", "wires_removed")
         for d in (dry, detail):
             self.assertNotIn("warnings", d, "an open net is reported, the netlist is the same")
-            self.assertEqual(d["wires_not_moved"], [])
+            self.assertNotIn("wires_not_moved", d)
             self.assertEqual([(w["pin"], w["from"], w["to"]) for w in d[where]], [("2", [OLD, y], [NEW, y])], d)
-            self.assertEqual(d[other], [])
+            self.assertNotIn(other, d)
         return detail
 
     def check_held_by_one_object(self, designator, net=None):

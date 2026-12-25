@@ -372,6 +372,17 @@ class ReplaceComponentTest(unittest.TestCase):
         # A mirrored part in a dry run: positions not final, so no warning
         self.assertNotIn("warnings", replace_report(dict(d, dry_run=True, positions_final=False)))
 
+    def test_a_pin_on_its_old_wire_is_no_warning(self):
+        wire = {"pin": "2", "from_x": 11000000, "from_y": 1000000, "to_x": 12000000, "to_y": 1000000}
+        r = replace_report(dict(self.DETAIL, wires_moved=[], wires_removed=[wire]))
+        self.assertEqual(r["wires_removed"], [{"pin": "2", "from": [1100.0, 100.0], "to": [1200.0, 100.0]}])
+        self.assertEqual((r["wires_not_moved"], r["wires_kept"]), ([], []))
+        self.assertNotIn("warnings", r)
+        r = replace_report(dict(self.DETAIL, wires_moved=[], wires_kept=[dict(wire, reason="a net label is on it")]))
+        self.assertEqual(r["wires_kept"], [{"pin": "2", "reason": "a net label is on it", "from": [1100.0, 100.0],
+                                            "to": [1200.0, 100.0]}])
+        self.assertNotIn("warnings", r)
+
     def test_unique_id_not_kept_is_a_warning_only(self):
         d = dict(self.DETAIL, unique_id={"old": "AAAAAAAA", "new": "BBBBBBBB", "kept": False},
                  mirrored_as_before=True, pins_pointing_another_way="")

@@ -3350,7 +3350,10 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
                         connection point where it was. Wire ends at the
                         other pins follow them when the wire ends there
                         and runs in the direction of the move; the others
-                        are listed in wires_not_moved, with a warning.
+                        are listed in wires_not_moved, with a warning. A
+                        pin that lands on its old wire keeps its net: the
+                        stub under it is taken off (wires_removed), or the
+                        wire kept, with the reason (wires_kept).
                         Reported in "details": old and new item, old and
                         new comment, old_footprint and new_footprint (the
                         current footprint model of each part as Altium

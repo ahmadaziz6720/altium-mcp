@@ -5648,6 +5648,199 @@ footprint as A64 (d) says, the library in front, each marked its own document on
 took the arc back and Redo brought it again. `place_vias` marked no other document either.
 `place_label_block` and `place_copper` by `layout` were not run there.
 
+### A142 - `get_schematic_data` reads the focused project, not the one just compiled, and names neither - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-06 ("a second project's sheets edited", point 1), build
+`0.8.0-20261206-133918`. Two projects open, the first one's board in front;
+`get_erc_violations(project_path=<second>)` compiled the second, then `get_schematic_data`
+for three designators both projects use, called twice, returned the first project's parts
+with their sheets' paths. Reported success; nothing in the result names the project read
+but those paths. Worked around by reading the second project's parts by script, through
+`OpenSchDoc` on its sheet paths. A67 (g)'s fix (held) and A132 take the compiled project to
+be the focused one: here it was not, the other project's board staying in front. Near A67
+(e), the board tools that read the focused board and name none.
+
+Proposed by the entry: a `project_path` argument, or the project read named at the
+result's top. Not decided; the owner's word on new arguments (the intro, 2026-11-22) bears
+on it.
+
+Decided 2026-12-25 by the owner: the project read is named in the result; no
+`project_path` argument. Taken into the run of 2026-12-25.
+
+Decided 2026-12-25 by the run, not the owner: the description says that bringing another
+project's document to the front in Altium changes the focused project, and does not name
+`focus_document`, because that is a command of the bridge and no tool a caller has. An empty
+read also gets `project_path` above its message, as the item's "components found or not".
+
+Cause: `GetSchematicData` reads `DM_FocusedProject`, a compile with `project_path` does not
+focus the project it compiles while another project's document is in front, and the reply
+held the components alone. Fix: the script's reply is `{project_path, components}`, and
+`get_schematic_data` puts `project_path` at the top of its result, designators found or not;
+the empty read's message is as before. Its description grew by two lines on this.
+
+Test before, `test_the_result_names_the_project_read_not_the_one_compiled` in
+`tests/test_live_schematic_data_message.py`, AD25: "the result does not name the project
+read: its keys are ['components', 'missing_designators']". After: the module's 4 live tests
+pass, and the offline 1060. The module's empty-sheet test first failed on the same cause,
+a library in front, on its own check that the compile had focused its project, before the
+call under test: its project now has a board, shown before the compile. The change to
+`tests/test_altium_script.py` (the reply's new shape) was not run: it asks for Enter at the
+keyboard. Fixed in `cab306c`,
+released in `build-20261226-004526`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26, point 1):
+two projects with the same designators, the second compiled with `project_path`, the first
+one's board in front: `get_schematic_data` gave the first as `project_path`, matching each
+part's sheet, also with no designator found; with the second one's board in front it named
+the second.
+
+### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 3, near A32 (f). On a small 2-layer board given a hole-size
+rule whose saved scope Altium's query compiler cannot compile (the board opened with no
+box), `run_drc` met the compiler's box at the check and failed with "Altium is showing a
+message during 'run_drc' that waits for an answer: 'X2' (#32770, buttons: OK, Cancel): )
+expected at Line:2, Char:56. Continue execution?", nothing saying it is the query compiler
+on a rule scope (the wording `run_altium_script` has since A32 (f)).
+`answer_altium_message("OK")` twice brought the same box back each time
+(`another_message`); `Cancel` let the check finish. Not reported as success.
+
+Proposed: local; `run_drc`'s message names the box as A32 (f) does (Altium's query compiler
+on a rule scope: fix the scope), and says that `Cancel` lets the check go on. Not decided;
+for the next run.
+
+Decided 2026-12-25 by the owner: `run_drc` presses Cancel on that box itself, and the
+result warns that a rule's scope did not compile, so that rule cannot be taken as
+checked. Taken into the run of 2026-12-25, with A139.
+
+Decided 2026-12-25 by the run, not the owner:
+- The box is cancelled from the moment the command's script runs, the board's opening
+  included, because Altium raised it there, before the Design Rule Checker dialog, on the
+  test's board. A box open before that is another's, and is left.
+- At most 20 boxes a call, because a name no scope knows can fail again for every object;
+  the next one is left open and named, as any other message.
+- The rule is not named: neither the box nor the reply tells which, and trying each scope
+  would raise more boxes.
+
+Cause: `run_drc` knew only Altium's repour message; every other box with choices was left
+open for the caller. Fix: `drc.ScopeBoxes`, the command's watcher, posts Cancel to a
+`#32770` of Altium's whose text ends in "Continue execution?" (found and cancelled by
+`pcb_query`'s own functions), and the result gains `scope_warning`: a rule's scope did not
+compile, so that rule cannot be taken as checked, with Altium's text. The description of
+`run_drc` grew by two lines on it (125 characters).
+
+Limit, seen on AD25: Altium raises the box once each time the board is opened. A second
+`run_drc` on the open board met no box and gave no warning, and warned again after the
+board was closed and opened; so a board whose box another tool answered at its opening
+gives none either. `scope_warning` says so.
+
+Test before, `DrcCompilerBoxTest` in `tests/test_live_query_compiler_dialog.py` (a copy of a
+small example board, a saved hole-size rule with a bad scope, `rules=["Hole Size"]`), AD25:
+"the compiler's box was left up", with this item's message, `success` false. After: 1/1, the
+filter applied, the report gone, the bad scope still on the board. Offline 1072/1072 (12 new
+in `test_drc`, with A139). Not run after the change: `QueryCompilerDialogTest`, whose setup is
+now a function both classes use (the host was under 450 MB free). Fixed in `fc963cc`,
+released in `build-20261226-004526`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26, point 2):
+a board not yet open, its saved hole-size scope not compiling, `rules=["Hole Size"]`: no box
+left, `ran` true, `scope_warning` given, the filter applied, the report gone from the folder.
+A second run on the open board was silent, as the warning says. With 22 such rules the check
+finished too; that the warning speaks of one rule is A156.
+
+### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-05, point 4, the scenario test of build
+`0.8.0-20261205-114339`, small; the tool is upstream's, new in the update (A84).
+`route_path` with `via_size` and `via_hole` left at 0 took the board's routing via style
+rule's preferred values and placed a via 15 mil across with a 15 mil hole (no annular ring);
+`check` passed it, no warning, `success` true. The rule was the board's own odd one, but a
+via no fabricator can make went in silently.
+
+Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
+whichever way the values came. Not decided.
+
+Decided 2026-12-25 in the plan, not the owner: a refusal, not a warning, nothing left on
+the board, because no fabricator can make such a via and other tools here refuse the
+same sizes already. Taken into the run of 2026-12-25.
+
+Cause: `GeoRoute` (`pcb_utils.pas`) placed each via with the sizes given or the rule's and
+never compared hole with diameter; `route_path` (`main.py`) passed two such arguments on.
+Only `route_path` calls `GeoRoute`: no other tool is affected.
+
+Fix: both given as arguments, `route_path` refuses before Altium, a dry run too.
+Otherwise `GeoRoute` compares each via once it is on the board, takes the whole route off
+in the same undo step and gives both sizes and where each came from (argument, the rule by
+name, or the default with no rule). The description says so (99 characters longer). No new
+argument.
+
+Decided 2026-12-25 by the run, not the owner: a refused via leaves out `AnalyzeNet`,
+because with it the refusal still split the net's other tracks on the test board (8519
+tracks, arcs and vias before, 8603 after), and nothing was routed. A placed route and
+`undo_on_violation` call it as before; whether a route taken off by `undo_on_violation`
+leaves such splits was not looked at.
+
+Before: `tests.test_bridge_json`'s new test, real call and dry run, failed ("True is not
+false", the dry run's plan returned as success); live, `LiveRouteViaHoleTest`
+(`test_live_route_layers`), on a copy of SL1 whose via style rules prefer a hole as large
+as the via, "the board's copper changed", the reply a success with a via of size 35.4331,
+hole 35.4331. After: that class 3 of 3 (every track, arc and via of the board the same
+before and after both refusals; a 24/12 via still placed),
+`test_live_other_documents_unmodified`'s `test_route_path` 1 of 1, offline 1073 of 1073.
+A dry run with a size from the rule still says no via size. Fixed in `4a0e25e`,
+released in `build-20261226-004526`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26, point 4):
+a hole equal to and larger than the diameter from the arguments (one a dry run), both from
+the rule, and one of each: all refused, each value with its source; tracks, arcs, vias and
+the sum of their coordinates the same before and after. What it left: the refusal's message
+can name a wrong value and the board stays marked modified (A155); and the question on
+`undo_on_violation` is answered: such a route does leave splits (A154).
+
+### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - CLOSED 2026-12-26
+
+Sorted out of the second entry of 2026-12-25 (the scenario test of build
+`0.8.1-20261225-223905`), point 6. Twelve parts replaced in one call returned 29,000
+characters, much of it pins that did not move, text boxes and empty lists. Fine for one part.
+
+Proposed: local: empty lists and pins that did not move left out, or counted, when a call
+replaces several parts; the shown texts' boxes only where two overlap. Not decided.
+
+Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the reply made smaller.
+
+Decided 2026-12-25 in the plan, not the owner: smaller for one part as for several,
+because the token rule (the intro, 2026-11-22) wants a result small by default; what is
+left out is in the run's *Items*.
+
+Cause: the report gave every pin, every pair of pins, every shown text and every empty list.
+Fix, in `sch_edit.replace_report`, for one part as for several: an empty list is left out; a
+pin with the same place, direction and name is only counted (`pins_unchanged`); `pin_spacing`
+gives the changed pairs, `spacing_changed` staying; `shown_texts` only the texts in
+`overlapping_texts`; every warning stays. The description's lines on them follow (3,529 to
+3,525 characters), as does `README.md`. A ten-pin part with one pin moved: the reply went from
+10,430 to 2,516 characters (offline, `indent=2` as sent).
+Before: `test_sch_edit`, 40 tests, 6 failures and 1 error, among them `test_report_in_mil`
+(`Lists differ`: both pins given, not the moved one) and `test_a_pin_renamed_or_turned_is_listed`
+(`KeyError: 'pins_unchanged'`). After: offline 1,075 tests OK; live
+`test_live_replace_component` 4 OK, `test_live_replace_wires` 14 OK.
+
+Decided 2026-12-25 by the run, not the owner: the empty-list rule covers every list in the
+report (`new_footprints`, `pins`, `pin_spacing` and `overlapping_texts` too), and a null stays,
+because null says "not known" where an absent list says "none".
+
+Decided 2026-12-25 by the run, not the owner: `pins_unchanged` is given as 0 when every pin
+changed, and left out in a mirrored part's dry run, where every pin is listed, because a count
+is a true value only where the new positions are known.
+
+Fixed in `ea314d4`,
+released in `build-20261226-004526`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26, point 9):
+the same twelve parts in one call, 29,000 characters before, 22,400 now, about 1,870 a part,
+nothing a reader needs missing (moved pins, wires, reasons, the one warning). Not covered: a
+part with many pins, in Altium. The indentation left in the reply is A105 (i).
+
 ## Not items
 
 ## Run 2026-11-14

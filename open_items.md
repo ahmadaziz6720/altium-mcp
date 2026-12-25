@@ -12,7 +12,15 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A154 to A157.** Sorted 2026-12-26,
+the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
+A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
+waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
+by `undo_on_violation` leaves the net's other tracks split, reported as taken off), A155, new
+(the via refusal's wrong diameter and the board left marked modified), A156, new
+(`scope_warning` speaks of one rule), and A157, new (an earlier report taken as the check's
+own), all four taken into the run; part (i) of A105 (the reply's indentation), for the owner.
+Sorted 2026-12-25, the second entry of 2026-12-25 (the scenario test of
 `build-20261225-223905`): A147 held and closed; A148 and A149 held, waiting for their upstream PR;
 A151, new (a stub kept where only a power port is at its far end), A152, new (empty wire
 lists in a mirrored part's dry run), A153, new (the reply's size for a batch), all three for
@@ -130,8 +138,8 @@ of the new items are tools missing for schematic and library work; those that re
 with a wrong result are A45, A48, A50, A66 and A71, and A63 (c) and A64 (a) lost work
 silently.
 
-A run is planned, 2026-12-25: seven items in one group (A122, A138, A139, A142, A151 to
-A153), its section just above the open items.
+A run is in progress, 2026-12-25: seven items in one group (A122, A138, A139, A142, A151 to
+A153), and four its check found (A154 to A157), its section just above the open items.
 
 The run of 2026-12-01 is done (2026-12-06): the update to upstream 0.8.0 and eight groups, eleven releases; its section, every step ticked and its report the last step's lines, moved to `closed_items.md`. What it left is filed: A136 and A137, since held and closed, A138 and A139 for the next run, A121, A122, A125, A130, A133, A134 and A140 for the owner, and the parts of A32, A63, A64, A67, A73 and A100 still open.
 
@@ -326,6 +334,21 @@ owner.
   goes. The description's lines on them (`main.py`, `edit_schematic`) follow, no longer than
   now. Test to start from: `test_sch_edit`'s cases, and the size of a reply for a part of
   ten pins, one moved, before and after.
+- **A154 with A155** (Sonnet), found by the check. (1) `route_path` with `undo_on_violation`
+  leaves nothing changed on the net: confirm that `AnalyzeNet` after the route is what splits
+  its other tracks, then leave it out when the route was taken off. (2) The refusal of a via
+  with no ring names the value asked for, the argument's or the rule's, not the via's after
+  Altium raised it, and the board's modified flag is put back as found when nothing was left
+  on it. Test to start from: live, on a copy of Altium's larger example board, the net's
+  tracks counted by script before and after a route taken off by `undo_on_violation`; and the
+  message's values with `via_hole` alone and with `via_size` alone, the flag read before and
+  after. Files: `pcb_utils.pas`, `main.py`.
+- **A156 with A157** (Sonnet), found by the check. (1) `scope_warning` says "at least one
+  rule", and the description's line on it follows, no longer than now. (2) Only a report
+  written since the check began is taken as its own, in every call and not only a resumed one.
+  Test to start from: offline first (`test_drc`), an earlier report made within 2 s before the
+  call and the warning's text; then a live run of `LiveDrcTest` and `DrcCompilerBoxTest`.
+  Files: `drc.py`, `main.py`.
 - **Out of this run**: every other open item, among them those marked for the next run (A31
   to A34, A39, A43), as the owner agreed to these seven; the upstream PRs of A1, A2, A7,
   A148 and A149, which wait for the owner's word.
@@ -370,7 +393,13 @@ No other plugin's hook asked a question at this session's start; the run keeps n
   53/53 with `AnswerTest` of `test_live_windows` too (A139), one class per call; Altium restarted
   three times, no project file changed; the listing 230,343 to 230,740 characters; registered in
   both projects, tag and release page made
-- [ ] Group 1: check (session id: dc98a558-f99d-4ffc-8362-be605c6fd74a, launcher `check_20261226-004526.ps1`, 1,435 MB free after a restart), its outcome sorted; its sentence also asks whether `undo_on_violation` leaves the net's other tracks split (A122)
+- [x] Group 1: check (session id: dc98a558-f99d-4ffc-8362-be605c6fd74a, launcher
+  `check_20261226-004526.ps1`, 1,435 MB free after a restart), its outcome sorted: one run, no
+  resume, 11 min, 93 turns, no error; held A142, A138, A122, A151, A152 and A153; A139 not
+  covered; new A154 to A157; entry committed f34e8fe
+- [ ] A154 and A155: committed
+- [ ] A156 and A157: committed
+- [ ] Group 1 again (2): tests and release (build: ), their own tests the proof, the check not run again
 - [ ] The report
 
 ## Open
@@ -2060,6 +2089,12 @@ and document open across Altium: about 5.4k characters with four other projects 
 (findings 2026-12-05, point 9, the scenario test of build `0.8.0-20261205-114339`). Not
 decided.
 
+(i) `replace_component`'s reply, made smaller by A153 (closed), is still about 22,400
+characters for twelve parts, of which about 10,000 are indentation (the tool sends its JSON
+with `indent=2`) and 5,400 the overlapping texts with their boxes (findings 2026-12-26, point
+9, the scenario test of build `0.8.1-20261226-004526`). Proposed by the sort: the reply without
+indentation. Not decided; for the owner.
+
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 
 Every
@@ -2320,6 +2355,72 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
+### A154 - `route_path` with `undo_on_violation` leaves the net's other tracks split and reports the route as taken off again - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 5; the question A122 left open. On a copy of a larger example board (8519 tracks, arcs
+and vias), a ground route in an empty place, refused for its width: 8229 tracks before, 8313
+after, all 84 new ones on that net (279 to 363), arcs and vias the same. Two `PCB:Undo` did
+not take them back. Reported as "taken off again (undo_on_violation)", and the description
+says nothing of it is left: a success with a wrong result. Not met on a small board: a route
+begun in the middle of a track and refused for a short left that net's six tracks and the
+board's counts as they were.
+
+Likely cause, not checked: `GeoRoute` (`pcb_utils.pas`) calls `Board.AnalyzeNet` after every
+route but one refused for its via, so also after one it took off again. `pcb_layout.pas`
+already avoids that call for `Net.Rebuild` (its comment: analyzing removes every connection
+of the net and joined straight track segments).
+
+Proposed: local; the cause confirmed first, then no `AnalyzeNet` after a route that was taken
+off, as A122's refusal has it.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+### A155 - `route_path`'s refusal of a via with no ring can name a wrong diameter, and one of a rule's values leaves the board marked modified - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 6, small; the refusal itself is right (A122, closed). `via_hole` 22 with the rule's
+diameter 15 says "its diameter 22 mil (routing via style rule ...)"; `via_size` 10 with the
+rule's hole 23.622 says "its diameter 23.622 mil (via_size argument)". Altium seems to raise
+the via's size to its hole, and the message reads the via. A refusal of values from the rule
+also leaves the board marked modified, though nothing was left on it.
+
+Proposed: local; the message names the value asked for (the argument's or the rule's), not
+the via's after Altium raised it; the modified flag is put back as it was found when nothing
+was left on the board.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+### A156 - `run_drc`'s `scope_warning` speaks of one rule where several scopes may not compile - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 2, small. On a board with 22 rules whose scope does not compile, `run_drc` finished and
+warned of "a rule's scope" and "that rule"; a script opening that board met one box for all
+22. A reader who corrects one takes the rest as checked.
+
+Proposed: local; "at least one rule" in the warning, and the description's line on it the
+same.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+### A157 - `run_drc` can take a report file made up to 2 s before the call as its own check's - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 3, small, near A5 (closed). An earlier `.drc` made just before the call, read-only so
+that Altium could not write its own, was given as this check's `report` (`violations` null,
+`rules` []), with `deleted` and `restored` true; the file itself was intact. From the code:
+`drc.find_report` allows 2 s before the start, and `drc.written_since` is asked only for a
+call resumed after a message (A139).
+
+Proposed: local; only a report written since the check began counts, in every call and not
+only a resumed one.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2442,96 +2543,7 @@ Held 2026-12-25: the scenario test of build 0.8.1-20261225-223905 (findings 2026
 second entry, point 2): no `workspace` in `details`, in the dry run or the real one, for
 parts from a `.SchLib`. Waits for the upstream PR.
 
-### A142 - `get_schematic_data` reads the focused project, not the one just compiled, and names neither - BUILT 2026-12-25, proof: the scenario test
-
-Sorted out of the entry of 2026-12-06 ("a second project's sheets edited", point 1), build
-`0.8.0-20261206-133918`. Two projects open, the first one's board in front;
-`get_erc_violations(project_path=<second>)` compiled the second, then `get_schematic_data`
-for three designators both projects use, called twice, returned the first project's parts
-with their sheets' paths. Reported success; nothing in the result names the project read
-but those paths. Worked around by reading the second project's parts by script, through
-`OpenSchDoc` on its sheet paths. A67 (g)'s fix (held) and A132 take the compiled project to
-be the focused one: here it was not, the other project's board staying in front. Near A67
-(e), the board tools that read the focused board and name none.
-
-Proposed by the entry: a `project_path` argument, or the project read named at the
-result's top. Not decided; the owner's word on new arguments (the intro, 2026-11-22) bears
-on it.
-
-Decided 2026-12-25 by the owner: the project read is named in the result; no
-`project_path` argument. Taken into the run of 2026-12-25.
-
-Decided 2026-12-25 by the run, not the owner: the description says that bringing another
-project's document to the front in Altium changes the focused project, and does not name
-`focus_document`, because that is a command of the bridge and no tool a caller has. An empty
-read also gets `project_path` above its message, as the item's "components found or not".
-
-Cause: `GetSchematicData` reads `DM_FocusedProject`, a compile with `project_path` does not
-focus the project it compiles while another project's document is in front, and the reply
-held the components alone. Fix: the script's reply is `{project_path, components}`, and
-`get_schematic_data` puts `project_path` at the top of its result, designators found or not;
-the empty read's message is as before. Its description grew by two lines on this.
-
-Test before, `test_the_result_names_the_project_read_not_the_one_compiled` in
-`tests/test_live_schematic_data_message.py`, AD25: "the result does not name the project
-read: its keys are ['components', 'missing_designators']". After: the module's 4 live tests
-pass, and the offline 1060. The module's empty-sheet test first failed on the same cause,
-a library in front, on its own check that the compile had focused its project, before the
-call under test: its project now has a board, shown before the compile. The change to
-`tests/test_altium_script.py` (the reply's new shape) was not run: it asks for Enter at the
-keyboard. Fixed in `cab306c`,
-released in `build-20261226-004526`.
-
-### A138 - `run_drc` names a rule scope's query compiler box only as a message waiting for an answer - BUILT 2026-12-25, proof: the scenario test
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 3, near A32 (f). On a small 2-layer board given a hole-size
-rule whose saved scope Altium's query compiler cannot compile (the board opened with no
-box), `run_drc` met the compiler's box at the check and failed with "Altium is showing a
-message during 'run_drc' that waits for an answer: 'X2' (#32770, buttons: OK, Cancel): )
-expected at Line:2, Char:56. Continue execution?", nothing saying it is the query compiler
-on a rule scope (the wording `run_altium_script` has since A32 (f)).
-`answer_altium_message("OK")` twice brought the same box back each time
-(`another_message`); `Cancel` let the check finish. Not reported as success.
-
-Proposed: local; `run_drc`'s message names the box as A32 (f) does (Altium's query compiler
-on a rule scope: fix the scope), and says that `Cancel` lets the check go on. Not decided;
-for the next run.
-
-Decided 2026-12-25 by the owner: `run_drc` presses Cancel on that box itself, and the
-result warns that a rule's scope did not compile, so that rule cannot be taken as
-checked. Taken into the run of 2026-12-25, with A139.
-
-Decided 2026-12-25 by the run, not the owner:
-- The box is cancelled from the moment the command's script runs, the board's opening
-  included, because Altium raised it there, before the Design Rule Checker dialog, on the
-  test's board. A box open before that is another's, and is left.
-- At most 20 boxes a call, because a name no scope knows can fail again for every object;
-  the next one is left open and named, as any other message.
-- The rule is not named: neither the box nor the reply tells which, and trying each scope
-  would raise more boxes.
-
-Cause: `run_drc` knew only Altium's repour message; every other box with choices was left
-open for the caller. Fix: `drc.ScopeBoxes`, the command's watcher, posts Cancel to a
-`#32770` of Altium's whose text ends in "Continue execution?" (found and cancelled by
-`pcb_query`'s own functions), and the result gains `scope_warning`: a rule's scope did not
-compile, so that rule cannot be taken as checked, with Altium's text. The description of
-`run_drc` grew by two lines on it (125 characters).
-
-Limit, seen on AD25: Altium raises the box once each time the board is opened. A second
-`run_drc` on the open board met no box and gave no warning, and warned again after the
-board was closed and opened; so a board whose box another tool answered at its opening
-gives none either. `scope_warning` says so.
-
-Test before, `DrcCompilerBoxTest` in `tests/test_live_query_compiler_dialog.py` (a copy of a
-small example board, a saved hole-size rule with a bad scope, `rules=["Hole Size"]`), AD25:
-"the compiler's box was left up", with this item's message, `success` false. After: 1/1, the
-filter applied, the report gone, the bad scope still on the board. Offline 1072/1072 (12 new
-in `test_drc`, with A139). Not run after the change: `QueryCompilerDialogTest`, whose setup is
-now a function both classes use (the host was under 450 MB free). Fixed in `fc963cc`,
-released in `build-20261226-004526`.
-
-### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: the scenario test
+### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: a session that meets another box during `run_drc`
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
 `0.8.0-20261206-133918`), point 4, near A96 and A5. Once A138's box was answered
@@ -2579,47 +2591,15 @@ change (the host was under 450 MB free): `LiveDrcProjectTest`, and `AnswerTest` 
 `test_live_windows`. Fixed in `fc963cc`,
 released in `build-20261226-004526`.
 
-### A122 - `route_path` with via size and hole 0 places a via with no ring and its check passes it - BUILT 2026-12-25, proof: the scenario test
+Checked 2026-12-26 by the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26,
+point 3): not covered. No other box could be raised during `run_drc` from the caller's side
+(tried: 22 rule scopes that do not compile, read-only report files, a pour's `Poured` set
+false by script, a new track and via over a pour), so no late reply was read there. What
+shows the fix in Altium is its own live tests alone: `LiveDrcRepourTest`, Altium's own
+repour message hidden from the dialog driver, 4/4 at the build's commit.
 
-Sorted out of the entry of 2026-12-05, point 4, the scenario test of build
-`0.8.0-20261205-114339`, small; the tool is upstream's, new in the update (A84).
-`route_path` with `via_size` and `via_hole` left at 0 took the board's routing via style
-rule's preferred values and placed a via 15 mil across with a 15 mil hole (no annular ring);
-`check` passed it, no warning, `success` true. The rule was the board's own odd one, but a
-via no fabricator can make went in silently.
-
-Proposed: a warning, or a refusal, when a via's hole is not smaller than its diameter,
-whichever way the values came. Not decided.
-
-Decided 2026-12-25 in the plan, not the owner: a refusal, not a warning, nothing left on
-the board, because no fabricator can make such a via and other tools here refuse the
-same sizes already. Taken into the run of 2026-12-25.
-
-Cause: `GeoRoute` (`pcb_utils.pas`) placed each via with the sizes given or the rule's and
-never compared hole with diameter; `route_path` (`main.py`) passed two such arguments on.
-Only `route_path` calls `GeoRoute`: no other tool is affected.
-
-Fix: both given as arguments, `route_path` refuses before Altium, a dry run too.
-Otherwise `GeoRoute` compares each via once it is on the board, takes the whole route off
-in the same undo step and gives both sizes and where each came from (argument, the rule by
-name, or the default with no rule). The description says so (99 characters longer). No new
-argument.
-
-Decided 2026-12-25 by the run, not the owner: a refused via leaves out `AnalyzeNet`,
-because with it the refusal still split the net's other tracks on the test board (8519
-tracks, arcs and vias before, 8603 after), and nothing was routed. A placed route and
-`undo_on_violation` call it as before; whether a route taken off by `undo_on_violation`
-leaves such splits was not looked at.
-
-Before: `tests.test_bridge_json`'s new test, real call and dry run, failed ("True is not
-false", the dry run's plan returned as success); live, `LiveRouteViaHoleTest`
-(`test_live_route_layers`), on a copy of SL1 whose via style rules prefer a hole as large
-as the via, "the board's copper changed", the reply a success with a via of size 35.4331,
-hole 35.4331. After: that class 3 of 3 (every track, arc and via of the board the same
-before and after both refusals; a 24/12 via still placed),
-`test_live_other_documents_unmodified`'s `test_route_path` 1 of 1, offline 1073 of 1073.
-A dry run with a size from the rule still says no via size. Fixed in `4a0e25e`,
-released in `build-20261226-004526`.
+Decided 2026-12-26 by the run, not the owner: the proof is now a session that meets another
+box during `run_drc`, because the scenario test cannot raise one.
 
 ### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - BUILT 2026-12-26, proof: the upstream PR, not sent yet
 
@@ -2664,6 +2644,13 @@ power port's and the label's by name), and the saved file has no dangling wire t
 A148's upstream PR. Fixed in `d3118f2`,
 released in `build-20261226-004526`.
 
+Checked 2026-12-26 by the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26,
+point 7): held. Only a power port, a net label, a port by its left end, a port by its right
+end (mirrored part) and a power port (mirrored part) at the stub's far end, each net joined
+to a second part by name: the stub removed in all five, no warning, the netlist the same, no
+dangling wire there in the saved file; the stubs with something on them kept, each with its
+reason. It waits for its upstream PR.
+
 ### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - BUILT 2026-12-26, proof: the upstream PR, not sent yet
 
 Sorted out of the second entry of 2026-12-25 (the scenario test of build
@@ -2686,40 +2673,7 @@ Before: `test_mirrored_dry_run_gives_spacing_only` failed with `AssertionError: 
 Goes upstream in A148's PR. Fixed in `ea314d4`,
 released in `build-20261226-004526`.
 
-### A153 - `replace_component`'s reply is about 2,400 characters a part, costly for a batch - BUILT 2026-12-26, proof: the scenario test
+Checked 2026-12-26 by the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26,
+point 8): held. Two mirrored parts in a dry run: the four wire lists null, the `note` says
+why; the real run then removed the stub of each. It waits for its upstream PR.
 
-Sorted out of the second entry of 2026-12-25 (the scenario test of build
-`0.8.1-20261225-223905`), point 6. Twelve parts replaced in one call returned 29,000
-characters, much of it pins that did not move, text boxes and empty lists. Fine for one part.
-
-Proposed: local: empty lists and pins that did not move left out, or counted, when a call
-replaces several parts; the shown texts' boxes only where two overlap. Not decided.
-
-Decided 2026-12-25 by the owner: taken into the run of 2026-12-25, the reply made smaller.
-
-Decided 2026-12-25 in the plan, not the owner: smaller for one part as for several,
-because the token rule (the intro, 2026-11-22) wants a result small by default; what is
-left out is in the run's *Items*.
-
-Cause: the report gave every pin, every pair of pins, every shown text and every empty list.
-Fix, in `sch_edit.replace_report`, for one part as for several: an empty list is left out; a
-pin with the same place, direction and name is only counted (`pins_unchanged`); `pin_spacing`
-gives the changed pairs, `spacing_changed` staying; `shown_texts` only the texts in
-`overlapping_texts`; every warning stays. The description's lines on them follow (3,529 to
-3,525 characters), as does `README.md`. A ten-pin part with one pin moved: the reply went from
-10,430 to 2,516 characters (offline, `indent=2` as sent).
-Before: `test_sch_edit`, 40 tests, 6 failures and 1 error, among them `test_report_in_mil`
-(`Lists differ`: both pins given, not the moved one) and `test_a_pin_renamed_or_turned_is_listed`
-(`KeyError: 'pins_unchanged'`). After: offline 1,075 tests OK; live
-`test_live_replace_component` 4 OK, `test_live_replace_wires` 14 OK.
-
-Decided 2026-12-25 by the run, not the owner: the empty-list rule covers every list in the
-report (`new_footprints`, `pins`, `pin_spacing` and `overlapping_texts` too), and a null stays,
-because null says "not known" where an absent list says "none".
-
-Decided 2026-12-25 by the run, not the owner: `pins_unchanged` is given as 0 when every pin
-changed, and left out in a mirrored part's dry run, where every pin is listed, because a count
-is a true value only where the new positions are known.
-
-Fixed in `ea314d4`,
-released in `build-20261226-004526`.

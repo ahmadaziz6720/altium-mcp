@@ -4122,3 +4122,5 @@ from it, and copies of a larger example board; unrelated projects open, none mar
 
 Not covered: A139's late reply in Altium; A153 on a part with many pins; a replacement from a
 workspace.
+
+Sorted into A151 (7), checked; A152 (8), checked; A139 (3), checked, not covered; A154 (5), new; A155 (6), new; A156 (2), new; A157 (3), new; A105 (9), part (i). Held: A142 (1); A138 (2); A122 (4); A153 (9).

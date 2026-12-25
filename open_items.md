@@ -398,8 +398,8 @@ No other plugin's hook asked a question at this session's start; the run keeps n
   resume, 11 min, 93 turns, no error; held A142, A138, A122, A151, A152 and A153; A139 not
   covered; new A154 to A157; entry committed f34e8fe
 - [x] A154 and A155: committed 3e7aa03; 113k tokens, 7 min, 23 calls (Sonnet); a placed route split them too
-- [x] A156 and A157: committed; 126k tokens, 12 min, 28 calls (Sonnet)
-- [ ] Group 1 again (2): tests and release (build: ), their own tests the proof, the check not run again
+- [x] A156 and A157: committed 1190ade; 126k tokens, 12 min, 28 calls (Sonnet)
+- [ ] Group 1 again (2): tests and release (build: ), started 2026-12-26 01:21, their own tests the proof, the check not run again
 - [ ] The report
 
 ## Open

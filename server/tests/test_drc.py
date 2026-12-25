@@ -549,7 +549,8 @@ class RunDrcReplyTest(unittest.TestCase):
         if command != "run_drc":
             return {"success": True, "result": {"success": True}}
         if self.left is None:
-            self.write_report()
+            if self.writes:
+                self.write_report()
             for text in self.boxes:
                 with mock.patch.object(drc.pcb_query, "_error_dialogs", lambda: [(1, text, 0)]), \
                         mock.patch.object(drc.pcb_query, "_cancel"):
@@ -561,7 +562,7 @@ class RunDrcReplyTest(unittest.TestCase):
                                        "hwnd": self.left.hwnd, "finish": finish, "answered": []}
         return altium_messages.failure(command, [], self.left, None, False)
 
-    posted, left, boxes = True, None, ()
+    posted, left, boxes, writes = True, None, (), True
 
     def write_report(self):
         self.report.write_text(REPORT)
@@ -620,6 +621,60 @@ class RunDrcReplyTest(unittest.TestCase):
         out = self.start()
         self.assertTrue(out["success"], out)
         self.assertIn(") expected", out["scope_warning"])
+        # A156: one box stands for every scope that does not compile
+        self.assertIn("At least one rule's scope did not compile", out["scope_warning"])
+        self.assertIn("any rule with such a scope cannot", out["scope_warning"])
+
+    def earlier_report(self):
+        """A report of an earlier check, made a second before the call."""
+        self.report.write_text("an earlier report")
+        past = time.time() - 1
+        os.utime(self.report, (past, past))
+        return self.report.stat().st_mtime_ns
+
+    def test_a_report_made_just_before_the_call_is_not_its_own(self):
+        # A157: the check wrote none, and the earlier one was given as its own
+        made = self.earlier_report()
+        self.writes = False
+        out = self.start()
+        self.assertTrue(out["ran"], out)
+        self.assertNotIn("report", out, out)
+        self.assertIn("no report", out["report_note"])
+        self.assertEqual((self.report.read_text(), self.report.stat().st_mtime_ns), ("an earlier report", made))
+
+    def test_the_page_of_a_report_that_was_not_written_goes(self):
+        # Seen on AD25: the earlier .drc read-only, the page written all the same
+        self.earlier_report()
+        page = self.report.with_suffix(".html")
+        self.write_report = lambda: page.write_text("page")
+        self.writes = True
+        out = self.start()
+        self.assertNotIn("report", out, out)
+        self.assertIn("no report", out["report_note"])
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), [self.report.name, "b.PcbDoc"])
+        self.assertEqual(self.report.read_text(), "an earlier report")
+        self.assertIn("close_report_document", self.commands)
+
+    def test_an_earlier_report_the_check_overwrote_is_its_own(self):
+        made = self.earlier_report()
+        out = self.start()
+        self.assertEqual(out["report"]["rules_omitted"], 3, out)
+        self.assertIs(out["report"].get("restored"), True, out)
+        self.assertNotIn("report_note", out)
+        self.assertEqual((self.report.read_text(), self.report.stat().st_mtime_ns), ("an earlier report", made))
+
+    def test_overwritten_with_the_same_file_time_is_its_own(self):
+        # A file system with coarse times: only the content tells
+        made = self.earlier_report()
+        write = self.write_report
+
+        def same_time():
+            write()
+            os.utime(self.report, ns=(made, made))
+        self.write_report = same_time
+        out = self.start()
+        self.assertEqual(out["report"]["rules_omitted"], 3, out)
+        self.assertEqual(self.report.read_text(), "an earlier report")
 
     def test_reply_after_the_button_is_the_tools(self):
         for posted in (True, False):    # the message came after the dialog, or before it

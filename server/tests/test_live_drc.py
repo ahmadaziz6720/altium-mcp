@@ -23,7 +23,9 @@ tests on a copy of the board's whole project folder.
 """
 import asyncio
 import json
+import os
 import shutil
+import stat
 import tempfile
 import threading
 import time
@@ -174,6 +176,23 @@ class LiveDrcTest(unittest.TestCase):
         self.assertEqual(listing(folder), before, "the check left its report beside the board")
         self.assertIs(out["report"].get("deleted"), True, out["report"])
         self.assertFalse(modified(self.board), "the check left the board modified")
+
+    def test_a_report_made_just_before_the_call_is_not_its_own(self):
+        # A157: an earlier report Altium cannot overwrite, made just before
+        # the call, was given as this check's report
+        self.save_and_reopen()
+        folder = Path(self.board).parent
+        earlier = folder / "Design Rule Check - drc.drc"
+        earlier.write_text("an earlier report")
+        os.chmod(earlier, stat.S_IREAD)
+        self.addCleanup(os.chmod, earlier, stat.S_IWRITE)
+        before = listing(folder)
+        out = tool(main.run_drc(None, board_path=self.board))
+        self.assertTrue(out["ran"], out)
+        self.assertNotIn("report", out, out)
+        self.assertIn("no report", out.get("report_note", ""), out)
+        self.assertEqual(listing(folder), before, "the folder is not as the call found it")
+        self.assertEqual(report_documents(str(folder)), [], "the report is still open in Altium")
 
     def test_check_keeps_unsaved_changes_marked(self):
         self.assertTrue(modified(self.board), "the added rule is an unsaved change")

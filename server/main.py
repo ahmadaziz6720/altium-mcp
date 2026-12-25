@@ -8598,8 +8598,8 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
     checked as it is and its pours are not changed, and the result gives
     "repour_prompt": true with a "repour_note" (a pour may be out of date:
     repour_polygons, then run_drc again).
-    "scope_warning" says that a rule's scope did not compile, with Altium's
-    words: that rule cannot be taken as checked.
+    "scope_warning" says at least one rule scope did not compile, with
+    Altium's words: such a rule counts as unchecked.
 
     A cancelled check leaves no violations, exactly like a clean board, so
     "ran" says whether the check really ran: the Run button was pressed and
@@ -8702,8 +8702,8 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
 
     resumed: the reply came after the call had ended on a message, which
     answer_altium_message answered (A139). Nobody watched the dialog then,
-    and the answer may have cancelled the check, so only a report written
-    since the call began shows that it ran."""
+    and the answer may have cancelled the check, so only a report of this
+    check shows that it ran."""
     import drc
 
     outcome, rules = check.outcome, check.rules
@@ -8720,9 +8720,7 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
             return {"success": False, "error": f"unexpected reply: {result[:200]}"}
 
     checked_board = result.get("board", check.board_path)
-    report = drc.find_report(checked_board, check.started)
-    if resumed and report is not None and not drc.written_since(report, check.snap):
-        report = None
+    report = drc.find_report(checked_board, check.started, check.snap)
     ran = report is not None if resumed else outcome.ran_after_reply()
     out = {"success": True, "ran": ran}
     if not ran and resumed:
@@ -8741,6 +8739,9 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
                         "violation_count is what was already on the board, not a result.")
         if outcome.notes:
             out["notes"] = outcome.notes
+    if ran and report is None:
+        out["report_note"] = ("Altium wrote no report of this check (turned off in its dialog, or an earlier "
+                              "one it could not overwrite), so there are no per-rule counts.")
     if outcome.repour_prompt:
         out["repour_prompt"] = True
         if ran:
@@ -8777,15 +8778,23 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
                                                  fetched_violations)}
         except OSError:
             pass
-    if report is not None and not check.keep_report:
+    # Altium writes the page even where it could not write the report (an
+    # earlier one read-only): that page goes too (A157)
+    written = report
+    if written is None and check.snap is not None:
+        page = drc.find_report(checked_board, check.started, check.snap, ".html")
+        written = page and page.with_suffix(".drc")
+    if written is not None and not check.keep_report:
         snap = check.snap
         if snap is not None and drc._key(snap.board) != drc._key(checked_board):
             snap = None   # another board's folder
         # Altium keeps the report's page open as a document, and holds the
         # file for a moment after the check: close the document, then delete
         # (A96)
-        await _bridge_json("close_report_document", {"path": str(report.with_suffix(".html"))})
-        removed = await asyncio.to_thread(drc.remove_report, report, snap, drc.DELETE_WAIT)
+        await _bridge_json("close_report_document", {"path": str(written.with_suffix(".html"))})
+        removed = await asyncio.to_thread(drc.remove_report, written, snap, drc.DELETE_WAIT)
+        if report is None and not removed["deleted"]:
+            out["page_left"] = removed["delete_error"]
         if "report" in out:
             if removed["deleted"]:
                 out["report"].pop("path")

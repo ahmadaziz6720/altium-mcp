@@ -20,7 +20,8 @@ outcome says the message was met.
 A rule scope Altium's query compiler cannot compile raises its "... Continue
 execution?" box, as the board is opened or as the check runs. ScopeBoxes
 answers each with Cancel, which ends that scope only (OK brings the same box
-back), and the result warns that the rule cannot be taken as checked (A138).
+back), and the result warns that any rule with such a scope cannot be taken as
+checked (A138, A156).
 """
 import asyncio
 import ctypes
@@ -318,11 +319,11 @@ class ScopeBoxes:
         if not self.texts:
             return {}
         return {"scope_warning": (
-            "A rule's scope did not compile, so that rule cannot be taken as checked, whatever the "
-            "violations and the report say of it. Altium's query compiler said: "
+            "At least one rule's scope did not compile, so any rule with such a scope cannot be taken as checked, "
+            "whatever the violations and the report say of it. Altium's query compiler said: "
             + "; ".join(f'"{t}"' for t in self.texts)
-            + ". It does not say which rule: get_pcb_rules lists the scopes. It says so once each time the "
-              "board is opened: the next run_drc on the open board is silent about it. Correct the scope, "
+            + ". It does not say which rules: get_pcb_rules lists the scopes. It says so once each time the "
+              "board is opened: the next run_drc on the open board is silent about it. Correct them, "
               "then run_drc again.")}
 
 
@@ -513,18 +514,24 @@ def _report_folders(root: Path):
             pass
 
 
-def find_report(board_path: str, since: float) -> Optional[Path]:
+def find_report(board_path: str, since: float, snap: Optional["ReportSnapshot"] = None,
+                suffix: str = ".drc") -> Optional[Path]:
     """The .drc report written for this board after `since`. Altium writes it
-    beside the board, or into the project's output folder."""
+    beside the board, or into the project's output folder.
+
+    A file's time can lag the clock (by up to 2 s on FAT), hence the slack.
+    It lets a report made just before the call through, so one that was there
+    before the check (`snap`) counts only when written since (A157).
+    suffix ".html": the report's page instead."""
     board = Path(board_path)
     if not board.parent.is_dir():
         return None
     candidates = []
-    name = report_names(board.stem)[0]
+    name = report_names(board.stem)[REPORT_SUFFIXES.index(suffix)]
     for folder in _report_folders(board.parent):
         p = folder / name
         try:
-            if p.stat().st_mtime >= since - 2:
+            if p.stat().st_mtime >= since - 2 and written_since(p, snap):
                 candidates.append(p)
         except OSError:
             pass
@@ -570,14 +577,16 @@ def _is_left_folder(folder: Path) -> bool:
 
 
 def written_since(report: Path, snap: Optional[ReportSnapshot]) -> bool:
-    """Whether a report found is a new one: neither the earlier one `snap`
-    holds nor one an earlier call left. find_report's time alone lets one
-    written just before the call through."""
+    """Whether a report found is a new one: neither one an earlier call left
+    nor the earlier one `snap` holds, unchanged in both time and content."""
     if _is_left_file(report):
         return False
     earlier = snap.files.get(_key(report)) if snap is not None else None
+    if earlier is None:
+        return True
+    data, _, mtime = earlier
     try:
-        return earlier is None or report.stat().st_mtime_ns != earlier[2]
+        return report.stat().st_mtime_ns != mtime or report.read_bytes() != data
     except OSError:
         return False
 

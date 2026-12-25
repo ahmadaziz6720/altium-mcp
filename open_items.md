@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A156, A157.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -397,8 +397,8 @@ No other plugin's hook asked a question at this session's start; the run keeps n
   `check_20261226-004526.ps1`, 1,435 MB free after a restart), its outcome sorted: one run, no
   resume, 11 min, 93 turns, no error; held A142, A138, A122, A151, A152 and A153; A139 not
   covered; new A154 to A157; entry committed f34e8fe
-- [x] A154 and A155: committed; 113k tokens, 7 min, 23 calls (Sonnet); a placed route split them too
-- [ ] A156 and A157: committed
+- [x] A154 and A155: committed 3e7aa03; 113k tokens, 7 min, 23 calls (Sonnet); a placed route split them too
+- [x] A156 and A157: committed; 126k tokens, 12 min, 28 calls (Sonnet)
 - [ ] Group 1 again (2): tests and release (build: ), their own tests the proof, the check not run again
 - [ ] The report
 
@@ -2355,34 +2355,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A156 - `run_drc`'s `scope_warning` speaks of one rule where several scopes may not compile - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
-point 2, small. On a board with 22 rules whose scope does not compile, `run_drc` finished and
-warned of "a rule's scope" and "that rule"; a script opening that board met one box for all
-22. A reader who corrects one takes the rest as checked.
-
-Proposed: local; "at least one rule" in the warning, and the description's line on it the
-same.
-
-Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
-test its proof, because it is small and in the files this run changed.
-
-### A157 - `run_drc` can take a report file made up to 2 s before the call as its own check's - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
-point 3, small, near A5 (closed). An earlier `.drc` made just before the call, read-only so
-that Altium could not write its own, was given as this check's `report` (`violations` null,
-`rules` []), with `deleted` and `restored` true; the file itself was intact. From the code:
-`drc.find_report` allows 2 s before the start, and `drc.written_since` is asked only for a
-call resumed after a message (A139).
-
-Proposed: local; only a report written since the check began counts, in every call and not
-only a resumed one.
-
-Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
-test its proof, because it is small and in the files this run changed.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2699,3 +2671,64 @@ Before: `via_hole` alone, `AssertionError: 42.433 != 35.4331` (the diameter name
 `via_size` alone, `AssertionError: 23.622 != 21.622`. After: both OK, the board found
 unmodified left unmodified after each refusal, in `LiveRouteTakenOffTest` (5 OK).
 Fixed in the commit that moves it here.
+
+### A156 - `run_drc`'s `scope_warning` speaks of one rule where several scopes may not compile - BUILT 2026-12-26, proof: its tests
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 2, small. On a board with 22 rules whose scope does not compile, `run_drc` finished and
+warned of "a rule's scope" and "that rule"; a script opening that board met one box for all
+22. A reader who corrects one takes the rest as checked.
+
+Proposed: local; "at least one rule" in the warning, and the description's line on it the
+same.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause: the warning was written for the one box of one bad scope. Fix: `ScopeBoxes.warning`
+says that at least one rule's scope did not compile, so any rule with such a scope cannot be
+taken as checked. The description's two lines say the same, at the length they had.
+
+Test before, `test_the_compilers_box_is_in_the_result` (`tests/test_drc.py`): "At least one
+rule's scope did not compile" not found in "A rule's scope did not compile, so that rule
+cannot be taken as checked ...". After: offline 1079/1079, and `DrcCompilerBoxTest` 1/1 on
+AD25. Fixed in the commit that moves it here.
+
+
+### A157 - `run_drc` can take a report file made up to 2 s before the call as its own check's - BUILT 2026-12-26, proof: its tests
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-004526`),
+point 3, small, near A5 (closed). An earlier `.drc` made just before the call, read-only so
+that Altium could not write its own, was given as this check's `report` (`violations` null,
+`rules` []), with `deleted` and `restored` true; the file itself was intact. From the code:
+`drc.find_report` allows 2 s before the start, and `drc.written_since` is asked only for a
+call resumed after a message (A139).
+
+Proposed: local; only a report written since the check began counts, in every call and not
+only a resumed one.
+
+Decided 2026-12-26 by the run, not the owner: taken into the run of 2026-12-25, its own
+test its proof, because it is small and in the files this run changed.
+
+Cause: the 2 s came with `run_drc`'s first commit, with no reason recorded; they are slack
+for a file's time lagging the clock (by up to 2 s on FAT), and they let a report made just
+before the call through. Fix: `drc.find_report` takes the folder's state noted before the
+check, and a report that was there counts only when its time or content changed
+(`written_since`), in every call. A result of a check that ran with no report says so in
+`report_note`. On AD25, with the earlier `.drc` read-only, Altium still wrote the `.html`
+page: that page is now removed, or put back, as with a report, and `page_left` says why
+when it cannot be. No description changed for this.
+
+Decided 2026-12-26 by the run, not the owner:
+- The 2 s stay, because a report the check wrote must not be missed, and the noted state is
+  what tells an earlier one apart. Where no state was noted (the board's name not read when
+  the dialog came), the time alone counts, as before.
+- A page written without its report is cleared, because the folder is left as the call found
+  it, and the old code cleared it only by taking the earlier report for its own.
+
+Test before, `test_a_report_made_just_before_the_call_is_not_its_own` in `LiveDrcTest`
+(`tests/test_live_drc.py`), AD25: "'report' unexpectedly found in {..." (`ran` true,
+`violations` null, `rules` [], `deleted` and `restored` true); the offline one in
+`test_drc` failed the same way. The first run after the report fix left the `.html` page
+beside the board. After: `LiveDrcTest` 6/6, `LiveDrcProjectTest` 8/8, `LiveDrcRepourTest`
+4/4, `DrcCompilerBoxTest` 1/1, offline 1079/1079. Fixed in the commit that moves it here.

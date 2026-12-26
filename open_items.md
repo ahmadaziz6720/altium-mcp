@@ -432,14 +432,16 @@ The run keeps no timer.
 - [x] A107 (the property values), A79 and A80: committed 2b4d8dd; 125k tokens, 9 min, 34 calls (Sonnet)
 - [x] A133 and A143 (a): committed 154c5b2; 182k tokens, 15 min, 51 calls (default model); `test_live_screenshot_fit` 0/2 on the old code too, as since the update
 - [x] A86: committed ff708e4; 99k tokens, 3 min, 17 calls (Sonnet)
-- [ ] Group 1: tests and release (build: ): started 2026-12-26 12:24; logs: scratchpad 404792419320, g1/;
+- [x] Group 1: tests and release (build: `0.8.1-20261226-124120`, commit 50a33d0):
   offline 1093/1093 in three parts; live 63/63, one class per call (`test_live_drc` 21,
   `test_live_symbol_footprint` 11, `test_live_build_focus` 5, `test_live_check_placement` 5,
   `test_live_silk_vias` 5, `test_live_region_kind` 4, `test_live_screenshot_covered` 4,
   `test_live_designator_visibility`, `test_live_layout`, `test_live_screenshot_view_document` and
   `test_live_query_compiler_dialog` 2 each), and `test_live_screenshot_fit` 0/2 as since the
-  update; the listing 230,739 to 231,177 characters
-- [ ] Group 1: check (session id: ), its outcome sorted
+  update; the listing 230,739 to 231,177 characters;
+  registered in both projects, tag and release page made
+- [ ] Group 1: check (session id: 2f2eaf7e-458e-4e70-9e24-7f8b33fdc23e, launcher
+  `check_20261226-124120.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
 - [ ] A105 (i): committed
 - [ ] A105 (a), (b) and (f): committed
 - [ ] A105 (c): committed
@@ -1159,7 +1161,8 @@ asked for with no violation in the report or among those fetched is named in
 report's rules is null. Before: offline `test_drc`, `rules_not_reached` None for three of five
 cases; live `test_live_drc`, "0 is not None : 0 reads as clean". After: offline 1082 tests OK
 in two parts; live `test_live_drc` (`LiveDrcTest` 7, `LiveDrcProjectTest` 8,
-`LiveDrcRepourTest` 4) OK. Proof: the scenario test of group 1's build.
+`LiveDrcRepourTest` 4) OK. Proof: the scenario test of
+`build-20261226-124120`.
 Decided 2026-12-26 by the run, not the owner: a 0 or missing line in a stopped report counts
 as not reached, with or without `rules` for the counts, because Altium writes 0 for rules it
 did not check. A rule checked and clean before the limit is named too, as unknown.
@@ -1869,7 +1872,8 @@ in that case it answers `read` (the PCB board's parts, not the schematic sheets)
 `property`, `values` [] and `board_properties`; its description says it reads the board (125
 characters longer). A property some part has is answered as before. Test before
 (`tests.test_bridge_json`, the bridge faked): `AssertionError: [] == []`. After: it passes;
-offline 1,085 OK. Proof: the scenario test of group 1's build.
+offline 1,085 OK. Proof: the scenario test of
+`build-20261226-124120`.
 
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
@@ -2084,7 +2088,7 @@ tried and is counted in `hidden_count`; `auto_hidden` is `auto_hidden_count`;
 `check_silkscreen` gives `hidden_count`, and the names in `hidden` only when `designators` are
 given. Before: live `test_live_designator_visibility`, "6 != 2" (`placed_count` 6 with 4 of 6
 hidden). After: that module and `test_live_silk_vias`, 7 tests OK; offline 1082 OK. Proof: the
-scenario test of group 1's build.
+scenario test of `build-20261226-124120`.
 Decided 2026-12-26 by the run, not the owner: counts by default and names only for the
 designators asked about, because the whole board's names were the waste, `auto_hide`'s prefixes
 already say what a call hid, and `objects_in_area` with `include_hidden` lists the hidden ones.
@@ -2265,7 +2269,7 @@ decided; (b) not proposed.
 Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): (a) as proposed. (b) is not
 in that run.
 
-(a) built 2026-12-26, proof: the scenario test of group 1's build. The window search leaves a
+(a) built 2026-12-26, proof: the scenario test of `build-20261226-124120`. The window search leaves a
 minimized window out, so every caller said there was none. `get_screenshot` with a `target`,
 `get_altium_windows` and `dismiss_dialog` now answer "Altium is minimized: restore its window,
 and try again" when a main window of Altium's is there minimized, and "No Altium window found"
@@ -2619,7 +2623,7 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
-### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - BUILT 2026-12-26, proof: the scenario test
+### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 3), 2026-11-25
 (fifth), point 5; (sixth), point 1; (ninth), point 1; 2026-11-30 ("a placement of about 300
@@ -2691,7 +2695,7 @@ After: 5 of 5, the example board among them; `test_live_query_compiler_dialog` 2
 1,079 OK. The tool's description is 24 characters shorter. Fixed in the commit that moves it
 here.
 
-### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - BUILT 2026-12-26, proof: the scenario test of group 1's build
+### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
 `0.8.0-20261205-114339`; both tools are upstream's, new in the update (A84). On a small
@@ -2735,7 +2739,7 @@ and run again on the old code. After: 4 of 4, the picture pixel for pixel the co
 `test_live_route_layers` 11 of 11, `LiveRuleScopeTest` 7 of 7; offline 1,081 OK.
 `render_pcb`'s description is 63 characters longer. Fixed in the commit that moves it here.
 
-### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - BUILT 2026-12-26, proof: the scenario test of group 1's build
+### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
 `0.8.0-20261205-194401`), point 5. With a differential pair on the board, `query_objects`
@@ -2766,7 +2770,7 @@ Decided 2026-12-26 by the run, not the owner: the classes and the other unnamed 
 named in this step too, because "object 15" is the same slip as "object 18" and a number
 says nothing to the reader.
 
-### A79 - A footprint linked by name keeps the case it was typed in, not the library's - BUILT 2026-12-26, proof: the scenario test of group 1's build
+### A79 - A footprint linked by name keeps the case it was typed in, not the library's - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 Sorted out of the group 3 entry of 2026-11-23, point 3, the scenario test of build
 `0.7.0-20261123-140004`, the point that held A66. `create_schematic_symbol` given a footprint
@@ -2794,7 +2798,7 @@ case): `Lists differ: ['osc_big|...Spelled.PcbLib|'] != ['Osc_Big|...Spelled.Pcb
 After: it passes for `create_schematic_symbol` and the batch; offline 1,085 OK;
 `tests/test_live_symbol_footprint.py` 11 of 11. Fixed in the commit that moves it here.
 
-### A80 - `build_schematic` into the focused project names that project in `detached_from` - BUILT 2026-12-26, proof: the scenario test of group 1's build
+### A80 - `build_schematic` into the focused project names that project in `detached_from` - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 Sorted out of the group 3 entry of 2026-11-23, point 9, the scenario test of build
 `0.7.0-20261123-140004`. `build_schematic(project_path=P, sheet_path=...)` while P itself is
@@ -2826,7 +2830,7 @@ Decided 2026-12-26 by the run, not the owner: `detached_from` stays when the she
 saved into the target (a part missing, the add refused), because the sheet then is out of
 that project and the field is true.
 
-### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - BUILT 2026-12-26, proof: the scenario test of group 1's build
+### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 Sorted out of the entry of 2026-12-06 (third, the scenario test of build
 `0.8.0-20261206-083001`), point 6. `get_screenshot(target="document:<sheet>")` returned a
@@ -2869,7 +2873,7 @@ Decided 2026-12-26 by the run, not the owner: a window at alpha 0 no longer refu
 capture, because it draws nothing; and when the windows over Altium cannot be listed in five
 tries the capture fails saying so, because a list cut short would pass a covered one.
 
-### A86 - Every tool drops an argument it does not have, without a word - BUILT 2026-12-26, proof: the scenario test of group 1's build
+### A86 - Every tool drops an argument it does not have, without a word - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
 
 From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
 a tool does not have is dropped silently (the mcp package's argument model), so a misspelt

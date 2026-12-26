@@ -639,6 +639,19 @@ def not_checked(report: Optional[dict], names, board_rules) -> List[str]:
     return out
 
 
+def all_disabled(names, board_rules) -> List[str]:
+    """Of the names asked for, those whose rules on the board are all
+    disabled: no check looks at them, so 0 violations of theirs is not a
+    result (A168). A rule's own name counts that rule alone, though others of
+    its kind are enabled."""
+    out = []
+    for name in names:
+        mine = [r for r in board_rules or () if rule_key(name) in _rule_names(r)]
+        if mine and not any(r["enabled"] and DISABLED not in r["descriptor"] for r in mine):
+            out.append(name)
+    return out
+
+
 def _rule_names(rule: dict) -> Set[str]:
     """The keys a board's rule is asked for by: its own name, and its kind as
     Altium or the rules filter spells it."""

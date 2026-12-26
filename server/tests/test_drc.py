@@ -733,7 +733,7 @@ class RunDrcReplyTest(unittest.TestCase):
                                       (["Hole Size"], None, 1),
                                       # a kind as the report, the rules list or the filter spells it, a rule's name
                                       (["silk to silk", "SilkToSilkClearance", "un-routed net", "GAPVIA", "GapOff"],
-                                       None, 0)):
+                                       None, None)):
             with self.subTest(rules=rules):
                 out = self.run_plain(rules=rules)
                 self.assertEqual(out.get("rules_unknown"), unknown, out)
@@ -752,8 +752,7 @@ class RunDrcReplyTest(unittest.TestCase):
                 (["GapVia"], ["GapVia"], None),         # its kind has a line, the rule none
                 (["Clearance"], None, 0),               # a kind with a checked rule
                 (["Fat", "Silk"], ["Silk"], 0),         # a checked, clean one too
-                (["Clearence", "Silk"], ["Silk"], None),
-                (["GapOff"], None, 0)):                 # disabled
+                (["Clearence", "Silk"], ["Silk"], None)):
             with self.subTest(rules=rules):
                 out = self.run_plain(rules=rules)
                 self.assertEqual(out.get("rules_not_checked"), unchecked, out)
@@ -763,6 +762,35 @@ class RunDrcReplyTest(unittest.TestCase):
         # a stopped check says rules_not_reached instead (A95)
         out = self.run_stopped(["Silk"])
         self.assertEqual((out.get("rules_not_checked"), out.get("rules_not_reached")), (None, ["Silk"]), out)
+
+    def test_a_name_whose_rules_are_all_disabled_is_not_checked(self):
+        # A168: GapOff is disabled beside enabled clearance rules, HoleOff is
+        # the only fanout rule here
+        self.board_rules = self.BOARD_RULES[:3] + [
+            board_rule("HoleOff", 27, "Hole Size Constraint", "Hole Size Constraint (Max=1mm) (All)", False)]
+        self.found = []
+        for rules, off, count in ((["GapOff"], ["GapOff"], None),
+                                  (["Hole Size"], ["Hole Size"], None),
+                                  (["HoleOff", "Clearance"], ["HoleOff"], 0),
+                                  (["Clearence", "GapOff"], ["GapOff"], None),
+                                  (["Clearance"], None, 0)):
+            with self.subTest(rules=rules):
+                out = self.run_plain(rules=rules)
+                self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (off, count), out)
+                if off:
+                    self.assertIn("disabled", out["rules_not_checked_note"])
+                    self.assertNotIn("no line", out["rules_not_checked_note"])
+        # a disabled one and an unchecked one, each told apart
+        self.board_rules = self.BOARD_RULES
+        out = self.run_plain(rules=["GapOff", "Silk"])
+        self.assertEqual(out["rules_not_checked"], ["GapOff", "Silk"], out)
+        self.assertIn("of GapOff are all disabled", out["rules_not_checked_note"])
+        self.assertIn("of Silk have no line", out["rules_not_checked_note"])
+        # a stopped check: disabled, not merely not reached
+        out = self.run_stopped(["GapOff", "Un-Routed Net"])
+        self.assertEqual((out.get("rules_not_checked"), out.get("rules_not_reached"), out["matching_count"]),
+                         (["GapOff"], ["Un-Routed Net"], None), out)
+        self.assertNotIn("rules_not_checked", self.run_plain())
 
     def test_what_was_found_of_an_unchecked_rule_is_counted(self):
         self.board_rules = self.BOARD_RULES

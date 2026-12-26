@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A168 to A170.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A169 to A171.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -441,8 +441,8 @@ the plan words them:
   restarted three times, once after live legs of the main session's ran beside each other)
 - [x] Group 1: check (session id: 0ed914bd-a50d-4a2b-866f-7471deecd7d9; started 2026-12-26 22:10, 1.7 GB free, pid 18592;
   launcher and output `%LOCALAPPDATA%\altium-mcp\checks\check_20261226-220559.ps1`, `.out.txt`),
-  its outcome sorted; ended by itself in 8 min, 117 turns: six held, three new points
-- [ ] A168: committed
+  its outcome sorted (`cd363bb`; 128k tokens, 2 min); ended by itself in 8 min, 117 turns: six held, three new points
+- [x] A168: committed (started 2026-12-26 22:20; 161k tokens, 18 min, 44 calls; A171 filed)
 - [ ] A169: committed
 - [ ] A170: committed
 - [ ] Group 1 again (2): tests and release (build: ), no check: their own tests are the proof
@@ -2224,19 +2224,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A168 - `run_drc` gives 0 for a name in `rules` whose rules are all disabled - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
-point 1, left by A164 (closed), which speaks of enabled rules only. With both hole size rules of
-the board disabled, `rules` ["Hole Size"] on a finished check gave `matching_count` 0, no
-`rules_not_checked`, no note, and `report.rules` []. Reported success. Cost: a kind that nothing
-checked is read as passed, though the board may fail it.
-
-Decided 2026-12-26 by the run, not the owner: taken into this run; such a name is named as not
-checked, its rules being disabled, and the count is null when nothing else was asked for or
-found, because the caller asked for it by name and reads 0 as a pass. This replaces A164's
-choice not to name it.
-
 ### A169 - A waiting script's result is lost to a next command that Altium never started - OPEN 2026-12-26
 
 Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
@@ -2267,6 +2254,20 @@ opened itself is treated as `edit_schematic` treats one since A131, because it i
 a `.SchLib` not open when the call starts is closed unsaved at its end, also where the build
 fails, and one open before keeps its state. This replaces A61's "the `.SchLib` files it opened
 stay open".
+
+### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - OPEN 2026-12-26
+
+Found in the run of 2026-12-26 on messages and focus while A168 was built, by reading and by a
+probe on a copy of an example board: a rule's checkbox in Altium is `IPCB_Rule.DRCEnabled` (the
+file's `ENABLED`), while `Enabled` is True on a disabled rule too. A168 changed the one script
+`run_drc` reads its rules by. Still on `Enabled`, by the code: the rule lists in `pcb_utils.pas`
+(three places that give `enabled`), its clearance and hole-to-hole reads (three), and the board
+outline clearance in `silk_autoplacer.pas`. `Rule.Enabled := False` on the temporary query rule
+does not untick it either; set so by script, a clearance rule stayed checked and the setting did
+not survive a save. Cost: a rule the user switched off is listed as on, and its limit is used.
+
+Proposed: local; those reads take `DRCEnabled`, first a live test with a disabled rule of each
+kind. Not decided: out of the run that found it, because it reaches tools outside its group.
 
 ## Waiting
 
@@ -2577,3 +2578,45 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A168 - `run_drc` gives 0 for a name in `rules` whose rules are all disabled - BUILT 2026-12-26, proof: its own tests, in the next build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
+point 1, left by A164 (closed), which speaks of enabled rules only. With both hole size rules of
+the board disabled, `rules` ["Hole Size"] on a finished check gave `matching_count` 0, no
+`rules_not_checked`, no note, and `report.rules` []. Reported success. Cost: a kind that nothing
+checked is read as passed, though the board may fail it.
+
+Decided 2026-12-26 by the run, not the owner: taken into this run; such a name is named as not
+checked, its rules being disabled, and the count is null when nothing else was asked for or
+found, because the caller asked for it by name and reads 0 as a pass. This replaces A164's
+choice not to name it.
+
+Built 2026-12-26. Cause: the saved flag of a rule's checkbox is `IPCB_Rule.DRCEnabled` (the
+file's `ENABLED`), while the check's script read `Enabled`, True on a disabled rule too; such a
+rule was told only by "(Disabled)" in its descriptor, and `drc.not_checked` left a name with no
+other rule unnamed. A finished report holds a disabled clearance rule's line, with
+"(Disabled)" and 0, and none for a disabled hole size rule.
+
+Fix: `drc.all_disabled`: a name whose rules on the board are all disabled is in
+`rules_not_checked`, the note saying so apart from the rules this DRC does not check;
+`matching_count` is null when nothing else was asked for or found. A disabled rule's own name
+beside an enabled rule of its kind is named too. A misspelt name stays in `rules_unknown`, and
+without `rules` nothing changes. The check's script reads `DRCEnabled`. The tool's description
+says the new case, at the same length.
+
+Decided 2026-12-26 by the run, not the owner: a stopped check names such a rule in
+`rules_not_checked` too and not in `rules_not_reached`, because it did not read as clean there
+but the note asked to run again with the limit's rule fixed, which would not check it.
+
+Test: `test_live_drc.py`, `test_a_disabled_rule_is_not_given_as_clean`. Before:
+`(None, 0) != (['Hole Size'], None)`. After: it passes, with 8 other tests of `LiveDrcTest` on
+`rules` and the lists (9 of 9); one new test in `test_drc.py` and one older case changed (a
+disabled name among unchecked ones now gives null); the offline tests 1168 in 62 modules, none
+failed. Fixed in the commit that moves it here.
+
+Seen while building, by reading and by a probe, not fixed here: `get_pcb_rules` and other
+places in `pcb_utils.pas` and `silk_autoplacer.pas` also read `Rule.Enabled`, so they take a
+disabled rule for an enabled one, and `Rule.Enabled := False` on the temporary query rule does
+not set the checkbox. Setting `Enabled` False by script left a clearance rule checked and did
+not survive a save.

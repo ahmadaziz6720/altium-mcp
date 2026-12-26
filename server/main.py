@@ -9080,7 +9080,7 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = None
     the check did not run. When Altium stopped at its violation limit, a
     null count, "rules_not_reached" and "rules_not_in_report" are unknown,
     not clean. "rules_unknown" match no board rule; "rules_not_checked"
-    are enabled but not checked by this DRC. With "rules" it lists
+    are disabled or not checked by this DRC. With "rules" it lists
     only those (by kind; "rules_omitted" counts others), its totals the
     whole check's.
 
@@ -9258,14 +9258,22 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
             + ". get_pcb_rules lists the board's rules.")
         if len(unknown) == len(rules):
             out["matching_count"] = None
-    unchecked = drc.not_checked(parsed, [r for r in rules if r not in unknown], board_rules)
-    if unchecked:
-        out["rules_not_checked"] = unchecked
-        out["rules_not_checked_note"] = (
-            "These enabled rules have no line in the report of this finished check: this DRC did not check "
-            "them, so their result is unknown, not clean. Which kinds it checks is set in Altium's Design "
-            "Rule Checker dialog; some kinds it cannot check.")
-        if all(r in unknown or r in unchecked for r in rules) and not out.get("matching_count"):
+    known_names = [r for r in rules if r not in unknown]
+    disabled = drc.all_disabled(known_names, board_rules)
+    unchecked = drc.not_checked(parsed, known_names, board_rules)
+    if disabled or unchecked:
+        out["rules_not_checked"] = [r for r in known_names if r in disabled or r in unchecked]
+        notes = []
+        if disabled:
+            notes.append(f"The board's rules of {', '.join(disabled)} are all disabled, so none was checked: "
+                         "the result is unknown, not clean.")
+        if unchecked:
+            notes.append(
+                f"The enabled rules of {', '.join(unchecked)} have no line in the report of this finished "
+                "check: this DRC did not check them, so their result is unknown, not clean. Which kinds it "
+                "checks is set in Altium's Design Rule Checker dialog; some kinds it cannot check.")
+        out["rules_not_checked_note"] = " ".join(notes)
+        if all(r in unknown or r in out["rules_not_checked"] for r in rules) and not out.get("matching_count"):
             out["matching_count"] = None
     if check.cut:
         worst = drc.worst_by_rule(fetched_violations)
@@ -9295,7 +9303,7 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
     if parsed is not None:
         out["report"] = {"path": str(report),
                          **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations))}
-        missed = drc.not_reached(parsed, [r for r in rules if r not in unknown], fetched_violations)
+        missed = drc.not_reached(parsed, [r for r in known_names if r not in disabled], fetched_violations)
         if missed:
             out["rules_not_reached"] = missed
             out["rules_not_reached_note"] = (

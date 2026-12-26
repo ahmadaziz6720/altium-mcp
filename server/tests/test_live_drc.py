@@ -123,7 +123,7 @@ Iter.AddFilter_Method(eProcessAll);
 R := Iter.FirstPCBObject;
 while R <> nil do
 begin
-  ResultText := ResultText + R.Name + '~' + IntToStr(R.RuleKind) + '~' + BoolToStr(R.Enabled, True) + '~' +
+  ResultText := ResultText + R.Name + '~' + IntToStr(R.RuleKind) + '~' + BoolToStr(R.DRCEnabled, True) + '~' +
                 R.Descriptor + '^';
   R := Iter.NextPCBObject;
 end;
@@ -131,6 +131,41 @@ Board.BoardIterator_Destroy(Iter);
 end;"""
 # The kinds the WiFi board's batch DRC checks (RULESETTOCHECK in its file)
 WIFI_BATCH = {0, 1, 2, 3, 4, 5, 6, 15, 16, 18, 19, 21}
+
+# Turns off the named rule and every hole size rule of the board at a path,
+# by DRCEnabled: the rules editor's checkbox, saved in the file (Enabled is
+# another property, and is not saved)
+DISABLE = """var
+  Board : IPCB_Board;
+  Iter  : IPCB_BoardIterator;
+  R     : IPCB_Rule;
+  Found : TInterfaceList;
+  I     : Integer;
+begin
+Board := PCBServer.GetPCBBoardByPath('%s');
+Found := TInterfaceList.Create;
+Iter := Board.BoardIterator_Create;
+Iter.AddFilter_ObjectSet(MkSet(eRuleObject));
+Iter.AddFilter_LayerSet(AllLayers);
+Iter.AddFilter_Method(eProcessAll);
+R := Iter.FirstPCBObject;
+while R <> nil do
+begin
+  if (R.RuleKind = eRule_MaxMinHoleSize) or (R.Name = '%s') then Found.Add(R);
+  R := Iter.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(Iter);
+PCBServer.PreProcess;
+for I := 0 to Found.Count - 1 do
+begin
+  R := Found.Items[I];
+  PCBServer.SendMessageToRobots(R.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
+  R.DRCEnabled := False;
+  PCBServer.SendMessageToRobots(R.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+end;
+PCBServer.PostProcess;
+Found.Free;
+end;"""
 
 
 def batch_rules(board):
@@ -313,6 +348,51 @@ class LiveDrcTest(unittest.TestCase):
                          (["LiveHole"], ["Clearence"]), out)
         self.assertGreater(out["matching_count"], 0, out)
         self.assertNotIn("rules_not_checked", check())
+
+    def test_a_disabled_rule_is_not_given_as_clean(self):
+        # A168: matching_count 0, nothing said, for rules all disabled
+        rule = tool(main.create_pcb_rule(None, "hole_size", "LiveHole", {"min_mils": 1, "max_mils": 5},
+                                         "All", board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+        script(DISABLE % (self.board, "LiveViaGap"))
+        self.save_and_reopen()      # as on a board opened from its file
+        rows = [r.strip().split("~", 3) for r in script(RULES % self.board).split("^") if r.strip()]
+        self.assertLessEqual({"LiveHole", "LiveViaGap"}, {r[0] for r in rows if r[2] != "True"}, rows)
+        self.assertEqual([r for r in rows if r[1] == "27" and r[2] == "True"], [], "a hole size rule is on")
+
+        def check(**kw):
+            out = tool(main.run_drc(None, board_path=self.board, **kw))
+            self.assertTrue(out["ran"], out)
+            return out
+
+        def named(out):
+            return out.get("rules_not_checked"), out["matching_count"]
+
+        # a kind with every rule disabled
+        out = check(rules=["Hole Size"], keep_report=True)
+        # What Altium wrote: a rule that is off has "(Disabled)" in its line
+        # and 0, or no line (hole size, not in the board's batch set)
+        report = drc.parse_report(Path(out["report"]["path"]).read_text(errors="replace"))
+        lines = {r["rule"]: r["violations"] for r in report["rules"]}
+        self.assertEqual([t for t in lines if t.startswith("Hole Size")], [], lines)
+        self.assertEqual([v for t, v in lines.items() if "(IsVia),(IsVia)" in t and drc.DISABLED in t], [0], lines)
+        self.assertEqual(named(out), (["Hole Size"], None), out)
+        self.assertIn("disabled", out["rules_not_checked_note"])
+        self.assertNotIn("no line", out["rules_not_checked_note"])
+        # a disabled rule's own name, its kind still checked
+        out = check(rules=["LiveViaGap"])
+        self.assertEqual(named(out), (["LiveViaGap"], None), out)
+        out = check(rules=["LiveViaGap", "Short-Circuit", "Clearence"])
+        self.assertEqual(named(out), (["LiveViaGap"], 0), out)
+        self.assertEqual(out.get("rules_unknown"), ["Clearence"], out)
+        self.assertNotIn("rules_not_checked", check(rules=["Clearance"]))
+        self.assertNotIn("rules_not_checked", check())
+        # and on a stopped check, where it is not one that was not reached
+        self.fill_the_limit()
+        out = check(rules=["LiveViaGap", "Clearance"])
+        self.assertIs(out.get("complete"), False, out)
+        self.assertEqual((named(out), out.get("rules_not_reached")),
+                         ((["LiveViaGap"], None), ["Clearance"]), out)
 
     def test_a_violation_in_both_units_has_its_numbers(self):
         # A163: "(0.3043mm (11.9808mil) < 0.3048mm (12mil))" was not read

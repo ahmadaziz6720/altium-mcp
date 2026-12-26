@@ -2929,7 +2929,7 @@ begin
             Props := TStringList.Create;
             try
                 AddJSONProperty(Props, 'name', Rule.Name);
-                AddJSONBoolean(Props, 'enabled', Rule.Enabled);
+                AddJSONBoolean(Props, 'enabled', Rule.DRCEnabled);
                 AddJSONInteger(Props, 'kind', Rule.RuleKind);
                 AddJSONProperty(Props, 'kind_name', Rule.GetState_ShortDescriptorString);
                 AddJSONProperty(Props, 'descriptor', Rule.Descriptor);

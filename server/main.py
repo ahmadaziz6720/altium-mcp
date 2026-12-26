@@ -214,8 +214,9 @@ def _clear_script_stuck():
 
 
 ALTIUM_HUNG_ERROR = (
-    "Not run: Altium is not responding. A script or a long command is still running in it, or "
-    "a script is stuck in a loop. Nothing can be sent to Altium until it finishes. Scripts "
+    "Not run: Altium is not responding. It is still starting (loading its projects can take "
+    "two minutes: call again), a script or a long command is still running in it, or a script "
+    "is stuck in a loop. Nothing can be sent to Altium until it finishes. Scripts "
     "started by run_altium_script stop their while/repeat loops at their deadline; if Altium "
     "stays frozen, only ending X2.EXE frees it, and unsaved work is then lost.")
 
@@ -552,18 +553,22 @@ def altium_resources() -> Optional[dict]:
         found.update(quota=quota, ram_mb=status.ullTotalPhys / 2 ** 20)
     return found
 
-def altium_limit_problem() -> Optional[str]:
-    """Why calling into Altium now would risk a crash, or None."""
+def altium_limit_problem(command: Optional[str] = None) -> Optional[str]:
+    """Why calling into Altium now would risk a crash, or None. command is the
+    bridge command to be run: list_open_documents, a small read, runs over
+    the memory limit, so what is unsaved can be seen before the restart (A81).
+    Nothing runs over the handle limit."""
     r = altium_resources()
     if r is None:
         return None
     if r["user_objects"] > r["quota"] - USER_OBJECT_RESERVE:
         return (f"Altium is using {r['user_objects']} of its {r['quota']} window handles and will fail, "
                 "then crash, near the limit. Ask the user to save their work in Altium and restart it.")
-    if r["private_mb"] > MEMORY_SHARE_LIMIT * r["ram_mb"]:
+    if command != "list_open_documents" and r["private_mb"] > MEMORY_SHARE_LIMIT * r["ram_mb"]:
         return (f"Altium is using {r['private_mb'] / 1024:.1f} GB of memory ({r['ram_mb'] / 1024:.0f} GB in the "
                 "machine); its script engine leaks memory on every call and it will run out. Ask the user "
-                "to save their work in Altium and restart it.")
+                "to save their work in Altium and restart it; list_open_documents still runs and says "
+                "which documents are unsaved.")
     return None
 
 class AltiumBridge:
@@ -1100,7 +1105,7 @@ class AltiumBridge:
         """Run one command with the locks held. picked_up, if given, is set
         once the bridge script has picked the request up."""
         try:
-            problem = altium_limit_problem()
+            problem = altium_limit_problem(command)
             if problem:
                 return {"success": False, "error": f"Not running '{command}': {problem}"}
 
@@ -11420,10 +11425,20 @@ async def get_server_status(ctx: Context) -> str:
         "script_path": altium_bridge.config.script_path,
         "altium_found": os.path.exists(altium_bridge.config.altium_exe_path),
         "script_found": os.path.exists(altium_bridge.config.script_path),
+        "altium_responding": await _altium_responding(),
         "resident_bridge": _resident_status(),
     }
 
     return json.dumps(status, indent=2)
+
+
+async def _altium_responding() -> Optional[bool]:
+    """Whether Altium answers window messages, by the reading the calls are
+    refused on (sandbox.altium_hung), so nothing is sent to it and nothing
+    waits on it; None when it is not running (A106)."""
+    if not await asyncio.to_thread(win_processes.pids_by_name, "X2.EXE"):
+        return None
+    return not await asyncio.to_thread(sandbox.altium_hung)
 
 
 def _resident_status() -> Dict[str, Any]:

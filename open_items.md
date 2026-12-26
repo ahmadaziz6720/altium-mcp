@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -417,8 +417,8 @@ the plan words them:
 - [x] A164: committed `69a615e` (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
 - [x] A33: committed `326ed2a` (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
 - [x] A32 (a) to (d): committed `7d2c9c3` (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
-- [x] A32 (e): the probe held, committed (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
-- [ ] A106 and A81: committed
+- [x] A32 (e): the probe held, committed `6c2e991` (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
+- [x] A106 and A81: committed (started 2026-12-26 20:51; 141k tokens, 6 min, 26 calls)
 - [ ] A61: committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -681,55 +681,6 @@ sheets drawn before it or by other means. The flag is not readable from DelphiSc
 
 Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
 toggle named as the fix. Not decided.
-
-### A81 - The memory guard refuses a read of the unsaved flags, so a restart cannot be checked first - OPEN 2026-11-23
-
-Sorted out of the group 3 entry of 2026-11-23, point 10, the scenario test of build
-`0.7.0-20261123-140004`, given there as a lesson. At the session's start Altium held 3.7 GB
-(running since the release's live tests), and the server's memory guard
-(`altium_limit_problem` in `server/main.py`, half the machine's RAM) refused every bridge
-call ("Altium is using 3.7 GB of memory ... restart it"), and `run_altium_script` with a
-script that only lists each open document's unsaved flag as well. The refusal asks the user
-to save their work and restart, but what was unsaved could not be read before the restart.
-Done instead: `get_project_info` on the focused project (clean), the files of the open
-projects hashed, Altium's main window closed (no save prompt, 6 s), Altium started from its
-exe, the hashes equal after.
-
-Usage: a session that starts on an Altium of a long live run restarts it first.
-
-Proposed: local; the guard lets a small read of the open documents' modified flags through,
-or its refusal says how to check what is unsaved without Altium. Not decided.
-
-Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
-
-Met again 2026-11-25 and 2026-11-30, build `0.7.0-20261115-172812`: (findings 2026-11-25
-(tenth), point 1) `get_layout` answered while `get_board_summary`, `get_pcb_layer_stackup`,
-`get_project_info` and `run_altium_script` (a script that only sets a string) were refused,
-so the guard does not cover every tool and its refusal is no sure sign of which calls reach
-Altium; the session's attempt to close Altium's main window was refused by the permission
-check and its job did not start. (2026-11-30, "BOM comments", point 1) the refusal came at a
-session's third call on an Altium that had only run a working day of the owner's, not a live
-run, so the usage line above does not cover it; the owner saved, closed and restarted it.
-
-Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
-`list_open_documents` runs over the memory limit, and the refusal names it as the way to see
-what is unsaved. The window handle limit still refuses every call.
-
-### A106 - While Altium starts, calls answer "not responding" and `get_server_status` cannot tell - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-25, point 5, and 2026-11-25 (eleventh), point 1, build
-`0.7.0-20261115-172812`. Altium started from `X2.EXE` stays "not responding" for 40 s to two
-minutes while it loads its projects; `run_altium_script` and `get_layout` answer "Not run:
-Altium is not responding. A script or a long command is still running in it ...". Meanwhile
-`get_server_status` says `"server": "Running"`, `altium_found` true, `last_call` "alive", so
-a session cannot tell whether Altium would answer. Waiting for the process to respond with
-its main window titled was enough.
-
-Proposed by the entries: the message names a start-up as one cause, and `get_server_status`
-gives a `responding` field from a probe. Not decided.
-
-Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): as
-proposed, the field named `altium_responding`, null when Altium is not running.
 
 ### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
@@ -2863,3 +2814,82 @@ that call 20 s; a `for` loop and a loop with `ProcessMessages` after a box both 
 and a script waiting on PCB:Zoom's own box was not taken as dead (it was, with the modal dialog
 check left out). The module's other classes 12/12, `test_live_script_wedge` 1/1; offline 1161/1161
 (3 new). Fixed in the commit that moves it here.
+
+### A106 - While Altium starts, calls answer "not responding" and `get_server_status` cannot tell - BUILT 2026-12-26, proof: the scenario test of its build
+
+Sorted out of the entries of 2026-11-25, point 5, and 2026-11-25 (eleventh), point 1, build
+`0.7.0-20261115-172812`. Altium started from `X2.EXE` stays "not responding" for 40 s to two
+minutes while it loads its projects; `run_altium_script` and `get_layout` answer "Not run:
+Altium is not responding. A script or a long command is still running in it ...". Meanwhile
+`get_server_status` says `"server": "Running"`, `altium_found` true, `last_call` "alive", so
+a session cannot tell whether Altium would answer. Waiting for the process to respond with
+its main window titled was enough.
+
+Proposed by the entries: the message names a start-up as one cause, and `get_server_status`
+gives a `responding` field from a probe. Not decided.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): as
+proposed, the field named `altium_responding`, null when Altium is not running.
+
+(Both halves) DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause:
+`ALTIUM_HUNG_ERROR` named only a script or a long command, and `get_server_status` read
+nothing of Altium's state. Fix: the message names a start-up first (it can take two
+minutes: call again), and `get_server_status` gives `altium_responding`: `false` while
+`sandbox.altium_hung`, the reading the calls are refused on, says so, `true` otherwise,
+`null` when no `X2.EXE` runs. It only reads window state, so it never waits on Altium.
+No description changed.
+
+Test before (`StatusWhileHeldTest` in `test_live_altium_busy`, new: a script's `Sleep(20000)`
+holds Altium): "KeyError: 'altium_responding'". After: 1/1, `false` in under 3 s while held,
+`true` after; offline 1167/1167 (6 new, `test_altium_busy`). Not tried live: a real start-up
+and `null`. Windows calls a window hung only after 5 s without its messages, so in the first
+seconds of a hold `altium_responding` is still `true`, as the calls read it too. Fixed in the
+commit that moves it here.
+
+### A81 - The memory guard refuses a read of the unsaved flags, so a restart cannot be checked first - BUILT 2026-12-26, proof: the scenario test of its build
+
+Sorted out of the group 3 entry of 2026-11-23, point 10, the scenario test of build
+`0.7.0-20261123-140004`, given there as a lesson. At the session's start Altium held 3.7 GB
+(running since the release's live tests), and the server's memory guard
+(`altium_limit_problem` in `server/main.py`, half the machine's RAM) refused every bridge
+call ("Altium is using 3.7 GB of memory ... restart it"), and `run_altium_script` with a
+script that only lists each open document's unsaved flag as well. The refusal asks the user
+to save their work and restart, but what was unsaved could not be read before the restart.
+Done instead: `get_project_info` on the focused project (clean), the files of the open
+projects hashed, Altium's main window closed (no save prompt, 6 s), Altium started from its
+exe, the hashes equal after.
+
+Usage: a session that starts on an Altium of a long live run restarts it first.
+
+Proposed: local; the guard lets a small read of the open documents' modified flags through,
+or its refusal says how to check what is unsaved without Altium. Not decided.
+
+Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
+
+Met again 2026-11-25 and 2026-11-30, build `0.7.0-20261115-172812`: (findings 2026-11-25
+(tenth), point 1) `get_layout` answered while `get_board_summary`, `get_pcb_layer_stackup`,
+`get_project_info` and `run_altium_script` (a script that only sets a string) were refused,
+so the guard does not cover every tool and its refusal is no sure sign of which calls reach
+Altium; the session's attempt to close Altium's main window was refused by the permission
+check and its job did not start. (2026-11-30, "BOM comments", point 1) the refusal came at a
+session's third call on an Altium that had only run a working day of the owner's, not a live
+run, so the usage line above does not cover it; the owner saved, closed and restarted it.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
+`list_open_documents` runs over the memory limit, and the refusal names it as the way to see
+what is unsaved. The window handle limit still refuses every call.
+
+DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause: `altium_limit_problem` refused
+every bridge command over either limit. Fix: it takes the command's name and lets
+`list_open_documents` run over the memory limit; the refusal of every other call says that
+the list still runs and says which documents are unsaved. The handle limit refuses every
+call as before. No description changed.
+
+Test before (`UnsavedReadOverMemoryLimitTest` in `test_live_altium_busy`, new, the memory
+share lowered to 0): "Not running 'list_open_documents': Altium is using 1.5 GB of memory
+..." and the refusals not naming it. After: 3/3, a copied example's board and project each
+listed with the unsaved flag a script had set, both ways round; offline 1167/1167.
+
+Seen on the way: the flag is Altium's `IServerDocument.Modified`, the one `get_project_info`
+reads. A parameter added to a project by script (`DM_AddParameter`) left it `False`, so a
+change Altium itself does not flag is not listed. Fixed in the commit that moves it here.

@@ -288,7 +288,7 @@ Altium pitfalls the tools work around:
 - `answer_altium_message`: Answer a message Altium is showing (Yes/No, OK/Cancel or another modal box) with one of its buttons, by caption (`button="No"`; the `&` mark and case do not matter), picked by `title` when more than one is open, and read back what the command that waited on it then answered (its reply, or that none came within `wait_seconds` without progress, or the next message it met). Called with no button it lists the open messages (title, buttons and a picture, as their text often cannot be read from outside Altium) and changes nothing. A caption the message does not have fails, naming its buttons. A message with choices met during a call is left open and named, and later calls are refused while it is up: the server never picks an answer itself, the caller does. A message with a single OK or Close button already open when a call begins is closed; that call is not run, names it, and asks to be made again.
 
 ### Server Status
-- `get_server_status`: Check the status of the MCP server, including paths to Altium and script files
+- `get_server_status`: Check the status of the MCP server, including paths to Altium and script files, and whether Altium is responding (`altium_responding`: `false` while it starts or a script holds it, `null` when it is not running)
 
 ## How It Works
 
@@ -307,7 +307,7 @@ When adding bridge code: start every routine, and its `begin` and final `end;`, 
 
 Altium's script engine also leaks memory: every property read of a board object costs roughly 100-200 bytes that are never freed. On a 40,000-object board that is about 25 MB per silkscreen export and 50 MB per full silkscreen check, so a long session of exports grows Altium by gigabytes until it runs out of memory and dies with unsaved work. The bridge scripts read each object's properties once and skip objects early; the silkscreen tools reuse one board export for up to 15 minutes and update it themselves after their own moves and link graphics.
 
-As a backstop, the server checks Altium before every call and refuses when it is within 1,000 USER objects of the cap (the user's own menu scripts still leak each time they run) or using more than half of the machine's RAM, asking for a save and restart.
+As a backstop, the server checks Altium before every call and refuses when it is within 1,000 USER objects of the cap (the user's own menu scripts still leak each time they run) or using more than half of the machine's RAM, asking for a save and restart. Over the memory limit `list_open_documents` still runs, so what is unsaved can be seen first; over the handle limit nothing does.
 
 Files exchanged with the scripts are read and written the way Altium does: in the Windows ANSI code page, or as UTF-8 when the file starts with a byte-order mark.
 

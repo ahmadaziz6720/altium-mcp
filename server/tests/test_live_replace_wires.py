@@ -20,7 +20,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, new_document,
+                               script, tool)
 
 if LIVE:
     import main
@@ -138,7 +139,7 @@ class LiveReplaceWiresTest(unittest.TestCase):
         cls.lib = cls.tmp / "Parts.SchLib"
         cls.project = cls.tmp / "Target.PrjPcb"
         cls.sheet = cls.tmp / "One.SchDoc"
-        out = script("CreateNewDocumentFromDocumentKind('SCHLIB');\nObj1 := Client.CurrentView.OwnerDocument;\n"
+        out = script(f"Obj1 := Client.GetDocumentByPath('{new_document('SCHLIB')}');\n"
                      f"ResultText := BoolToStr(Obj1.DoSafeChangeFileNameAndSave('{cls.lib}', 'SCHLIB'), True);")
         assert out.strip() == "True", out
         spec = cls.tmp / "symbols.txt"

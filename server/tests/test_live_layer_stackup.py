@@ -28,6 +28,8 @@ MINI_PC = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Mini PC"
 if LIVE:
     import main  # noqa: E402
 
+from tests.live_altium import close, new_board  # noqa: E402
+
 
 def _script(body):
     """Run a sandbox script through the server's own tool, return ResultText."""
@@ -70,13 +72,11 @@ class LiveLayerStackupTest(unittest.TestCase):
 
     def test_new_board(self):
         """Altium's default 2-layer stack: a 12.6 mil FR-4 dielectric and two masks."""
-        name = _script("CreateNewDocumentFromDocumentKind('PCB');\n"
-                       "Obj1 := Client.CurrentView.OwnerDocument;\n"
-                       "ResultText := Obj1.FileName;").strip()
+        name = new_board()
         try:
             out = _stackup()
         finally:
-            _close(name)
+            close(name)
         self.assertEqual(out["board_name"], name)
         layers = out["layers"]
         self.assertEqual([l["layer_name"] for l in layers],

@@ -584,6 +584,36 @@ begin
     end;
 end;
 
+// The .SchLib files a call that only reads them opens itself (A131, A170):
+// Altium may mark one modified as it loads it (giving new unique ids to
+// objects a copy open beside holds), so they are closed unsaved at its end.
+// Add Path to Libs when it is not open: called for each library before the
+// call opens any, so one open before is never in Libs and is left as it is,
+// its unsaved changes with it.
+procedure NoteClosedLibrary(Path: String; Libs: TStringList);
+begin
+    if Path = '' then Exit;
+    if (FindOpenDocument(Path) = nil) and (Libs.IndexOf(Path) < 0) then
+        Libs.Add(Path);
+end;
+
+// Close, unsaved, the libraries NoteClosedLibrary noted
+procedure CloseNotedLibraries(Libs: TStringList);
+var
+    i   : Integer;
+    Doc : IServerDocument;
+begin
+    for i := 0 to Libs.Count - 1 do
+    begin
+        Doc := FindOpenDocument(Libs[i]);
+        if Doc <> nil then
+        begin
+            Doc.SetModified(False);
+            Client.CloseDocument(Doc);
+        end;
+    end;
+end;
+
 // Bring the board at Path to the front, opening it when it is not open, for a
 // command whose request names its board (board_path) instead of acting on
 // whichever board has focus. That is what keeps an edit meant for one board,

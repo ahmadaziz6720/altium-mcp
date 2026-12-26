@@ -1,5 +1,6 @@
 """Live test of the state edit_schematic's place_component leaves the .SchLib
-it places from in, in a running Altium Designer (A131): a library the call
+it places from in, in a running Altium Designer (A131), and build_schematic
+and get_symbol_primitives the one they read (A170): a library the call
 opened itself, which it does not change, is not left open and marked
 modified, whether the symbol's footprint link names no library and none is
 beside it (the link kept), names none with a differently named .PcbLib
@@ -7,7 +8,8 @@ beside that holds the footprint (the placed part relinked to it), or names
 the .PcbLib of the same name beside it. Altium marks a library modified as
 it opens it when a copy of it saved by Altium is open (it gives the copy's
 objects new unique ids): one such copy is held open through the tests. A
-library open before the call is left open, its flag as it was.
+library open before the call is left open, its flag and its unsaved change as
+they were.
 
 The flag is read through Altium (each open document's Modified), the file
 by its hash. See tests/live_altium.py for how to run it. The libraries are
@@ -16,17 +18,23 @@ create_symbols_batch; everything is made in a temporary folder and closed
 unsaved at the end.
 """
 import hashlib
+import json
+import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.test_live_build_focus import drop_unsaved
+from tests.test_live_schematic_data_message import front_document
 from tests.test_live_symbol_footprint import JUMPER, PCBLIB, SCHLIB, save_library
 
 if LIVE:
     import main
     import win32api
+
+UNSAVED = "Changed by A170, not saved"
 
 
 def open_state(path):
@@ -42,6 +50,26 @@ def open_state(path):
                  "      ResultText := BoolToStr(D.Modified, True);\n"
                  "  end;\nend;\nend;").strip()
     return None if out == "closed" else out == "True"
+
+
+def description(lib, symbol):
+    """A symbol's description in an open library, read through Altium."""
+    return script(f"""var
+  D : ISch_Document;
+  I : ISch_Iterator;
+  C : ISch_Component;
+begin
+D := SchServer.GetSchDocumentByPath('{lib}');
+I := D.SchLibIterator_Create;
+I.AddFilter_ObjectSet(MkSet(eSchComponent));
+C := I.FirstSchObject;
+while C <> nil do
+begin
+  if C.LibReference = '{symbol}' then ResultText := C.ComponentDescription;
+  C := I.NextSchObject;
+end;
+D.SchIterator_Destroy(I);
+end;""").strip()
 
 
 def file_hash(path):
@@ -70,9 +98,11 @@ class LivePlaceLibraryStateTest(unittest.TestCase):
         # Alone: no .PcbLib beside, the link kept; Other: a differently
         # named .PcbLib beside holds the footprint, the part relinked to it;
         # Same: the example's own pair, the link naming the .PcbLib beside;
-        # Held: opened before the calls and kept open
+        # Held: opened before the calls and kept open; Edited: opened with an
+        # unsaved change by the tests that need one
         for folder, source, pcblib in (("Alone", bare, None), ("Other", bare, "Footprints.PcbLib"),
-                                       ("Same", SCHLIB, PCBLIB.name), ("Held", bare, None)):
+                                       ("Same", SCHLIB, PCBLIB.name), ("Held", bare, None),
+                                       ("Edited", bare, None)):
             (cls.tmp / folder).mkdir()
             cls.libs[folder] = cls.tmp / folder / "Parts.SchLib"
             shutil.copyfile(source, cls.libs[folder])
@@ -105,6 +135,87 @@ class LivePlaceLibraryStateTest(unittest.TestCase):
         self.assertEqual(file_hash(lib), before, "the library's file changed")
         self.assertFalse(open_state(lib), f"the {folder} library the call opened is left marked modified, "
                                           "nothing in it changed")
+
+    def build(self, *parts):
+        """Build a free sheet of these (library, symbol) parts, dropped at
+        the end of the test."""
+        out = tool(main.build_schematic(None, [
+            {"designator": f"R{n}", "symbol_library": str(lib), "symbol": symbol, "x": 1000 * n, "y": 1000}
+            for n, (lib, symbol) in enumerate(parts, start=1)]))
+        # A failure's details are JSON inside its error text
+        name = re.search(r'"sheet": *"([^"\\/]+)"', json.dumps(out).replace('\\"', '"'))
+        self.assertIsNotNone(name, out)
+        self.addCleanup(drop_unsaved, name.group(1))
+        return out
+
+    def closed_library(self, folder):
+        """A library not open in Altium, closed again at the end of the
+        test, and its file's hash."""
+        lib = self.libs[folder]
+        self.addCleanup(close_all_under, str(lib))
+        self.assertIsNone(open_state(lib), f"{lib} was open before the call")
+        return lib, file_hash(lib)
+
+    def check_closed(self, lib, before):
+        self.assertEqual(file_hash(lib), before, "the library's file changed")
+        state = open_state(lib)
+        self.assertIsNone(state, f"the library the call opened is left open, marked modified: {state}")
+
+    def edited_library(self):
+        """A library open in Altium with a change not saved, and its file's
+        hash."""
+        lib = self.libs["Edited"]
+        self.addCleanup(close_all_under, str(lib))
+        before = file_hash(lib)
+        spec = self.tmp / "unsaved.txt"
+        spec.write_text(f"LIBRARY|{lib}\nEDITSYMBOL|{JUMPER}\nDESCRIPTION|{UNSAVED}\n", encoding="utf-8")
+        out = tool(main.create_symbols_batch(None, str(spec)))
+        self.assertEqual(out.get("edited"), 1, out)
+        self.assertIs(open_state(lib), True, "the fixture's change did not mark the library modified")
+        return lib, before
+
+    def check_still_edited(self, lib, before):
+        self.assertIs(open_state(lib), True, "the library open and modified before the call was closed or "
+                                             "marked unmodified")
+        self.assertEqual(description(lib, JUMPER), UNSAVED, "the unsaved change is lost")
+        self.assertEqual(file_hash(lib), before, "the library was saved")
+
+    def test_a_build_closes_the_library_it_opened(self):
+        lib, before = self.closed_library("Alone")
+        out = self.build((lib, "RES"))
+        self.assertTrue(out.get("success"), out)
+        self.check_closed(lib, before)
+
+    def test_a_build_that_finds_no_such_symbol_closes_the_library_it_opened(self):
+        lib, before = self.closed_library("Alone")
+        out = self.build((lib, "NO_SUCH_SYMBOL_A170"))
+        self.assertFalse(out.get("success"), out)
+        self.check_closed(lib, before)
+
+    def test_a_build_leaves_a_library_open_with_an_unsaved_change(self):
+        # And closes the other one it places from
+        edited, edited_before = self.edited_library()
+        lib, before = self.closed_library("Alone")
+        out = self.build((edited, "RES"), (lib, "RES"), (edited, JUMPER))
+        self.assertTrue(out.get("success"), out)
+        self.check_still_edited(edited, edited_before)
+        self.check_closed(lib, before)
+
+    def test_reading_symbols_closes_the_library_it_opened(self):
+        # The document in front stays there: a later call with no
+        # library_path works on it
+        lib, before = self.closed_library("Alone")
+        script(f"Client.ShowDocument(Client.GetDocumentByPath('{self.libs['Held']}'));\nResultText := 'shown';")
+        out = tool(main.get_symbol_primitives(None, str(lib), JUMPER))
+        self.assertEqual(out.get("symbol_name"), JUMPER, out)
+        self.check_closed(lib, before)
+        self.assertEqual(front_document().lower(), str(self.libs["Held"]).lower(), "another document is in front")
+
+    def test_reading_symbols_leaves_a_library_open_with_an_unsaved_change(self):
+        lib, before = self.edited_library()
+        out = tool(main.get_symbol_primitives(None, str(lib), JUMPER))
+        self.assertEqual(out.get("description"), UNSAVED, out)
+        self.check_still_edited(lib, before)
 
     def test_link_kept_with_no_library_beside(self):
         self.check_left_unmarked("Alone", "J1", 1000)

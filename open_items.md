@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A170, A171.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A171.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -443,8 +443,8 @@ the plan words them:
   launcher and output `%LOCALAPPDATA%\altium-mcp\checks\check_20261226-220559.ps1`, `.out.txt`),
   its outcome sorted (`cd363bb`; 128k tokens, 2 min); ended by itself in 8 min, 117 turns: six held, three new points
 - [x] A168: committed `2b3848c` (started 2026-12-26 22:20; 161k tokens, 18 min, 44 calls; A171 filed)
-- [x] A169: committed (started 2026-12-26 22:39; 217k tokens, 24 min, 45 calls, Altium restarted after)
-- [ ] A170: committed
+- [x] A169: committed `57954a4` (started 2026-12-26 22:39; 217k tokens, 24 min, 45 calls, Altium restarted after)
+- [x] A170: committed (started 2026-12-26 23:05; 164k tokens, 14 min, 30 calls)
 - [ ] Group 1 again (2): tests and release (build: ), no check: their own tests are the proof
 - [ ] The report
 
@@ -2224,21 +2224,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A170 - `build_schematic` leaves a `.SchLib` it opened itself marked modified, unchanged, and does not say so - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
-point 9. A131's fault (closed), fixed in `edit_schematic` only: Altium marks a `.SchLib` modified
-as it opens it when a copy of that library is already open. The library was closed before the
-call; after a build that placed from it, and after one that found no such symbol in it, it was
-open and marked modified, its file unchanged. The result does not mention it. Cost: a user who
-closes Altium is asked to save a library nobody edited.
-
-Decided 2026-12-26 by the run, not the owner: taken into this run; the library `build_schematic`
-opened itself is treated as `edit_schematic` treats one since A131, because it is the same fault:
-a `.SchLib` not open when the call starts is closed unsaved at its end, also where the build
-fails, and one open before keeps its state. This replaces A61's "the `.SchLib` files it opened
-stay open".
-
 ### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - OPEN 2026-12-26
 
 Found in the run of 2026-12-26 on messages and focus while A168 was built, by reading and by a
@@ -2659,3 +2644,52 @@ message is open." After: 2/2, and the second script never ran. `ScriptMessageTes
 path of `test_live_resident` 1/1, `test_live_script_wedge` 1/1. Offline 1178/1178 in 62 modules
 (10 new, in `test_altium_messages` and `test_sandbox`). `DeadScriptTest` was not run again. Fixed
 in the commit that moves it here.
+
+### A170 - `build_schematic` leaves a `.SchLib` it opened itself marked modified, unchanged, and does not say so - BUILT 2026-12-26, proof: its own tests, in the next build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
+point 9. A131's fault (closed), fixed in `edit_schematic` only: Altium marks a `.SchLib` modified
+as it opens it when a copy of that library is already open. The library was closed before the
+call; after a build that placed from it, and after one that found no such symbol in it, it was
+open and marked modified, its file unchanged. The result does not mention it. Cost: a user who
+closes Altium is asked to save a library nobody edited.
+
+Decided 2026-12-26 by the run, not the owner: taken into this run; the library `build_schematic`
+opened itself is treated as `edit_schematic` treats one since A131, because it is the same fault:
+a `.SchLib` not open when the call starts is closed unsaved at its end, also where the build
+fails, and one open before keeps its state. This replaces A61's "the `.SchLib` files it opened
+stay open".
+
+Built 2026-12-26. Cause: as in A131; `build_schematic` opens each `.SchLib` it places from by
+`OpenLibraryDocument` and closed none.
+
+Fix: A131's code moved out of `EditSchematic` into two helpers in `other_utils.pas`,
+`NoteClosedLibrary` (a library not open, noted before the call opens any) and
+`CloseNotedLibraries` (each of them closed unsaved), used by `edit_schematic` as before and by
+`BuildCircuit` (`schematic_utils.pas`), new around `BuildCircuitFromSpec`, which closes them in a
+`finally`. The sheet made stays open, and the document in front is shown again after it (A61).
+No tool description changed.
+
+The other calls that open a `.SchLib` by that helper, read:
+- `get_symbol_primitives` had the same fault, by the same line, and only reads: fixed the same way
+  (`ExecuteGetSymbolPrimitives`, `Altium_API.pas`);
+- `edit_schematic` (`place_component`, `replace_component`) closes its own since A131;
+- `create_symbols_batch` edits the library, which stays open and modified for the user to review;
+- `search_library_symbol` shows the symbol: left as it is (the owner, A61).
+
+Decided 2026-12-26 by the run, not the owner: after `get_symbol_primitives` closed a library it
+opened, the document in front before is shown again, because Altium would pick another one as the
+library closes; a library already open is still left in front by the read, because later calls
+without `library_path` work on it. Known cost: a library the read opened itself is no longer in
+front for such a call, and each read by path of a closed library opens it again.
+
+Test: five new tests in `test_live_place_library_state.py`, a copy of the library held open.
+Before, 4 of 5 failed, "True is not None : the library the call opened is left open, marked
+modified: True": after a build that placed from it, after one that found no such symbol, beside a
+library open with an unsaved change, and after `get_symbol_primitives`. The fifth, that read of a
+library open with an unsaved change, passed before too. After: the module 9/9, among them the
+library open before with an unsaved description, still open, modified and holding it, its file
+unchanged. `LiveBuildFrontTest` 3/3 and one test of `LiveEditFrontTest`, `test_live_build_focus`
+5/5, `test_live_replace_component` 2 of its 4 run, 2/2, the symbol tests of
+`test_live_library_reads` 5/5. Offline 1178/1178 in 62 modules. Not tried: a build stopped by a
+script error, which the `finally` covers. Fixed in the commit that moves it here.

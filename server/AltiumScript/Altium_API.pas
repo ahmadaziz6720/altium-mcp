@@ -1112,6 +1112,8 @@ var
     i, ValueStart: Integer;
     LibraryPath: String;
     SymbolName: String;
+    Front: String;
+    OpenedLibs: TStringList;
 begin
     LibraryPath := '';
     SymbolName := '';
@@ -1135,7 +1137,19 @@ begin
         end;
     end;
 
-    Result := GetSymbolPrimitives(ROOT_DIR, LibraryPath, SymbolName);
+    // A library this read opens itself is closed again (A170), and the
+    // document it covered shown again. One already open stays in front, for
+    // the calls that work on the library in front.
+    Front := FrontDocumentName;
+    OpenedLibs := TStringList.Create;
+    try
+        NoteClosedLibrary(LibraryPath, OpenedLibs);
+        Result := GetSymbolPrimitives(ROOT_DIR, LibraryPath, SymbolName);
+    finally
+        CloseNotedLibraries(OpenedLibs);
+        if OpenedLibs.Count > 0 then ShowInFrontAgain(Front);
+        OpenedLibs.Free;
+    end;
 end;
 
 // Extract the get net connections logic
@@ -2005,8 +2019,7 @@ begin
             Result := GetSchematicPins(RequestText(RequestData, 'sheet_path', ''),
                                        RequestText(RequestData, 'designators', ''));
         'build_circuit':
-            Result := BuildCircuitFromSpec(ROOT_DIR + 'circuit_spec.txt',
-                                          ROOT_DIR + 'param_placement.txt');
+            Result := BuildCircuit(ROOT_DIR + 'circuit_spec.txt', ROOT_DIR + 'param_placement.txt');
         'get_footprint_primitives':
             Result := ExecuteGetFootprintPrimitives(RequestData);
         'create_footprints_batch':

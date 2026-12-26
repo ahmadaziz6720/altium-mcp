@@ -2608,6 +2608,32 @@ begin
     Placement.Free;
 end;
 
+// BuildCircuitFromSpec, with the .SchLib files it opened itself closed again,
+// also where the build failed (A170). The sheet stays open.
+function BuildCircuit(SpecPath: String; PlacementPath: String): String;
+var
+    Spec, OpenedLibs : TStringList;
+    i                : Integer;
+    LibPath          : String;
+begin
+    Spec := TStringList.Create;
+    OpenedLibs := TStringList.Create;
+    try
+        if FileExists(SpecPath) then Spec.LoadFromFile(SpecPath);
+        for i := 0 to Spec.Count - 1 do
+            if GetFieldFromPipeString(Spec[i], 0) = 'PART' then
+            begin
+                LibPath := GetFieldFromPipeString(Spec[i], 2);
+                if not IsIntLibPath(LibPath) then NoteClosedLibrary(LibPath, OpenedLibs);
+            end;
+        Result := BuildCircuitFromSpec(SpecPath, PlacementPath);
+    finally
+        CloseNotedLibraries(OpenedLibs);
+        OpenedLibs.Free;
+        Spec.Free;
+    end;
+end;
+
 // The symbol (library component) with this name in a schematic library, or
 // nil. SchLibIterator_Create, not SchIterator_Create, works on SchLib documents.
 function FindLibSymbol(Lib: ISch_Lib; Name: String): ISch_Component;
@@ -5725,7 +5751,6 @@ var
     i, Applied, Edited : Integer;
     Msg, LibPath : String;
     Ok, WasModified, Changes, Dry : Boolean;
-    LibDoc    : IServerDocument;
 begin
     if not FileExists(SpecPath) then
     begin
@@ -5764,11 +5789,7 @@ begin
     SchReplaceNext := 0;
     try
         Spec.LoadFromFile(SpecPath);
-        // The .SchLib files this call opens itself (A131): it never edits
-        // one, but Altium may mark one modified as it loads it (giving new
-        // unique ids to objects a copy open beside holds), so they are
-        // closed unsaved at the end. One open before the call is left as
-        // it is.
+        // The .SchLib files this call opens itself, closed at the end (A131)
         for i := 0 to Spec.Count - 1 do
         begin
             LibPath := '';
@@ -5776,9 +5797,7 @@ begin
                 LibPath := GetFieldFromPipeString(Spec[i], 2)
             else if GetFieldFromPipeString(Spec[i], 0) = 'REPLACE' then
                 LibPath := GetFieldFromPipeString(Spec[i], 7);
-            if (LibPath <> '') and (not IsIntLibPath(LibPath)) then
-                if (FindOpenDocument(LibPath) = nil) and (OpenedLibs.IndexOf(LibPath) < 0) then
-                    OpenedLibs.Add(LibPath);
+            if not IsIntLibPath(LibPath) then NoteClosedLibrary(LibPath, OpenedLibs);
         end;
         Applied := 0;
         Edited := 0;    // those applied that changed the sheet: no dry run
@@ -5852,15 +5871,7 @@ begin
             ServerDoc := FindOpenDocument(SheetPath);
             if ServerDoc <> nil then ServerDoc.SetModified(False);
         end;
-        for i := 0 to OpenedLibs.Count - 1 do
-        begin
-            LibDoc := FindOpenDocument(OpenedLibs[i]);
-            if LibDoc <> nil then
-            begin
-                LibDoc.SetModified(False);
-                Client.CloseDocument(LibDoc);
-            end;
-        end;
+        CloseNotedLibraries(OpenedLibs);
 
         // The run itself succeeded; the server marks the result failed when
         // an operation did, keeping these details

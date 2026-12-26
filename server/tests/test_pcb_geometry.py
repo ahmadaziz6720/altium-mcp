@@ -64,7 +64,7 @@ class ParseTest(unittest.TestCase):
 
 class ShapeTest(unittest.TestCase):
     def test_region_contours_and_outline(self):
-        rec = "region|Top Layer|GND||1000000|2000000|1100000|2100000|1|GND_TOP|s:1000000,2000000;1100000,2000000;1100000,2100000~h:1010000,2010000;1020000,2010000;1020000,2020000"
+        rec = "region|Top Layer|GND||1000000|2000000|1100000|2100000|1|GND_TOP|0|0|s:1000000,2000000;1100000,2000000;1100000,2100000~h:1010000,2010000;1020000,2010000;1020000,2020000"
         r = geo.parse_object(rec, ORIGIN)
         self.assertEqual(r["polygon"], "GND_TOP")
         self.assertEqual(r["contours"], [{"hole": False, "points": [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]},
@@ -74,6 +74,22 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual(out, [{"x": 0.0, "y": 0.0, "kind": 0, "cx": -100.0, "cy": -200.0, "radius": 0.0},
                                {"x": 10.0, "y": 0.0, "kind": 1, "cx": 10.0, "cy": 5.0, "radius": 5.0,
                                 "start_angle": 270.0, "end_angle": 90.0}])
+
+
+class RegionKindTest(unittest.TestCase):
+    def kind(self, layer, kind, keepout):
+        rec = f"region|{layer}|||1000000|2000000|1100000|2100000|0||{kind}|{keepout}"
+        return geo.parse_object(rec, ORIGIN).get("region_kind")
+
+    def test_only_a_region_that_is_not_copper_names_its_kind(self):
+        self.assertIsNone(self.kind("Top Layer", 0, 0))
+        self.assertIsNone(self.kind("Multi Layer", 0, 0))
+        self.assertEqual([self.kind("Top Layer", n, 0) for n in (1, 2, 3, 4, 9)],
+                         ["cutout", "named_region", "board_cutout", "cavity", "kind 9"])
+        self.assertEqual(self.kind("Top Layer", 0, 1), "keepout")
+        self.assertEqual(self.kind("Multi Layer", 0, 1), "keepout")
+        # on a layer of its own a keepout region is that layer's graphic
+        self.assertIsNone(self.kind("Keep-Out Layer", 0, 1))
 
 
 class ViolationTest(unittest.TestCase):

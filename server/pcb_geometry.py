@@ -21,6 +21,10 @@ KINDS = ("track", "arc", "via", "pad", "fill", "region", "polygon", "text", "com
 PAD_SHAPES = {1: "round", 2: "rectangle", 3: "octagonal", 9: "rounded_rectangle"}
 
 
+# A region's TRegionKind when it is not copper (0)
+REGION_KINDS = {1: "cutout", 2: "named_region", 3: "board_cutout", 4: "cavity"}
+
+
 def unit_factor(unit: str) -> float:
     try:
         return COORD_PER[unit.lower()]
@@ -105,8 +109,17 @@ def parse_object(record: str, origin=(0, 0), unit: str = "mil") -> Optional[dict
             if len(rest) > 5 and rest[5]:
                 obj["polygon"] = rest[5]
             obj["ref"] = f"region|{layer}|{left}|{bottom}|{right}|{top}"
-            if len(rest) > 6 and rest[6]:
-                obj["contours"] = parse_contours(rest[6], x, y)
+            # region_kind only when the region is not copper. A keepout is
+            # of the copper kind, and is one by its flag on a copper layer
+            # (on Keep-Out Layer or a drawing layer it is the layer's graphic)
+            if len(rest) > 7:
+                kind_no = int(rest[6])
+                if kind_no:
+                    obj["region_kind"] = REGION_KINDS.get(kind_no, f"kind {kind_no}")
+                elif rest[7] == "1" and (is_copper_layer(layer) or is_multi_layer(layer)):
+                    obj["region_kind"] = "keepout"
+            if len(rest) > 8 and rest[8]:
+                obj["contours"] = parse_contours(rest[8], x, y)
     elif kind == "text":
         tx, ty, size, rot = _ints(rest, 4)
         text = "|".join(rest[5:])

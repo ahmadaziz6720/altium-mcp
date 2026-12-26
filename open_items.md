@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A79 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A121, A125, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A79 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -426,8 +426,8 @@ The run keeps no timer.
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] A97: committed; 176k tokens, 14 min, 42 calls (default model)
-- [ ] A121 and A125: committed
+- [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
+- [x] A121 and A125: committed; 166k tokens, 15 min, 36 calls (Sonnet), one short round more for the other kinds
 - [ ] A95 (the rules not reached) and A105 (e): committed
 - [ ] A107 (the property values), A79 and A80: committed
 - [ ] A133 and A143 (a): committed
@@ -2193,43 +2193,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
-`0.8.0-20261205-114339`; both tools are upstream's, new in the update (A84). On a small
-2-layer board `render_pcb` came out one flat grey, no track, pad or pour to be seen, with
-`drawn` counting 67 Top Layer objects; the same with `layers=["Top Layer"]` alone, its
-`drawn` still listing 35 "multi layer". The board holds one region on Multi Layer the size of
-the outline that is not copper (`IPCB_Region.Kind` 3, no net, not in a polygon, not a
-keepout): it is painted over everything. `objects_in_area` lists the same object as a plain
-`region` on Multi Layer with no kind. Reported success with a wrong result.
-
-Proposed: a region that is not copper left out of the picture (or drawn as an outline), and
-`objects_in_area` giving a region's kind; upstream's code, so an issue or PR there as well.
-Not decided.
-
-Met again 2026-12-05 (the scenario test of build `0.8.0-20261205-162656`, named in its
-session's report, not in its findings entry): `render_pcb` still painted the board one flat
-grey.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): a region that is not copper
-is left out of `render_pcb`'s picture, and `objects_in_area` names its kind.
-
-### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
-`0.8.0-20261205-194401`), point 5. With a differential pair on the board, `query_objects`
-counts the pair object in `by_kind` under `"object 18"`, the kind's number, not a name. The
-counts are right; only the kind is unnamed. `query_objects` is upstream's tool.
-
-Proposed: upstream or local; the kind named in `by_kind` (a differential pair). Not decided.
-
-Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
-`0.8.0-20261205-201347`: a differential pair object still listed as `"object 18"` in
-`query_objects`' `by_kind`.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): the kind named, on `ad25`.
-
 ### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (third, the scenario test of build
@@ -2738,3 +2701,78 @@ pair 130 mil apart whose boxes overlap, `violation_count` 4 for 3.
 After: 5 of 5, the example board among them; `test_live_query_compiler_dialog` 2 of 2; offline
 1,079 OK. The tool's description is 24 characters shorter. Fixed in the commit that moves it
 here.
+
+### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - BUILT 2026-12-26, proof: the scenario test of group 1's build
+
+Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
+`0.8.0-20261205-114339`; both tools are upstream's, new in the update (A84). On a small
+2-layer board `render_pcb` came out one flat grey, no track, pad or pour to be seen, with
+`drawn` counting 67 Top Layer objects; the same with `layers=["Top Layer"]` alone, its
+`drawn` still listing 35 "multi layer". The board holds one region on Multi Layer the size of
+the outline that is not copper (`IPCB_Region.Kind` 3, no net, not in a polygon, not a
+keepout): it is painted over everything. `objects_in_area` lists the same object as a plain
+`region` on Multi Layer with no kind. Reported success with a wrong result.
+
+Proposed: a region that is not copper left out of the picture (or drawn as an outline), and
+`objects_in_area` giving a region's kind; upstream's code, so an issue or PR there as well.
+Not decided.
+
+Met again 2026-12-05 (the scenario test of build `0.8.0-20261205-162656`, named in its
+session's report, not in its findings entry): `render_pcb` still painted the board one flat
+grey.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): a region that is not copper
+is left out of `render_pcb`'s picture, and `objects_in_area` names its kind.
+
+Cause: the region's record (`GeoRecord`, `pcb_utils.pas`) held no kind, so `render_pcb` drew
+every region as copper and `objects_in_area` could not name one. Fix: the record carries the
+region's `Kind` and keepout flag, a reply gives `region_kind` only for a region that is not
+copper (`cutout`, `named_region`, `board_cutout`, `cavity`, `kind N`, `keepout`), and
+`render_pcb` leaves such a region out of the picture and of `drawn`. It is the same field in
+the other replies that list a region (`check_objects_drc`, `clearance`). A new board has a
+region of kind 3 on Multi Layer of its own, so every board's picture was open to this.
+
+Decided 2026-12-26 by the run, not the owner: a keepout region on a copper layer or Multi
+Layer is left out too and named `keepout`, because it is not copper; on Keep-Out Layer or a
+drawing layer it stays, being that layer's graphic. A board cutout that is a real hole is left
+out like the rest and is not drawn as an outline, as the owner's decision says.
+
+Test before (`tests/test_live_region_kind.py`, new; regions of kinds 0 to 4 and a keepout
+made by script on a new board, their kinds read back by script): `AssertionError:
+{(192, 192, 192): 19000} != {(0, 0, 190): 961, (190, 0, 0): 1271, (0, 0, 0): 16768}`, the
+picture with them one flat grey, and `None != 'board_cutout'`. The picture's test first
+stopped on its own expectation (the board's own region was in the first picture); corrected
+and run again on the old code. After: 4 of 4, the picture pixel for pixel the copper's alone;
+`test_live_route_layers` 11 of 11, `LiveRuleScopeTest` 7 of 7; offline 1,081 OK.
+`render_pcb`'s description is 63 characters longer. Fixed in the commit that moves it here.
+
+### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - BUILT 2026-12-26, proof: the scenario test of group 1's build
+
+Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
+`0.8.0-20261205-194401`), point 5. With a differential pair on the board, `query_objects`
+counts the pair object in `by_kind` under `"object 18"`, the kind's number, not a name. The
+counts are right; only the kind is unnamed. `query_objects` is upstream's tool.
+
+Proposed: upstream or local; the kind named in `by_kind` (a differential pair). Not decided.
+
+Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
+`0.8.0-20261205-201347`: a differential pair object still listed as `"object 18"` in
+`query_objects`' `by_kind`.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): the kind named, on `ad25`.
+
+Cause: `QueryKindName` had no case for a differential pair object. Fix: it answers
+"differential pair", and names the other kinds a query can meet that it left as a number:
+`class` (15), `connection`, `coordinate`, `from-to`, `violation`, `embedded board`,
+`split plane`.
+
+Test before (`tests/test_live_region_kind.py`, a pair object added to a new board by script):
+`None != 1 : ... 'by_kind': {'region': 8, 'object 15': 17, 'rule': 35, 'object 18': 1}`, and
+with the pair named, `['object 15'] != []`, the new board's 17 classes (by script, `ObjectId`
+`eClassObject`, the first "All Polygons"). After: the module 4 of 4;
+`test_script_bundle`, `test_tool_docs` and `test_pcb_query` 34 of 34 (offline 1,081 OK
+before the added names, which are DelphiScript only). Fixed in the commit that moves it here.
+
+Decided 2026-12-26 by the run, not the owner: the classes and the other unnamed kinds are
+named in this step too, because "object 15" is the same slip as "object 18" and a number
+says nothing to the reader.

@@ -252,7 +252,9 @@ def render_pcb(objects: List[dict], bbox, layers: Optional[List[str]] = None, dp
             if _via_wanted(o, wanted, copper_wanted, stack):
                 vias.append(o)
             continue
-        if o["kind"] in ("polygon", "component") or o.get("hidden"):
+        # A region that is not copper (region_kind: a cutout, a keepout)
+        # would be painted as if it were, over what lies under it
+        if o["kind"] in ("polygon", "component") or o.get("hidden") or o.get("region_kind"):
             continue
         layer = layer_key(o.get("layer"))
         if layer not in wanted:

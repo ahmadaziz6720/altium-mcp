@@ -6721,6 +6721,14 @@ begin
         eRuleObject:      Result := 'rule';
         eDimensionObject: Result := 'dimension';
         eComponentBodyObject: Result := '3D body';
+        eDifferentialPairObject: Result := 'differential pair';
+        eClassObject: Result := 'class';
+        eConnectionObject: Result := 'connection';
+        eCoordinateObject: Result := 'coordinate';
+        eFromToObject: Result := 'from-to';
+        eViolationObject: Result := 'violation';
+        eEmbeddedBoardObject: Result := 'embedded board';
+        eSplitPlaneObject: Result := 'split plane';
     else
         Result := 'object ' + IntToStr(Prim.ObjectId);
     end;
@@ -8095,7 +8103,8 @@ begin
         end;
         eRegionObject:
             Result := 'region|' + Head + IntToStr(R.Left) + '|' + IntToStr(R.Bottom) + '|' + IntToStr(R.Right) + '|' +
-                      IntToStr(R.Top) + '|' + GeoFlag(Prim.InPolygon) + '|' + GeoPolygonName(Prim);
+                      IntToStr(R.Top) + '|' + GeoFlag(Prim.InPolygon) + '|' + GeoPolygonName(Prim) + '|' +
+                      IntToStr(Prim.Kind) + '|' + GeoFlag(Prim.IsKeepout);
         ePolyObject:
             Result := 'polygon|' + Head + IntToStr(R.Left) + '|' + IntToStr(R.Bottom) + '|' + IntToStr(R.Right) + '|' +
                       IntToStr(R.Top);

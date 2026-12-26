@@ -7403,7 +7403,7 @@ async def render_pcb(ctx: Context, bbox: list = None, layers: list = None, dpi: 
     """
     Draw a board area as a picture: copper (tracks, arcs, pads, fills,
     pours), vias, overlay and the board outline, in Altium's layer colours on
-    black.
+    black. Regions that are not copper (cutouts, keepouts) are not drawn.
 
     Drawn here from the board's objects, not captured from Altium's window:
     nothing in Altium moves, zooms or comes to the front.

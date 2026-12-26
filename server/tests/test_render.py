@@ -114,6 +114,13 @@ class PcbTest(unittest.TestCase):
         del short[0]["start_angle"], short[0]["end_angle"]
         self.assertGreater(render.outline_box(short)[0], -1)
 
+    def test_a_region_that_is_not_copper_is_left_out(self):
+        cutout = {"kind": "region", "layer": "Multi Layer", "bounds": self.BOX, "region_kind": "board_cutout"}
+        image, info = render.render_pcb(self.OBJECTS, self.BOX, dpi=1000)
+        with_it, with_info = render.render_pcb(self.OBJECTS + [cutout], self.BOX, dpi=1000)
+        self.assertEqual(with_it.tobytes(), image.tobytes())
+        self.assertEqual(with_info["drawn"], info["drawn"])
+
     def test_copper_inside_a_pour_hole_shows(self):
         pour = {"kind": "region", "layer": "Top Layer", "bounds": [0, 0, 400, 200], "contours": [
             {"hole": False, "points": [(0, 0), (400, 0), (400, 200), (0, 200)]},

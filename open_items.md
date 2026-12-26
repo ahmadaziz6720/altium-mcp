@@ -415,8 +415,8 @@ the plan words them:
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A164: committed `69a615e` (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
-- [x] A33: committed (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
-- [ ] A32 (a) to (d): committed
+- [x] A33: committed `326ed2a` (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
+- [x] A32 (a) to (d): committed (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
 - [ ] A32 (e): the probe, then committed or left Open
 - [ ] A106 and A81: committed
 - [ ] A61: committed
@@ -926,6 +926,46 @@ result. Known cost: a script that got through because its message was closed by 
 stops there. Not taken: closed by itself and reported as failed. (e): a probe first, whether an
 Altium that answers, with no dialog and a step log that stands still for 10 s, tells a dead
 script from a running one; if not, (e) stays Open.
+
+(a) to (d) DONE 2026-12-26 (Run 2026-12-26, messages and focus); (e) stays Open. Cause: the
+tool had a watch of its own, older than A24's: any dialog up 6 s after the launch got
+`WM_CLOSE`, whatever its buttons; no message was looked for before the launch, nor at the
+timeout, which went straight to the debugger's Stop and its probes; and the run ended with the
+call, so nothing could read its result after. Fix: the part of the tool after the launch is
+now a run kept apart from the call (`_ScriptRun` in `main.py`). (a) A message with choices up
+for the watch's grace ends the call, left open, named with its picture and buttons, `success`
+false, "The script waits on it". (b) An open message before the launch is met by
+`not_run_behind_messages` (A33): choices, refused; a lone OK, closed, and the call asked for
+again. (c) At the timeout an open message is named, and nothing is stopped. (d) The bridge
+keeps the run as the call that waits: `answer_altium_message` gives as `reply` what
+`run_altium_script` would have given (its result, its script error, or Altium's error box
+answered and recovered from), names the next message, or reads the result later when the
+message was answered in Altium; the next script or bridge command drops it. A lone OK, a script
+error box, a compile error and the query compiler's box are answered as before, also after the
+answer. Descriptions: `run_altium_script` 40 characters longer, `answer_altium_message` 37.
+
+Seen on the way: the loop guard's time ran on while the script waited, so a loop after a
+message answered late was cut short ("answer 7 loops 0" for 3). The tool now leaves a file
+when it leaves a message open, on which `SandboxTick` starts its time again, once per message.
+
+Tests before (`test_live_script_message`, new; Altium read by Win32): with Yes and No, "the
+message was closed; the call took 7 s", `success` true, "answer 2"; with `timeout_seconds=4`,
+closed after 59 s, "no result after 4 s", four recoveries; a run behind a message already open
+launched, and after 60 s "Altium never started the script", the message closed. After: 12/12
+there; `test_live_windows` 11/11, `test_live_script_wedge` 1/1, the query compiler's test and
+the late reply of `run_drc` 1/1 each; offline 1158/1158 (12 new).
+
+Decided 2026-12-26 by the run, not the owner:
+- a message with a lone OK still open at the timeout is left open and named too, the run kept,
+  because it is why there is no result, and closing it then would let the script go on with
+  nobody reading it. Not when the script never started: the box is then Altium's refusal;
+- the open messages are looked for after the leftover script error box is handled, because that
+  box has choices and would be refused, not recovered from;
+- the loop guard's time starts again after a message, because the wait for an answer is not a
+  loop's, and a loop cut short gives a wrong result and saves nothing;
+- the waiting script is not said to change the design: the server cannot tell.
+
+Fixed in the commit that writes this.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 

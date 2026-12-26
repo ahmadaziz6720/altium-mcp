@@ -22,7 +22,10 @@ The server never answers a message with choices itself; the caller does,
 with answer_altium_message (A29): it lists the open messages, presses the
 button asked for by its caption, and reads back what the command that waited
 on the message then answered, put through the tool's own handling where the
-tool gave execute_command a `finish` (run_drc, A139).
+tool gave execute_command a `finish` (run_drc, A139). A script of
+run_altium_script that waits on a message is answered the same way (A32): its
+run is watched by main._ScriptRun, by the rules above but for a lone OK, which
+is closed without failing the call.
 
 Altium's own message boxes (TMessageForm) draw their text where it cannot be
 read from outside, so each message is kept as a picture too, one per window.
@@ -309,9 +312,10 @@ class Watch:
 
 
 def failure(command: str, pressed: List[Message], left: Optional[Message],
-            reply: Optional[dict], mutating: bool) -> dict:
+            reply: Optional[dict], mutating: bool, who: str = "command") -> dict:
     """The call's result once a message was met: a failure that names each
-    message, what was done with it, and what the command answered after."""
+    message, what was done with it, and what the command answered after.
+    who is what waits on the message: "script" for run_altium_script's."""
     parts = []
     if pressed:
         parts.append(f"Altium showed {'a message' if len(pressed) == 1 else f'{len(pressed)} messages'} "
@@ -319,14 +323,16 @@ def failure(command: str, pressed: List[Message], left: Optional[Message],
                      + "; ".join(m.describe() for m in pressed)
                      + (". It was closed with its only button" if len(pressed) == 1 else
                         ". Each was closed with its only button"))
-    if left is not None and left.safe_to_press:
+    if left is not None and left.safe_to_press and pressed:
         parts.append(f"A message came back after each press ({len(pressed)} pressed) and was left "
                      f"open: {left.describe()}. Altium may need a restart; the command waits on it")
     elif left is not None:
         parts.append(f"Altium is showing a message during '{command}' that waits for an answer: "
-                     f"{left.describe()}. It was left open, as the server gives no answer of its own: "
-                     f"{HOW_TO_ANSWER}. The command waits on it and goes on once it is answered; "
-                     f"answer_altium_message then reads its reply")
+                     f"{left.describe()}. It was left open, as "
+                     + ("the call's time was up" if left.safe_to_press else
+                        "the server gives no answer of its own")
+                     + f": {HOW_TO_ANSWER}. The {who} waits on it and goes on once it is answered; "
+                     f"answer_altium_message then reads its {'reply' if who == 'command' else 'result'}")
     if left is None:
         if reply is None:
             parts.append("The command gave no answer after it")

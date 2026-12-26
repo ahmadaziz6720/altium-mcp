@@ -521,6 +521,7 @@ class RunScriptWarningTest(unittest.TestCase):
                 mock.patch.object(main, "altium_limit_problem", lambda: None), \
                 mock.patch.object(sandbox, "altium_hung", lambda: False), \
                 mock.patch.object(sandbox, "altium_dialogs", lambda: []), \
+                mock.patch.object(main.altium_messages, "find", lambda handled=None: []), \
                 mock.patch.object(sandbox.Sandbox, "launch", launch):
             return json.loads(asyncio.run(main.run_altium_script(None, script, snapshot=[], **kw)))
 
@@ -597,6 +598,7 @@ class RunScriptErrorBoxCountTest(unittest.TestCase):
                 mock.patch.object(main, "_recover_wedged", lambda sb: {"recovered": True, "attempts": 1}), \
                 mock.patch.object(sandbox, "altium_hung", lambda: False), \
                 mock.patch.object(sandbox, "altium_dialogs", dialogs), \
+                mock.patch.object(main.altium_messages, "find", lambda handled=None: []), \
                 mock.patch.object(sandbox, "answer_dialog", lambda dlg: answered.append(dlg.hwnd)), \
                 mock.patch.object(sandbox, "snapshot_dialog", lambda dlg, directory: str(Path(d) / "box.png")), \
                 mock.patch.object(sandbox.Sandbox, "launch", lambda self, files: launched.append(1)):
@@ -607,6 +609,202 @@ class RunScriptErrorBoxCountTest(unittest.TestCase):
         self.assertEqual(len(r["dialog_snapshots"]), 1, r)
         self.assertEqual(r["dialogs_dismissed"], 1, r)
         self.assertEqual(r["dismissed_dialog_titles"], ["X2"], r)
+
+
+class _FakeAltium:
+    """Altium showing a script's boxes one after another: the next comes up
+    once the one before is gone, and after the last the script's result is
+    written (or not, with result=None)."""
+
+    def __init__(self, *boxes, result="done", steps="sandbox start\nbefore"):
+        self.boxes, self.result, self.steps = list(boxes), result, steps
+        self.files, self.launched, self.answers = None, 0, []
+
+    def launch(self, _sandbox, files):
+        self.files, self.launched = files, self.launched + 1
+        if self.steps:
+            files.log.write_text(self.steps, encoding="utf-8")
+        self.go_on()
+
+    def go_on(self):
+        if not self.boxes and self.result is not None:
+            self.files.result.write_text(self.result, encoding="utf-8")
+
+    def up(self):
+        return self.boxes[:1] if self.files else []
+
+    def find(self, handled=None):
+        return [m for m in self.up() if handled is None or not handled(m)]
+
+    def dialogs(self):
+        return [sandbox.Dialog(m.hwnd, m.cls, m.title, m.text) for m in self.up()]
+
+    def gone(self, answer):
+        self.answers.append((self.boxes.pop(0).hwnd, answer))
+        self.go_on()
+
+    def press(self, m, button=None):
+        self.gone(button)
+        return True
+
+    def close(self, dialog):
+        self.gone("closed")
+
+    def is_window(self, hwnd):
+        return any(m.hwnd == hwnd for m in self.up())
+
+
+class ScriptMessageTest(unittest.TestCase):
+    """A32: a message with choices a script puts up is left open and named,
+    and answer_altium_message gives the script's result. Altium is faked."""
+
+    def setUp(self):
+        import tempfile
+        from unittest import mock
+        import main
+        self.main, self.mock = main, mock
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.addCleanup(setattr, main.altium_bridge, "_waiting", None)
+        self.recovered = []
+
+    def box(self, hwnd, title="Confirm", buttons=("&Yes", "&No"), cls="#32770", text=""):
+        return self.main.altium_messages.Message(hwnd, cls, title, text, list(buttons))
+
+    def call(self, altium, coro):
+        import asyncio
+        import json
+        main, patch = self.main, self.mock.patch.object
+
+        async def yes(*args, **kw):
+            return None
+
+        async def acquired(timeout):
+            return True
+
+        def recover(sb):
+            self.recovered.append(1)
+            return {"recovered": True, "attempts": 1}
+        with patch(main, "SANDBOX_RUNS", Path(self.dir.name)), \
+                patch(main.altium_bridge, "ensure_paths", yes), \
+                patch(main.altium_bridge, "_exchange_lock",
+                      self.mock.Mock(acquire=acquired, release=lambda: None)), \
+                patch(main, "altium_limit_problem", lambda: None), \
+                patch(main, "_mark_script_stuck", lambda what: None), \
+                patch(main, "_clear_script_stuck", lambda: None), \
+                patch(main, "_wedge_view", lambda: None), \
+                patch(main, "_recover_wedged", recover), \
+                patch(main, "_message_picture", lambda m: f"{m.hwnd}.png"), \
+                patch(main._ScriptRun, "CLOSE_AFTER", 0), \
+                patch(main.altium_messages, "find", altium.find), \
+                patch(main.altium_messages, "press", altium.press), \
+                patch(main.altium_messages, "_is_window", altium.is_window), \
+                patch(sandbox, "altium_hung", lambda: False), \
+                patch(sandbox, "altium_dialogs", altium.dialogs), \
+                patch(sandbox, "answer_dialog", altium.close), \
+                patch(sandbox, "snapshot_dialog", lambda d, directory: f"{d.hwnd}.png"), \
+                patch(sandbox.Sandbox, "launch", lambda sb, files: altium.launch(sb, files)):
+            return json.loads(asyncio.run(coro()))
+
+    def run_script(self, altium, timeout=30):
+        return self.call(altium, lambda: self.main.run_altium_script(None, "I1 := 1;", timeout, snapshot=[]))
+
+    def answer(self, altium, button="", wait=5):
+        return self.call(altium, lambda: self.main.answer_altium_message(None, button, "", wait))
+
+    def test_left_open_then_answered_gives_the_result(self):
+        altium = _FakeAltium(self.box(1), result="answer 6")
+        out = self.run_script(altium)
+        self.assertFalse(out["success"], out)
+        self.assertIn("'Confirm' (#32770, buttons: Yes, No)", out["error"])
+        self.assertIn("The script waits on it", out["error"])
+        self.assertEqual(out["altium_messages"][0]["picture"], "1.png")
+        self.assertEqual((out["last_step_reached"], out["dialogs_dismissed"], out["executor_wedged"]),
+                         ("before", 0, False), out)
+        self.assertEqual((altium.answers, self.recovered), ([], []))
+        self.assertTrue(altium.files.held.exists(), "the loop guard is not told of the wait")
+        said = self.answer(altium, "yes")
+        self.assertEqual((said["outcome"], said["command"]), ("replied", "run_altium_script"), said)
+        self.assertEqual((said["reply"]["success"], said["reply"]["result"]), (True, "answer 6"), said)
+        self.assertNotIn("reply", self.answer(altium))
+
+    def test_named_at_a_timeout_shorter_than_the_grace(self):
+        altium = _FakeAltium(self.box(1))
+        with self.mock.patch.object(self.main.altium_messages.Watch, "due", lambda self, found, now: []):
+            out = self.run_script(altium, 1)
+        self.assertIn("The script waits on it", out["error"])
+        self.assertEqual((altium.answers, self.recovered), ([], []))
+
+    def test_a_run_behind_an_open_message_is_not_launched(self):
+        altium = _FakeAltium(self.box(1))
+        self.run_script(altium)
+        out = self.run_script(altium)
+        self.assertTrue(out["error"].startswith("Not run: 'run_altium_script'"), out)
+        self.assertEqual((altium.launched, altium.answers), (1, []))
+        self.assertEqual(self.answer(altium, "No")["outcome"], "replied")
+
+    def test_a_second_message_and_a_lone_ok(self):
+        altium = _FakeAltium(self.box(1), self.box(2, "X2", ["OK"]), self.box(3, "Again"))
+        self.run_script(altium)
+        said = self.answer(altium, "Yes")
+        self.assertEqual((said["outcome"], said["altium_messages"][0]["title"]), ("another_message", "Again"), said)
+        said = self.answer(altium, "No")
+        self.assertEqual((said["outcome"], said["reply"]["dialogs_dismissed"]), ("replied", 1), said)
+        self.assertEqual(altium.answers, [(1, "&Yes"), (2, "closed"), (3, "&No")])
+
+    def test_a_lone_ok_alone_is_closed_and_counted(self):
+        out = self.run_script(_FakeAltium(self.box(1, "X2", ["OK"])))
+        self.assertEqual((out["success"], out["dialogs_dismissed"]), (True, 1), out)
+
+    ERROR = "Undeclared identifier: Foo at Line:9999, Char:1. Continue execution?"
+
+    def test_an_error_box_after_the_answer_is_the_scripts_error(self):
+        altium = _FakeAltium(self.box(1), self.box(2, "X2", ["OK", "Cancel"], text=self.ERROR), result=None)
+        self.run_script(altium)
+        said = self.answer(altium, "Yes")
+        self.assertEqual(said["outcome"], "replied", said)
+        self.assertFalse(said["reply"]["success"], said)
+        self.assertEqual(said["reply"]["altium_message"], self.ERROR, said)
+        self.assertEqual(self.recovered, [1])
+
+    def test_an_error_box_nobody_watched_is_read_by_either_call(self):
+        # The message was answered in Altium, then the script stopped
+        for button in ("", "Cancel"):
+            with self.subTest(button=button):
+                altium = _FakeAltium(self.box(1), self.box(2, "X2", ["OK", "Cancel"], text=self.ERROR), result=None)
+                self.run_script(altium)
+                altium.gone("by hand")
+                said = self.answer(altium, button)
+                self.assertEqual(said["command"], "run_altium_script", said)
+                self.assertEqual(said["reply"]["altium_message"], self.ERROR, said)
+                self.assertEqual(said.get("messages", []), [], said)
+                self.assertEqual(len(altium.answers), 2)
+
+    def test_no_result_yet_is_read_later(self):
+        altium = _FakeAltium(self.box(1), result=None)
+        self.run_script(altium)
+        said = self.answer(altium, "Yes", 1)
+        self.assertEqual(said["outcome"], "no_reply_yet", said)
+        self.assertEqual(self.recovered, [])
+        altium.files.result.write_text("late", encoding="utf-8")
+        self.assertEqual(self.answer(altium)["reply"]["result"], "late")
+
+    def test_a_new_run_drops_the_one_answered_in_altium(self):
+        altium = _FakeAltium(self.box(1))
+        self.run_script(altium)
+        altium.gone("by hand")
+        self.assertTrue(self.run_script(_FakeAltium())["success"])
+        self.assertNotIn("reply", self.answer(altium))
+
+    def test_met_before_the_script_started_is_said(self):
+        out = self.run_script(_FakeAltium(self.box(1), steps=""))
+        self.assertIn("had not started", out["error"])
+
+    def test_the_busy_box_of_a_refused_launch_is_not_the_scripts(self):
+        altium = _FakeAltium(self.box(1, "Information", ["OK"], "TMessageForm"), steps="", result=None)
+        with self.mock.patch.object(self.main.sandbox, "answer_dialog", lambda d: None):
+            out = self.run_script(altium, 1)
+        self.assertIn("Altium never started the script", out["error"])
 
 
 class BuildTest(unittest.TestCase):

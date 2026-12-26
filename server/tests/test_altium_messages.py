@@ -102,6 +102,16 @@ class FailureTest(unittest.TestCase):
         self.assertIn("answer_altium_message", out["error"])
         self.assertIn("or in Altium", out["error"])
 
+    def test_left_open_by_a_script(self):
+        choice = message(title="Confirm", buttons=["Yes", "No"])
+        out = am.failure("run_altium_script", [], choice, None, False, who="script")
+        self.assertIn("The script waits on it", out["error"])
+        self.assertIn("then reads its result", out["error"])
+        # A lone OK still open as the call's time was up was never pressed
+        out = am.failure("run_altium_script", [], message(), None, False, who="script")
+        self.assertIn("left open, as the call's time was up", out["error"])
+        self.assertNotIn("came back", out["error"])
+
     def test_refusal(self):
         out = am.refusal("get_x", [message(title="Confirm", buttons=["Yes", "No"])])
         self.assertFalse(out["success"])

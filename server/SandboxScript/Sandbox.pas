@@ -77,8 +77,15 @@ end;
 // which ends that loop and every guarded loop after it, so the script runs to
 // its end and Altium is released. Code after the loops still runs (so a
 // PostProcess after a loop is not skipped); SaveDoc refuses to save.
+// The time a message with choices held the script is not the loops': the tool
+// leaves a file when it leaves one open, and the time then starts again, once.
 function SandboxTick(Line : Integer) : Boolean;
 begin
+    if (not SbxGuardTripped) and (Now > SbxGuardUntil) and FileExists(LogPath + '.held') then
+    begin
+        DeleteFile(LogPath + '.held');
+        SbxGuardUntil := Now + %GUARD_SECONDS% / 86400;
+    end;
     if (not SbxGuardTripped) and (Now > SbxGuardUntil) then
     begin
         SbxGuardTripped := True;

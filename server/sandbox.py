@@ -1436,6 +1436,18 @@ class RunFiles:
         return self.script.with_name(self.script.stem + "_text.txt")
 
     @property
+    def held(self) -> Path:
+        """There once the script was left waiting on a message: the
+        template's loop guard then starts its time again (SandboxTick)."""
+        return self.log.with_name(self.log.name + ".held")
+
+    def hold(self) -> None:
+        try:
+            self.held.write_text("", encoding="ascii")
+        except OSError:
+            pass
+
+    @property
     def run_id(self) -> str:
         return self.script.stem
 
@@ -1609,7 +1621,7 @@ class Sandbox:
             others = newest_first([p for p in runs if p.stem.split("_", 1)[0] != SCRIPT_TAG])
             for old in scripts[self.keep_runs:] + others[self.keep_runs:]:
                 for p in (old, old.with_name(old.stem + "_log.txt"), old.with_name(old.stem + "_result.txt"),
-                          old.with_name(old.stem + "_undo.txt")):
+                          old.with_name(old.stem + "_undo.txt"), old.with_name(old.stem + "_log.txt.held")):
                     try:
                         p.unlink()
                     except OSError:

@@ -593,7 +593,8 @@ class AltiumBridge:
         # (A24), for answer_altium_message to read its reply (A29): command,
         # request_id, mutating, hwnd of the message it waits on (None once
         # that is not known), finish (execute_command's) and answered, the
-        # (message, caption) pairs answered for it since
+        # (message, caption) pairs answered for it since. For a script of
+        # run_altium_script (A32) run is its _ScriptRun, and no request_id
         self._waiting: Optional[Dict[str, Any]] = None
         # execute_command's finish, for the one command running (under the
         # command lock)
@@ -722,11 +723,27 @@ class AltiumBridge:
             logger.warning(f"Closed an Altium message open before '{command}': {m.describe()}")
         return altium_messages.not_run(command, closed, left)
 
+    def keep_waiting(self, run: "_ScriptRun", m: altium_messages.Message):
+        """Keep a run_altium_script run whose script waits on m (A32)."""
+        self._waiting = {"command": "run_altium_script", "run": run, "mutating": False,
+                         "hwnd": m.hwnd, "answered": []}
+
+    def waiting_run(self) -> Optional["_ScriptRun"]:
+        return self._waiting.get("run") if self._waiting is not None else None
+
+    def drop_waiting_run(self):
+        """A new script runs: the result of an earlier one is not read any more."""
+        if self.waiting_run() is not None:
+            self._waiting = None
+
     def _waiting_reply(self) -> Optional[dict]:
-        """The reply of the command left waiting on a message, once it is in."""
+        """The reply of the command left waiting on a message, once it is in;
+        {} for a script that is over, whose result _finished reads."""
         w = self._waiting
         if w is None:
             return None
+        if w.get("run") is not None:
+            return {} if w["run"].ended(w["hwnd"]) else None
         try:
             text = read_altium_text(RESPONSE_FILE)
         except OSError:
@@ -737,6 +754,9 @@ class AltiumBridge:
     async def _finished(waited: Dict[str, Any], reply: dict) -> dict:
         """The reply of the command that waited, as its tool gives it. Runs
         with no lock held: the tool may call Altium again."""
+        if waited.get("run") is not None:
+            with foreground.ForegroundGuard(_bring_to_front):
+                return await waited["run"].result()
         if waited["finish"] is None:
             return reply
         return await waited["finish"](_lift_failed_result(reply), waited["answered"])
@@ -760,13 +780,16 @@ class AltiumBridge:
             found = await asyncio.to_thread(altium_messages.find)
             out: Dict[str, Any] = {"success": True, "messages": []}
             w = self._waiting
+            reply = self._waiting_reply()
+            if reply is not None and w.get("run") is not None:
+                # Its error box is part of the reply, which answers it
+                found = [m for m in found if not _script_error(m)]
             for m in found:
                 m.picture = await asyncio.to_thread(_message_picture, m)
                 d = m.as_dict()
                 if w is not None and w["hwnd"] == m.hwnd:
                     d["command_waiting"] = w["command"]
                 out["messages"].append(d)
-            reply = self._waiting_reply()
             if reply is not None:
                 self._waiting = None
                 out["reply"], out["command"] = await self._finished(w, reply), w["command"]
@@ -826,6 +849,10 @@ class AltiumBridge:
         # in Altium) and this may be its next; not once its reply is in
         waits = (w is not None and self._waiting_reply() is None and
                  (w["hwnd"] in (None, m.hwnd) or not altium_messages._is_window(w["hwnd"])))
+        run = self.waiting_run()
+        if run is not None and not run.over and run.ended(w["hwnd"]) and _script_error(m):
+            run.note_error(_script_error(m))  # the box that stopped the waiting script
+            waits = True
         logger.warning(f"Pressing '{caption}' on an Altium message, as the caller asked: {m.describe()}")
         with foreground.ForegroundGuard(_bring_to_front):
             if not await asyncio.to_thread(altium_messages.press, m, caption):
@@ -837,7 +864,11 @@ class AltiumBridge:
             if not waits:
                 return None, m, caption, None, None, None, 0
             w["answered"].append((m, caption))
-            reply, next_message, waited = await self._wait_after_answer(m.hwnd, wait)
+            if run is not None:
+                next_message, waited = await run.wait(wait, progress=True), wait
+                reply = {} if run.over else None
+            else:
+                reply, next_message, waited = await self._wait_after_answer(m.hwnd, wait)
         if reply is not None:
             self._waiting = None
         else:
@@ -2208,6 +2239,12 @@ def _message_picture(m) -> Optional[str]:
     return _MESSAGE_PICTURES.get(m)
 
 
+def _script_error(m: altium_messages.Message) -> Optional[sandbox.Dialog]:
+    """The message as the script error box it is, else None."""
+    d = sandbox.Dialog(m.hwnd, m.cls, m.title, m.text)
+    return d if d.is_script_error else None
+
+
 def _dismiss_altium_dialogs(message_boxes_only: bool = False):
     """Close Altium modal popups that would otherwise block a script run.
 
@@ -2273,6 +2310,303 @@ def _keeping_foreground(fn):
         with foreground.ForegroundGuard(_bring_to_front):
             return await fn(*args, **kwargs)
     return wrapper
+
+
+class _ScriptRun:
+    """One run_altium_script run, from its launch to its result. It outlives
+    the call when the script waits on a message with choices (A32): the bridge
+    keeps it as the call that waits, and answer_altium_message goes on with it."""
+
+    # Seconds a dialog with nothing to choose stays up before it is closed
+    CLOSE_AFTER = 6
+
+    def __init__(self, sb: sandbox.Sandbox, files: sandbox.RunFiles, built: sandbox.BuiltScript,
+                 report: dict, snap_dir: Optional[Path], guard_seconds: int, timeout: float):
+        self.sb, self.files, self.built, self.report = sb, files, built, report
+        self.snap_dir, self.guard_seconds, self.timeout = snap_dir, guard_seconds, timeout
+        # Keyed by window: a dialog that ignores WM_CLOSE is found again on
+        # every pass and must be reported once
+        self.dismissed: Dict[int, sandbox.Dialog] = {}
+        self.snapshots: Dict[int, Optional[str]] = {}
+        self.error_dialog: Optional[sandbox.Dialog] = None
+
+    @property
+    def over(self) -> bool:
+        """The script gave its result, or Altium's error box stopped it."""
+        return self.error_dialog is not None or self.files.result.exists()
+
+    def ended(self, waited_on: Optional[int]) -> bool:
+        """Whether the run, left waiting on the message waited_on, is over
+        since: also when its error box is up and nobody has read it."""
+        return self.over or (not altium_messages._is_window(waited_on or 0) and self._error_box() is not None)
+
+    @staticmethod
+    def _error_box() -> Optional[sandbox.Dialog]:
+        return next((d for d in sandbox.altium_dialogs() if d.is_script_error), None)
+
+    def note_error(self, d: sandbox.Dialog):
+        """Take an error box for this run's. Counted, as its picture is
+        listed (A137)."""
+        self.error_dialog = d
+        self._snapshot(d)
+        self.dismissed[d.hwnd] = d
+
+    def _snapshot(self, d: sandbox.Dialog):
+        if d.hwnd not in self.snapshots:
+            try:
+                self.snapshots[d.hwnd] = sandbox.snapshot_dialog(d, SANDBOX_DIALOGS)
+            except Exception as e:
+                logger.warning(f"dialog snapshot failed: {e}")
+                self.snapshots[d.hwnd] = None
+
+    @staticmethod
+    def _messages() -> List[altium_messages.Message]:
+        return altium_messages.find(lambda m: _script_error(m) is not None)
+
+    async def wait(self, timeout: float, progress: bool = False) -> Optional[altium_messages.Message]:
+        """Watch the run until it is over (None), a message holds it (that
+        message, left open) or timeout seconds have passed (None), counted
+        from its last step when progress is set.
+
+        A message with choices is left once it was up for the watch's grace;
+        the other dialogs are closed. At the timeout any message still open
+        is the reason there is no result, one with a lone OK too, unless the
+        script never started: then it is Altium's refusal of the launch."""
+        start = last = time.monotonic()
+        step = None
+        watch = altium_messages.Watch()
+        while (not self.over and time.monotonic() - last < timeout
+               and time.monotonic() - start < max(RESPONSE_TIMEOUT_MAX, timeout)):
+            await asyncio.sleep(0.5)
+            now = time.monotonic()
+            if progress:
+                try:
+                    mark = self.files.log.stat().st_mtime
+                except OSError:
+                    mark = None
+                if mark != step:
+                    step, last = mark, now
+            dialogs = sandbox.altium_dialogs()
+            for d in dialogs:
+                # A syntax error stops the script before 'sandbox start' is
+                # logged and shows Altium's Error box instead of the
+                # "Continue execution?" dialog
+                if d.is_script_error or (d.cls == "TMessageForm" and d.title == "Error"
+                                         and not self.files.log.exists()):
+                    self.note_error(d)
+                    sandbox.answer_dialog(d)
+                    return None
+            # Read after the dialogs: one of them with choices is then known
+            choices = [m for m in self._messages() if not m.safe_to_press]
+            for m in watch.due(choices, now):
+                return await self._leave(m)
+            asking = {m.hwnd for m in choices}
+            for d in dialogs:
+                if d.hwnd not in asking and now - start > self.CLOSE_AFTER:
+                    self._snapshot(d)
+                    sandbox.answer_dialog(d)
+                    self.dismissed[d.hwnd] = d
+        if self.over:
+            return None
+        still = self._messages()
+        still = [m for m in still if not m.safe_to_press] or (still if self.files.log.exists() else [])
+        return await self._leave(still[0]) if still else None
+
+    async def _leave(self, m: altium_messages.Message) -> altium_messages.Message:
+        logger.warning(f"Leaving an Altium message a script waits on open: {m.describe()}")
+        m.picture = await asyncio.to_thread(_message_picture, m)
+        self.files.hold()
+        return m
+
+    def left_open(self, m: altium_messages.Message) -> dict:
+        """The call's result when it ends with the script waiting on m."""
+        steps = self._settle()
+        out = altium_messages.failure("run_altium_script", [], m, None, False, who="script")
+        if not steps:
+            out["error"] += " The script had not started when it was met, so the message may not be its own."
+        return {**out, "last_step_reached": steps[-1] if steps else None, "steps": steps,
+                "executor_wedged": False, **self.report}
+
+    def _settle(self) -> List[str]:
+        """The script's steps so far, with the report brought up to date."""
+        files, report, snap_dir = self.files, self.report, self.snap_dir
+        report["dialogs_dismissed"] = len(self.dismissed)
+        report["dismissed_dialog_titles"] = [d.title for d in self.dismissed.values()]
+        report["dialog_snapshots"] = [p for p in self.snapshots.values() if p]
+        steps = (sandbox.read_when_ready(files.log, read_altium_text).splitlines()
+                 if files.log.exists() else [])
+        if snap_dir is not None:
+            # What the run left on disk, so a rollback can tell later saves apart
+            try:
+                sandbox.record_run_end(snap_dir, steps)
+            except OSError as e:
+                logger.warning(f"could not record the snapshot's end state: {e}")
+            unsaved = [p for p in report["snapshot"]["files"]
+                       if sandbox.doc_states(steps).get(p.lower()) == "unsaved"]
+            if unsaved:
+                report["snapshot"]["unsaved_before_run"] = unsaved
+                report["snapshot"]["note"] = ("These had unsaved changes in Altium before the run. The "
+                                              "snapshot holds the file on disk, without those changes.")
+        steps = [s for s in steps if not s.startswith((sandbox.DOC_STATE_PREFIX, sandbox.DOC_AFTER_PREFIX))]
+        return steps
+
+    async def result(self) -> dict:
+        """The tool's result, once wait gave no message: the script's own
+        result or error, Altium recovered where the script stopped in it."""
+        if not self.over:
+            box = self._error_box()
+            if box is not None:
+                self.note_error(box)
+                sandbox.answer_dialog(box)
+        files, report, sb, built = self.files, self.report, self.sb, self.built
+        error_dialog, guard_seconds = self.error_dialog, self.guard_seconds
+        steps = self._settle()
+
+        if files.result.exists():
+            _clear_script_stuck()  # our script ran to the end: Altium is free
+            result_text = sandbox.read_when_ready(files.result, read_altium_text).strip()
+            sb.prune()
+            closed = [s[len(sandbox.UNDO_PREFIX):] for s in steps if s.startswith(sandbox.UNDO_PREFIX)]
+            if closed:
+                report["undo_groups_closed"] = closed
+                report["undo_warning"] = (
+                    "The script called PreProcess without a matching PostProcess (or failed between "
+                    "them). The sandbox closed the group so the user can still undo their own edits "
+                    "in that document; pair every PreProcess with a PostProcess.")
+            guard = next((s for s in steps if s.startswith(sandbox.GUARD_PREFIX)), None)
+            if guard is not None:
+                m = re.search(r"line (\d+)", guard)
+                return {
+                    "success": False,
+                    "error": "loop guard",
+                    "altium_message": guard[len(sandbox.GUARD_PREFIX):],
+                    "line": int(m.group(1)) if m else None,
+                    "diagnosis": f"A while or repeat loop was still running after {guard_seconds} s, "
+                                 "so every loop was cut short and the script ran to its end; Altium is "
+                                 "free again. Statements after the loops ran on partial results and "
+                                 "SaveDoc did not save: check the document before saving it. Make the "
+                                 "loop bounded (a fixed count, never retrying the same object).",
+                    "result": result_text, "steps": steps, "executor_wedged": False, **report}
+            exc = next((s for s in steps if s.startswith(sandbox.EXCEPTION_PREFIX)), None)
+            if exc is not None:
+                before = steps[:steps.index(exc)]
+                return {
+                    "success": False,
+                    "error": "script error",
+                    "altium_message": exc[len(sandbox.EXCEPTION_PREFIX):],
+                    "last_step_reached": before[-1] if before else None,
+                    "diagnosis": "The statement after 'last_step_reached' failed (a call on nil is "
+                                 "reported as 'Undeclared identifier: <method>'). The script was "
+                                 "stopped cleanly; the executor is not wedged.",
+                    "steps": steps, "executor_wedged": False, **report}
+            return {"success": True, "result": result_text, "steps": steps, **report}
+
+        if error_dialog is not None:
+            # The dialog came from our run, so the stuck script is ours
+            _mark_script_stuck("run_altium_script")
+            recovery = await asyncio.to_thread(_recover_wedged, sb)
+            if not recovery["recovered"]:
+                report["altium_windows"] = await asyncio.to_thread(_wedge_view)
+            if recovery["recovered"]:
+                _clear_script_stuck()
+                # The script stopped before its end, so the template could not
+                # close the undo groups it had opened; a group left open makes
+                # the user's own edits in that document impossible to undo
+                closed = await asyncio.to_thread(sb.close_leftover_undo, files)
+                if closed:
+                    report["undo_groups_closed"] = closed
+            started = bool(steps)
+            location = sandbox.map_error_line(built, error_dialog.text)
+            query = (location or {}).get("where") == sandbox.QUERY_COMPILER
+            if query:
+                diagnosis = ("Altium's query compiler raised this box, not the script: its Line and Char "
+                             "count in a query, such as a rule scope compiled as a board the script opened "
+                             "loads. Fix that scope, not the script. The script was stopped at the box; "
+                             "the board may be open.")
+            elif started:
+                diagnosis = ("The script started; the statement at 'location' failed while running "
+                             "(a call on nil is reported as 'Undeclared identifier: <method>').")
+            else:
+                diagnosis = "The script did not compile; nothing in it ran."
+            return {
+                "success": False,
+                "error": "query compiler error" if query else "run-time error" if started else "compile error",
+                "altium_message": error_dialog.text or (
+                    "Altium showed an Error box before the script started; its text cannot be read "
+                    "from outside Altium - open the picture in 'dialog_snapshots'. This is usually "
+                    "a syntax error (for example a construct DelphiScript does not support, such "
+                    "as 'on E: Exception do')."),
+                "location": location,
+                "last_step_reached": steps[-1] if steps else None,
+                "diagnosis": diagnosis,
+                "steps": steps,
+                "executor_wedged": not recovery["recovered"],
+                "recovery": recovery, **report}
+
+        if any(d.cls == "TForm_RunScriptParameters" for d in self.dismissed.values()):
+            return {
+                "success": False,
+                "error": "Altium could not find the run file",
+                "diagnosis": f"Altium was asked to run {files.script} and showed 'Select Item To "
+                             "Run' instead, so it cannot open that path.",
+                "executor_wedged": False, **report}
+
+        # Still running: Stop and the recovery probe are window messages Altium
+        # is not reading, and each probe launch would only queue up behind it
+        if steps and await asyncio.to_thread(sandbox.altium_hung):
+            _mark_script_stuck("run_altium_script")
+            return {
+                "success": False,
+                "error": f"no result after {self.timeout} s: the script is still running and "
+                         "Altium is not responding",
+                "last_step_reached": steps[-1],
+                "diagnosis": f"The script's while/repeat loops stop at {guard_seconds} s, so the time "
+                             "is going into a for loop or a single long Altium call. A running script "
+                             "cannot be stopped from outside. Wait for Altium; if it stays frozen, only "
+                             "ending X2.EXE frees it (unsaved work is lost). Do not retry until "
+                             "Altium responds.",
+                "steps": steps, "executor_wedged": True,
+                "altium_windows": await asyncio.to_thread(_wedge_view), **report}
+
+        # No result and no error dialog. If our script started, it is ours: stop
+        # it. If it never started, something else holds Altium - possibly a
+        # script the user is running or debugging - so stop only when a script
+        # of ours is known to be stuck.
+        if steps or STUCK_MARKER.exists():
+            _mark_script_stuck("run_altium_script")
+            recovery = await asyncio.to_thread(_recover_wedged, sb)
+            if recovery["recovered"]:
+                _clear_script_stuck()
+            else:
+                report["altium_windows"] = await asyncio.to_thread(_wedge_view)
+            closed = recovery.get("dialog_closed")
+            if closed and recovery["recovered"]:
+                diagnosis = (f"Altium's dialog '{closed['title']}' ({closed['class']}) held the script; it "
+                             "was closed as its close box does, and the script went on from there "
+                             "(its result is not returned).")
+            elif steps:
+                diagnosis = ("The script started but did not finish: it was still running or "
+                             "stopped without a dialog. The debugger has been stopped, so it is no "
+                             "longer running.")
+            else:
+                diagnosis = "Altium never started the script: a script of ours was stuck and has been stopped."
+            return {
+                "success": False,
+                "error": f"no result after {self.timeout} s",
+                "last_step_reached": steps[-1] if steps else None,
+                "diagnosis": diagnosis,
+                "steps": steps,
+                "executor_wedged": not recovery["recovered"],
+                "recovery": recovery, **report}
+        view = await asyncio.to_thread(_wedge_view)
+        if view and view["dialogs"]:
+            report["altium_windows"] = view
+        return {
+            "success": False,
+            "error": f"no result after {self.timeout} s: Altium never started the script",
+            "diagnosis": "Altium may be busy, showing a dialog, or running or debugging a script of "
+                         "the user's own. Nothing was stopped.",
+            "steps": steps, **report}
 
 
 @_tool()
@@ -2345,10 +2679,11 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
     - Every dialog the tool answers is saved as a picture first, listed in
       "dialog_snapshots": Altium's own message boxes cannot be read from
       outside, so open the picture to see the message.
-    - A dialog the script raises is closed for you after a few seconds, the
-      way its close button would, and named in "dismissed_dialog_titles".
-      A question is answered by that: a "save changes?" prompt closed this
-      way can discard the unsaved edits. So do not let a script raise one.
+    - A dialog the script raises with nothing to choose (a lone OK) is closed
+      after a few seconds and named in "dismissed_dialog_titles". One with
+      choices (Yes/No, "save changes?") is left open: the call ends naming
+      it, the script waits, and answer_altium_message gives its result. So do
+      not let a script raise one.
       To close a document, save it or set D.Modified := False first, then
       Client.CloseDocument(D). Avoid the process WorkspaceManager:CloseObject:
       it acts on the focused project whatever FileName it is given, and
@@ -2504,7 +2839,7 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
     # A script-error dialog left open blocks every new run. Answer it only
     # when a script of ours is stuck; one from the user's own script is theirs.
     if any(d.is_script_error for d in sandbox.altium_dialogs()):
-        if not STUCK_MARKER.exists():
+        if not STUCK_MARKER.exists() and altium_bridge.waiting_run() is None:
             return json.dumps({
                 "success": False,
                 "error": "not run: Altium is showing a script error dialog from a script the MCP "
@@ -2513,6 +2848,10 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
         report["recovered_before_run"] = await asyncio.to_thread(sb.recover)
         if report["recovered_before_run"]["recovered"]:
             _clear_script_stuck()
+    # After the error box: it has choices, and would only be refused here
+    refused = await altium_bridge.not_run_behind_messages("run_altium_script")
+    if refused:
+        return json.dumps({**refused, "executor_wedged": False, **report}, indent=2)
 
     # The loops stop early enough for the script to finish and its result to
     # arrive before this tool gives up on it
@@ -2538,209 +2877,16 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
         built = sb.write(files, script, guard_seconds, snap_paths)
     except Exception as e:
         return json.dumps({"success": False, "error": f"could not write the run file: {e}"})
+    altium_bridge.drop_waiting_run()
     sb.launch(files)
     report["run_file"] = str(files.script)
 
-    start = time.time()
-    # Keyed by window: a dialog that ignores WM_CLOSE (Yes/No boxes do) is
-    # found again on every pass and must be reported once
-    dismissed = {}
-    snapshots = {}
-    error_dialog = None
-
-    def snapshot(d):
-        if d.hwnd not in snapshots:
-            try:
-                snapshots[d.hwnd] = sandbox.snapshot_dialog(d, SANDBOX_DIALOGS)
-            except Exception as e:
-                logger.warning(f"dialog snapshot failed: {e}")
-                snapshots[d.hwnd] = None
-
-    while not files.result.exists() and time.time() - start < timeout_seconds:
-        await asyncio.sleep(0.5)
-        for d in sandbox.altium_dialogs():
-            # A syntax error stops the script before 'sandbox start' is
-            # logged and shows Altium's Error box instead of the
-            # "Continue execution?" dialog
-            if d.is_script_error or (d.cls == "TMessageForm" and d.title == "Error"
-                                     and not files.log.exists()):
-                error_dialog = d
-                snapshot(d)
-                sandbox.answer_dialog(d)
-                # Answered here, so counted, as its picture is listed (A137)
-                dismissed[d.hwnd] = d
-                break
-            if time.time() - start > 6:
-                snapshot(d)
-                sandbox.answer_dialog(d)
-                dismissed[d.hwnd] = d
-        if error_dialog:
-            break
-
-    report["dialogs_dismissed"] = len(dismissed)
-    report["dismissed_dialog_titles"] = [d.title for d in dismissed.values()]
-    report["dialog_snapshots"] = [p for p in snapshots.values() if p]
-    steps = (sandbox.read_when_ready(files.log, read_altium_text).splitlines()
-             if files.log.exists() else [])
-    if snap_dir is not None:
-        # What the run left on disk, so a rollback can tell later saves apart
-        try:
-            sandbox.record_run_end(snap_dir, steps)
-        except OSError as e:
-            logger.warning(f"could not record the snapshot's end state: {e}")
-        unsaved = [p for p in report["snapshot"]["files"]
-                   if sandbox.doc_states(steps).get(p.lower()) == "unsaved"]
-        if unsaved:
-            report["snapshot"]["unsaved_before_run"] = unsaved
-            report["snapshot"]["note"] = ("These had unsaved changes in Altium before the run. The "
-                                          "snapshot holds the file on disk, without those changes.")
-    steps = [s for s in steps if not s.startswith((sandbox.DOC_STATE_PREFIX, sandbox.DOC_AFTER_PREFIX))]
-
-    if files.result.exists():
-        _clear_script_stuck()  # our script ran to the end: Altium is free
-        result_text = sandbox.read_when_ready(files.result, read_altium_text).strip()
-        sb.prune()
-        closed = [s[len(sandbox.UNDO_PREFIX):] for s in steps if s.startswith(sandbox.UNDO_PREFIX)]
-        if closed:
-            report["undo_groups_closed"] = closed
-            report["undo_warning"] = (
-                "The script called PreProcess without a matching PostProcess (or failed between "
-                "them). The sandbox closed the group so the user can still undo their own edits "
-                "in that document; pair every PreProcess with a PostProcess.")
-        guard = next((s for s in steps if s.startswith(sandbox.GUARD_PREFIX)), None)
-        if guard is not None:
-            m = re.search(r"line (\d+)", guard)
-            return json.dumps({
-                "success": False,
-                "error": "loop guard",
-                "altium_message": guard[len(sandbox.GUARD_PREFIX):],
-                "line": int(m.group(1)) if m else None,
-                "diagnosis": f"A while or repeat loop was still running after {guard_seconds} s, "
-                             "so every loop was cut short and the script ran to its end; Altium is "
-                             "free again. Statements after the loops ran on partial results and "
-                             "SaveDoc did not save: check the document before saving it. Make the "
-                             "loop bounded (a fixed count, never retrying the same object).",
-                "result": result_text, "steps": steps, "executor_wedged": False, **report}, indent=2)
-        exc = next((s for s in steps if s.startswith(sandbox.EXCEPTION_PREFIX)), None)
-        if exc is not None:
-            before = steps[:steps.index(exc)]
-            return json.dumps({
-                "success": False,
-                "error": "script error",
-                "altium_message": exc[len(sandbox.EXCEPTION_PREFIX):],
-                "last_step_reached": before[-1] if before else None,
-                "diagnosis": "The statement after 'last_step_reached' failed (a call on nil is "
-                             "reported as 'Undeclared identifier: <method>'). The script was "
-                             "stopped cleanly; the executor is not wedged.",
-                "steps": steps, "executor_wedged": False, **report}, indent=2)
-        return json.dumps({"success": True, "result": result_text, "steps": steps, **report}, indent=2)
-
-    if error_dialog:
-        # The dialog came from our run, so the stuck script is ours
-        _mark_script_stuck("run_altium_script")
-        recovery = await asyncio.to_thread(_recover_wedged, sb)
-        if not recovery["recovered"]:
-            report["altium_windows"] = await asyncio.to_thread(_wedge_view)
-        if recovery["recovered"]:
-            _clear_script_stuck()
-            # The script stopped before its end, so the template could not
-            # close the undo groups it had opened; a group left open makes
-            # the user's own edits in that document impossible to undo
-            closed = await asyncio.to_thread(sb.close_leftover_undo, files)
-            if closed:
-                report["undo_groups_closed"] = closed
-        started = bool(steps)
-        location = sandbox.map_error_line(built, error_dialog.text)
-        query = (location or {}).get("where") == sandbox.QUERY_COMPILER
-        if query:
-            diagnosis = ("Altium's query compiler raised this box, not the script: its Line and Char "
-                         "count in a query, such as a rule scope compiled as a board the script opened "
-                         "loads. Fix that scope, not the script. The script was stopped at the box; "
-                         "the board may be open.")
-        elif started:
-            diagnosis = ("The script started; the statement at 'location' failed while running "
-                         "(a call on nil is reported as 'Undeclared identifier: <method>').")
-        else:
-            diagnosis = "The script did not compile; nothing in it ran."
-        return json.dumps({
-            "success": False,
-            "error": "query compiler error" if query else "run-time error" if started else "compile error",
-            "altium_message": error_dialog.text or (
-                "Altium showed an Error box before the script started; its text cannot be read "
-                "from outside Altium - open the picture in 'dialog_snapshots'. This is usually "
-                "a syntax error (for example a construct DelphiScript does not support, such "
-                "as 'on E: Exception do')."),
-            "location": location,
-            "last_step_reached": steps[-1] if steps else None,
-            "diagnosis": diagnosis,
-            "steps": steps,
-            "executor_wedged": not recovery["recovered"],
-            "recovery": recovery, **report}, indent=2)
-
-    if any(d.cls == "TForm_RunScriptParameters" for d in dismissed.values()):
-        return json.dumps({
-            "success": False,
-            "error": "Altium could not find the run file",
-            "diagnosis": f"Altium was asked to run {files.script} and showed 'Select Item To "
-                         "Run' instead, so it cannot open that path.",
-            "executor_wedged": False, **report}, indent=2)
-
-    # Still running: Stop and the recovery probe are window messages Altium
-    # is not reading, and each probe launch would only queue up behind it
-    if steps and await asyncio.to_thread(sandbox.altium_hung):
-        _mark_script_stuck("run_altium_script")
-        return json.dumps({
-            "success": False,
-            "error": f"no result after {timeout_seconds} s: the script is still running and "
-                     "Altium is not responding",
-            "last_step_reached": steps[-1],
-            "diagnosis": f"The script's while/repeat loops stop at {guard_seconds} s, so the time "
-                         "is going into a for loop or a single long Altium call. A running script "
-                         "cannot be stopped from outside. Wait for Altium; if it stays frozen, only "
-                         "ending X2.EXE frees it (unsaved work is lost). Do not retry until "
-                         "Altium responds.",
-            "steps": steps, "executor_wedged": True,
-            "altium_windows": await asyncio.to_thread(_wedge_view), **report}, indent=2)
-
-    # No result and no error dialog. If our script started, it is ours: stop
-    # it. If it never started, something else holds Altium - possibly a
-    # script the user is running or debugging - so stop only when a script
-    # of ours is known to be stuck.
-    if steps or STUCK_MARKER.exists():
-        _mark_script_stuck("run_altium_script")
-        recovery = await asyncio.to_thread(_recover_wedged, sb)
-        if recovery["recovered"]:
-            _clear_script_stuck()
-        else:
-            report["altium_windows"] = await asyncio.to_thread(_wedge_view)
-        closed = recovery.get("dialog_closed")
-        if closed and recovery["recovered"]:
-            diagnosis = (f"Altium's dialog '{closed['title']}' ({closed['class']}) held the script; it "
-                         "was closed as its close box does, and the script went on from there "
-                         "(its result is not returned).")
-        elif steps:
-            diagnosis = ("The script started but did not finish: it was still running or "
-                         "stopped without a dialog. The debugger has been stopped, so it is no "
-                         "longer running.")
-        else:
-            diagnosis = "Altium never started the script: a script of ours was stuck and has been stopped."
-        return json.dumps({
-            "success": False,
-            "error": f"no result after {timeout_seconds} s",
-            "last_step_reached": steps[-1] if steps else None,
-            "diagnosis": diagnosis,
-            "steps": steps,
-            "executor_wedged": not recovery["recovered"],
-            "recovery": recovery, **report}, indent=2)
-    view = await asyncio.to_thread(_wedge_view)
-    if view and view["dialogs"]:
-        report["altium_windows"] = view
-    return json.dumps({
-        "success": False,
-        "error": f"no result after {timeout_seconds} s: Altium never started the script",
-        "diagnosis": "Altium may be busy, showing a dialog, or running or debugging a script of "
-                     "the user's own. Nothing was stopped.",
-        "steps": steps, **report}, indent=2)
+    run = _ScriptRun(sb, files, built, report, snap_dir, guard_seconds, timeout_seconds)
+    left = await run.wait(timeout_seconds)
+    if left is not None:
+        altium_bridge.keep_waiting(run, left)
+        return json.dumps(run.left_open(left), indent=2)
+    return json.dumps(await run.result(), indent=2)
 
 
 def _restore_snapshot_files(snap_dir: Path, entries: List[dict]) -> Tuple[List[str], List[dict]]:
@@ -11198,8 +11344,9 @@ async def answer_altium_message(ctx: Context, button: str = "", title: str = "",
              answered {title, buttons, picture, button}, command (the call
              that waited on it, or null), outcome ("replied", "no_reply_yet",
              "another_message" with altium_messages, or "no_command_waiting"),
-             reply (the command's own reply) and a note. A caption the message
-             does not have fails, naming its buttons, and nothing is pressed.
+             reply (the command's own reply, or the script's result) and a
+             note. A caption the message does not have fails, naming its
+             buttons, and nothing is pressed.
     """
     wait = max(1, min(int(wait_seconds), RESPONSE_TIMEOUT_MAX))
     out = await altium_bridge.answer_message(button.strip(), title.strip(), wait)

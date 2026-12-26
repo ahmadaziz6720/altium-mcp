@@ -1270,5 +1270,43 @@ class ViolationTest(unittest.TestCase):
         self.assertTrue(drc.matches(viol("\u95f4\u8ddd", "Clearance Constraint: x"), rules=["\u95f4\u8ddd"]))
 
 
+class SilkDistanceTest(unittest.TestCase):
+    """A174: a silk violation's distance is the one Altium's own text gives."""
+    TRACK = ('Silk To Silk Clearance Constraint: (%s < 0.762mm) Between Text "U1" (55.4mm,25.4mm) on TopOverlay '
+             'And Track (55mm,25.3mm)(55mm,26.5mm) on TopOverlay Silk Text to Silk Clearance [0.177mm]')
+    EDGE = 'Board Outline Clearance(Outline Edge): (%s < 0.2mm) Between Board Edge And Text "U1" (28mm,13mm)'
+
+    def test_check_silkscreen(self):
+        found = [{"rule": "silk_to_silk", "violation": self.TRACK % figure}
+                 for figure in ("0.177mm", "29.596mil", "Collision")]
+        found += [{"rule": "board_edge", "violation": self.EDGE % figure} for figure in ("0.076mm", "Collision")]
+        found += [{"rule": "silk_to_mask"}, {"rule": "silk_to_silk", "violation": "no figure"}]
+        drc.silk_distances(found)
+        self.assertEqual([v.get("distance_mils") for v in found], [6.97, 29.6, 0, 2.99, None, None, None])
+        self.assertFalse(any("violation" in v for v in found))
+
+    def test_which_rule(self):
+        def distance(kind, given, violation="", a="text"):
+            result = {"object_a": {"kind": a}, "object_b": {"kind": "track"}, "distance_mils": given}
+            if violation:
+                result["violation"] = violation
+            drc.rule_distance(kind, result)
+            return {k: v for k, v in result.items() if not k.startswith("object")}
+
+        self.assertEqual(distance("silk_to_silk", 5, self.TRACK % "0.177mm"), {"distance_mils": 6.969})
+        self.assertEqual(distance("silk_to_silk", 0, self.TRACK % "Collision"), {"distance_mils": 0})
+        self.assertEqual(distance("silk_to_mask", 99999, self.TRACK % "0.177mm"), {"distance_mils": 6.969})
+        # A pair that passes has no violation to read
+        self.assertEqual(distance("silk_to_silk", 50), {"distance_to_text_box_mils": 50})
+        self.assertEqual(distance("silk_to_silk", 50, a="arc"), {"distance_mils": 50})
+        self.assertEqual(distance("silk_to_mask", 99999), {})
+        # The clearance rule itself takes a copper text by its box
+        self.assertEqual(distance("clearance", 9, "Clearance Constraint: (0.229mm < 0.508mm) Between Text"),
+                         {"distance_mils": 9})
+        one = {"object_a": {"kind": "track"}, "violation": "Width Constraint: x"}
+        drc.rule_distance("width", one)
+        self.assertEqual(one, {"object_a": {"kind": "track"}})
+
+
 if __name__ == "__main__":
     unittest.main()

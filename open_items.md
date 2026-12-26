@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A174 to A176.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A175 to A177.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -487,8 +487,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
   1.47 GB free after a restart of Altium, pid 14580; launcher and output `check_20261227-030900.ps1`
   and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 03:22, 11 min, 150 turns, EXIT 0), its
   outcome sorted: A171, A145, A140, A143, A31, A141 held; A173 to A176 new, taken
-- [x] A173: committed (started 2026-12-27 03:26; Sonnet, 149k tokens, 19 min, 47 calls, Altium restarted after)
-- [ ] A174: committed
+- [x] A173: committed (started 2026-12-27 03:26; Sonnet, 149k tokens, 19 min, 47 calls, Altium restarted after; 6ce4b87)
+- [x] A174: committed (started 2026-12-27 03:47; 234k tokens, 14 min, 46 calls; A177 filed)
 - [ ] A175 and A176: committed
 - [ ] Group 1 again (2): tests and release (build: )
 - [ ] The report
@@ -2130,24 +2130,6 @@ way, is not known.
 Proposed: local; the same expression on the same board with the rules on and off, against what
 the PCB filter in Altium selects. Not decided.
 
-### A174 - `check_silkscreen` gives another distance than the DRC for the same violation - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
-point 3. For one silk-to-silk violation, limit 30 mil, `check_silkscreen` gave `distance_mils`
-24.6 where the DRC gave 29.596. With a 100 mil rule three different tracks all read 24.6. That the
-pair is a violation is Altium's own check and was right. Reported success. Cost: somebody who
-moves the text by that figure moves it too far.
-
-By the code the figure is `Board.PrimPrimDistance` on the text (`pcb_utils.pas`), which the notes
-at the top of `server/silkscreen.py` say uses the text's box, half a stroke beyond its ink. That
-may be the 5 mil between the two figures; it does not explain one figure for three tracks. The
-`board_edge` violations take their distance by the same call.
-
-Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a wrong
-figure. A probe first of what gives the DRC's figure (the violation's own text, or the text's true
-outline). If nothing does, the figure is left out or said to be to the text's box, because a wrong
-number is never to be given as the distance.
-
 ### A175 - Two `get_screenshot` calls sent in one message run over each other - OPEN 2026-12-27
 
 Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
@@ -2176,6 +2158,17 @@ button and off again closed it.
 Decided 2026-12-27 by the run, not the owner: taken into this run with A175, because the files are
 the same. The refusal says that it is a taskbar preview when it is one, and how it is closed: move
 the pointer off it, or onto that taskbar button and off again.
+
+### A177 - `check_silkscreen` looks only 30 mil around a text, so a larger silk limit gives fewer violations than the DRC - OPEN 2026-12-27
+
+Seen in the run of 2026-12-27 while A174 was built: `check_silkscreen` tests a text against the
+objects within 30 mil of its box. Under a silk-to-silk rule with a larger limit (100 mil was
+tried) it lists fewer violations than `run_drc` on the same board, and does not say so. Cost: a
+label can read as clean that the DRC reports. A limit above 30 mil is rare for silk.
+
+Proposed: local; the reach is the largest enabled silk limit on the board, which the silkscreen
+tools already read (A171), or 30 mil when that is smaller. Not decided: seen after the run's
+last check, for the next run.
 
 ## Waiting
 
@@ -2527,3 +2520,61 @@ held nothing on the rule.
 
 Fixed in the commit that moves it here.
 
+### A174 - `check_silkscreen` gives another distance than the DRC for the same violation - BUILT 2026-12-27, proof: its own live test on the build that carries it
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 3. For one silk-to-silk violation, limit 30 mil, `check_silkscreen` gave `distance_mils`
+24.6 where the DRC gave 29.596. With a 100 mil rule three different tracks all read 24.6. That the
+pair is a violation is Altium's own check and was right. Reported success. Cost: somebody who
+moves the text by that figure moves it too far.
+
+By the code the figure is `Board.PrimPrimDistance` on the text (`pcb_utils.pas`), which the notes
+at the top of `server/silkscreen.py` say uses the text's box, half a stroke beyond its ink. That
+may be the 5 mil between the two figures; it does not explain one figure for three tracks. The
+`board_edge` violations take their distance by the same call.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a wrong
+figure. A probe first of what gives the DRC's figure (the violation's own text, or the text's true
+outline). If nothing does, the figure is left out or said to be to the text's box, because a wrong
+number is never to be given as the distance.
+
+Cause, read from Altium on a copy of an example board: `PrimPrimDistance` measures a text by its
+box. Tracks 5, 12, 18 and 24 mil from the box of a stroke-font text read just that, in either
+argument order, where the DRC gave 6.97, 13.98, 19.96 and 25.98: half the stroke (1.97 mil) more,
+as the 5 mil of the finding is half a 10 mil stroke. One figure for three tracks is the box too:
+three tracks on one line below a TrueType text all read 8, the DRC 7.99, 7.99 and 8.43, by the ink
+nearest each. The finding's three tracks fit that (one part's outline, one of them failing a 30 mil
+rule and two not); no argument order, cache or first pair is at work. For a text and a pad it gives
+99999 mil, and a text put 1000 mil off the board read 999.49 mil from the edge.
+
+Fixed: the violation that `ActualCheck` returns holds the DRC's own words in its `Descriptor`, the
+same figure to the digit (`Description` holds it too, `Name` does not). `check_silkscreen` sends that
+in place of the distance, for silk to silk and for the board edge, and `drc.silk_distances` reads the
+figure with the parser `run_drc` uses, to 2 decimals as before. `set_designator_positions`' verify
+and `place_label_block`'s check take it from the same call. The verdicts, the arguments and the
+descriptions are unchanged. `silk_to_mask` lines never had a distance and still have none.
+
+Others that use `PrimPrimDistance`: `which_rule` reported it as the distance for the silk kinds,
+fixed the same way (`drc.rule_distance`; silk to a pad had read 99999). `clearance` and
+`check_objects_drc` are left: the clearance rule itself takes a copper text by its box (9 mil, the
+DRC 0.229 mm). `check_placement` leaves texts out. The auto placer and `get_designator_options` do
+not use it; they measure to the ink by their own geometry.
+
+Decided 2026-12-27 by the run, not the owner: a text on or past the board edge gets no figure,
+because Altium calls it a collision however far off the board it is; silk that touches stays 0.
+Decided 2026-12-27 by the run, not the owner: `which_rule` gives a silk pair with a text that passes
+as `distance_to_text_box_mils`, because there is no violation to read and the box's figure is not
+the distance; a pair Altium does not measure (99999) gets none.
+
+Not changed, seen on the way: `check_silkscreen` looks 30 mil around a text's box, so under a silk
+rule of more than that it lists fewer violations than the DRC.
+
+Test before, live (`test_live_silk_distance.py`, against the violations a batch DRC leaves on the
+board, read by script): `[5.0, 12.0, 18.0, 24.0] != [6.97, 13.98, 19.96, 25.98]`,
+`[8.0, 8.0, 8.0] != [7.99, 7.99, 8.43]`, `[999.49] != [None]`, and `which_rule` `5 != 6.97`; the
+100 mil limit failed as the 30 mil one. After: 5 of 5; `test_live_disabled_rules.py` 6 of 6,
+`test_live_silk_vias.py` and `test_live_designator_visibility.py` 7 of 7; offline 1215 of 1215 in 63
+modules, two of them new in `test_drc.py`. The batch DRC listed no board outline violation for the
+label 3 mil from the edge, so that figure is held against where the label was put.
+
+Fixed in the commit that moves it here.

@@ -5623,6 +5623,7 @@ async def which_rule(ctx: Context, object_a: str, object_b: str = "", rule_kind:
              scopes, gap_mils for clearance, and passes (Altium's own check)
              for the kinds the DRC tests.
     """
+    import drc
     import pcb_query
 
     kind = rule_kind.strip().lower()
@@ -5644,6 +5645,7 @@ async def which_rule(ctx: Context, object_a: str, object_b: str = "", rule_kind:
         "rule_kind": kind, "board_path": long_path(board_path)})
     if result is None:
         return json.dumps({"success": False, "error": error})
+    drc.rule_distance(kind, result)
     note = pcb_query.rule_note(kind, result)
     if note:
         result["note"] = note
@@ -5744,12 +5746,16 @@ async def _silk_board(refresh: bool = False):
     return snap["board"]
 
 async def _check_silk_drc(designators: list = None) -> dict:
+    import drc
+
     params = {"designators": designators} if designators else {}
     response = await altium_bridge.execute_command("check_silkscreen", params)
     if not response.get("success", False):
         raise RuntimeError(response.get("error", "Unknown error"))
     result = response.get("result", {})
-    return json.loads(result) if isinstance(result, str) else result
+    result = json.loads(result) if isinstance(result, str) else result
+    drc.silk_distances(result.get("violations", []))
+    return result
 
 def _group_silk_violations(drc: dict) -> dict:
     """Altium's per-object silk violations as {designator: [description]}."""

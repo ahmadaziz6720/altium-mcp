@@ -391,6 +391,10 @@ _ERROR_RE = re.compile(r"^ERROR\s*:\s*(.*)$")
 _NUM = r"(-?\d+(?:\.\d+)?)\s*(mm|mil|um)(?:\s*\(\s*(-?\d+(?:\.\d+)?)\s*(mm|mil|um)\s*\))?"
 _PAIR = re.compile(r"\(\s*" + _NUM + r"\s*([<>]=?)\s*" + _NUM + r"\s*\)")
 _ACTUAL = re.compile(r"Actual [\w ]{0,60}?=\s*" + _NUM + r",\s*Target [\w ]{0,60}?=\s*" + _NUM)
+# "Board Outline Clearance(Outline Edge): (Collision < 25mil) ..."
+_COLLISION = re.compile(r"^[^:]*:\s*\(Collision\b")
+# What PrimPrimDistance gives, in mils, for two objects it does not measure
+NO_DISTANCE = 99999
 _TO_MILS = {"mm": 1 / 0.0254, "mil": 1.0, "um": 0.001 / 0.0254}
 # How many violations run_drc fetches from Altium before it filters, cuts and
 # counts them
@@ -475,6 +479,43 @@ def measurement(descriptor: str) -> dict:
         actual, limit = _mils(*m.group(1, 2, 3, 4)), _mils(*m.group(5, 6, 7, 8))
         out.update(actual_mils=actual, limit_mils=limit, comparison="<" if actual < limit else ">")
     return out
+
+
+def rule_distance(kind: str, result: dict) -> None:
+    """Correct which_rule's distance_mils (A174). It is PrimPrimDistance's,
+    which takes a text by its box, half a stroke or more beyond the ink that
+    a silk rule measures, and gives NO_DISTANCE for silk and a pad. A silk
+    pair that fails gets the violation's own ("violation", its descriptor,
+    taken out), 0 for a collision; of one that passes, a text's is given as
+    distance_to_text_box_mils."""
+    descriptor = result.pop("violation", "")
+    if "distance_mils" not in result:
+        return
+    silk = kind.startswith("silk_")
+    figure = _figure(descriptor) if silk else None
+    if figure is not None:
+        result["distance_mils"] = figure
+    elif result["distance_mils"] >= NO_DISTANCE:
+        del result["distance_mils"]
+    elif silk and "text" in (result["object_a"].get("kind"), result["object_b"].get("kind")):
+        result["distance_to_text_box_mils"] = result.pop("distance_mils")
+
+
+def _figure(descriptor: str) -> Optional[float]:
+    """The distance in a violation's descriptor, in mils: 0 for a collision,
+    None when it gives none."""
+    return 0 if _COLLISION.search(descriptor) else measurement(descriptor).get("actual_mils")
+
+
+def silk_distances(violations: List[dict]) -> None:
+    """Give check_silkscreen's violations their distance_mils from Altium's
+    own text for each ("violation", taken out): 0 for silk that touches, none
+    for a text on or past the board edge, which Altium calls a collision
+    however far off the board it is (A174)."""
+    for v in violations:
+        figure = _figure(v.pop("violation", ""))
+        if figure or (figure == 0 and v.get("rule") != "board_edge"):
+            v["distance_mils"] = round(figure, 2)
 
 
 def _past_limit(v: dict) -> float:

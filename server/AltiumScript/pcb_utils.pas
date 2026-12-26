@@ -5059,7 +5059,9 @@ end;
 // tested against nearby silk with the Silk To Silk Clearance rule and against
 // pads, vias and solder mask objects with the Silk To Solder Mask Clearance
 // rule, and against the board edge with the Board Outline Clearance rule,
-// through Rule.ActualCheck - the same test a batch DRC runs.
+// through Rule.ActualCheck - the same test a batch DRC runs. 'violation' is
+// the violation's own text, from which Python reads the distance:
+// PrimPrimDistance takes a text by its box, or gives 99999 mil.
 function CheckSilkscreen(DesignatorsList: TStringList): String;
 var
     Board           : IPCB_Board;
@@ -5069,6 +5071,7 @@ var
     Txt             : IPCB_Text;
     Prim            : IPCB_Primitive;
     Rule            : IPCB_Rule;
+    Violation       : IPCB_Violation;
     Targets         : TStringList;
     MissingArray    : TStringList;
     ViolationsArray : TStringList;
@@ -5183,8 +5186,11 @@ begin
                             begin
                                 Rule := Board.FindDominantRuleForObjectPair(Txt, Prim, eRule_SilkToSilkClearance);
                                 if (Rule <> nil) then
-                                    if (Rule.ActualCheck(Txt, Prim) <> nil) then
+                                begin
+                                    Violation := Rule.ActualCheck(Txt, Prim);
+                                    if (Violation <> nil) then
                                         RuleName := 'silk_to_silk';
+                                end;
                             end;
                         end
                         else if (((Prim.ObjectId = ePadObject) and
@@ -5220,7 +5226,7 @@ begin
                             AddJSONProperty(VProps, 'owner', Owner);
                             AddJSONProperty(VProps, 'detail', Detail);
                             if (RuleName = 'silk_to_silk') then
-                                AddJSONNumber(VProps, 'distance_mils', Round(CoordToMils(Board.PrimPrimDistance(Txt, Prim)) * 100) / 100);
+                                AddJSONProperty(VProps, 'violation', Violation.Descriptor);
                             AddJSONNumber(VProps, 'object_x', CoordToMils(PR.Left + (PR.Right - PR.Left) div 2 - XO));
                             AddJSONNumber(VProps, 'object_y', CoordToMils(PR.Bottom + (PR.Top - PR.Bottom) div 2 - YO));
                             ViolationsArray.Add(BuildJSONObject(VProps, 2));
@@ -5237,7 +5243,9 @@ begin
                 // measured from the text's bounding box
                 Rule := Board.FindDominantRuleForObject(Txt, eRule_BoardOutlineClearance);
                 if (Rule <> nil) then
-                    if (Rule.ActualCheck(Txt, Board.BoardOutline) <> nil) then
+                begin
+                    Violation := Rule.ActualCheck(Txt, Board.BoardOutline);
+                    if (Violation <> nil) then
                     begin
                         Dirty := True;
                         VProps := TStringList.Create;
@@ -5247,12 +5255,13 @@ begin
                             AddJSONProperty(VProps, 'object', 'Board outline');
                             AddJSONProperty(VProps, 'owner', '');
                             AddJSONProperty(VProps, 'detail', '');
-                            AddJSONNumber(VProps, 'distance_mils', Round(CoordToMils(Board.PrimPrimDistance(Txt, Board.BoardOutline)) * 100) / 100);
+                            AddJSONProperty(VProps, 'violation', Violation.Descriptor);
                             ViolationsArray.Add(BuildJSONObject(VProps, 2));
                         finally
                             VProps.Free;
                         end;
                     end;
+                end;
 
                 if Dirty then
                     DirtyCount := DirtyCount + 1;
@@ -7167,6 +7176,8 @@ begin
                         Violation := Rule.ActualCheck(B.Items[0], A.Items[0]);
                 end;
                 AddJSONBoolean(Props, 'passes', Violation = nil);
+                if Violation <> nil then
+                    AddJSONProperty(Props, 'violation', Violation.Descriptor);
             end;
         end;
         AddJSONProperty(Props, 'board', Board.FileName);

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A171.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A145, A171.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -168,6 +168,9 @@ tests found, three releases; its section, its report the last step's lines, move
 it left: A164 for the next run, since held and closed, and the parts of A95, A105, A107 and A143 still open. A159 closed
 after it, on the owner's word: no measuring across layers.
 
+A run is planned, of 2026-12-27, its section below: eight items in one group (A44 with A134,
+A171, A145, A140, A143 (b), A31, A141); A146 closed at its plan.
+
 The second run of 2026-12-26, on messages and focus, is done (2026-12-26): A164, A33, A32, A106,
 A81 and A61, and the three its scenario test found (A168 to A170), two releases; its section, its
 report the last step's lines, moved to `closed_items.md`. What it left: A171, new, and a line in
@@ -252,6 +255,209 @@ A10 to A16 come from a review of the tools against a whole design flow (schemati
 missing library parts, ERC; a board with its rules and layer stack; placement; routing,
 DRC; fabrication outputs for an assembly service), not from a session's entry: what the
 flow needs that no tool does (2026-11-12). They are features, not faults.
+
+## Run 2026-12-27
+
+Eight items in one group: reads that give a wrong or partial answer (A171, A145, A140, A143 (b)),
+Altium in front while a call runs (A31), a project opened by script (A141), and what the live
+tests leave behind (A44, A134). Phase 2 unattended after the opening answer, across as many
+sessions as it needs, from the first step not ticked below. `upstream/main` has no commit `ad25`
+lacks (fetched 2026-12-27); the four pull requests (#133 to #136) are open, with no review or
+comment.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
+  run's: the option that keeps the server's checks honest and its results true, the smaller
+  change when two are equal, written into its item as "Decided <date> by the run, not the
+  owner: ..., because ..." and listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The
+  listing is measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from
+  `server/` in the venv).
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that
+  finds no way, stays Open with what was tried written into it, its partial code in a stash
+  named for it (`git stash push -m "run 2026-12-27 <code>" -- <files>`), and the run goes on.
+  A permission prompt or a dialog nobody answers is the one thing it cannot pass: it writes
+  where it stood below and stops, the steps that need no Altium going on first.
+- **One subagent per checklist line**, the main session thin; serial, one at a time in the
+  main tree on `ad25`, never beside a live test or a scenario test. Models: Sonnet for A145,
+  A140 and A143 (b); the default model for the rest and for the check's sort. The tests and
+  the release are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-26-messages-focus.md`, read with
+  this run's section and the new session's scratchpad in place of the old ones it names. A
+  figure here that disagrees with the code or Altium: the code and Altium win, and it says so.
+- **Altium's restart** is the main session's (`restart_altium.ps1` in the same folder, which
+  hashes the projects' files before and compares them after): when it hangs, when X2 is over
+  2.5 GB, or when the host is under about 450 MB free. Before it, `modflag.py` there lists the
+  modified documents: one that no test made is the owner's, and there is no restart then. The
+  save dialog is answered Save None only when all it lists are the tests' documents.
+- **The group**: the offline tests in full, split over three processes (`offline.py 3` in the
+  same folder); then the live modules by `live_leg.ps1`, one class per call, one call per
+  message, never split, as there is one Altium: `test_live_pcb_rules`,
+  `test_live_create_pcb_rule`, `test_live_drc`, `test_live_silk_vias`, `test_live_windows`,
+  `test_live_resident`, `test_live_script_message`, `test_live_screenshot_fit`,
+  `test_live_screenshot_view_document`, `test_live_screenshot_covered`,
+  `test_live_set_layer_stackup`, `test_live_libraries`, `test_live_multipart`, and the new
+  ones; the release by `CLAUDE.md`, *Release and run*, steps 1 to 5, registered in every
+  project that registers it; then the check. At most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
+  the release. No pull request in this run.
+
+### The check
+
+As in the runs of 2026-12-25 and 2026-12-26 (`closed_items.md`, *The check*): a headless
+session in the test project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free,
+Altium is restarted first, as above; still under it, the check starts anyway, written on its
+line. Altium is started from `C:\Program Files\Altium\AD25\X2.EXE` and left to finish loading.
+The launcher is `%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after
+`check_20261226-220559.ps1` there (its flags, its `-Resume`, its `EXIT <code>` line) with a new
+session id, started detached by `Start-Process`, for which a permission rule stands, the
+script's path quoted inside one argument string (its folder has a space). The last check took
+8 minutes.
+
+**The sentence**: `Uji skenario release <v>-<stamp> (A171, A145, A140, A143 (b), A31, A141),
+menurut reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
+get_project_info, get_board_summary). A171: di salinan board, matikan rule clearance dan rule
+lebar lewat skrip (DRCEnabled), lalu get_pcb_rules, which_rule, pemeriksaan clearance objek
+sebelum ditempatkan, dan check_silkscreen; bandingkan dengan run_drc di board yang sama,
+termasuk waktu rule berprioritas di bawahnya masih aktif. A145: run_altium_script yang
+merangkai path (awalan di variabel + nama file; teks + teks), lalu rollback_altium_script; dan
+satu path yang tidak bisa dibaca dari teks skrip, apa yang disebut. A140: set_pcb_layer_stackup
+preset 4 layer di board 2 layer, dry_run lalu sungguhan; jumlah nilai dan tempat tiap layer
+baru. A143 (b): get_screenshot target "document:<sheet>" untuk sheet yang view-nya digeser ke
+daerah kosong, sheet tertutup dengan open_if_closed, dan board (zoom board tidak boleh berubah).
+A31: fg_watch.py di depan (prosedur bagian I): baca lewat resident, run_altium_script biasa, dan
+skrip yang menutup satu project lalu membuka yang lain; berapa lama Altium di depan menurut
+polling. A141: project uji yang belum terbuka, get_erc_violations(project_path=...) dulu lalu
+skrip yang hanya membaca DM_DocumentFlattened.` followed by the closing part of
+`check_20261226-220559.ps1`'s sentence, from `Mesin ini dua monitor` to its end.
+
+What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held`
+line, an item with parts left staying Open with the line; **a fix not holding**, back under
+`## Open`, fixed and checked again while a round is left; **a new point, small and in these
+files**, a new item, its own test its proof; **a new point needing the owner**, a new Open item
+for the owner.
+
+### Items
+
+**Group 1**, in this order:
+
+- **A44 and A134** (default model). First, as the later steps' tests use its helper. One helper
+  in `live_altium.py` closes in Altium, unsaved, every document open from a test's folder, then
+  removes the folder, tries again for a few seconds, and says a removal that fails, naming the
+  files left; a board with no path that a test made is closed too. The live modules take it in
+  place of `shutil.rmtree(..., ignore_errors=True)`. Test to start from: the class behind the
+  most leftovers (`intlib_live_`, 28 of the folders in `%TEMP%` on 2026-12-27) run once, the
+  folders and Altium's open documents listed before and after. The folders already there are not
+  the run's to delete: the report names them. Files: `tests/` only. Proof: its own tests and the
+  group's live pass, the folders and open documents counted before and after it.
+- **A171** (default model). `DRCEnabled` in place of `Enabled` at the places the item names and
+  at one more found by the plan, the largest silk clearances that the silkscreen tools read
+  (`Prim.Enabled`, `pcb_utils.pas`). The temporary query rule is left as it is. A probe first:
+  with a disabled rule of higher priority over an enabled one, which rule
+  `FindDominantRuleForObject` and `FindDominantRuleForObjectPair` give, and which one Altium's
+  DRC applies. If they give the disabled one, the object check goes on to the next enabled rule
+  rather than skip the object, or says the object was not checked; a skipped object never reads
+  as clean. Test to start from: a copy of an example board, a rule of each kind unticked by
+  `DRCEnabled`, read back by script. Files: `pcb_utils.pas`, `silk_autoplacer.pas`,
+  `pcb_query.py`.
+- **A145** (Sonnet). `doc_paths` also resolves a path joined from literals, and from a variable
+  given one value in the whole script, itself a literal or a join of literals; a variable set
+  twice, or in a loop, is not resolved. Only files that exist are copied, as now. A literal
+  that ends in a document's extension, is no full path and was not resolved is named in the
+  result, also when other documents were copied: not snapshotted, pass `snapshot=[paths]`. The
+  note for no document says a path built from parts may not be seen. Test to start from:
+  offline, `P := '<folder>\'; ... P + 'x.SchDoc'`, two literals joined, a variable set twice;
+  live, such a script changes a sheet's copy, then the rollback, the file's hash before and
+  after. Files: `sandbox.py`, `main.py`.
+- **A140** (Sonnet). In Python alone. The dry run's `above` names the next copper below in the
+  final stack: a kept layer by its name, a new one by its name or, with none, as the n-th new
+  layer; the spec sent to Altium keeps its own anchor. The real call gives beside `changed` how
+  many of the values the dry run lists were already so (`already_set`, the listed less the
+  written, left out at 0). By the preset worked offline on 2026-12-27: 5 values per new layer
+  (its copper's thickness, its dielectric's 4). Test to start from: `test_layer_stack` for
+  `above`; live, the 4-layer preset on a copy of the 2-layer example, dry run then real,
+  listed = `changed` + `already_set`. Files: `layer_stack.py`, `main.py`.
+- **A143 (b)** (Sonnet). `focus_document` with a name fits a sheet whole when it is the one in
+  front, by the call `get_screenshot(view_type="sch")` uses
+  (`Client.SendMessage('SCH:Zoom', 'Action=Document', 255, Client.CurrentView)`), not a library
+  and not a board; not when the call only puts the earlier document back. `document` and
+  `current` stay as they are. The result says the sheet was fitted; the description's line for
+  `document:<name>` gains at most a few words. Test to start from: a sheet's copy panned to an
+  empty area by script, the capture blank (`screenshot_target.is_blank`) or without the sheet's
+  closed border, read as in `test_live_screenshot_fit`; a board's view the same before and
+  after. Files: `Altium_API.pas`, `main.py`, `screenshot_target.py`.
+- **A31** (default model), a probe first: why `ForegroundTest` had Altium in front for 1.6 to
+  2.8 s on 2026-12-26 though its watch, by the same events the guard hears, saw it (the
+  give-back refused, late, or taken back again), each give-back and the foreground after it
+  logged. Then: a poll beside the events while a call runs, about every 20 ms, that gives the
+  foreground back again while Altium still has it; the last window that was not Altium's kept
+  from the call before, for a call that starts with no window in front, and none kept when that
+  call found Altium in front; one more give-back after a box the server closed. A window of the
+  user's that is gone, hidden or minimized is not brought up. A user who clicks Altium while a
+  call runs is sent back, as now; a capture that wants Altium in front is not touched. Test to
+  start from: `ForegroundTest`, its watch given a poll as well, run at least three times; a call
+  started with no window in front (faked offline, live where it can be made); a script that
+  closes one project and opens another. Files: `foreground.py`, `main.py`,
+  `tests/test_live_windows.py`.
+- **A141** (default model), last, as its probe may hang Altium; the main session restarts it.
+  The probe, on a copy of an example project, not open: two sheets saved by `edit_schematic`, a
+  library saved by `SaveDoc`, then a script with `DM_OpenProject` alone, and one with
+  `DM_Compile` after it, `SandboxLog` between the two. At most six tries, or two hangs. A cause
+  found and small: fixed in the server. Either way the usage is written: the recipe A62 in
+  `docs/recipes.md` and the intro's line here say that a project not yet open is opened and
+  compiled by `get_erc_violations(project_path=...)` first, and that a script then only reads.
+  Not reproduced: the item goes to Waiting on that usage, what was tried written into it.
+  Files: `docs/recipes.md`, this file; `sandbox.py` or `main.py` only with a cause.
+
+**Closed at the plan**: A146, on the owner's word: the lint was right.
+
+**Out of this run**: every other open item, A11 parked among them; the pull requests open
+upstream; A139, which waits for a session that meets another box during `run_drc`.
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01, 2026-12-25 and 2026-12-26 (`closed_items.md`) hold:
+  read what a tool did from Altium or the saved file, not from its result; a costly setup once
+  per class; every document a test made closed unsaved; two monitors, Altium's dialogs on the
+  laptop's screen; the next live test only when no `unittest` process is left; the modified
+  flags read after every step; the host's free memory and the count of
+  `CefSharp.BrowserSubprocess` read before each live call; an offline try-out that fakes
+  `execute_command` alone still reaches Altium through `run_altium_script`; a message a test
+  leaves open is closed in its own teardown, by Win32.
+- `ForegroundTest` means something only while nobody types or clicks: a failure is run again
+  once before it is read as the server's.
+
+### Opening answer
+
+The owner, 2026-12-27, in one question of four, each choice in the option's own words:
+
+- Grants: "Semua, sama seperti run lalu": "Commit per langkah, push ad25, folder release + venv,
+  daftar ulang di semua project yang memakai altium-mcp, tag build-*, halaman release di fork,
+  uji headless (boleh di-stop dan di-resume), commit entry ujinya, restart Altium kecuali ada
+  dokumen lo yang belum disimpan (Save None cuma untuk dokumen buatan tes). Tidak ada PR, tidak
+  ada timer. Fase 2 di sesi baru." For one group, one release, one headless scenario test, at
+  most two rounds.
+- A143 (b): "Selalu fit satu sheet penuh". Known cost: the sheet's zoom in Altium changes too.
+  Not taken: fitted only when the capture is blank; left as it is.
+- A145: "Baca rangkaian sederhana + catatan". Not taken: the note alone.
+- Extras, all three taken: "Tutup A146 tanpa perubahan"; "A44 + A134: sisa tes live"; "A141:
+  coba ulang freeze-nya".
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [ ] A44 and A134: committed
+- [ ] A171: committed
+- [ ] A145: committed
+- [ ] A140: committed
+- [ ] A143 (b): committed
+- [ ] A31: committed
+- [ ] A141: probed, committed
+- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] The report
 
 ## Open
 
@@ -645,6 +851,12 @@ run's first fix, whose server code is the release before. It passed 2 of 2 earli
 and the resident's own case (`ResidentForegroundTest`) passed at the end. The cause was not
 looked for.
 
+Decided 2026-12-27 in the plan, not the owner: a probe of why the
+give-back came late or not at all on 2026-12-26 first, then the three parts named above, the poll
+giving the foreground back again while Altium still has it, because one event gives one try. A
+user who clicks Altium while a call runs is sent back, as now. Named by the owner for the run of
+2026-12-27.
+
 ### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
 
 From A30's work
@@ -741,6 +953,8 @@ Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-00122
 kind: at the start of its scenario test the project in focus, not a test project, held three
 `PCBn.PcbDoc` with no path, unsaved: a live test made boards while that project had focus.
 A live test leaves boards behind as well as a library.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A134.
 
 ### A87 - Offline tests that reach the real server's folders and Altium's windows - OPEN 2026-11-23
 
@@ -1925,6 +2139,12 @@ Proposed: a live test closes in Altium what it opened from its folder before rem
 and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
 the owner.
 
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A44.
+
+Decided 2026-12-27 in the plan, not the owner: the test's helper
+closes, then removes, and says a removal that fails; the folders already in `%TEMP%` on 2026-12-27
+(28 of them `intlib_live_`) are not deleted by the run, because the owner was not asked for that.
+
 ### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
@@ -1939,6 +2159,12 @@ list's.
 Proposed: local; the dry run marks a listed value the call will find already set (or the
 call counts it), and `above` names each new layer's own place. Not decided; out of the run
 of 2026-12-01, for the owner.
+
+Decided 2026-12-27 in the plan, not the owner: `above` names the
+layer that comes right below in the final stack, a new one too, and the real call says how many
+of the listed values were already set (`already_set`), because the dry run cannot know Altium's
+values for a layer that does not exist yet. In Python alone. Named by the owner for the run of
+2026-12-27.
 
 ### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - OPEN 2026-12-12
 
@@ -1962,6 +2188,10 @@ True)`.
 Proposed by the entry: usage; the line says a project is opened and compiled by
 `get_erc_violations(project_path=...)` first, and a script only reads the flattened
 document. Not decided: met once, its cause unknown.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a bounded try
+to bring the freeze back (at most six tries, or two hangs), and either way the usage as proposed:
+a project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first.
 
 ### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - OPEN 2026-12-12
 
@@ -2000,6 +2230,11 @@ closed sheet), `current`, `get_altium_windows` and `dismiss_dialog` say "Altium 
 minimized"; a read of the board still answers. `view_type` keeps its own sentence ("too small
 to capture ...").
 
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): (b) a sheet
+captured by `document:<name>` is always fitted whole, as `view_type` `sch` does; `document` and
+`current` stay as they are, so a view zoomed by hand can still be captured. Known cost: the
+sheet's zoom in Altium changes too. Not taken: fitted only when the capture is blank.
+
 ### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
@@ -2024,17 +2259,9 @@ parts is not seen either. Not decided.
 Met again 2026-12-25 (findings 2026-12-25, point 8), build `0.8.1-20261225-115647`: a run that
 saved a library under a path joined from two strings took no snapshot, the same note.
 
-### A146 - `run_altium_script`'s lint warns of BeginModify inside an iterator loop for a script with no such loop - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 4), build
-`0.8.0-20261206-133918`, the build that carries A99's lint (closed). A script renaming 20 nets on a board
-(`IPCB_Net.Name`) drew the warning "BeginModify inside the loop over an iterator" for the
-nets; the entry says no loop over an iterator made the change. A warning, the run went
-through. The script is not in the entry, so which construct the lint read as the loop is not
-known.
-
-Proposed by the sort: local; the lint's test given a script of that shape once one is at
-hand. Not decided.
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a path
+joined from literals, or from a variable given one literal value, is resolved and its document
+copied; one still not seen is named in the result. No new argument. Not taken: the note alone.
 
 ### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - OPEN 2026-12-26
 
@@ -2049,6 +2276,15 @@ not survive a save. Cost: a rule the user switched off is listed as on, and its 
 
 Proposed: local; those reads take `DRCEnabled`, first a live test with a disabled rule of each
 kind. Not decided: out of the run that found it, because it reaches tools outside its group.
+
+Decided 2026-12-27 in the plan, not the owner: every place that
+reads `Enabled` to list a rule or use its limit takes `DRCEnabled`, one more among them that the
+text above does not name (the largest silk clearances the silkscreen tools read,
+`pcb_utils.pas`), because a rule switched off is then neither listed as on nor used. The
+temporary query rule is left as it is, because it is on the board only while a call runs. Where
+the dominant rule of an object is a disabled one, the check does not pass the object as clean,
+because the rule below it may be the one the DRC applies: probed first. Named by the owner for
+the run of 2026-12-27.
 
 ## Waiting
 

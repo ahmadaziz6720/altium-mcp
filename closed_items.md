@@ -7396,6 +7396,25 @@ Held 2026-12-26: its own live tests with the build's code, `test_live_place_libr
 keeps its state.
 The scenario test was not run on this build.
 
+### A146 - `run_altium_script`'s lint warns of BeginModify inside an iterator loop for a script with no such loop - CLOSED 2026-12-27, the warning was right
+
+Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 4), build
+`0.8.0-20261206-133918`, the build that carries A99's lint (closed). A script renaming 20 nets on a board
+(`IPCB_Net.Name`) drew the warning "BeginModify inside the loop over an iterator" for the
+nets; the entry says no loop over an iterator made the change. A warning, the run went
+through. The script is not in the entry, so which construct the lint read as the loop is not
+known.
+
+Proposed by the sort: local; the lint's test given a script of that shape once one is at
+hand. Not decided.
+
+Closed 2026-12-27 on the owner's word, nothing changed. The script was found in the local log of
+the session that ran it: a `while` loop over a `BoardIterator` of nets, driven by `NextPCBObject`,
+with `BeginModify`, the new `Name` and `EndModify` inside it, the construct the lint names, at
+the lines it named. So the entry's "no loop" was wrong and the lint right. That the 20 renames
+ended does not make the construct safe: the warning says the loop "may never end", and lets the
+script run.
+
 ## Not items
 
 ## Run 2026-11-14

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -429,8 +429,8 @@ The run keeps no timer.
 - [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
 - [x] A121 and A125: committed 104fe93; 174k tokens, 17 min, 41 calls (Sonnet), a short second round for the other kinds in it
 - [x] A95 (the rules not reached) and A105 (e): committed c288fb2; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
-- [x] A107 (the property values), A79 and A80: committed; 125k tokens, 9 min, 34 calls (Sonnet)
-- [ ] A133 and A143 (a): committed
+- [x] A107 (the property values), A79 and A80: committed 2b4d8dd; 125k tokens, 9 min, 34 calls (Sonnet)
+- [x] A133 and A143 (a): committed; 182k tokens, 15 min, 51 calls (default model); `test_live_screenshot_fit` 0/2 on the old code too, as since the update
 - [ ] A86: committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -2198,23 +2198,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 6. `get_screenshot(target="document:<sheet>")` returned a
-picture with another program's window in it: a taskbar hover preview of a browser, over the
-lower middle of the editing area. `success` true, no warning. The description says Altium's
-own windows over a capture are checked; a window of another program over the area is not,
-and its content (here a page of the user's) goes into the image and to the caller. Near A90
-(closed) and A60.
-
-Proposed: the capture checks the windows of other programs over the area it copies, and
-refuses or warns. Not decided: whether to refuse or warn is the owner's, because the image
-can carry another program's content to the caller; not taken into the run of 2026-12-01.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): refused, not warned, as the
-guard does for any other program's window, after a probe of why it was not seen.
-
 ### A134 - Live tests leave their `*_live_*` folders in %TEMP% - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (third, the scenario test of build
@@ -2288,6 +2271,14 @@ decided; (b) not proposed.
 
 Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): (a) as proposed. (b) is not
 in that run.
+
+(a) built 2026-12-26, proof: the scenario test of group 1's build. The window search leaves a
+minimized window out, so every caller said there was none. `get_screenshot` with a `target`,
+`get_altium_windows` and `dismiss_dialog` now answer "Altium is minimized: restore its window,
+and try again" when a main window of Altium's is there minimized, and "No Altium window found"
+only when none is. Test before (`tests/test_live_screenshot_covered.py`): `'minimized' not
+found in 'No Altium window found'` for all three; after, it passes. In the commit that adds
+this. (b) stays open.
 
 ### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
 
@@ -2841,3 +2832,46 @@ here.
 Decided 2026-12-26 by the run, not the owner: `detached_from` stays when the sheet was not
 saved into the target (a part missing, the add refused), because the sheet then is out of
 that project and the field is true.
+
+### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - BUILT 2026-12-26, proof: the scenario test of group 1's build
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 6. `get_screenshot(target="document:<sheet>")` returned a
+picture with another program's window in it: a taskbar hover preview of a browser, over the
+lower middle of the editing area. `success` true, no warning. The description says Altium's
+own windows over a capture are checked; a window of another program over the area is not,
+and its content (here a page of the user's) goes into the image and to the caller. Near A90
+(closed) and A60.
+
+Proposed: the capture checks the windows of other programs over the area it copies, and
+refuses or warns. Not decided: whether to refuse or warn is the owner's, because the image
+can carry another program's content to the caller; not taken into the run of 2026-12-01.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): refused, not warned, as the
+guard does for any other program's window, after a probe of why it was not seen.
+
+Cause: the guard's list of windows, not its timing. A taskbar preview is a window of
+explorer.exe (`XamlExplorerHostIslandWindow`) in a z-order band above the desktop's, and
+`GetWindow`, by which `_windows_above` walked, leaves those bands out, as `EnumWindows` does
+(62 of 329 top-level windows here, Start, Search and the notification centre among them). A
+screen copy holds the preview. The test's own windows (ordinary, topmost, tool, layered,
+click-through) were all in the old walk. The preview can also stay drawn after another window
+has the front, with the pointer elsewhere.
+
+Fix, in `main.py`: the walk is by `FindWindowEx`, from the top down to the captured window,
+and starts again when a window in it goes away. The preview's window is as large as the
+monitor and its region only the preview, so a window outside the desktop's band counts by
+its region's box (`screenshot_target.shell_window_rect`), whole when it has none. The
+`view_type` form uses the same guard.
+
+Test before (`tests/test_live_screenshot_covered.py`, a preview raised by Win+T, the screen
+copy replaced so that nothing is copied): `True is not false : captured with a taskbar
+preview over it: area and preview at the copy [((524, 94, 1713, 986), (1054, 809, 1367,
+1020))]`. After: refused, "a window of explorer.exe lies over the area"; a region beside the
+preview, an ordinary capture, and one under a cloaked or fully transparent window go through;
+4 of 4, three times; `tests/test_live_screenshot_view_document.py` 2 of 2; offline 1,086 OK.
+Not tried: a preview raised by the mouse. Fixed in the commit that moves it here.
+
+Decided 2026-12-26 by the run, not the owner: a window at alpha 0 no longer refuses a
+capture, because it draws nothing; and when the windows over Altium cannot be listed in five
+tries the capture fails saying so, because a list cut short would pass a covered one.

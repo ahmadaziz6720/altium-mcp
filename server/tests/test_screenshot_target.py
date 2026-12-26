@@ -231,6 +231,17 @@ class PickTest(unittest.TestCase):
         self.assertEqual(st.covering(rect, [other_monitor, touching]), [])
         self.assertEqual(st.covering(rect, []), [])
 
+    def test_shell_window_counts_by_its_region(self):
+        # A taskbar preview (A133): the window is the whole monitor
+        monitor, preview = (1920, 0, 3840, 1080), (889, 809, 1202, 1020)
+        drawn = st.shell_window_rect(monitor, preview)
+        self.assertEqual(drawn, (2809, 809, 3122, 1020))
+        shown = st.Win(1, "XamlExplorerHostIslandWindow", "", drawn)
+        self.assertEqual(st.covering((2000, 100, 3700, 900), [shown]), [shown])
+        self.assertEqual(st.covering((2000, 100, 2800, 900), [shown]), [])
+        self.assertEqual(st.shell_window_rect(monitor, None), monitor)    # no region: all of it
+        self.assertIsNone(st.clip(st.shell_window_rect(monitor, (0, 0, 0, 0)), monitor))  # an empty one: nothing
+
     def test_covering_error_names_programs_only(self):
         msg = st.covering_error(["chrome.exe", "chrome.exe", "WindowsTerminal.exe"])
         self.assertIn("Nothing was captured", msg)

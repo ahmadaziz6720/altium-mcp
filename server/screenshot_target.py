@@ -328,6 +328,17 @@ def covering(rect: Rect, above: Sequence[Win]) -> List[Win]:
     return [w for w in above if clip(w.rect, rect) is not None]
 
 
+def shell_window_rect(rect: Rect, region: Optional[Rect]) -> Rect:
+    """The part of the screen a window of the Windows shell draws on: the box
+    of its region (relative to the window), or rect when it has none. The
+    window of a taskbar preview is as large as the monitor, its region only
+    the preview; by its rect every capture on that monitor would be refused."""
+    if region is None:
+        return rect
+    l, t = rect[:2]
+    return clip((l + region[0], t + region[1], l + region[2], t + region[3]), rect) or (l, t, l, t)
+
+
 def covering_error(programs: Sequence[str]) -> str:
     """Why a covered capture was refused. Names only the programs (e.g.
     chrome.exe), never window titles: those can carry anything the user has
@@ -441,6 +452,8 @@ def wedge_view(frame_title: str, frame_class: str, windows: Sequence[Dict], text
 
 # Captures get_screenshot keeps in the server's own folder; older ones are deleted
 CAPTURES_KEPT = 50
+
+MINIMIZED_ERROR = "Altium is minimized: restore its window, and try again"
 
 # GetCursorPos fails with "Access is denied" while Windows gives this process
 # no input desktop, and a screen copy then shows nothing of Altium

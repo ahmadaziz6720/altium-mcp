@@ -7675,7 +7675,7 @@ async def get_altium_windows(ctx: Context) -> str:
     def collect():
         hwnd, _ = _altium_main_window()
         if not hwnd:
-            return {"success": False, "error": "No Altium window found"}
+            return {"success": False, "error": _no_main_window_error()}
         pid = win32process.GetWindowThreadProcessId(hwnd)[1]
         return {"success": True, "windows": _altium_window_list(hwnd, pid)}
     return json.dumps(await asyncio.to_thread(_run_dpi_aware, collect), indent=2)
@@ -7703,7 +7703,7 @@ async def dismiss_dialog(ctx: Context, dialog: str | int) -> str:
     def dismiss():
         hwnd, _ = _altium_main_window()
         if not hwnd:
-            return {"success": False, "error": "No Altium window found"}
+            return {"success": False, "error": _no_main_window_error()}
         pid = win32process.GetWindowThreadProcessId(hwnd)[1]
         target, why = screenshot_target.dismissable(_altium_window_list(hwnd, pid), dialog)
         if target is None:
@@ -7795,6 +7795,21 @@ def _altium_main_window():
     return (frame.hwnd, frame.text) if frame else (None, None)
 
 
+def _no_main_window_error():
+    """Why _altium_main_window found none: Altium is minimized, or not there (A143)."""
+    pids = set(win_processes.pids_by_name("X2.EXE"))
+    minimized = []
+
+    def collect(hwnd, _):
+        if win32gui.IsWindowVisible(hwnd) and win32gui.IsIconic(hwnd) \
+                and win32gui.GetClassName(hwnd) == "TDocumentForm" \
+                and win32process.GetWindowThreadProcessId(hwnd)[1] in pids:
+            minimized.append(hwnd)
+        return True
+    win32gui.EnumWindows(collect, 0)
+    return screenshot_target.MINIMIZED_ERROR if minimized else "No Altium window found"
+
+
 def _dwm_attribute(hwnd, attribute, value):
     import ctypes
     from ctypes import wintypes
@@ -7830,22 +7845,65 @@ def _win(hwnd, parent_cls=""):
                                  rect=_visible_rect(hwnd), parent_cls=parent_cls)
 
 
-def _windows_above(hwnd, pid):
-    """Drawn top-level windows of other programs above hwnd, topmost last."""
-    out = []
-    h = win32gui.GetWindow(hwnd, win32con.GW_HWNDPREV)
-    for _ in range(10000):
-        if not h:
-            break
+def _windows_from_top(hwnd):
+    """Every top-level window above hwnd in z-order, topmost first. By
+    FindWindowEx: EnumWindows and GetWindow leave out the z-order bands above
+    the desktop's, where the Windows shell draws its taskbar previews, Start
+    and notifications (A133)."""
+    for _ in range(5):
+        above, h = [], 0
         try:
-            if win32gui.IsWindowVisible(h) and not win32gui.IsIconic(h) and not _is_cloaked(h)                     and win32process.GetWindowThreadProcessId(h)[1] != pid:
-                w = _win(h)
-                w.pid = win32process.GetWindowThreadProcessId(h)[1]
-                if w.width > 0 and w.height > 0:
-                    out.append(w)
+            while True:
+                h = win32gui.FindWindowEx(0, h, None, None)
+                if h == hwnd:
+                    return above
+                if not h or len(above) > 10000:
+                    break
+                above.append(h)
+        except Exception:
+            pass  # the window the walk stood on went away: from the top again
+    raise RuntimeError("Nothing was captured: the windows over Altium could not be listed. Try again.")
+
+
+def _region_box(hwnd):
+    """The box of a window's region, relative to the window; None without a region."""
+    region = win32gui.CreateRectRgnIndirect((0, 0, 0, 0))
+    try:
+        win32gui.GetWindowRgn(hwnd, region)
+        return win32gui.GetRgnBox(region)[1]
+    except Exception:
+        return None     # pywin32 raises for a window that has none
+    finally:
+        win32gui.DeleteObject(region)
+
+
+def _is_transparent(hwnd):
+    """A layered window at alpha 0: visible to Windows, nothing drawn."""
+    try:
+        _, alpha, flags = win32gui.GetLayeredWindowAttributes(hwnd)
+    except Exception:
+        return False  # not layered, or drawn with an alpha of its own
+    return bool(flags & win32con.LWA_ALPHA) and alpha == 0
+
+
+def _windows_above(hwnd, pid):
+    """Drawn top-level windows of other programs above hwnd, topmost first."""
+    desktop = set()
+    win32gui.EnumWindows(lambda h, _: desktop.add(h) or True, 0)
+    out = []
+    for h in _windows_from_top(hwnd):
+        try:
+            if not win32gui.IsWindowVisible(h) or win32gui.IsIconic(h) or _is_cloaked(h) or _is_transparent(h) \
+                    or win32process.GetWindowThreadProcessId(h)[1] == pid:
+                continue
+            w = _win(h)
+            w.pid = win32process.GetWindowThreadProcessId(h)[1]
+            if h not in desktop:
+                w.rect = screenshot_target.shell_window_rect(w.rect, _region_box(h))
+            if w.width > 0 and w.height > 0:
+                out.append(w)
         except Exception:
             pass  # the window went away meanwhile
-        h = win32gui.GetWindow(h, win32con.GW_HWNDPREV)
     return out
 
 
@@ -8017,7 +8075,7 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
     def capture():
         hwnd, title = _altium_main_window()
         if not hwnd:
-            return {"success": False, "error": "No Altium window found"}
+            return {"success": False, "error": _no_main_window_error()}
         pid = win32process.GetWindowThreadProcessId(hwnd)[1]
 
         def altium_in_front():

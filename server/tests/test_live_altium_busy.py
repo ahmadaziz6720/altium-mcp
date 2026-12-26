@@ -22,8 +22,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under,
-                               modified, open_board, open_project, script, tool)
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, modified, open_board,
+                               open_project, remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -44,8 +44,7 @@ class UnsavedReadOverMemoryLimitTest(unittest.TestCase):
         shutil.copytree(EXAMPLE, cls.dir / "p")
         cls.project = str(next((cls.dir / "p").glob("*.PrjPcb")))
         cls.board = str(cls.dir / "p" / BOARD)
-        cls.addClassCleanup(shutil.rmtree, cls.dir, True)
-        cls.addClassCleanup(close_all_under, cls.dir.name)
+        cls.addClassCleanup(remove_folder, cls.dir)
         open_project(cls.project)
         open_board(cls.board)
 

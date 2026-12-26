@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder, tool
 from tests.test_live_symbol_footprint import JUMPER, PCBLIB, SCHLIB, read_model_list
 
 if LIVE:
@@ -52,8 +52,7 @@ class LiveSetFootprintTest(unittest.TestCase):
     def setUp(self):
         check_scripts_are_this_checkouts()
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="setfp_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
         # The sheet before its project
         self.sheet = self.tmp / "Placed.SchDoc"
         self.addCleanup(close_all_under, str(self.sheet))

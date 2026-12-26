@@ -16,7 +16,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board,
+                               remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -72,7 +73,7 @@ class LiveDesignatorVisibilityTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="des_visible_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.board = str(tmp / "des_visible.PcbDoc")
         shutil.copyfile(WIFI, cls.board)
         open_board(cls.board)

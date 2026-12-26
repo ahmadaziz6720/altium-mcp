@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, script
 
 if LIVE:
     import io
@@ -79,8 +79,7 @@ class LiveScreenshotFitTest(unittest.TestCase):
             self.addCleanup(script, f"Obj1 := Client.GetDocumentByPath('{front}');\n"
                                     "if Obj1 <> nil then Client.ShowDocument(Obj1);")
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="screenshot_fit_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(tmp))
+        self.addCleanup(remove_folder, tmp)
         self.sheet = tmp / "Sheet.SchDoc"
         shutil.copyfile(SHEET, self.sheet)
         script(f"Obj1 := OpenSchDoc('{self.sheet}');\n"

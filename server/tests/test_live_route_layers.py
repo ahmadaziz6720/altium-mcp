@@ -20,7 +20,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, modified, open_board, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, modified,
+                               open_board, remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -80,7 +81,7 @@ class LiveRouteLayersTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="route_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.board = str(tmp / "route.PcbDoc")
         shutil.copyfile(SL1, self.board)
         open_board(self.board)
@@ -196,7 +197,7 @@ class LiveRouteViaHoleTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="route_via_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.board = str(tmp / "via.PcbDoc")
         shutil.copyfile(SL1, cls.board)
         cls.addClassCleanup(close_all_under, str(tmp))
@@ -272,7 +273,7 @@ class LiveRouteTakenOffTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="route_off_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.board = str(tmp / "off.PcbDoc")
         shutil.copyfile(SL1, cls.board)
         cls.addClassCleanup(close_all_under, str(tmp))

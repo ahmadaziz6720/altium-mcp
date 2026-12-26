@@ -29,8 +29,8 @@ from pathlib import Path
 
 import win32api
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under,
-                               open_project, script, tool)
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_project,
+                               remove_folder, script, tool)
 
 if LIVE:
     import main  # noqa: E402
@@ -56,7 +56,7 @@ class LiveOutJobWriterTest(unittest.TestCase):
     def setUp(self):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="outjob_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.tmp = tmp
         self.folder = tmp / "SL1"
         shutil.copytree(SL1, self.folder)

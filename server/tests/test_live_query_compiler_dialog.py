@@ -36,7 +36,7 @@ import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, listing,
-                               open_board, script, tool)
+                               open_board, remove_folder, script, tool)
 from tests.test_live_drc import WIFI, report_documents
 
 if LIVE:
@@ -153,8 +153,7 @@ class QueryCompilerDialogTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        close_all_under(cls.dir.name)
-        shutil.rmtree(cls.dir, ignore_errors=True)
+        remove_folder(cls.dir)
 
     def test_compiler_box_at_open_is_named_not_the_script(self):
         out = json.loads(asyncio.run(main.run_altium_script(
@@ -185,8 +184,7 @@ class DrcCompilerBoxTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         cls.dir = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="a138_")))
-        cls.addClassCleanup(shutil.rmtree, cls.dir, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, cls.dir.name)
+        cls.addClassCleanup(remove_folder, cls.dir)
         cls.board, cls.scope = bad_scope_board(WIFI, cls.dir)
 
     def test_the_box_is_cancelled_and_the_rule_warned_of(self):

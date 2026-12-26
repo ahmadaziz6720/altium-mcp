@@ -19,7 +19,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder,
+                               script, tool)
 from tests.test_live_edit_nothing_applied import set_modified
 from tests.test_live_place_library_state import file_hash, open_state
 from tests.test_live_symbol_footprint import JUMPER, SCHLIB
@@ -50,8 +51,7 @@ class LiveReplaceComponentTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="replace_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(cls.tmp))
+        cls.addClassCleanup(remove_folder, cls.tmp)
         cls.lib = cls.tmp / "Parts.SchLib"
         cls.new_lib = cls.tmp / "New.SchLib"
         shutil.copyfile(SCHLIB, cls.lib)

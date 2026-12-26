@@ -22,7 +22,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, script, tool
 
 if LIVE:
     import main
@@ -125,8 +125,7 @@ class LiveReloadDocumentTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="reload_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
 
     def copy(self, src, name=None):
         dst = self.tmp / (name or Path(src).name)

@@ -28,7 +28,7 @@ MINI_PC = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Mini PC"
 if LIVE:
     import main  # noqa: E402
 
-from tests.live_altium import close, new_board  # noqa: E402
+from tests.live_altium import close, new_board, remove_folder  # noqa: E402
 
 
 def _script(body):
@@ -114,7 +114,7 @@ class LiveLayerStackupTest(unittest.TestCase):
             finally:
                 _close(str(board))
         finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+            remove_folder(tmp)
         self.assertEqual(out["board_name"], board.name)
         layers = out["layers"]
         kinds = [l["material_type"] for l in layers]

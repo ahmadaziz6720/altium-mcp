@@ -6,13 +6,12 @@ See tests/live_altium.py for how to run it. The focused project is one of the
 test's own, with one sheet, in a temporary folder; the test does not run when
 it cannot be put in focus. All is closed unsaved at the end.
 """
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, modified,
-                               new_board, script, tool)
+                               new_board, remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -24,8 +23,7 @@ class LiveNewBoardTest(unittest.TestCase):
     def setUp(self):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="newboard_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(tmp))
+        self.addCleanup(remove_folder, tmp)
         self.project = tmp / "Own.PrjPcb"
         sheet = tmp / "Own.SchDoc"
         # A project closed before its sheet stays listed in the workspace

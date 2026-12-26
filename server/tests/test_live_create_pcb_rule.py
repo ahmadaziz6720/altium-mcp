@@ -23,8 +23,8 @@ from pathlib import Path
 
 import win32api
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               modified, open_board, script, tool)
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, modified, open_board,
+                               remove_folder, script, tool)
 if LIVE:
     import main  # noqa: E402
 
@@ -188,8 +188,7 @@ class LiveCreatePcbRuleTest(unittest.TestCase):
             self.skipTest(f"Altium's example board is not at {SL1}")
         # Altium is given the long path: the one it reports back
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="rules_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
 
     def copy_of(self, name):
         board = str(self.tmp / name)
@@ -377,8 +376,7 @@ class LiveRulePriorityDrcTest(unittest.TestCase):
         if not WIFI.exists():
             self.skipTest(f"Altium's example board is not at {WIFI}")
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="rules_drc_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
 
     def test_drc_follows_the_priority_set(self):
         board = str(self.tmp / "ring.PcbDoc")
@@ -530,8 +528,7 @@ class LiveRuleScopeTest(unittest.TestCase):
         if not WIFI.exists():
             self.skipTest(f"Altium's example board is not at {WIFI}")
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="rules_scope_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
         self.board = str(self.tmp / "scope.PcbDoc")
         shutil.copyfile(WIFI, self.board)
         open_board(self.board)

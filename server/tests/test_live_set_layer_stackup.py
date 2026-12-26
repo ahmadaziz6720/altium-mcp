@@ -20,8 +20,8 @@ from pathlib import Path
 
 import win32api
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               modified, open_board, script, tool)
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, modified,
+                               open_board, remove_folder, script, tool)
 
 if LIVE:
     import main  # noqa: E402
@@ -100,7 +100,7 @@ class LiveSetLayerStackupTest(unittest.TestCase):
     def setUp(self):
         # Altium is given the long path: the one it reports back
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="stackset_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, self.tmp)
         # Everything opened under it, closed unsaved
         self.addCleanup(close_all_under, str(self.tmp))
 

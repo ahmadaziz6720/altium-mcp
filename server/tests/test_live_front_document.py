@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board,
-                               open_project, script, tool)
+                               open_project, remove_folder, script, tool)
 from tests.test_live_build_focus import drop_unsaved
 from tests.test_live_schematic_data_message import close_project, front_document, show_again
 
@@ -135,7 +135,7 @@ class FrontDocumentCase(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="front_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, cls.tmp)
         # Cleanups run last first: documents, then projects, then the front
         cls.addClassCleanup(show_again, front_document())
         cls.lib = cls.tmp / "Parts.SchLib"

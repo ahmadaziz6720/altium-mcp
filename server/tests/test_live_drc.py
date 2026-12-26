@@ -36,8 +36,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                                listing, modified, open_board, open_project, script, tool)
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, listing,
+                               modified, open_board, open_project, remove_folder, script, tool)
 
 if LIVE:
     import drc
@@ -201,7 +201,7 @@ class LiveDrcTest(unittest.TestCase):
     def setUp(self):
         # Altium is given the long path: the one it reports back
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="drc_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.board = str(tmp / "drc.PcbDoc")
         shutil.copyfile(WIFI, self.board)
         open_board(self.board)
@@ -532,7 +532,7 @@ class LiveDrcProjectTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="drc_prj_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.folder = str(tmp / "WiFi")
         shutil.copytree(WIFI.parent, cls.folder)
         cls.project = str(Path(cls.folder) / "WiFi_miniPCIe.PrjPcb")
@@ -558,7 +558,7 @@ class LiveDrcProjectTest(unittest.TestCase):
     def setUp(self):
         self.open()
         # A report a check left (A5) goes, so each test starts from the copy
-        self.addCleanup(shutil.rmtree, self.outputs(), ignore_errors=True)
+        self.addCleanup(remove_folder, self.outputs())
         self.addCleanup(close_all_under, self.folder)
 
     def check(self):
@@ -689,7 +689,7 @@ class LiveCompileFolderTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="compile_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.folder = tmp / "WiFi"
         shutil.copytree(WIFI.parent, self.folder)
         self.project = str(self.folder / "WiFi_miniPCIe.PrjPcb")
@@ -808,7 +808,7 @@ class LiveDrcRepourTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="drc_repour_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.board = str(tmp / "repour.PcbDoc")
         shutil.copyfile(WIFI, self.board)
         open_board(self.board)

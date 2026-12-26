@@ -12,7 +12,6 @@ keep the foreground for the test to mean anything.
 import asyncio
 import ctypes
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +20,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, new_board, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, new_board, remove_folder,
+                               tool)
 
 if LIVE:
     import foreground
@@ -177,7 +177,7 @@ class _MessageCase(unittest.TestCase):
             time.sleep(0.5)
         main._sandbox().recover()
         main._clear_script_stuck()
-        shutil.rmtree(self.folder, ignore_errors=True)
+        remove_folder(self.folder)
 
     def run_with_message(self, what, kind, buttons):
         script = self.folder / "message.pas"

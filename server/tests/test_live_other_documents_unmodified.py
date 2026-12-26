@@ -24,7 +24,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, script, tool
 
 if LIVE:
     import main
@@ -144,8 +144,7 @@ class LiveOtherDocumentsUnmodifiedTest(unittest.TestCase):
             raise unittest.SkipTest("the fault under test marks every open board and library modified; "
                                     f"close these first: {others}")
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="others_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(cls.tmp))
+        cls.addClassCleanup(remove_folder, cls.tmp)
         cls.board = str(cls.tmp / "Worked.PcbDoc")
         cls.witnesses = [str(cls.tmp / "Witness.PcbDoc"), str(cls.tmp / "Witness.PcbLib")]
         cls.sheet = str(cls.tmp / "Front.SchDoc")

@@ -7,12 +7,16 @@ They are not in the offline set CI runs. With Altium open, from server/:
 
 Each test runs this checkout's scripts (no "script_path" may be set in the
 config), works on boards of its own and closes them unsaved; the documents
-already open in Altium are not touched.
+already open in Altium are not touched. A test's folder goes by
+remove_folder(), registered as its first cleanup, so that it runs last.
 """
 import asyncio
 import json
 import os
+import shutil
 import sys
+import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -47,14 +51,37 @@ def script(body):
     return out["result"].replace('{"sandbox": "no result set"}', "")
 
 
+def open_documents():
+    """The file name of every document open in Altium."""
+    out = script("var\n  I, J : Integer;\n  M : IServerModule;\n  S : String;\nbegin\nS := '';\n"
+                 "for I := 0 to Client.Count - 1 do\nbegin\n"
+                 "  M := Client.ServerModule[I];\n"
+                 "  for J := 0 to M.DocumentCount - 1 do S := S + M.Documents[J].FileName + '|';\nend;\n"
+                 "ResultText := S;\nend;")
+    return [name for name in out.strip().split("|") if name]
+
+
+# The documents new_document() made that are neither closed nor saved to a path
+_made = set()
+
+
+def close_made():
+    """Close unsaved what new_document() made and the test left open. Any
+    other document with no path, the user's, is not known here and stays."""
+    for name in sorted(_made):
+        close(name)
+
+
 def new_document(kind):
     """A new, empty document of kind ('PCB', 'SCHLIB'), focused and in no
-    project; returns its file name.
+    project; returns its file name. One the test leaves open is closed when
+    its module ends (close_made).
 
     Altium puts a new document into the focused project, the user's too, and
     marks it modified: it is taken out again and the project's modified flag
     put back as it was (as BuildCircuitFromSpec does, A26)."""
-    return script(f"""var
+    before = open_documents()
+    name = script(f"""var
     Proj : IProject;
     ProjDoc : IServerDocument;
     FocusedPath, DocName : String;
@@ -90,6 +117,11 @@ end;
 Client.ShowDocument(Obj1);
 ResultText := DocName;
 end;""").strip()
+    if name in before:
+        raise AssertionError(f"a new {kind} document has the name of one already open: {name}")
+    _made.add(name)
+    unittest.addModuleCleanup(close_made)
+    return name
 
 
 def new_board():
@@ -103,12 +135,13 @@ def open_board(path):
            "ResultText := Obj1.FileName;")
 
 
-def save_board_as(name, path):
-    """Save the open document name to path (a new board's first save)."""
+def save_board_as(name, path, kind="PCB"):
+    """Save the open document name to path (a new document's first save)."""
     out = script(f"Obj1 := Client.GetDocumentByPath('{name}');\n"
-                 f"ResultText := BoolToStr(Obj1.DoSafeChangeFileNameAndSave('{path}', 'PCB'), True);")
+                 f"ResultText := BoolToStr(Obj1.DoSafeChangeFileNameAndSave('{path}', '{kind}'), True);")
     if out.strip() != "True":
         raise AssertionError(f"could not save {name} as {path}: {out}")
+    _made.discard(name)
 
 
 def modified(name):
@@ -129,6 +162,7 @@ def close(name):
            "end;\n"
            + drop +
            "ResultText := 'closed';")
+    _made.discard(name)
 
 
 def open_project(path):
@@ -166,3 +200,62 @@ def close_all_under(folder):
            "      Client.CloseDocument(D);\n"
            "    end;\n  end;\nend;\n"
            "ResultText := 'closed';\nend;")
+
+
+def _open_under(folder, names):
+    """Of names, the ones in folder, whichever way Altium has the path: long,
+    short (8.3) or as a file:/// name."""
+    forms = {str(folder)}
+    if LIVE and Path(folder).exists():
+        import win32api
+        forms |= {win32api.GetLongPathName(str(folder)), win32api.GetShortPathName(str(folder))}
+    forms = [f.replace("/", "\\").rstrip("\\").lower() + "\\" for f in forms]
+    return [n for n in names if any(f in n.replace("/", "\\").lower() for f in forms)]
+
+
+def _close_exactly(names):
+    """Close unsaved the open documents with these file names, as Altium has
+    them (GetDocumentByPath does not find a file:/// name)."""
+    wanted = "\n        or ".join("(D.FileName = '{}')".format(n.replace("'", "''")) for n in names)
+    script("var\n  I, J : Integer;\n  M : IServerModule;\n  D : IServerDocument;\nbegin\n"
+           "for I := 0 to Client.Count - 1 do\nbegin\n"
+           "  M := Client.ServerModule[I];\n"
+           "  for J := M.DocumentCount - 1 downto 0 do\n  begin\n"
+           "    D := M.Documents[J];\n"
+           f"    if {wanted} then\n    begin\n"
+           "      D.SetModified(False);\n"
+           "      Client.CloseDocument(D);\n"
+           "    end;\n  end;\nend;\n"
+           "ResultText := 'closed';\nend;")
+
+
+def remove_folder(folder, seconds=10):
+    """Close in Altium, unsaved, every document open from a test's folder,
+    then remove the folder: in place of shutil.rmtree(..., ignore_errors=True),
+    which left it behind unsaid. Altium holds an .IntLib it placed from a
+    second or so longer, so the removal is tried again for some seconds.
+
+    A document still open after that fails the test's clean-up: the next test
+    would start with it. A folder still there does not, as that says nothing
+    of what was tested: it is said on stderr, with the files left."""
+    folder = Path(folder)
+    if Path(tempfile.gettempdir()).resolve() not in folder.resolve().parents:
+        raise ValueError(f"{folder} is not a test's folder: not under {tempfile.gettempdir()}")
+    left = []
+    try:
+        names = _open_under(folder, open_documents())
+        if names:
+            _close_exactly(names)
+            left = _open_under(folder, open_documents())
+    finally:
+        end = time.monotonic() + seconds
+        shutil.rmtree(folder, ignore_errors=True)
+        while folder.exists() and time.monotonic() < end:
+            time.sleep(0.25)
+            shutil.rmtree(folder, ignore_errors=True)
+        if folder.exists():
+            files = [str(p.relative_to(folder)) for p in sorted(folder.rglob("*")) if p.is_file()]
+            print(f"\nLEFT BEHIND: {folder}, not removed in {seconds} s: {', '.join(files) or 'no file in it'}",
+                  file=sys.stderr, flush=True)
+    if left:
+        raise AssertionError(f"still open in Altium from {folder}: {', '.join(left)}")

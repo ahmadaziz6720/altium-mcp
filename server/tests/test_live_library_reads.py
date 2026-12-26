@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, tool
 
 if LIVE:
     import asyncio
@@ -86,8 +86,7 @@ class LiveLibraryReadsTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        close_all_under(str(cls.tmp))
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        remove_folder(cls.tmp)
 
     def test_symbol_inventory_is_names_descriptions_and_pins(self):
         out, got = text(main.get_symbol_primitives(None, str(self.lib)))

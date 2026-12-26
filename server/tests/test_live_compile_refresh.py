@@ -26,7 +26,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder,
+                               script)
 
 if LIVE:
     import main
@@ -66,7 +67,7 @@ class LiveCompileAfterScriptEditTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="compile_refresh_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.project = str(one_sheet_project(tmp))
         self.sheet = str(tmp / SHEET)
         self.addCleanup(close_all_under, str(tmp))

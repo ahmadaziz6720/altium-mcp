@@ -16,7 +16,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board,
+                               remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -132,7 +133,7 @@ class LiveMoveRatsnestTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="ratsnest_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.board = str(tmp / "ratsnest.PcbDoc")
         shutil.copyfile(WIFI, self.board)
         open_board(self.board)

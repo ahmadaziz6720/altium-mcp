@@ -21,7 +21,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, script, tool
 from tests.test_live_footprint_body_placement import EXAMPLE, MODEL, embedded_step
 
 if LIVE:
@@ -85,8 +85,7 @@ class LiveFootprintLayerNamesTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        close_all_under(str(cls.tmp))
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        remove_folder(cls.tmp)
 
     @classmethod
     def footprint_objects(cls):

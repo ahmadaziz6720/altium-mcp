@@ -16,7 +16,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, tool)
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder, tool
 from tests.test_live_build_focus import drop_unsaved
 from tests.test_live_symbol_footprint import JUMPER, PCBLIB, PINS, SCHLIB, read_model_list, save_library
 
@@ -53,8 +53,7 @@ class LiveBuildFootprintTest(unittest.TestCase):
     def setUp(self):
         check_scripts_are_this_checkouts()
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="buildfp_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
         self.lib = self.tmp / "Parts.SchLib"
         self.fp = self.tmp / "Footprints.PcbLib"
         shutil.copyfile(SCHLIB, self.lib)

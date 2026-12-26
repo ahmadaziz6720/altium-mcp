@@ -20,7 +20,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder, tool
 from tests.test_live_symbol_footprint import JUMPER, PCBLIB, SCHLIB, read_model_list, save_library
 
 if LIVE:
@@ -49,8 +49,7 @@ class LivePlaceFootprintLinkTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="fplink_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(cls.tmp))
+        cls.addClassCleanup(remove_folder, cls.tmp)
         fp_name = PCBLIB.name
         # A vendor's pair: the symbols link their footprints by the library's
         # file name alone, as the example's do

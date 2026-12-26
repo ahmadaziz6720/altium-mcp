@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A145, A171.**
+**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A140, A141, A143 to A145, A171.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -448,7 +448,7 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A44 and A134: committed
+- [x] A44 and A134: committed (started 2026-12-27 00:20; 181k tokens, 21 min, 57 calls)
 - [ ] A171: committed
 - [ ] A145: committed
 - [ ] A140: committed
@@ -941,20 +941,6 @@ placed twice, unreported; (d) text placement by `param_placement.txt` measures t
 over all of a symbol's parts, not the part placed.
 
 Proposed: local; each confirmed by a test first. Not decided.
-
-### A44 - A live test leaves a temporary `Parts.SchLib` open in Altium - OPEN 2026-11-15
-
-After the release's
-live tests a `Parts.SchLib` from a live test's temporary folder was still in Free Documents.
-Local: find the test (those that build a `.SchLib`) and close the library in its tear-down,
-so a scenario test starts from a clean Altium. (2026-11-15, third entry, 8.) For the next
-run.
-Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, in
-kind: at the start of its scenario test the project in focus, not a test project, held three
-`PCBn.PcbDoc` with no path, unsaved: a live test made boards while that project had focus.
-A live test leaves boards behind as well as a library.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A134.
 
 ### A87 - Offline tests that reach the real server's folders and Altium's windows - OPEN 2026-11-23
 
@@ -2126,25 +2112,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A134 - Live tests leave their `*_live_*` folders in %TEMP% - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 10, a lesson for the fork's sessions. 26 folders `*_live_*`
-(`intlib_live_` and others) from live tests run between 2026-11-12 and 2026-12-06 remain in
-`%TEMP%`, though the tests' cleanup removes them with `ignore_errors`; Altium probably still
-held a file in them when the cleanup ran, so the removal failed unsaid. Near A44 (a live
-test leaves a library open in Altium).
-
-Proposed: a live test closes in Altium what it opened from its folder before removing it,
-and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
-the owner.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A44.
-
-Decided 2026-12-27 in the plan, not the owner: the test's helper
-closes, then removes, and says a removal that fails; the folders already in `%TEMP%` on 2026-12-27
-(28 of them `intlib_live_`) are not deleted by the run, because the owner was not asked for that.
-
 ### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - OPEN 2026-12-06
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
@@ -2595,3 +2562,81 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A44 - A live test leaves a temporary `Parts.SchLib` open in Altium - BUILT 2026-12-27, proof: the live pass of the run of 2026-12-27, folders and open documents counted before and after
+
+After the release's
+live tests a `Parts.SchLib` from a live test's temporary folder was still in Free Documents.
+Local: find the test (those that build a `.SchLib`) and close the library in its tear-down,
+so a scenario test starts from a clean Altium. (2026-11-15, third entry, 8.) For the next
+run.
+Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, in
+kind: at the start of its scenario test the project in focus, not a test project, held three
+`PCBn.PcbDoc` with no path, unsaved: a live test made boards while that project had focus.
+A live test leaves boards behind as well as a library.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A134.
+
+Cause: a document with no path was closed only by the line of the test that made it, so a test
+that failed before that line left it open; one opened from a test's folder was closed by the
+folder's own `close_all_under`, whose outcome nobody read. Which test left the library and the
+three boards of November was not found, and none was open at the start of this work.
+Fix, in `tests/` alone (one piece of work with A134): `new_document` in `live_altium.py` (and
+`new_board` by it) notes the name of what it made, after comparing it with what was open
+before, and closes it at the end of the test module when the test has neither closed nor saved
+it. A document with no path that it did not make, the user's, is not known to it and stays.
+What is open from a test's folder is closed by A134's `remove_folder`, which then asks Altium
+again: a document still open fails the clean-up.
+A sheet with no path that a tool made (`build_schematic` with no `sheet_path`) is still closed
+by the test's own line.
+
+Tests: offline `test_folder_cleanup` (new, 9 tests, with A134's); live `test_live_cleanup` (new,
+3 OK): a library left open and modified in a test's folder is closed with it; of two new boards
+the one known as the test's is closed and the other stays. Altium's open documents before and
+after all the live tests run for this: the same 22, and the server's own resident project.
+Fixed in the commit that moves it here.
+
+### A134 - Live tests leave their `*_live_*` folders in %TEMP% - BUILT 2026-12-27, proof: the live pass of the run of 2026-12-27, folders and open documents counted before and after
+
+Sorted out of the entry of 2026-12-06 (third, the scenario test of build
+`0.8.0-20261206-083001`), point 10, a lesson for the fork's sessions. 26 folders `*_live_*`
+(`intlib_live_` and others) from live tests run between 2026-11-12 and 2026-12-06 remain in
+`%TEMP%`, though the tests' cleanup removes them with `ignore_errors`; Altium probably still
+held a file in them when the cleanup ran, so the removal failed unsaid. Near A44 (a live
+test leaves a library open in Altium).
+
+Proposed: a live test closes in Altium what it opened from its folder before removing it,
+and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
+the owner.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A44.
+
+Decided 2026-12-27 in the plan, not the owner: the test's helper
+closes, then removes, and says a removal that fails; the folders already in `%TEMP%` on 2026-12-27
+(28 of them `intlib_live_`) are not deleted by the run, because the owner was not asked for that.
+
+Cause: not an open document. Altium keeps an `.IntLib` it has just placed a part from open for
+a second or so after every document is closed (measured: 1.1 s after the last close, with no
+other call), and `shutil.rmtree(..., ignore_errors=True)` ran within that second, once, and said
+nothing. 33 of the 41 folders of 2026-12-27 hold only such a library; the rest hold a board, a
+sheet's or a library's copy, or nothing, and what held those was not found.
+Fix, in `tests/` alone: `remove_folder` in `live_altium.py` closes unsaved every document open
+from the folder (by its long, short or `file:///` name), removes the folder, tries again for up
+to 10 s, and prints `LEFT BEHIND: <folder>` with the files left when it still stands. It refuses
+a folder that is not under `%TEMP%`. The 53 live modules that removed a folder take it in place
+of `shutil.rmtree`; a `close_all_under` of the same folder right beside it went into it.
+
+Decided 2026-12-27 by the run, not the owner: a folder that could not be removed is said on
+stderr and fails nothing, while a document still open in Altium fails the clean-up, because a
+file held a while longer says nothing of what was tested and would make sound tests fail by
+chance, and a document left open is what the next test starts from.
+
+Before: `test_live_libraries.LiveIntLibTest` run once, 5 OK, and a 42nd folder in `%TEMP%` with
+`QTouch.IntLib` in it, unsaid. After: the same class, 5 OK, no new folder; `test_live_cleanup`
+(new, 3 OK), where the old removal is made first and leaves the library, and `remove_folder`
+then takes it; 13 tests of eight other changed classes OK, no folder left. On the first
+run the set-up of `test_live_sch_second_window` failed (the new editor window did not show the
+sheet it was given), code this does not touch, and it passed when run again. Offline
+`test_folder_cleanup` (new, 9 tests, one with a file held open: the removal that fails is said)
+and all 1187 in 63 modules OK. The 41 folders there before are not deleted; the plan leaves
+them to the owner. Fixed in the commit that moves it here.

@@ -21,7 +21,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, open_board, remove_folder
 
 if LIVE:
     import main
@@ -59,8 +59,7 @@ class ScriptHeldByDialogTest(unittest.TestCase):
         for w in altium_dialogs():
             if w["class"] == "TStringEditDialog":
                 asyncio.run(main.dismiss_dialog(None, w["hwnd"]))
-        close_all_under(cls.dir.name)
-        shutil.rmtree(cls.dir, ignore_errors=True)
+        remove_folder(cls.dir)
 
     def test_zoom_with_no_parameters_is_named_and_freed(self):
         out = json.loads(asyncio.run(main.run_altium_script(

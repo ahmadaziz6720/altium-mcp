@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, tool
 
 if LIVE:
     import main
@@ -66,8 +66,7 @@ class LiveSpecFileTest(unittest.TestCase):
         check_scripts_are_this_checkouts()
         # Altium is given the long path: the one it reports back
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="specfile_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(cls.tmp))
+        cls.addClassCleanup(remove_folder, cls.tmp)
 
     def call(self, name, **args):
         """As a client calls it, through the server."""

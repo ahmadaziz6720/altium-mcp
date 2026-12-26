@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, listing,
-                                modified, open_board, open_project, script, tool)
+                               modified, open_board, open_project, remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -109,7 +109,7 @@ class LivePcbLibFromBoardTest(unittest.TestCase):
     def setUp(self):
         # Altium is given the long path: the one it reports back
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="pcblib_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, self.tmp)
         self.folder = self.tmp / "SL1"
         shutil.copytree(EXAMPLE, self.folder)
         self.board = str(self.folder / BOARD)
@@ -265,7 +265,7 @@ class LivePcbLibDescriptionsTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="pcblib_desc_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, self.tmp)
         self.folder = self.tmp / "WiFi"
         shutil.copytree(WIFI, self.folder)
         self.board = str(self.folder / WIFI_BOARD)

@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               open_board, open_project, script)
+                               open_board, open_project, remove_folder, script)
 
 if LIVE:
     import main
@@ -75,8 +75,7 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="sch_data_live_")))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.addCleanup(close_all_under, str(self.tmp))
+        self.addCleanup(remove_folder, self.tmp)
         self.sheet = str(self.tmp / "SL_Power.SchDoc")
         self.library = str(self.tmp / "Parts.SchLib")
         shutil.copyfile(SHEET, self.sheet)

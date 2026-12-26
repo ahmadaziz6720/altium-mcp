@@ -17,7 +17,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder,
+                               script, tool)
 
 if LIVE:
     import main
@@ -59,7 +60,7 @@ class LiveDeleteAtOneTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="delete_at_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.sheet = tmp / "Power.SchDoc"
         shutil.copyfile(EXAMPLE / "SL_Power.SchDoc", cls.sheet)
         cls.addClassCleanup(close_all_under, str(tmp))

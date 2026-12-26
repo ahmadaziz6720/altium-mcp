@@ -26,7 +26,8 @@ import time
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder,
+                               script)
 
 if LIVE:
     import io
@@ -108,7 +109,7 @@ class LiveScreenshotViewDocumentTest(unittest.TestCase):
             cls.addClassCleanup(script, f"Obj1 := Client.GetDocumentByPath('{front}');\n"
                                         "if Obj1 <> nil then Client.ShowDocument(Obj1);")
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="screenshot_view_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.main_sheet, cls.other_sheet = tmp / "MainWin.SchDoc", tmp / "SecondWin.SchDoc"
         shutil.copyfile(EXAMPLE / "SL_Power.SchDoc", cls.main_sheet)
         shutil.copyfile(EXAMPLE / "SL_LCD_SW_LED_2E.SchDoc", cls.other_sheet)

@@ -31,7 +31,7 @@ import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, modified,
-                               open_board, script, tool)
+                               open_board, remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -167,7 +167,7 @@ class LiveUnroutedTest(unittest.TestCase):
     def setUp(self):
         # Altium is given the long path: the one it reports back
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="unrouted_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.board = str(tmp / "unrouted.PcbDoc")
         shutil.copyfile(WIFI, self.board)
         open_board(self.board)
@@ -291,7 +291,7 @@ class LiveUnroutedPadNamesTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="unrouted_pads_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.board = str(tmp / "unrouted.PcbDoc")
         shutil.copyfile(WIFI, cls.board)
         open_board(cls.board)
@@ -395,7 +395,7 @@ class LiveUnroutedManyNetsTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="unrouted_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.addClassCleanup(remove_folder, tmp)
         cls.board = str(tmp / "manynets.PcbDoc")
         shutil.copyfile(WIFI, cls.board)
         open_board(cls.board)

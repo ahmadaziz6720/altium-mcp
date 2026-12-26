@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder
 
 if LIVE:
     import main
@@ -103,7 +103,7 @@ class ResidentTest(_Case):
         call()
         # The resident never sees this take file, as when it is held up
         elsewhere = Path(tempfile.mkdtemp(prefix="a30_")) / "take"
-        self.addCleanup(shutil.rmtree, elsewhere.parent, True)
+        self.addCleanup(remove_folder, elsewhere.parent)
         with mock.patch.object(main.altium_bridge.resident, "take_file", lambda tag=None: elsewhere):
             response, _ = call()
         self.reached(response)
@@ -120,7 +120,7 @@ class ResidentTest(_Case):
         # would not do: the bundle the resident runs drops it)
         src = Path(main.altium_bridge.config.script_path).parent
         copy = Path(tempfile.mkdtemp(prefix="a30_build_")) / "AltiumScript"
-        self.addCleanup(shutil.rmtree, copy.parent, True)
+        self.addCleanup(remove_folder, copy.parent)
         shutil.copytree(src, copy, ignore=shutil.ignore_patterns("Resident"))
         with open(copy / "Altium_API.pas", "a", encoding="latin-1") as f:
             f.write("\r\nprocedure A30OtherBuild;\r\nbegin\r\nend;\r\n")

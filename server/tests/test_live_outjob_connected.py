@@ -25,7 +25,7 @@ from pathlib import Path
 import win32api
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               open_project, tool)
+                               open_project, remove_folder, tool)
 
 if LIVE:
     import main  # noqa: E402
@@ -88,7 +88,7 @@ class LiveOutJobConnectedTest(unittest.TestCase):
         try:
             close_all_under(str(cls.folder))
         finally:
-            shutil.rmtree(cls.tmp, ignore_errors=True)
+            remove_folder(cls.tmp)
 
     def run_edited(self, medium_line, flag, operations=()):
         """The OutJob with the Gerber output's OutputEnabledN_OutputMedium1
@@ -105,7 +105,7 @@ class LiveOutJobConnectedTest(unittest.TestCase):
             close(self.outjob)
         s = tool(main.get_outjob_settings(None, self.outjob))
         read = {o["type"] for o in s["outputs"] if self.container in o["connected_containers"]}
-        shutil.rmtree(self.out_dir, ignore_errors=True)
+        remove_folder(self.out_dir)
         run = tool(main.run_output_jobs(None, [self.container], self.outjob))
         self.assertTrue(run.get("success"), run)
         return read, written(self.out_dir)

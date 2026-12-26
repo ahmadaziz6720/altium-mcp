@@ -24,7 +24,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder
 
 if LIVE:
     import main
@@ -64,7 +64,7 @@ class LiveErcSummaryTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="erc_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         self.project = str(flat_project_with_copies(tmp))
         self.addCleanup(close_all_under, str(tmp))
 
@@ -114,7 +114,7 @@ class LiveErcRepeatedSheetsTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="erc_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         text = "[Design]\r\nVersion=1.0\r\n\r\n"
         for n in range(1, 5):
             shutil.copyfile(SL1 / "SL_Power.SchDoc", tmp / f"Power{n}.SchDoc")
@@ -156,7 +156,7 @@ class LiveErcSuppressedTest(unittest.TestCase):
 
     def setUp(self):
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="erc_live_")))
-        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        self.addCleanup(remove_folder, tmp)
         # A one-sheet project: the example's power sheet, whose test point
         # TP1 has an input pin
         self.sheet = tmp / "SL_Power.SchDoc"

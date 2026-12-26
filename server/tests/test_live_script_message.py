@@ -26,8 +26,7 @@ import time
 import unittest
 from pathlib import Path
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board,
-                               tool)
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, open_board, remove_folder, tool
 from tests.test_live_drc import WIFI
 from tests.test_live_query_compiler_dialog import BOARD, bad_scope_board, cancel_compiler_boxes
 from tests.test_live_windows import message_windows
@@ -310,8 +309,7 @@ class ErrorBoxAfterAnswerTest(_ScriptMessageCase):
             raise unittest.SkipTest(f"{BOARD} not found")
         super().setUpClass()
         cls.dir = Path(tempfile.mkdtemp(prefix="a32_"))
-        cls.addClassCleanup(shutil.rmtree, cls.dir, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, cls.dir.name)
+        cls.addClassCleanup(remove_folder, cls.dir)
         cls.board, cls.scope = bad_scope_board(BOARD, cls.dir)
 
     def test_it_is_the_scripts_error_and_altium_is_freed(self):
@@ -352,8 +350,7 @@ class DeadScriptTest(_ScriptMessageCase):
             raise unittest.SkipTest(f"{WIFI} not found")
         super().setUpClass()
         cls.dir = Path(tempfile.mkdtemp(prefix="a32e_"))
-        cls.addClassCleanup(shutil.rmtree, cls.dir, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, cls.dir.name)
+        cls.addClassCleanup(remove_folder, cls.dir)
         board = cls.dir / "a32e_board.PcbDoc"
         shutil.copy2(WIFI, board)
         open_board(str(board))

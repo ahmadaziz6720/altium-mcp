@@ -22,7 +22,7 @@ import unittest
 import zlib
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, script, tool
 
 if LIVE:
     import main
@@ -92,8 +92,7 @@ class LiveFootprintBodyPlacementTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        close_all_under(str(cls.tmp))
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        remove_folder(cls.tmp)
 
     def saved_body(self):
         """The body's record as the saved file holds it, read from the file."""

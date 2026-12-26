@@ -20,7 +20,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, script, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
+                               remove_folder, script, tool)
 
 if LIVE:
     import main
@@ -116,8 +117,7 @@ class LiveIntLibTest(unittest.TestCase):
                 raise unittest.SkipTest(f"{f} is not installed")
         # Altium is given the long path: the one it reports back
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="intlib_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(cls.tmp))
+        cls.addClassCleanup(remove_folder, cls.tmp)
         cls.intlib = compile_intlib(cls.tmp)
         cls.addClassCleanup(uninstall, cls.intlib)
         cls.qtouch = cls.tmp / "QTouch.IntLib"

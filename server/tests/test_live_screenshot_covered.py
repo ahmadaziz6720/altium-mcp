@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, script
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder, script
 
 if LIVE:
     import ctypes
@@ -145,8 +145,7 @@ class LiveScreenshotCoveredTest(unittest.TestCase):
             cls.addClassCleanup(script, f"Obj1 := Client.GetDocumentByPath('{front}');\n"
                                         "if Obj1 <> nil then Client.ShowDocument(Obj1);")
         tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="screenshot_covered_live_")))
-        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(tmp))
+        cls.addClassCleanup(remove_folder, tmp)
         cls.sheet = tmp / "Covered.SchDoc"
         shutil.copyfile(SHEET, cls.sheet)
         script(f"Obj1 := Client.OpenDocument('SCH', '{cls.sheet}');\nClient.ShowDocument(Obj1);")

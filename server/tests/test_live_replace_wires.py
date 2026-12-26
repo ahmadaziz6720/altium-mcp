@@ -15,13 +15,12 @@ See tests/live_altium.py for how to run it. The symbols and the sheet are the
 test's own, made in a temporary folder and closed unsaved at the end.
 """
 import asyncio
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, new_document,
-                               script, tool)
+                               remove_folder, save_board_as, script, tool)
 
 if LIVE:
     import main
@@ -134,14 +133,11 @@ class LiveReplaceWiresTest(unittest.TestCase):
     def setUpClass(cls):
         check_scripts_are_this_checkouts()
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="wires_live_")))
-        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
-        cls.addClassCleanup(close_all_under, str(cls.tmp))
+        cls.addClassCleanup(remove_folder, cls.tmp)
         cls.lib = cls.tmp / "Parts.SchLib"
         cls.project = cls.tmp / "Target.PrjPcb"
         cls.sheet = cls.tmp / "One.SchDoc"
-        out = script(f"Obj1 := Client.GetDocumentByPath('{new_document('SCHLIB')}');\n"
-                     f"ResultText := BoolToStr(Obj1.DoSafeChangeFileNameAndSave('{cls.lib}', 'SCHLIB'), True);")
-        assert out.strip() == "True", out
+        save_board_as(new_document("SCHLIB"), cls.lib, "SCHLIB")
         spec = cls.tmp / "symbols.txt"
         spec.write_text(SYMBOLS.format(lib=cls.lib), encoding="utf-8")
         out = tool(main.create_symbols_batch(None, str(spec)))

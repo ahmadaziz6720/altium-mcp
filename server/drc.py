@@ -360,8 +360,9 @@ class Check:
     @property
     def fetch(self) -> int:
         """How many violations the script lists: all Altium kept, up to a
-        cap, where the choice among them is made here."""
-        return FILTER_FETCH if self.filtered or self.cut else self.max_violations
+        cap, as the choice among them and each rule's count are made here
+        (A167)."""
+        return max(FILTER_FETCH, self.max_violations or 0)
 
     def answered(self, cls: str, title: str, buttons, text: str, pressed: str) -> None:
         """A message of this check's that the caller answered."""
@@ -384,14 +385,15 @@ _ERROR_RE = re.compile(r"^ERROR\s*:\s*(.*)$")
 # What a violation's descriptor says about by how much, as Altium writes it:
 #   "Clearance Constraint: (0.659mm < 1.27mm) Between Via ... And Via ..."
 #   "Width Constraint: Track ... Actual Width = 0.15mm, Target Width = 0.254mm"
-# A value close to its limit is written in both units, of which the first is
-# read: "(0.3043mm (11.9808mil) < 0.3048mm (12mil))"
-_NUM = r"(-?\d+(?:\.\d+)?)\s*(mm|mil|um)(?:\s*\(\s*-?\d+(?:\.\d+)?\s*(?:mm|mil|um)\s*\))?"
+# A value close to its limit is written in both units, of which the mils are
+# taken, being exact where the millimetres are rounded:
+# "(0.3043mm (11.9808mil) < 0.3048mm (12mil))"
+_NUM = r"(-?\d+(?:\.\d+)?)\s*(mm|mil|um)(?:\s*\(\s*(-?\d+(?:\.\d+)?)\s*(mm|mil|um)\s*\))?"
 _PAIR = re.compile(r"\(\s*" + _NUM + r"\s*([<>]=?)\s*" + _NUM + r"\s*\)")
 _ACTUAL = re.compile(r"Actual [\w ]{0,60}?=\s*" + _NUM + r",\s*Target [\w ]{0,60}?=\s*" + _NUM)
 _TO_MILS = {"mm": 1 / 0.0254, "mil": 1.0, "um": 0.001 / 0.0254}
-# How many violations run_drc fetches from Altium before it filters them or
-# picks each rule's worst
+# How many violations run_drc fetches from Altium before it filters, cuts and
+# counts them
 FILTER_FETCH = 5000
 # How many it lists: with a filter, and of each rule without one
 LIST_FILTERED, LIST_PER_RULE = 200, 3
@@ -413,6 +415,14 @@ def rule_key(text: str) -> str:
     return key[:-len("constraint")] if key.endswith("constraint") else key
 
 
+def _mils(number: str, unit: str, other: Optional[str], other_unit: Optional[str]) -> float:
+    """A value of a descriptor in mils: the mils written, in either place,
+    else the first unit's value converted."""
+    if other_unit == "mil":
+        number, unit = other, other_unit
+    return round(float(number) * _TO_MILS[unit], 3)
+
+
 def measurement(descriptor: str) -> dict:
     """The measured and allowed values in a violation's descriptor, in mils:
     {"kind", "actual_mils", "limit_mils", "comparison"}; only "kind" when the
@@ -420,14 +430,12 @@ def measurement(descriptor: str) -> dict:
     out = {"kind": _kind(descriptor)} if ":" in descriptor else {}
     m = _PAIR.search(descriptor)
     if m:
-        out.update(actual_mils=round(float(m.group(1)) * _TO_MILS[m.group(2)], 3),
-                   limit_mils=round(float(m.group(4)) * _TO_MILS[m.group(5)], 3),
-                   comparison=m.group(3))
+        out.update(actual_mils=_mils(*m.group(1, 2, 3, 4)), limit_mils=_mils(*m.group(6, 7, 8, 9)),
+                   comparison=m.group(5))
         return out
     m = _ACTUAL.search(descriptor)
     if m:
-        actual = round(float(m.group(1)) * _TO_MILS[m.group(2)], 3)
-        limit = round(float(m.group(3)) * _TO_MILS[m.group(4)], 3)
+        actual, limit = _mils(*m.group(1, 2, 3, 4)), _mils(*m.group(5, 6, 7, 8))
         out.update(actual_mils=actual, limit_mils=limit, comparison="<" if actual < limit else ">")
     return out
 
@@ -440,14 +448,17 @@ def _past_limit(v: dict) -> float:
     return abs(v["actual_mils"] - v["limit_mils"]) if "actual_mils" in v else -1.0
 
 
-def worst_by_rule(violations: List[dict]) -> Tuple[List[dict], Dict[str, int]]:
+def worst_by_rule(violations: List[dict]) -> List[dict]:
     """Each rule's LIST_PER_RULE violations furthest past its limit, the
-    worst first (Altium's order between equals), and how many it has."""
+    worst first (Altium's order between equals)."""
     rules: Dict[str, List[dict]] = {}
     for v in violations:
         rules.setdefault(v.get("rule", ""), []).append(v)
-    listed = [v for vs in rules.values() for v in sorted(vs, key=_past_limit, reverse=True)[:LIST_PER_RULE]]
-    return listed, {name: len(vs) for name, vs in rules.items()}
+    return [v for vs in rules.values() for v in sorted(vs, key=_past_limit, reverse=True)[:LIST_PER_RULE]]
+
+
+def count_by_rule(violations: List[dict]) -> Dict[str, int]:
+    return dict(Counter(v.get("rule", "") for v in violations))
 
 
 def _points(v: dict):

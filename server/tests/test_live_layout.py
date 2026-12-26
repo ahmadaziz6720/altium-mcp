@@ -121,6 +121,19 @@ class LivePlaceReplyTest(unittest.TestCase):
         self.assertNotIn("components", result, f"{len(json.dumps(out))} characters, every part listed")
         self.assertEqual(result["not_as_asked"], [], out)
 
+    def test_a_designator_given_twice_is_named_and_counted_once(self):
+        # A165
+        before = parts_by_script(self.board)
+        d = sorted(before)[-1]
+        x, y = before[d][0], before[d][1]
+        out = tool(main.place_components(None, [{"designator": d, "x": x + 20, "y": y},
+                                                {"designator": d, "x": x + 40, "y": y}], board_path=self.board))
+        self.assertAlmostEqual(parts_by_script(self.board)[d][0], x + 40, delta=0.001)
+        result = out["result"]
+        self.assertEqual(result.get("given_twice"), [d], out)
+        self.assertEqual(result["placed_count"], 1, out)
+        self.assertEqual(result["not_as_asked"], [], out)
+
 
 if __name__ == "__main__":
     unittest.main()

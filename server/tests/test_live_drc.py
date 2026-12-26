@@ -290,7 +290,9 @@ class LiveDrcTest(unittest.TestCase):
         self.assertTrue(both, f"Altium wrote none in both units: {[v['description'] for v in out['violations']]}")
         for v in both:
             self.assertEqual((v.get("limit_mils"), v.get("comparison")), (12.0, "<"), v)
-            self.assertAlmostEqual(v["actual_mils"], float(v["description"].split("mm (")[1].split("mil")[0]), 2)
+            # The mils Altium wrote (A167), not the rounded millimetres'
+            self.assertAlmostEqual(v["actual_mils"], float(v["description"].split("mm (")[1].split("mil")[0]),
+                                   delta=0.0006)
 
     def test_without_a_filter_three_violations_a_rule_are_listed(self):
         # A105 (c): 76k characters for 100 violations. The width rule's 16
@@ -325,6 +327,21 @@ class LiveDrcTest(unittest.TestCase):
                      if v["rule"] == name and "actual_mils" in v] for reply in (whole, out)]
             self.assertEqual(past[1], sorted(past[0], reverse=True)[:3], name)
         self.assertLess(size, whole_size / 2)
+
+    def test_a_list_cut_by_max_violations_counts_each_rule(self):
+        # A167 (a): the rules past the cut went unnamed
+        rule = tool(main.create_pcb_rule(None, "width", "LiveFat",
+                                         {"min_mils": 100, "max_mils": 200, "preferred_mils": 150},
+                                         "InNet('GND')", board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+        out = tool(main.run_drc(None, board_path=self.board, max_violations=5))
+        self.assertTrue(out["ran"], out.get("error"))
+        on_board = json.loads(script(VIOLATIONS))
+        self.assertGreater(len(on_board), 1, on_board)
+        self.assertEqual(len(out["violations"]), 5)
+        self.assertEqual(sum(out["listed_by_rule"].values()), 5)
+        self.assertEqual(out.get("found_by_rule"), on_board, out.get("list_note"))
+        self.assertIn(f"5 of {sum(on_board.values())}", out["list_note"])
 
     def test_report_lists_only_the_rules_asked_for(self):
         # A20: the filter used to narrow the violations and leave the

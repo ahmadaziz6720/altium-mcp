@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A164 to A167.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A164.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -542,7 +542,7 @@ project, so the run leaves it.
   one run, no resume, 11 min, 107 turns, 1,616 MB free after a restart; held A39, A43, A160 to
   A163, A105 (i), (a), (c) and (f), A107 (the property's case) and A159 (the description),
   A105 (b) in part; new A165 to A167, into group 2; entry committed c6d9f08, sort 133k tokens, 3 min
-- [ ] A165, A166 and A167: started 2026-12-26 19:15; its own tests the proof, the check not run again, the next build carries it
+- [x] A165, A166 and A167: committed; 151k tokens, 10 min, 34 calls (Sonnet); offline 1137/1137, live 16/16; their own tests the proof, the check not run again, the next build carries them
 - [ ] The report
 
 ## Open
@@ -2557,51 +2557,6 @@ Seen 2026-12-26 (findings 2026-12-26, the scenario test of build `0.8.1-20261226
 point 8): two more kinds: a board's enabled silkscreen and mask sliver rules have no line in a
 finished check's report. The entry does not say that `rules` was given them.
 
-### A165 - `place_components` does not say that a designator was given twice - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
-point 2, left by A105 (a). With one designator in two entries of a call, the part ends at the
-second position, `placed_count` counts it twice and `not_as_asked` is [], since each entry is
-read back before the next one moves the part. Reported success.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
-point, small and in these files, a new item", because the first entry is lost without a word:
-such a designator is named in the reply, the last entry's values are the ones that hold and
-are compared, and `placed_count` counts the part once. The call is not refused, and there is
-no new argument.
-
-### A166 - `get_component_pins` keeps a field on every pin when a few pads differ - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
-point 3, what is left of A105 (b). `every_pin` gives a field only when all of a part's pins
-have it alike. A quad flat pack of 208 pins with two fiducial pads in its footprint:
-`every_pin` holds `layer` alone, and width, height and shape, the same on 208 of 210 pads,
-stay on all of them: 30,455 characters, where most pads' values in `every_pin` and the two
-others keeping theirs would give 19,431 (computed).
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
-point, small and in these files, a new item", because a pad or two undoes the saving:
-`every_pin` holds the value most pins have, and a pin that differs keeps its own field. This
-replaces the run's choice in A105 (b), "only when alike on every pin". The reply or the
-description makes clear that a pin's own field wins, or the result would mislead. No new
-argument.
-
-### A167 - `run_drc` with `max_violations` does not say what its list leaves out, and works out mils from rounded millimetres - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
-points 4 and 9 (the small one of each), left by A105 (c) and A163 (closed).
-(a) With `max_violations` given alone, a cut list comes with neither `found_by_rule` nor a
-note: five listed of 209, of two rules, the other three rules with violations seen only in the
-report's counts.
-(b) For a violation written in both units, `limit_mils` and `actual_mils` are worked out from
-the rounded millimetres though the exact mils stand beside them: "0.2504mm (9.86mil)" gives
-9.858.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
-point, small and in these files, a new item", because rules with violations go unnamed. (a)
-Whenever the list leaves violations out, the reply gives each rule's count and says that the
-list is cut. (b) The mils written by Altium are used when both units are there.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2912,3 +2867,82 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
+### A165 - `place_components` does not say that a designator was given twice - BUILT 2026-12-26, proof: its own tests, in the next build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+point 2, left by A105 (a). With one designator in two entries of a call, the part ends at the
+second position, `placed_count` counts it twice and `not_as_asked` is [], since each entry is
+read back before the next one moves the part. Reported success.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because the first entry is lost without a word:
+such a designator is named in the reply, the last entry's values are the ones that hold and
+are compared, and `placed_count` counts the part once. The call is not refused, and there is
+no new argument.
+
+Built 2026-12-26: cause, the script moves a part once for each entry and reads it back each
+time, and `_placement_reply` compared and counted every one. Fix (`main.py`): a designator in
+more than one entry, in any case, is named in `given_twice` ("the last entry holds", the
+description says); its part is counted once in `placed_count` and only the last entry's values
+are compared; a lock any of its entries asked for counts as asked. Before: offline
+`test_small_replies`, two tests ("None != ['r1']", "2 != 1"), and live
+`test_live_layout`, "None != ['Y1'] : {... 'placed_count': 2, 'missing_designators': [],
+'not_as_asked': []}". After: both OK, `test_live_layout` 4 OK, offline 1137 OK (456, 406,
+275). Description: 2,076 to 2,068 characters. Fixed in the commit that moves it here.
+
+### A166 - `get_component_pins` keeps a field on every pin when a few pads differ - BUILT 2026-12-26, proof: its own tests, in the next build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+point 3, what is left of A105 (b). `every_pin` gives a field only when all of a part's pins
+have it alike. A quad flat pack of 208 pins with two fiducial pads in its footprint:
+`every_pin` holds `layer` alone, and width, height and shape, the same on 208 of 210 pads,
+stay on all of them: 30,455 characters, where most pads' values in `every_pin` and the two
+others keeping theirs would give 19,431 (computed).
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because a pad or two undoes the saving:
+`every_pin` holds the value most pins have, and a pin that differs keeps its own field. This
+replaces the run's choice in A105 (b), "only when alike on every pin". The reply or the
+description makes clear that a pin's own field wins, or the result would mislead. No new
+argument.
+
+Built 2026-12-26: cause, `_pins_once` lifted a field only when every pin had it alike. Fix
+(`main.py`): `every_pin` holds the value more than half of a part's pins have, a pin that
+differs keeps its own field, and the description says "a pin's own field wins". A field some
+pin lacks stays on the pins. Before: offline `test_small_replies`,
+`test_the_value_most_pins_have_is_given_once` ("every_pin" held `rotation` and `layer` alone).
+After: OK, offline 1137 OK; no live case, the reply being made from the script's answer alone.
+Description: 754 to 753 characters. Fixed in the commit that moves it here.
+Decided 2026-12-26 by the run, not the owner: "most pins" is more than half, because a value
+a quarter of the pins have (a quad package's rotations) would read as the part's usual one;
+and a field one pin lacks is not lifted, because that pin would seem to have it.
+
+### A167 - `run_drc` with `max_violations` does not say what its list leaves out, and works out mils from rounded millimetres - BUILT 2026-12-26, proof: its own tests, in the next build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+points 4 and 9 (the small one of each), left by A105 (c) and A163 (closed).
+(a) With `max_violations` given alone, a cut list comes with neither `found_by_rule` nor a
+note: five listed of 209, of two rules, the other three rules with violations seen only in the
+report's counts.
+(b) For a violation written in both units, `limit_mils` and `actual_mils` are worked out from
+the rounded millimetres though the exact mils stand beside them: "0.2504mm (9.86mil)" gives
+9.858.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because rules with violations go unnamed. (a)
+Whenever the list leaves violations out, the reply gives each rule's count and says that the
+list is cut. (b) The mils written by Altium are used when both units are there.
+
+Built 2026-12-26: cause, (a) each rule was counted only for the list run_drc cuts itself,
+and with `max_violations` the script listed no more than that, so there was nothing to count;
+(b) `drc.measurement` skipped the value in brackets. Fix (`drc.py`, `main.py`): the script
+lists up to 5,000 violations whatever `max_violations` is (more, if it asks for more), the
+list is cut here, and whenever it leaves violations out `found_by_rule` counts each rule's
+and `list_note` says the list is cut; with a filter the counts are of the matching ones. Past
+the 5,000, or where Altium stopped at its limit, the note says the counts are not a rule's
+total. The same in a check finished through `answer_altium_message`. The mils written are
+taken, in either place. Before: offline `test_drc`, 4 tests ("None != {'Gap': 40, 'Fat': 30,
+'Open': 2}", "(11.98, 12.0, '<') != (11.981, 12.0, '<')", "(9.858, ...) != (9.86, ...)"); live
+`test_live_drc`, "None != {'LiveFat': 16, 'LiveViaGap': 8}" and "11.98 != 11.9808 within
+0.0006". After: offline 1137 OK; live `LiveDrcTest` 12 OK (two calls). Description:
+`run_drc`'s the same length, 3,937 characters. Fixed in the commit that moves it here.

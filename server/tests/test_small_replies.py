@@ -63,6 +63,23 @@ class PlaceComponentsReplyTest(unittest.TestCase):
         self.assertEqual(out["not_as_asked"], [])
         self.assertEqual(out["locked"], ["R1"], "locked, and the call did not ask for it")
 
+    def test_a_designator_given_twice_is_named_and_counted_once(self):
+        # A165: the first entry was lost without a word
+        out = placed([{"designator": "R1", "x": 10, "y": 20, "rotation": 90, "locked": True},
+                      {"designator": "R2", "x": 0, "y": 0},
+                      {"designator": "r1", "x": 30, "y": 40}],
+                     [part("R1", 10, 20, 90, locked=True), part("R2", 0, 0), part("R1", 30, 40, 90, locked=True)])
+        self.assertEqual(out.get("given_twice"), ["r1"], out)
+        self.assertEqual(out["placed_count"], 2)
+        self.assertEqual(out["not_as_asked"], [], "the last entry's values are the ones compared")
+        self.assertNotIn("locked", out, "the first entry asked for the lock")
+
+    def test_a_designator_given_twice_is_compared_with_its_last_entry(self):
+        out = placed([{"designator": "R1", "x": 10, "y": 20}, {"designator": "R1", "x": 30, "y": 40}],
+                     [part("R1", 10, 20), part("R1", 30, 41)])
+        self.assertEqual([p["differs"] for p in out["not_as_asked"]], [["y"]], out)
+        self.assertEqual(out["placed_count"], 1)
+
 
 class NegativeRotationTest(unittest.TestCase):
     """A162: the scripts read a negative rotation as "keep", -1 by name."""
@@ -107,9 +124,33 @@ class ComponentPinsReplyTest(unittest.TestCase):
     def test_a_pad_field_alike_on_every_pin_is_given_once(self):
         out = self.pins(self.pin("1"), self.pin("2", rotation=90), self.pin("3"))
         self.assertEqual(out.get("every_pin"),
-                         {"layer": "Top Layer", "width": 10, "height": 60, "shape": "Rectangular"}, out)
-        self.assertEqual(out["pins"][1], {"name": "2", "net": "", "x": 1, "y": 2, "rotation": 90})
+                         {"rotation": 0, "layer": "Top Layer", "width": 10, "height": 60, "shape": "Rectangular"},
+                         out)
+        self.assertEqual(out["pins"][1], {"name": "2", "net": "", "x": 1, "y": 2, "rotation": 90}, "its own")
         self.assertEqual((out["rotation"], out["layer"]), (90, "Top Layer"), "the part's own")
+
+    def test_the_value_most_pins_have_is_given_once(self):
+        # A166: two pads of another size kept three fields on every pin
+        fiducial = {"width": 40, "height": 40, "shape": "Round"}
+        out = self.pins(self.pin("1"), self.pin("2"), self.pin("3"),
+                        self.pin("F1", **fiducial), self.pin("F2", **fiducial))
+        self.assertEqual(out.get("every_pin"), {"rotation": 0, "layer": "Top Layer", "width": 10,
+                                                "height": 60, "shape": "Rectangular"}, out)
+        self.assertEqual(out["pins"][0], {"name": "1", "net": "", "x": 1, "y": 2})
+        self.assertEqual(out["pins"][3], dict({"name": "F1", "net": "", "x": 1, "y": 2}, **fiducial))
+
+    def test_a_field_half_the_pins_have_stays_on_each(self):
+        out = self.pins(self.pin("1"), self.pin("2"), self.pin("3", rotation=90), self.pin("4", rotation=90))
+        self.assertNotIn("rotation", out["every_pin"])
+        self.assertEqual([p["rotation"] for p in out["pins"]], [0, 0, 90, 90])
+
+    def test_a_field_a_pin_lacks_is_not_given_for_all(self):
+        # It would read as that pin's own
+        bare = self.pin("3")
+        del bare["shape"]
+        out = self.pins(self.pin("1"), self.pin("2"), bare)
+        self.assertNotIn("shape", out["every_pin"])
+        self.assertEqual([p.get("shape") for p in out["pins"]], ["Rectangular", "Rectangular", None])
 
     def test_one_pin_and_no_pin_are_left_as_they_are(self):
         self.assertEqual(self.pins(self.pin("1"))["pins"], [self.pin("1")])

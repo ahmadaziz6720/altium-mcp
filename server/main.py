@@ -12,6 +12,7 @@ import logging.handlers
 import subprocess
 import math
 import tempfile
+from collections import Counter
 import tkinter as tk
 from tkinter import filedialog
 from pathlib import Path
@@ -2065,17 +2066,24 @@ _PIN_FIELDS = ("rotation", "layer", "width", "height", "shape")
 
 
 def _pins_once(comp):
-    """comp of get_component_pins with each pad field alike on all its pins
-    given once, in every_pin (A105)."""
+    """comp of get_component_pins with the value most pins have of each pad
+    field given once, in every_pin (A105, A166). A pin that differs keeps its
+    own. A field some pin lacks is left on the pins: it would read as that
+    pin's."""
     pins = comp.get("pins") or []
     if len(pins) < 2:
         return comp
-    every = {k: pins[0][k] for k in _PIN_FIELDS if k in pins[0] and all(p.get(k) == pins[0][k] for p in pins)}
+    every = {}
+    for k in _PIN_FIELDS:
+        if all(k in p for p in pins):
+            value, n = Counter(p[k] for p in pins).most_common(1)[0]
+            if 2 * n > len(pins):
+                every[k] = value
     if not every:
         return comp
     out = {k: v for k, v in comp.items() if k != "pins"}
     out["every_pin"] = every
-    out["pins"] = [{k: v for k, v in p.items() if k not in every} for p in pins]
+    out["pins"] = [{k: v for k, v in p.items() if k not in every or v != every[k]} for p in pins]
     return out
 
 
@@ -2096,8 +2104,8 @@ async def get_component_pins(ctx: Context, cmp_designators: list) -> str:
                To predict a pad position for a planned placement: dx = -dx
                on the bottom layer, rotate (dx, dy) CCW by the planned
                rotation, add the planned x/y.
-             - rotation (the pad's own), layer, width, height, shape: one
-               that is the same on every pin is in "every_pin" instead
+             - rotation (the pad's own), layer, width, height, shape: most
+               pins' value is in "every_pin"; a pin's own field wins
     """
     logger.info(f"Getting pin data for components: {cmp_designators}")
     
@@ -4294,7 +4302,9 @@ PLACED_TOLERANCE = 0.001
 
 def _placement_reply(result, asked):
     """place_components' result: the count, the designators missing and only
-    the parts Altium does not read back as asked (A105).
+    the parts Altium does not read back as asked (A105). A designator in more
+    than one entry is named, its part counted once and compared with the last
+    entry, whose values are the ones that hold (A165).
 
     asked holds (designator, x, y, rotation, layer, locked) in the request's
     order, which is the order of the script's components; a rotation of -1,
@@ -4304,8 +4314,14 @@ def _placement_reply(result, asked):
         return result
     missing = {d.upper() for d in result.get("missing_designators", [])}
     found = [a for a in asked if a[0].upper() not in missing]
+    # Each part's last entry, with what was read back after it
+    last, lock_asked = {}, set()
+    for part, entry in zip(result["components"], found):
+        last[entry[0].upper()] = (part, entry)
+        if entry[5]:
+            lock_asked.add(entry[0].upper())
     not_as_asked, locked = [], []
-    for part, (_, x, y, rotation, layer, lock) in zip(result["components"], found):
+    for name, (part, (_, x, y, rotation, layer, lock)) in last.items():
         differs = [k for k, v in (("x", x), ("y", y)) if not abs(part[k] - v) <= PLACED_TOLERANCE]
         if rotation != -1:
             turn = (part["rotation"] - rotation) % 360
@@ -4317,10 +4333,15 @@ def _placement_reply(result, asked):
             differs.append("locked")
         if differs:
             not_as_asked.append(dict(part, differs=differs))
-        if lock is None and part["locked"]:
+        if lock is None and part["locked"] and name not in lock_asked:
             locked.append(part["designator"])
     out = {k: v for k, v in result.items() if k != "components"}
     out["not_as_asked"] = not_as_asked
+    spelt = {a[0].upper(): a[0] for a in asked}
+    twice = [spelt[name] for name, n in Counter(a[0].upper() for a in asked).items() if n > 1]
+    if twice:
+        out["given_twice"] = twice
+        out["placed_count"] = len(last)
     if locked:
         out["locked"] = locked
     return out
@@ -4334,8 +4355,7 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
     The batch form of set_component_position: prefer it for more than one
     component. The whole batch is one undo step.
 
-    Coordinate conventions: x/y are in mils relative to the board origin;
-    rotation is in degrees counterclockwise.
+    x/y are mils from the board origin, rotation degrees CCW.
 
     Args:
         placements (list): One dict per component:
@@ -4366,7 +4386,8 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
     Returns:
         str: JSON: placed_count, missing_designators, not_as_asked (only the
              parts read back not as asked, with "differs") and, if any,
-             locked (locked parts not asked to be)
+             locked (locked parts not asked to be), given_twice (the last
+             entry holds)
     """
     logger.info(f"Placing {len(placements)} components")
 
@@ -8860,8 +8881,8 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = None
             With a filter, matching_count counts the matching violations;
             listed_by_rule those listed.
         max_violations (int): How many to list. Not given: 200 with a
-            filter; without, a rule's three furthest past its limit, and
-            found_by_rule counts all. violation_count counts every one
+            filter; without, a rule's three furthest past its limit. A cut
+            list has found_by_rule. violation_count counts every one
             found; "complete": false says Altium stopped at its limit
             (500 unless the board sets another); there may be more.
         keep_report (bool): Keep the report Altium wrote (default False:
@@ -8998,9 +9019,10 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
     for v in out.get("violations", []):
         v.update(drc.measurement(v.get("description", "")))
     fetched_violations = out.get("violations", [])
+    candidates = fetched_violations     # those the list is cut from
     if check.filtered:
         fetched = out.get("violations", [])
-        picked = [v for v in fetched if drc.matches(v, rules, check.nets, check.area)]
+        picked = candidates = [v for v in fetched if drc.matches(v, rules, check.nets, check.area)]
         out["matching_count"] = len(picked)
         most = drc.LIST_FILTERED if check.max_violations is None else check.max_violations
         out["violations"] = picked[:max(0, most)]
@@ -9017,25 +9039,31 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
             + ". get_pcb_rules lists the board's rules.")
         if len(unknown) == len(rules):
             out["matching_count"] = None
-    found = {}
     if check.cut:
-        listed, found = drc.worst_by_rule(fetched_violations)
-        if len(listed) == len(fetched_violations):
-            found = {}      # none left out: the list stays as Altium gave it
+        worst = drc.worst_by_rule(fetched_violations)
+        if len(worst) < len(fetched_violations):   # else the list stays as Altium gave it
+            out["violations"] = worst
+    elif not check.filtered and check.max_violations is not None:
+        out["violations"] = fetched_violations[:max(0, check.max_violations)]
+    listed = out.get("violations", [])
+    out["listed_by_rule"] = drc.count_by_rule(listed)
+    # Whenever violations are left out, each rule's count, so none goes unnamed
+    unseen = out.get("violation_count", 0) > len(fetched_violations)
+    if len(listed) < len(candidates) or (unseen and not check.filtered):
+        out["found_by_rule"] = drc.count_by_rule(candidates)
+        if check.cut:
+            note = (f"Not all are listed: at most {drc.LIST_PER_RULE} of a rule, those furthest past its limit; "
+                    "found_by_rule counts each rule's. rules=[<its name>] lists a rule's violations, up to "
+                    f"max_violations ({drc.LIST_FILTERED} if not given).")
         else:
-            out["violations"] = listed
-    by_rule = {}
-    for v in out.get("violations", []):
-        by_rule[v.get("rule", "")] = by_rule.get(v.get("rule", ""), 0) + 1
-    out["listed_by_rule"] = by_rule
-    if found:
-        out["found_by_rule"] = found
-        out["list_note"] = (f"Not all are listed: at most {drc.LIST_PER_RULE} of a rule, those furthest past its "
-                            "limit; found_by_rule counts them all. rules=[<its name>] lists a rule's "
-                            f"violations, up to max_violations ({drc.LIST_FILTERED} if not given).")
-        if out.get("violation_count", 0) > len(fetched_violations):
-            out["list_note"] += (f" Only the first {len(fetched_violations)} of {out['violation_count']} "
-                                 "were looked at and counted by rule.")
+            note = (f"The list is cut: {len(listed)} of {len(candidates)}{' matching' if check.filtered else ''} "
+                    "violations are listed; found_by_rule counts each rule's.")
+        if unseen:
+            note += (f" Only the first {len(fetched_violations)} of {out['violation_count']} were looked at "
+                     "and counted by rule, so a rule may have more.")
+        if parsed is not None and parsed["stopped"]:
+            note += " Altium stopped at its limit: a count is of what it found, not a rule's total."
+        out["list_note"] = note
     if parsed is not None:
         out["report"] = {"path": str(report),
                          **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations))}

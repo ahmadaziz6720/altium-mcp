@@ -635,15 +635,47 @@ class RunDrcReplyTest(unittest.TestCase):
     def test_asked_for_the_list_is_whole(self):
         self.found = self.MANY
         for kw, listed in (({"max_violations": 200}, {"Gap": 40, "Fat": 30, "Open": 2}),
-                           ({"max_violations": 50}, {"Gap": 40, "Fat": 10}),
-                           ({"max_violations": 0}, {}),
-                           ({"rules": ["Gap"]}, {"Gap": 40}),
-                           ({"rules": ["Gap"], "max_violations": 5}, {"Gap": 5})):
+                           ({"rules": ["Gap"]}, {"Gap": 40})):
             with self.subTest(**kw):
                 out = self.run_plain(**kw)
                 self.assertEqual(out["listed_by_rule"], listed)
                 self.assertNotIn("found_by_rule", out)
                 self.assertNotIn("list_note", out)
+
+    def test_a_list_cut_by_max_violations_counts_each_rule(self):
+        # A167: five of 72 listed, and the other rules went unnamed
+        self.found = self.MANY
+        every = {"Gap": 40, "Fat": 30, "Open": 2}
+        for kw, listed, found in (({"max_violations": 5}, {"Gap": 5}, every),
+                                  ({"max_violations": 50}, {"Gap": 40, "Fat": 10}, every),
+                                  ({"max_violations": 0}, {}, every),
+                                  ({"rules": ["Gap", "Open"], "max_violations": 5}, {"Gap": 5},
+                                   {"Gap": 40, "Open": 2})):
+            with self.subTest(**kw):
+                out = self.run_plain(**kw)
+                self.assertEqual(out["listed_by_rule"], listed)
+                self.assertEqual(out.get("found_by_rule"), found, out)
+                self.assertIn("list is cut", out["list_note"])
+                self.assertNotIn("Only the first", out["list_note"])
+
+    def test_a_late_reply_cut_by_max_violations_counts_too(self):
+        self.found, self.left = self.MANY, self.OTHER
+        asyncio.run(main.run_drc(None, board_path=str(self.board), max_violations=5))
+        out = self.answer("Yes", up=[self.OTHER])["reply"]
+        self.assertEqual(len(out["violations"]), 5)
+        self.assertEqual(out.get("found_by_rule"), {"Gap": 40, "Fat": 30, "Open": 2}, out)
+
+    def test_counts_of_a_stopped_check_are_not_a_rules_total(self):
+        self.found = self.MANY
+
+        def write():
+            self.report.write_text(REPORT.replace(
+                "\n\n", "\n\nERROR : More than 72 violations detected, DRC was stopped\n\n", 1))
+            self.report.with_suffix(".html").write_text("page")
+        self.write_report = write
+        for kw in ({}, {"max_violations": 5}):
+            with self.subTest(**kw):
+                self.assertIn("not a rule's total", self.run_plain(**kw).get("list_note", ""))
 
     def test_nothing_cut_says_nothing(self):
         out = self.run_plain()
@@ -653,7 +685,11 @@ class RunDrcReplyTest(unittest.TestCase):
 
     def test_counts_of_a_part_of_the_violations_say_so(self):
         self.found, self.count = self.MANY, 6000
-        self.assertIn("first 72 of 6000", self.run_plain().get("list_note", ""))
+        for kw in ({}, {"max_violations": 5}, {"max_violations": 200}):
+            with self.subTest(**kw):
+                note = self.run_plain(**kw).get("list_note", "")
+                self.assertIn("first 72 of 6000", note)
+                self.assertNotIn("counts them all", note)
 
     def start(self, message=None, **kw):
         self.left = message
@@ -936,12 +972,13 @@ class ViolationTest(unittest.TestCase):
     def test_measurement_with_both_units(self):
         # A163: Altium writes a value close to its limit in both units
         for text, want in (
-                ("Clearance Constraint: (0.3043mm (11.9808mil) < 0.3048mm (12mil)) Between Pad", (11.98, 12.0, "<")),
+                ("Clearance Constraint: (0.3043mm (11.9808mil) < 0.3048mm (12mil)) Between Pad", (11.981, 12.0, "<")),
+                ("Clearance Constraint: (0.2504mm (9.86mil) < 0.254mm (10mil)) Between Pad", (9.86, 10.0, "<")),
                 ("Clearance Constraint: (11.9808mil (0.3043mm) < 12mil (0.3048mm)) Between Pad", (11.981, 12.0, "<")),
-                ("Clearance Constraint: (0.3043mm (11.9808mil) < 12mil) Between Pad", (11.98, 12.0, "<")),
+                ("Clearance Constraint: (0.3043mm (11.9808mil) < 12mil) Between Pad", (11.981, 12.0, "<")),
                 ("Hole Size Constraint: (2.0004mm (78.756mil) > 2mm) Via", (78.756, 78.74, ">")),
                 ("Width Constraint: Track (9mm,44.2mm) on SIG Actual Width = 0.3043mm (11.9808mil), "
-                 "Target Width = 0.3048mm (12mil)", (11.98, 12.0, "<"))):
+                 "Target Width = 0.3048mm (12mil)", (11.981, 12.0, "<"))):
             with self.subTest(text):
                 m = drc.measurement(text)
                 self.assertEqual((m.get("actual_mils"), m.get("limit_mils"), m.get("comparison")), want)

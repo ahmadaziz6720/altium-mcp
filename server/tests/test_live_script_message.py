@@ -211,6 +211,57 @@ class ScriptMessageTest(_ScriptMessageCase):
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)
+class KeptResultTest(_ScriptMessageCase):
+    """The result of a script whose message was answered in Altium outlives a
+    next call that Altium did not start while the script held it (A169)."""
+
+    def left_holding(self, loops):
+        """A script past its message, which then holds Altium for a while;
+        the file its result goes to."""
+        out, took = self.run_script(asking("one") + f"for I9 := 1 to {loops} do I8 := I9 mod 7;\n" + ANSWER)
+        self.check_left_open(out, took)
+        hwnd = message_windows()[0][0]
+        win32gui.PostMessage(hwnd, WM_CLOSE, 0, 0)
+        end = time.monotonic() + 5
+        while win32gui.IsWindow(hwnd) and time.monotonic() < end:
+            time.sleep(0.05)
+        self.assertEqual(message_windows(), [])
+        script = Path(out["run_file"])
+        return script.with_name(script.stem + "_result.txt")
+
+    def check_kept(self, result, took):
+        self.assertFalse(result.exists(), f"the script ended before the next call did, {took:.0f} s")
+        running = tool(main.answer_altium_message(None))
+        end = time.monotonic() + 90
+        while not result.exists():
+            self.assertLess(time.monotonic(), end, "the script did not end")
+            time.sleep(0.5)
+        time.sleep(3)       # a launch still queued in Altium runs now
+        over = tool(main.answer_altium_message(None))
+        self.assertEqual((over.get("command"), (over.get("reply") or {}).get("result")),
+                         ("run_altium_script", "answer 2"), over)     # the message's close box: mrCancel
+        self.assertNotIn("reply", running)
+        self.assertIn("'run_altium_script', which waited on one", running["note"])
+
+    def test_a_bridge_command_that_did_not_start(self):
+        result = self.left_holding(75000000)
+        start = time.monotonic()
+        out = asyncio.run(main.altium_bridge.execute_command("list_open_documents", {}))
+        self.assertIn("Altium did not start the command (not executed)", out.get("error", ""), out)
+        self.check_kept(result, time.monotonic() - start)
+        self.check_free()
+
+    def test_a_script_that_did_not_start_never_runs_later(self):
+        result = self.left_holding(50000000)
+        out, took = self.run_script("ResultText := 'second';", 4)
+        self.assertIn("Altium never started the script", out.get("error", ""), out)
+        self.check_kept(result, took)
+        second = Path(out["run_file"])
+        self.assertFalse(second.with_name(second.stem + "_log.txt").exists(), "it ran after all")
+        self.check_free()
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
 class LoneOkTest(_ScriptMessageCase):
     """What is still answered for the script, as before A32."""
 

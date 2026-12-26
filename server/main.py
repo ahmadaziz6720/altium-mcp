@@ -599,8 +599,13 @@ class AltiumBridge:
         # request_id, mutating, hwnd of the message it waits on (None once
         # that is not known), finish (execute_command's) and answered, the
         # (message, caption) pairs answered for it since. For a script of
-        # run_altium_script (A32) run is its _ScriptRun, and no request_id
+        # run_altium_script (A32) run is its _ScriptRun, and no request_id.
+        # Dropped once another command has started in Altium, not before
+        # (A169); reply is its reply, once a next request had to clear it
+        # from the response file
         self._waiting: Optional[Dict[str, Any]] = None
+        # The request_id of the last request written
+        self._request_id: Optional[str] = None
         # execute_command's finish, for the one command running (under the
         # command lock)
         self._finish = None
@@ -741,6 +746,15 @@ class AltiumBridge:
         if self.waiting_run() is not None:
             self._waiting = None
 
+    def kept_unfinished(self, but: "_ScriptRun") -> bool:
+        """Whether a call left waiting on a message, other than the run but,
+        has neither replied nor stopped, as far as was seen: it may still
+        hold Altium, and a box that comes up may be its own."""
+        w = self._waiting
+        if w is None or w.get("run") is but:
+            return False
+        return not w["run"].over if w.get("run") is not None else self._waiting_reply() is None
+
     def _waiting_reply(self) -> Optional[dict]:
         """The reply of the command left waiting on a message, once it is in;
         {} for a script that is over, whose result _finished reads."""
@@ -749,6 +763,8 @@ class AltiumBridge:
             return None
         if w.get("run") is not None:
             return {} if w["run"].ended(w["hwnd"]) else None
+        if w.get("reply") is not None:
+            return w["reply"]
         try:
             text = read_altium_text(RESPONSE_FILE)
         except OSError:
@@ -802,6 +818,10 @@ class AltiumBridge:
                                f"(reply).")
             elif not found:
                 out["note"] = "No Altium message is open."
+                if w is not None:
+                    out["note"] += (f" '{w['command']}', which waited on one, has given no reply yet: it is "
+                                    f"still running, or it stopped without one. List again to read its "
+                                    f"reply, until another call runs in Altium.")
             return out
 
         try:
@@ -844,6 +864,9 @@ class AltiumBridge:
         if m is None:
             for f in found:
                 f.picture = await asyncio.to_thread(_message_picture, f)
+            if not found and self._waiting is not None:
+                why += (f" '{self._waiting['command']}' had waited on one: call with no button to read "
+                        f"its reply.")
             return failed({"success": False, "error": why, "altium_messages": [f.as_dict() for f in found]})
         m.picture = await asyncio.to_thread(_message_picture, m)  # the record of what was answered
         caption = altium_messages.matching_button(m, button)
@@ -1077,15 +1100,40 @@ class AltiumBridge:
         route["taken_s"] = round(time.monotonic() - t0, 3) if started else None
         return started
 
-    @staticmethod
-    async def _wait_for_start(timeout: float) -> bool:
-        """The bridge script deletes request.json as soon as it has read it."""
+    def _request_taken(self) -> bool:
+        """The bridge script deletes request.json as soon as it has read it.
+        A reply counts too, but not one to an earlier request: a command left
+        waiting on a message may give its own while this one waits (A169)."""
+        if not REQUEST_FILE.exists():
+            return True
+        try:
+            reply = json.loads(read_altium_text(RESPONSE_FILE), strict=False)
+        except (OSError, ValueError):
+            return False
+        return isinstance(reply, dict) and reply.get("request_id") in (None, self._request_id)
+
+    async def _wait_for_start(self, timeout: float) -> bool:
         start = time.time()
         while time.time() - start < timeout:
-            if not REQUEST_FILE.exists() or RESPONSE_FILE.exists():
+            if self._request_taken():
                 return True
             await asyncio.sleep(0.25)
-        return not REQUEST_FILE.exists() or RESPONSE_FILE.exists()
+        return self._request_taken()
+
+    @staticmethod
+    def _withdraw_request() -> bool:
+        """Take back a request Altium has not taken: True once request.json
+        was deleted here, so a launch Altium runs later finds nothing to do;
+        False when the script has it (gone already, or held open)."""
+        for _ in range(5):
+            try:
+                REQUEST_FILE.unlink()
+                return True
+            except FileNotFoundError:
+                return False
+            except OSError:
+                time.sleep(0.05)
+        return False
 
     @staticmethod
     async def _read_response_text() -> str:
@@ -1104,10 +1152,18 @@ class AltiumBridge:
                                       handled=None, picked_up: Optional[asyncio.Event] = None) -> Dict[str, Any]:
         """Run one command with the locks held. picked_up, if given, is set
         once the bridge script has picked the request up."""
+        written = started = False
         try:
             problem = altium_limit_problem(command)
             if problem:
                 return {"success": False, "error": f"Not running '{command}': {problem}"}
+
+            # The reply of a command left waiting on a message is read before
+            # it is cleared as a leftover: this command may never start (A169)
+            kept = self._waiting
+            if kept is not None and kept.get("run") is None and RESPONSE_FILE.exists():
+                await self._read_response_text()  # it may still be being written
+                kept["reply"] = self._waiting_reply()
 
             # Holding the exchange lock, any reply or progress mark still
             # here is left over from a command that timed out. A late writer
@@ -1120,16 +1176,14 @@ class AltiumBridge:
 
             # The script echoes request_id so a late reply to an earlier,
             # timed-out command is never mistaken for this command's result
-            request_id = uuid.uuid4().hex[:12]
-            # A reply of a command left waiting on a message is dropped from
-            # here on (the leftover above), so there is none to read any more
-            self._waiting = None
+            request_id = self._request_id = uuid.uuid4().hex[:12]
             with open(REQUEST_FILE, "w") as f:
                 json.dump({
                     "command": command,
                     "request_id": request_id,
                     **params  # Include parameters directly in the main JSON object
                 }, f, indent=2)
+            written = True
 
             logger.info(f"Wrote request file for command: {command} (request_id={request_id})")
 
@@ -1138,7 +1192,7 @@ class AltiumBridge:
                 logger.info("Altium is not running - launching it, allowing time for startup")
 
             started = await self._hand_over(command, cold_start)
-            if started is None:
+            if started is None and self._withdraw_request():
                 return {"success": False, "error": "Failed to run Altium script"}
 
             # A running Altium picks the request up within seconds. If it does
@@ -1147,7 +1201,7 @@ class AltiumBridge:
             # first launch cannot run it twice. Any other script is left alone:
             # it may be one the user is running or debugging.
             recovered = False
-            if not started and STUCK_MARKER.exists():
+            if started is False and STUCK_MARKER.exists():
                 logger.warning(f"Altium did not pick up the request within {START_TIMEOUT}s "
                                f"and a script of ours is stuck - attempting recovery")
                 await self.stop_script_debugger()
@@ -1157,11 +1211,8 @@ class AltiumBridge:
                     await self.run_altium_script()
                 started = await self._wait_for_start(START_TIMEOUT)
 
-            if not started:
-                try:
-                    REQUEST_FILE.unlink()  # a launch Altium runs later must find nothing to do
-                except OSError:
-                    pass
+            # One that cannot be taken back was taken in this very moment: it runs
+            if not started and self._withdraw_request():
                 # Each refused launch left an OK-only "Another script executing
                 # now" box in Altium: do not leave it in front of the user
                 _dismiss_altium_dialogs(message_boxes_only=True)
@@ -1176,6 +1227,9 @@ class AltiumBridge:
                         "error": f"Altium did not start the command (not executed). {why} Check "
                                  f"the Altium window for an open dialog or a running or paused "
                                  f"script, then retry."}
+            started = True
+            # Only now is a call left waiting on a message dropped (A169)
+            self._waiting = None
             _clear_script_stuck()
             if picked_up is not None:
                 picked_up.set()
@@ -1294,7 +1348,12 @@ class AltiumBridge:
                     "raw_response": response_text[:500]  # Include part of the raw response for diagnosis
                 }
         
-        except Exception as e:
+        except (Exception, asyncio.CancelledError) as e:
+            # A request nobody waits for any more is not to run later
+            if written and not started and not self._withdraw_request():
+                self._waiting = None  # taken: it runs, and writes over the reply
+            if isinstance(e, asyncio.CancelledError):
+                raise
             logger.error(f"Error executing command: {e}")
             return {"success": False, "error": str(e)}
     
@@ -2340,6 +2399,7 @@ class _ScriptRun:
         self.error_dialog: Optional[sandbox.Dialog] = None
         self.answered = False   # a box that held the script was closed or left to be answered
         self.died = False
+        self.withdrawn = False  # its launch was taken back: it never ran
         # Altium answers while such a script runs, as it does once one is dead
         self.pumps = "processmessages" in built.text.lower()
 
@@ -2348,6 +2408,23 @@ class _ScriptRun:
         """The script gave its result, or Altium's error box or an access
         violation stopped it."""
         return self.error_dialog is not None or self.died or self.files.result.exists()
+
+    @property
+    def started(self) -> bool:
+        return self.files.log.exists() or self.files.result.exists()
+
+    async def withdraw(self):
+        """Take back the launch of a script Altium has not started. Held by
+        another script, Altium keeps the launch and runs the file once it is
+        free, with nobody watching (A169): the file is left with nothing to
+        do. withdrawn is then True, unless the script started after all."""
+        try:
+            self.files.script.write_text("procedure Run;\nbegin\nend;\n", encoding="ascii")
+        except OSError as e:
+            logger.warning(f"Could not take the script's launch back: {e}")
+            return
+        await asyncio.sleep(1)  # one Altium read just before has logged its start by now
+        self.withdrawn = not self.started
 
     def ended(self, waited_on: Optional[int]) -> bool:
         """Whether the run, left waiting on the message waited_on, is over
@@ -2413,6 +2490,12 @@ class _ScriptRun:
                 # "Continue execution?" dialog
                 if d.is_script_error or (d.cls == "TMessageForm" and d.title == "Error"
                                          and not self.files.log.exists()):
+                    if not self.started and altium_bridge.kept_unfinished(self):
+                        # Of the call that still holds Altium, not of this one
+                        m = next((m for m in altium_messages.find() if m.hwnd == d.hwnd), None)
+                        if m is None:
+                            continue
+                        return await self._leave(m)
                     self.note_error(d)
                     sandbox.answer_dialog(d)
                     return None
@@ -2444,6 +2527,8 @@ class _ScriptRun:
         logger.warning(f"Leaving an Altium message a script waits on open: {m.describe()}")
         m.picture = await asyncio.to_thread(_message_picture, m)
         self.files.hold()
+        if self.started:
+            _clear_script_stuck()   # Altium ran it: a next call has nothing to stop but this script
         self.answered = True    # by the time wait goes on
         return m
 
@@ -2482,7 +2567,7 @@ class _ScriptRun:
     async def result(self) -> dict:
         """The tool's result, once wait gave no message: the script's own
         result or error, Altium recovered where the script stopped in it."""
-        if not self.over:
+        if not self.over and not altium_bridge.kept_unfinished(self):
             box = self._error_box()
             if box is not None:
                 self.note_error(box)
@@ -2648,7 +2733,9 @@ class _ScriptRun:
             "success": False,
             "error": f"no result after {self.timeout} s: Altium never started the script",
             "diagnosis": "Altium may be busy, showing a dialog, or running or debugging a script of "
-                         "the user's own. Nothing was stopped.",
+                         "the user's own. Nothing was stopped. "
+                         + ("The launch was taken back: the script will not run later." if self.withdrawn else
+                            "Altium may still run the script later."),
             "steps": steps, **report}
 
 
@@ -2888,6 +2975,12 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
                 "error": "not run: Altium is showing a script error dialog from a script the MCP "
                          "did not start. Answer or close it in Altium, then retry.",
                 "executor_wedged": False}, indent=2)
+        kept = altium_bridge.waiting_run()
+        if kept is not None and not kept.over and kept.ended(altium_bridge._waiting["hwnd"]):
+            # Its box is answered now, and this script may yet not run: keep its error
+            box = kept._error_box()
+            if box is not None:
+                kept.note_error(box)
         report["recovered_before_run"] = await asyncio.to_thread(sb.recover)
         if report["recovered_before_run"]["recovered"]:
             _clear_script_stuck()
@@ -2920,12 +3013,20 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
         built = sb.write(files, script, guard_seconds, snap_paths)
     except Exception as e:
         return json.dumps({"success": False, "error": f"could not write the run file: {e}"})
-    altium_bridge.drop_waiting_run()
     sb.launch(files)
     report["run_file"] = str(files.script)
 
     run = _ScriptRun(sb, files, built, report, snap_dir, guard_seconds, timeout_seconds)
     left = await run.wait(timeout_seconds)
+    if not run.started and not run.over and (left is None or altium_bridge._waiting is not None):
+        await run.withdraw()
+        if run.withdrawn and left is not None:
+            # A message that is not this script's, met while a call is kept
+            del report["run_file"]
+            return json.dumps({**altium_messages.refusal("run_altium_script", [left]),
+                               "executor_wedged": False, **report}, indent=2)
+    if run.started:
+        altium_bridge.drop_waiting_run()
     if left is not None:
         altium_bridge.keep_waiting(run, left)
         return json.dumps(run.left_open(left), indent=2)

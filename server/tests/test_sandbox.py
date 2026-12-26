@@ -802,6 +802,60 @@ class ScriptMessageTest(unittest.TestCase):
         self.assertTrue(self.run_script(_FakeAltium())["success"])
         self.assertNotIn("reply", self.answer(altium))
 
+    def kept(self):
+        """A script whose message was answered in Altium, still running."""
+        altium = _FakeAltium(self.box(1), result=None, free=False)
+        self.run_script(altium)
+        altium.gone("by hand")
+        return altium
+
+    def test_a_run_that_never_started_drops_nothing_and_never_runs(self):
+        # A169: Altium held by the first script keeps the launch for later
+        first = self.kept()
+        second = _FakeAltium(steps="", result=None, free=False)
+        out = self.run_script(second, 1)
+        self.assertIn("Altium never started the script", out["error"])
+        self.assertIn("will not run later", out["diagnosis"])
+        self.assertNotIn("I1 := 1", second.files.script.read_text(encoding="ascii"))
+        listed = self.answer(first)
+        self.assertIn("'run_altium_script', which waited on one", listed["note"])
+        first.files.result.write_text("late", encoding="utf-8")
+        self.assertEqual(self.answer(first)["reply"]["result"], "late")
+
+    def test_the_kept_scripts_next_box_is_not_the_new_runs(self):
+        # Its next message, its error box, and an access violation's box
+        for box in (self.box(2, "Again"), self.box(2, "X2", ["OK", "Cancel"], text=self.ERROR),
+                    self.box(2, *self.CRASH)):
+            with self.subTest(box.title):
+                first = self.kept()
+                second = _FakeAltium(box, steps="", result=None, free=False)
+                out = self.run_script(second, 5)
+                self.assertTrue(out["error"].startswith("Not run: 'run_altium_script'"), out)
+                self.assertIn(f"'{box.title}'", out["error"])
+                self.assertNotIn("run_file", out)
+                self.assertNotIn("I1 := 1", second.files.script.read_text(encoding="ascii"))
+                self.assertEqual((second.answers, self.recovered), ([], []))
+                first.files.result.write_text("late", encoding="utf-8")
+                self.assertEqual(self.answer(first)["reply"]["result"], "late")
+
+    def test_the_kept_scripts_error_outlives_a_run_that_answers_its_box(self):
+        first = self.kept()
+        box = self.box(2, "X2", ["OK", "Cancel"], text=self.ERROR)
+        second = _FakeAltium(box, steps="", result=None, free=False)
+        second.files = first.files      # its box is up before the call
+        with self.mock.patch.object(sandbox.Sandbox, "recover",
+                                    lambda sb: second.gone("closed") or {"recovered": True, "attempts": 1}):
+            self.assertIn("never started", self.run_script(second, 1)["error"])
+        said = self.answer(second)
+        self.assertEqual(said["reply"]["altium_message"], self.ERROR, said)
+
+    def test_a_run_that_did_not_compile_drops_nothing(self):
+        first = self.kept()
+        first.files.result.write_text("late", encoding="utf-8")
+        out = self.run_script(_FakeAltium(self.box(2, *self.CRASH), steps="", result=None))
+        self.assertEqual(out["error"], "compile error", out)
+        self.assertEqual(self.answer(first)["reply"]["result"], "late")
+
     CRASH = ("Error", ["OK"], "TMessageForm")
 
     def test_a_script_dead_after_its_box_ends_the_call(self):

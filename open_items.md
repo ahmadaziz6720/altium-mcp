@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A169 to A171.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146, A170, A171.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -442,8 +442,8 @@ the plan words them:
 - [x] Group 1: check (session id: 0ed914bd-a50d-4a2b-866f-7471deecd7d9; started 2026-12-26 22:10, 1.7 GB free, pid 18592;
   launcher and output `%LOCALAPPDATA%\altium-mcp\checks\check_20261226-220559.ps1`, `.out.txt`),
   its outcome sorted (`cd363bb`; 128k tokens, 2 min); ended by itself in 8 min, 117 turns: six held, three new points
-- [x] A168: committed (started 2026-12-26 22:20; 161k tokens, 18 min, 44 calls; A171 filed)
-- [ ] A169: committed
+- [x] A168: committed `2b3848c` (started 2026-12-26 22:20; 161k tokens, 18 min, 44 calls; A171 filed)
+- [x] A169: committed (started 2026-12-26 22:39; 217k tokens, 24 min, 45 calls, Altium restarted after)
 - [ ] A170: committed
 - [ ] Group 1 again (2): tests and release (build: ), no check: their own tests are the proof
 - [ ] The report
@@ -2224,22 +2224,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A169 - A waiting script's result is lost to a next command that Altium never started - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
-point 5, beside A32 (d) (closed). A script's message was answered in Altium, not by the tool,
-and the script then held Altium for 30 s. `list_open_documents`, sent in the first second of the
-hold, came back after 22 s with "Altium did not start the command (not executed)". When the
-script had ended, `answer_altium_message` said only "No Altium message is open": neither the
-script's result nor a word that there had been one. By the code the waiting run is dropped when
-the next request is written, before it is known whether Altium takes it. Cost: the script ran to
-its end and its result or error is read by no one, so the user does not know what it did, and
-running it again may do it twice.
-
-Decided 2026-12-26 by the run, not the owner: taken into this run; the waiting run is dropped
-only once another command has started in Altium, because a command that did not run put nothing
-in its place.
-
 ### A170 - `build_schematic` leaves a `.SchLib` it opened itself marked modified, unchanged, and does not say so - OPEN 2026-12-26
 
 Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
@@ -2620,3 +2604,58 @@ places in `pcb_utils.pas` and `silk_autoplacer.pas` also read `Rule.Enabled`, so
 disabled rule for an enabled one, and `Rule.Enabled := False` on the temporary query rule does
 not set the checkbox. Setting `Enabled` False by script left a clearance rule checked and did
 not survive a save.
+
+### A169 - A waiting script's result is lost to a next command that Altium never started - BUILT 2026-12-26, proof: its own tests, in the next build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
+point 5, beside A32 (d) (closed). A script's message was answered in Altium, not by the tool,
+and the script then held Altium for 30 s. `list_open_documents`, sent in the first second of the
+hold, came back after 22 s with "Altium did not start the command (not executed)". When the
+script had ended, `answer_altium_message` said only "No Altium message is open": neither the
+script's result nor a word that there had been one. By the code the waiting run is dropped when
+the next request is written, before it is known whether Altium takes it. Cost: the script ran to
+its end and its result or error is read by no one, so the user does not know what it did, and
+running it again may do it twice.
+
+Decided 2026-12-26 by the run, not the owner: taken into this run; the waiting run is dropped
+only once another command has started in Altium, because a command that did not run put nothing
+in its place.
+
+Built 2026-12-26. Cause: the kept call was dropped as the next request was written (a bridge
+command) or its script launched (`run_altium_script`), before either had started. Of the same
+class, found by reading, in the offline tests on the old code and in the live run:
+- a kept bridge command's reply already in was deleted with the leftovers of the next request,
+  and one that came in while the next command waited to start was taken for that command's start;
+- the next script took the kept script's next message or error box for its own ("query compiler
+  error");
+- a script told "Altium never started the script" did run, unwatched, once the kept one ended:
+  Altium had queued its launch;
+- a request left on disk by a failed launch or a cancelled call could be run later.
+
+Fix (`main.py`): the kept call is dropped once `request.json` was taken, or the next script
+logged its start. The kept reply is read before the response file is cleared, and a reply to
+another request is no start. "Not executed" is said only once `request.json` was taken back; one
+already gone has started. A script that never started has its run file emptied, so its queued
+launch does nothing, and the result says so. A box that comes up before the new script started,
+while the kept call is unfinished, is left to that call and the new one is refused. A compile
+error drops nothing, as nothing ran. With no message open, `answer_altium_message` names the kept
+call: still running, or stopped without a reply. No tool description changed.
+
+Decided 2026-12-26 by the run, not the owner:
+- a script launch Altium did not take within the timeout is taken back, not left queued, because
+  "never started" was untrue once it ran, and a second try would then do its work twice;
+- a cancelled call's request is taken back too, when Altium has not taken it, for the same reason;
+- a script left waiting on a message clears the mark of an earlier stuck script, because it
+  proves Altium free of it, and the recovery of a next call would stop the waiting script.
+
+A script that stopped with no result and no box left is still listed as "still running, or it
+stopped without one": from the listing the two are not told apart.
+
+Test: `KeptResultTest` in `test_live_script_message.py`, new, two tests: a script holds Altium
+after its message was answered by Win32; `list_open_documents`, then a second script, come back
+as not started. Before: both `(None, None) != ('run_altium_script', 'answer 2')`, "No Altium
+message is open." After: 2/2, and the second script never ran. `ScriptMessageTest` 7/7,
+`LoneOkTest` and `ErrorBoxAfterAnswerTest` 5/5, `test_live_windows.AnswerTest` 4/4, the launch
+path of `test_live_resident` 1/1, `test_live_script_wedge` 1/1. Offline 1178/1178 in 62 modules
+(10 new, in `test_altium_messages` and `test_sandbox`). `DeadScriptTest` was not run again. Fixed
+in the commit that moves it here.

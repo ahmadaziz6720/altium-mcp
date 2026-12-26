@@ -342,5 +342,185 @@ class AfterAnswerTest(unittest.TestCase):
         self.assertIn("changing the design", out["note"])
 
 
+class KeptCallTest(unittest.TestCase):
+    """A169: a call left waiting on a message, answered in Altium since, stays
+    readable whatever way a next command ends without having run in Altium, and
+    is dropped once one has started. Altium is faked by its files."""
+
+    KINDS = ("command", "script")
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        import main
+        self.main, self.bridge = main, main.altium_bridge
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.addCleanup(setattr, self.bridge, "_waiting", None)
+        self.request, self.response = self.dir / "request.json", self.dir / "response.json"
+
+        async def nothing(*args, **kw):
+            return None
+
+        async def acquired(timeout):
+            return True
+        self.launch = lambda: True
+        for target, name, value in (
+                (main, "REQUEST_FILE", self.request), (main, "RESPONSE_FILE", self.response),
+                (main, "PROGRESS_FILE", self.dir / "progress"), (main, "STUCK_MARKER", self.dir / "stuck"),
+                (main, "START_TIMEOUT", 0.4), (main, "RESIDENT_TAKE_TIMEOUT", 0.1),
+                (main, "altium_limit_problem", lambda command=None: None),
+                (main, "_dismiss_altium_dialogs", lambda message_boxes_only=False: []),
+                (main, "_message_picture", lambda m: "p.png"),
+                (main.foreground, "ForegroundGuard", lambda f: mock.MagicMock()),
+                (main.sandbox, "altium_hung", lambda: False), (am, "find", lambda handled=None: []),
+                (am, "_is_window", lambda hwnd: False),
+                (self.bridge, "_exchange_lock", mock.Mock(acquire=acquired, release=lambda: None)),
+                (self.bridge, "ensure_paths", nothing), (self.bridge, "_altium_running", lambda: True),
+                (self.bridge, "_route", lambda running: ("launch", "a test")),
+                (self.bridge, "resident", mock.Mock(taken=lambda: False, reclaim=lambda: True)),
+                (self.bridge, "last_route", None), (self.bridge, "run_altium_script", self.launched),
+                (self.bridge, "stop_script_debugger", nothing), (main.subprocess, "Popen", mock.Mock())):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    async def launched(self):
+        return self.launch()
+
+    def keep(self, kind):
+        """A call kept as its message was gone; end() has it end."""
+        for f in self.dir.iterdir():
+            f.unlink()
+        self.launch = lambda: True
+        if kind == "command":
+            self.bridge._waiting = {"command": "kept", "request_id": "ab", "mutating": False, "hwnd": 1,
+                                    "finish": None, "answered": []}
+            self.end = lambda: self.reply("ab")
+            return
+        ended = []
+
+        async def result():
+            return {"success": True, "result": "of ab"}
+        run = mock.Mock(ended=lambda hwnd: bool(ended), result=result)
+        self.bridge._waiting = {"command": "kept", "run": run, "mutating": False, "hwnd": 1, "answered": []}
+        self.end = lambda: ended.append(1)
+
+    def reply(self, rid):
+        import json
+        self.response.write_text(json.dumps({"success": True, "request_id": rid, "result": f"of {rid}"}))
+
+    def take(self):
+        """What the bridge script does with a request."""
+        import json
+        rid = json.loads(self.request.read_text())["request_id"]
+        self.request.unlink()
+        self.reply(rid)
+        return True
+
+    def call(self):
+        import asyncio
+        return asyncio.run(self.bridge.execute_command("next", {}))
+
+    def listed(self):
+        import asyncio
+        return asyncio.run(self.bridge.answer_message())
+
+    def assert_kept(self, ended=False):
+        if not ended:
+            out = self.listed()
+            self.assertNotIn("reply", out)
+            self.assertIn("'kept', which waited on one, has given no reply yet", out["note"])
+            self.end()
+        out = self.listed()
+        self.assertEqual((out.get("command"), (out.get("reply") or {}).get("result")), ("kept", "of ab"), out)
+        self.assertEqual(self.listed()["note"], "No Altium message is open.")
+
+    def not_run(self):
+        """Each way a command ends without having run: (name, the patch that
+        makes it so, what it says)."""
+        def fail(*args):
+            raise OSError("no")
+        choices = message(title="Confirm", buttons=["&Yes", "&No"])
+        patch = mock.patch.object
+        return (
+            ("never picked up", mock.patch.dict({}), "(not executed)"),
+            ("resident and launch", patch(self.bridge, "_route", lambda r: ("resident", "a test")), "(not executed)"),
+            ("resident not started", patch(self.bridge, "_route", lambda r: ("start", "a test")), "(not executed)"),
+            ("no launch", patch(self, "launch", lambda: False), "Failed to run"),
+            ("a route that fails", patch(self.bridge, "_route", fail), "no"),
+            ("hung", patch(self.main.sandbox, "altium_hung", lambda: True), "not responding"),
+            ("over a limit", patch(self.main, "altium_limit_problem", lambda command=None: "full"), "full"),
+            ("behind a message", patch(am, "find", lambda handled=None: [choices]), "Not run: 'next'"))
+
+    def test_kept_after_each_way_a_command_did_not_run(self):
+        for kind in self.KINDS:
+            for ended in (False, True):
+                for i in range(len(self.not_run())):
+                    self.keep(kind)
+                    name, way, says = self.not_run()[i]
+                    with self.subTest(name, kind=kind, ended=ended):
+                        if ended:
+                            self.end()
+                        with way:
+                            out = self.call()
+                        self.assertIn(says, out["error"], out)
+                        self.assertFalse(self.request.exists(), "a later launch would run the command")
+                        self.assert_kept(ended)
+
+    def test_the_kept_reply_coming_in_does_not_start_the_next_command(self):
+        for rid in ("ab", "one given up on"):
+            with self.subTest(rid):
+                self.keep("command")
+                self.launch = lambda: self.reply(rid) or True
+                self.assertIn("(not executed)", self.call()["error"])
+                if rid == "ab":
+                    self.assert_kept(ended=True)
+
+    def test_a_cancelled_call_does_not_run_later(self):
+        import asyncio
+
+        async def cancelled():
+            task = asyncio.ensure_future(self.bridge.execute_command("next", {}))
+            while not self.request.exists():
+                await asyncio.sleep(0.01)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        for kind in self.KINDS:
+            with self.subTest(kind):
+                self.keep(kind)
+                asyncio.run(cancelled())
+                self.assertFalse(self.request.exists())
+                self.assert_kept()
+
+    def test_dropped_once_a_command_started(self):
+        for kind in self.KINDS:
+            with self.subTest(kind):
+                self.keep(kind)
+                self.end()
+                self.launch = self.take
+                self.assertTrue(self.call()["success"])
+                self.assertIsNone(self.bridge._waiting)
+                self.assertEqual(self.listed()["note"], "No Altium message is open.")
+
+    def test_a_request_taken_at_the_last_moment_has_started(self):
+        # Gone between the last look and taking it back: it runs
+        self.keep("script")
+        with mock.patch.object(self.bridge, "_request_taken", lambda: self.take() and False
+                               if self.request.exists() else False):
+            out = self.call()
+        self.assertTrue(out["success"], out)
+        self.assertIsNone(self.bridge._waiting)
+
+    def test_a_button_with_no_message_open_points_to_the_reply(self):
+        import asyncio
+        self.keep("command")
+        out = asyncio.run(self.bridge.answer_message("Yes"))
+        self.assertIn("'kept' had waited on one", out["error"])
+        self.assert_kept()
+
+
 if __name__ == "__main__":
     unittest.main()

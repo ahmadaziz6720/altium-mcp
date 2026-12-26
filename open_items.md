@@ -475,28 +475,11 @@ The run keeps no timer.
 
 ### Where the run stands
 
-Blocked 2026-12-26 18:17, inside "Group 2: tests and release": Altium's X2 is at 2.7 GB, over
-the 2.5 GB at which it is restarted (*How it runs*), and it does not fall by itself. The restart
-is barred, as at the stop of 14:00: one of the owner's projects is still marked modified
-(*Lessons*, `new_board()`), which the opening answer excepts. The owner closes that project
-without saving, or saves it with the two test boards taken off its list. Every item step is
-committed, none pushed since `806d438`. To go on:
-
-1. `modflag.py` lists nothing (from `server/`, in the venv; in
-   `%LOCALAPPDATA%\altium-mcp\checks`), then `restart_altium.ps1 -Tag r1226-3` there. The two
-   documents with no path still open, a `PCB3` and a `Schlib1`, are the tests' own.
-2. The live classes left, one leg per call by `live_leg.ps1 -Name <log> -Tests <classes>` there
-   (it reads the memory before, refuses past the limits, and lists the modified documents
-   after): `test_live_drc` (`LiveDrcTest` in two calls, one for each other class),
-   `test_live_unrouted`, `test_live_set_layer_stackup`, `test_live_replace_component`,
-   `test_live_region_kind`, `test_live_replace_wires`, `test_live_layer_stackup`.
-3. The release; then the check. Offline need not run again unless the code changes.
-
-Done in this step: offline 1,129/1,129; the listing 230,889 characters (231,177 after group 1);
-live, `test_live_new_board` 1/1 after its setUp was repaired (be9ec8d; 92k tokens, 3 min, 19
-calls, Sonnet), failing on the old helper, so the tests that call `new_board()` may run;
-`LiveDrcTest.test_a_stopped_check_names_the_rules_without_a_line` 1/1, `test_live_layout` 3/3,
-`test_live_outjob_writer` 1/1 (it took X2 from 2,472 to 2,727 MB).
+Not blocked. The stops of 2026-12-26 14:00 and 18:17 were one: Altium was over its memory limit
+and a project of the owner's was marked modified. The owner saved that project and closed Altium
+(18:33). It was started again and the live classes left were run. For the report: the saved
+project still lists one of the two test boards, a file that is not on disk. It is the owner's
+project, so the run leaves it.
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
@@ -524,7 +507,13 @@ calls, Sonnet), failing on the old helper, so the tests that call `new_board()` 
 - [x] A39 and A43: committed e0b611d; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
 - [x] A160 and A163: committed e2913fc; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
 - [x] A159 (the description), A161, A107 (the property's case) and A162: committed 08e4334; 192k tokens, 6 min, 33 calls (Sonnet); offline only, its live tests with the group's; the helper a commit before it
-- [ ] Group 2: tests and release (build: ), started 2026-12-26 18:12
+- [ ] Group 2: tests and release (build: ), started 2026-12-26 18:12;
+  offline 1129/1129; live 69/69, one leg per call (`test_live_drc` 25, `test_live_replace_wires`
+  14, `test_live_unrouted` 11, `test_live_region_kind`, `test_live_replace_component` and
+  `test_live_set_layer_stackup` 4 each, `test_live_layout` 3, `test_live_layer_stackup` 2,
+  `test_live_new_board` and `test_live_outjob_writer` 1 each), no document marked modified by the legs after the restart;
+  the listing 231,177 to 230,889 characters; `test_live_new_board`'s setUp repaired first
+  (be9ec8d; 92k tokens, 3 min, 19 calls, Sonnet), failing on the old helper
 - [ ] Group 2: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2868,7 +2857,7 @@ Test before (offline, old code): "'Mid Layer 1 to 30' not found in [{'id': 16777
 the preset: `write_outjob` 5686 to 3737 characters (an edit 4883 to 2934),
 `get_outjob_settings` 4588 to 2639, a 4-layer set 2911 to 1431. The live modules
 `test_live_outjob_writer` and `test_live_set_layer_stackup`, their asserts changed to
-match, are still to be run (no Altium in this step). Fixed in the commit that moves it
+match, ran with the group's tests: 1/1 and 4/4. Fixed in the commit that moves it
 here.
 
 ### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - BUILT 2026-12-26, proof: the scenario test of group 2's build
@@ -2947,7 +2936,7 @@ Test before (offline, old code): "None != ['Clearence']" on a finished check, "(
 `test_a_stopped_check_names_the_rules_without_a_line`, of (b) and of what is assumed above,
 failed on its first run in its own script ("Undeclared identifier: BoardIterator_Create"): it
 read the rules of the board in front, and there was none after a check that kept its report. It
-reads them by the board's path now, and is still to be run, before the release. Neither was run
+reads them by the board's path now, and passed with the group's tests, 1/1. Neither was run
 on the old code in Altium. Fixed in the commit that moves it here.
 
 ### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - BUILT 2026-12-26, proof: the scenario test of group 2's build
@@ -2994,8 +2983,8 @@ kind", not left out of `by_kind`, so that `by_kind` still adds up to `matched`. 
 is still not probed: the step ran without Altium.
 Test before (`tests.test_bridge_json`, the query faked): `AssertionError: {'track': 1,
 'object 0': 2} != {'track': 1, 'no object kind': 2}`. After: it passes; offline 1,129 OK.
-The live run is still to come, of (a) above all, whose script line has not been compiled:
-`tests.test_live_region_kind`, `test_query_objects_names_a_differential_pair`. Fixed in the
+Live, with the group's tests: `tests.test_live_region_kind` 4/4, its
+`test_query_objects_names_a_differential_pair` among them, for (a). Fixed in the
 commit that moves it here.
 
 ### A162 - `place_components` keeps a part's rotation when asked for a negative one - BUILT 2026-12-26, proof: the scenario test of group 2's build
@@ -3016,7 +3005,7 @@ Cause: the scripts turn a part only when `Rotation >= 0`, -1 being "not given". 
 "not given" value, 0, and its script already applies a negative angle: left as it was.
 Test before (`tests.test_small_replies`, the bridge faked): `AssertionError: Lists differ:
 [-90.0, 270.0, -450.0, 90.0, 0.0] != [270, 270, 270, 90, 0]`, and `[-90, 270, 90] !=
-[270, 270, 90]` for `set_component_position`. After: both pass; offline 1,129 OK. The live
-run is still to come: `tests.test_live_layout`, class `LivePlaceReplyTest`, which asked -90
-of a part and expected it unturned, and now expects 270. Fixed in the commit that moves it
+[270, 270, 90]` for `set_component_position`. After: both pass; offline 1,129 OK. Live,
+with the group's tests: `tests.test_live_layout` 3/3, class `LivePlaceReplyTest` among them,
+which asked -90 of a part and expected it unturned, and now expects 270. Fixed in the commit that moves it
 here.

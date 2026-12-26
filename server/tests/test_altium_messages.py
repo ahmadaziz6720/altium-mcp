@@ -3,6 +3,7 @@ presses, which it leaves, and what the call then says. No window is touched."""
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -107,6 +108,75 @@ class FailureTest(unittest.TestCase):
         self.assertTrue(out["error"].startswith("Not run"))
         self.assertIn("'Confirm'", out["error"])
         self.assertIn("Answer it with answer_altium_message", out["error"])
+
+
+class CloseLoneTest(unittest.TestCase):
+    """A33: messages already open when a call begins."""
+
+    def run_with(self, *stack, sticks=(), again=None):
+        """close_lone over stack (topmost first): (closed, left, the handles
+        pressed in order). A handle in sticks does not close; again(hwnd) is
+        the message a press brings up, or None."""
+        stack, pressed = list(stack), []
+
+        def press(m):
+            pressed.append(m.hwnd)
+            if m.hwnd in sticks:
+                return False
+            stack.remove(m)
+            new = again(m.hwnd) if again else None
+            if new is not None:
+                stack.insert(0, new)
+            return True
+
+        with mock.patch.object(am, "find", lambda handled=None: list(stack)), \
+                mock.patch.object(am, "press", press):
+            closed, left = am.close_lone(picture=lambda m: f"{m.hwnd}.png")
+        return closed, left, pressed
+
+    def test_nothing_open(self):
+        self.assertEqual(self.run_with(), ([], [], []))
+
+    def test_the_topmost_first_each_with_its_picture(self):
+        closed, left, pressed = self.run_with(message(hwnd=1), message(hwnd=2, title="Warning"))
+        self.assertEqual(pressed, [1, 2])
+        self.assertEqual([m.picture for m in closed], ["1.png", "2.png"])
+        self.assertEqual(left, [])
+        out = am.not_run("get_x", closed, left)
+        self.assertFalse(out["success"])
+        self.assertTrue(out["error"].startswith("Not run: 'get_x' met 2 messages already open"), out)
+        self.assertLess(out["error"].index("'Information'"), out["error"].index("'Warning'"))
+        self.assertTrue(out["error"].endswith("Call it again."), out)
+        self.assertEqual([m["picture"] for m in out["altium_messages"]], ["1.png", "2.png"])
+
+    def test_choices_open_too_and_nothing_is_pressed(self):
+        choice = message(hwnd=2, title="Confirm", buttons=["Yes", "No"])
+        for stack in ([message(hwnd=1), choice], [choice, message(hwnd=1)]):
+            closed, left, pressed = self.run_with(*stack)
+            self.assertEqual((closed, left, pressed), ([], [choice], []))
+            self.assertEqual(am.not_run("get_x", closed, left), am.refusal("get_x", left))
+
+    def test_a_message_with_choices_that_follows_is_left_and_named(self):
+        choice = message(hwnd=2, title="Confirm", buttons=["Yes", "No"])
+        closed, left, pressed = self.run_with(message(hwnd=1), again=lambda h: choice)
+        self.assertEqual((pressed, left), ([1], [choice]))
+        error = am.not_run("get_x", closed, left)["error"]
+        self.assertIn("'Information'", error)
+        self.assertIn("'Confirm'", error)
+        self.assertIn("Answer it with answer_altium_message", error)
+        self.assertNotIn("Call it again", error)
+
+    def test_one_that_does_not_close_is_pressed_once_and_said_open(self):
+        closed, left, pressed = self.run_with(message(hwnd=1), message(hwnd=2), sticks=[1])
+        self.assertEqual((closed, pressed), ([], [1]))
+        self.assertEqual([m.hwnd for m in left], [1, 2])
+        self.assertIn("still open after its only button was pressed", am.not_run("get_x", closed, left)["error"])
+
+    def test_one_that_comes_back_is_not_pressed_for_ever(self):
+        closed, left, pressed = self.run_with(message(hwnd=1), again=lambda h: message(hwnd=h + 1))
+        self.assertEqual(len(pressed), 1 + am.MAX_PRESSES)
+        self.assertEqual(len(left), 1)
+        self.assertIn("Still open: ", am.not_run("get_x", closed, left)["error"])
 
 
 class PicturesTest(unittest.TestCase):

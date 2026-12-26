@@ -199,7 +199,9 @@ class WatchedCommandTest(unittest.TestCase):
         bridge.stop_script_debugger = stop
         bridge.STOP_SETTLE = 0
         bridge.ABORT_GRACE = 0.2
-        with mock.patch.object(main.sandbox, "altium_hung", lambda: False):
+        # Altium's own windows are neither read nor pressed
+        with mock.patch.object(main.sandbox, "altium_hung", lambda: False), \
+                mock.patch.object(main.altium_messages, "find", lambda handled=None: []):
             response = asyncio.run(bridge.execute_command("query_objects", {}, watcher=watcher))
         return response, stops, bridge
 

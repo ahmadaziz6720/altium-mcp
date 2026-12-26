@@ -685,14 +685,9 @@ class AltiumBridge:
                 # is no reason to give up.
                 if await asyncio.to_thread(sandbox.altium_hung):
                     return {"success": False, "error": ALTIUM_HUNG_ERROR}
-                # A message that waits for an answer holds Altium: a launch
-                # now would only queue behind it until the start timeout
-                waiting = [m for m in await asyncio.to_thread(altium_messages.find, handled)
-                           if not m.safe_to_press]
-                if waiting:
-                    for m in waiting:
-                        m.picture = await asyncio.to_thread(_message_picture, m)
-                    return altium_messages.refusal(command, waiting)
+                refused = await self.not_run_behind_messages(command, handled)
+                if refused:
+                    return refused
                 # Altium activates itself on every script launch: keep the
                 # foreground, and with it the keyboard, where the user has it,
                 # unless a capture wants Altium in front
@@ -709,6 +704,23 @@ class AltiumBridge:
                 self._finish = None
                 self._exchange_lock.release()
         return _lift_failed_result(response)
+
+    @staticmethod
+    async def not_run_behind_messages(command: str, handled=None) -> Optional[dict]:
+        """None when no message is open in Altium, else why command is not
+        run. An open message holds Altium: a launch now would only queue
+        behind it until the start timeout, or be refused with a "busy" box
+        over it. Ones with a lone OK or Close are closed here (A33); one with
+        choices is left for the caller to answer. Needs no lock."""
+        if not await asyncio.to_thread(altium_messages.find, handled):
+            return None
+        with foreground.ForegroundGuard(_bring_to_front):
+            closed, left = await asyncio.to_thread(altium_messages.close_lone, handled, _message_picture)
+        if not closed and not left:
+            return None  # it went by itself
+        for m in closed:
+            logger.warning(f"Closed an Altium message open before '{command}': {m.describe()}")
+        return altium_messages.not_run(command, closed, left)
 
     def _waiting_reply(self) -> Optional[dict]:
         """The reply of the command left waiting on a message, once it is in."""

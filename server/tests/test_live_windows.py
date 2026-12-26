@@ -21,12 +21,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, tool
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, new_board, tool
 
 if LIVE:
     import foreground
     import main
     import sandbox
+    import win32gui
 
 
 # How long Altium may hold the foreground per call: the guard gives it back
@@ -288,6 +289,86 @@ class AnswerTest(_MessageCase):
             self.assertIn("not run", response.get("error", "").lower(), response)
             pictures.append(response["altium_messages"][0]["picture"])
         self.assertEqual(len(set(pictures)), 1, f"a new picture per refusal: {pictures}")
+
+
+def message_windows():
+    """Altium's visible message boxes, topmost first, as (handle, title), by
+    Win32 and not by the code under test."""
+    found = []
+
+    def top(hwnd, _):
+        if (win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) in ("TMessageForm", "#32770")
+                and sandbox._process_name(hwnd).lower() == "x2.exe"):
+            found.append((hwnd, win32gui.GetWindowText(hwnd)))
+
+    win32gui.EnumWindows(top, None)
+    return found
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class MessageOpenBeforeTest(_MessageCase):
+    """A33: a message with a lone OK already open when a call begins is
+    closed and named, the command not run, and the next call runs."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        cls.board = new_board()
+
+    @classmethod
+    def tearDownClass(cls):
+        close(cls.board)
+
+    def tearDown(self):
+        # By Win32, the topmost first: the one under it is disabled
+        for _ in range(10):
+            left = message_windows()
+            if not left:
+                break
+            win32gui.PostMessage(left[0][0], 0x0010, 0, 0)  # WM_CLOSE
+            time.sleep(0.5)
+        super().tearDown()
+
+    def launch(self, body, expect):
+        """Launch a script and leave it; wait until Altium shows expect boxes."""
+        sb = main._sandbox()
+        files = sb.new_run_files("Probe")
+        sb.write(files, body)
+        sb.launch(files)
+        end = time.monotonic() + 20
+        while len(message_windows()) < expect:
+            self.assertLess(time.monotonic(), end, f"Altium shows {message_windows()}")
+            time.sleep(0.2)
+        time.sleep(0.5)
+
+    def check_closed_named_and_free(self, titles):
+        start = time.monotonic()
+        out = tool(main.get_board_summary(None))
+        took = time.monotonic() - start
+        left = message_windows()
+        error = out.get("error", "")
+        self.assertEqual(left, [], f"left open after {took:.0f} s: {error}")
+        self.assertFalse(out.get("success"), out)
+        self.assertLess(took, 15, f"the call waited {took:.0f} s: {error}")
+        self.assertIn("Not run", error)
+        places = [error.find(f"'{t}'") for t in titles]
+        self.assertNotIn(-1, places, error)
+        self.assertEqual(places, sorted(places), f"not the topmost first: {error}")
+        self.assertEqual(error.count(".png"), len(titles), error)
+        self.assertIn("again", error)
+        again = tool(main.get_board_summary(None))
+        self.assertIn("pcb_path", again, again)
+
+    def test_a_lone_ok_is_closed_and_the_next_call_runs(self):
+        self.launch("MessageDlg('altium-mcp A33 live test', mtWarning, MkSet(mbOK), 0);", 1)
+        self.check_closed_named_and_free(["Warning"])
+
+    def test_the_busy_box_over_it_is_closed_first(self):
+        self.launch("MessageDlg('altium-mcp A33 live test', mtWarning, MkSet(mbOK), 0);", 1)
+        # Refused while the first script waits: Altium's busy box, over the message
+        self.launch("ResultText := 'not reached';", 2)
+        self.assertEqual([t for _, t in message_windows()], ["Information", "Warning"])
+        self.check_closed_named_and_free(["Information", "Warning"])
 
 
 if __name__ == "__main__":

@@ -12,7 +12,11 @@ reads Altium's top-level message windows while it waits:
   the call fails naming it, with what the command answered after it;
 - one with choices is left open for the user and the call fails at once
   naming it: no answer is safe to give for them;
-- a call made while such a message is still open is not run.
+- a call made while such a message is still open is not run;
+- one with a single OK or Close button already open when a call begins is
+  pressed, the topmost first (the "busy" box of a refused launch lies over
+  the message it met and holds it), and that call is not run either: it says
+  what was closed and asks to be made again (A33).
 
 The server never answers a message with choices itself; the caller does,
 with answer_altium_message (A29): it lists the open messages, presses the
@@ -48,6 +52,7 @@ BM_CLICK = 0x00F5
 # How a result tells the caller to answer a message the server leaves open
 HOW_TO_ANSWER = ("answer it with answer_altium_message (button = one of its buttons; with no "
                  "button it lists the open messages and their pictures) or in Altium")
+_ANSWER_FIRST = HOW_TO_ANSWER[0].upper() + HOW_TO_ANSWER[1:]
 
 
 def button_key(text: str) -> str:
@@ -94,8 +99,8 @@ def _class_name(hwnd: int) -> str:
 
 
 def find(handled: Optional[Callable[["Message"], bool]] = None) -> List[Message]:
-    """Altium's visible message windows, less the ones handled says a tool
-    answers itself."""
+    """Altium's visible message windows, the topmost first (EnumWindows'
+    order), less the ones handled says a tool answers itself."""
     from ctypes import wintypes
     user32 = ctypes.windll.user32
     proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -338,12 +343,57 @@ def failure(command: str, pressed: List[Message], left: Optional[Message],
     return out
 
 
+def close_lone(handled: Optional[Callable[["Message"], bool]] = None,
+               picture: Callable[[Message], Optional[str]] = lambda m: None
+               ) -> Tuple[List[Message], List[Message]]:
+    """Before a call runs: (the messages closed, the ones still open that
+    hold it). Each with a lone OK or Close is pressed, the topmost first and
+    pictured before; with a message with choices open nothing is pressed.
+    One that will not close ends it, as do MAX_PRESSES messages more than
+    were open at first. Blocking: run in a thread."""
+    closed: List[Message] = []
+    found = find(handled)
+    limit = len(found) + MAX_PRESSES
+    while found and all(m.safe_to_press for m in found) and len(closed) < limit:
+        found[0].picture = picture(found[0])
+        if not press(found[0]):
+            break
+        closed.append(found[0])
+        found = find(handled)
+    left = [m for m in found if not m.safe_to_press] or found
+    for m in left:
+        m.picture = picture(m)
+    return closed, left
+
+
+def not_run(command: str, closed: List[Message], left: List[Message]) -> dict:
+    """A call not run because messages were open in Altium before it: what
+    close_lone closed, and what it left."""
+    if not closed and not left[0].safe_to_press:
+        return refusal(command, left)
+    error = f"Not run: '{command}' met "
+    if closed:
+        one = len(closed) == 1
+        error += (f"{'a message' if one else f'{len(closed)} messages'} already open in Altium, now closed "
+                  f"with {'its' if one else 'their'} only button: " + "; ".join(m.describe() for m in closed) + ". ")
+    if not left:
+        error += "Call it again."
+    else:
+        shown = "; ".join(m.describe() for m in left)
+        if left[0].safe_to_press:
+            error += ("Still open: " if closed else
+                      "a message already open in Altium, still open after its only button was pressed: ")
+            error += f"{shown}. Close it in Altium, then retry."
+        else:
+            error += f"Then Altium showed a message that waits for an answer: {shown}. {_ANSWER_FIRST}, then retry."
+    return {"success": False, "error": error, "altium_messages": [m.as_dict() for m in closed + left]}
+
+
 def refusal(command: str, open_messages: List[Message]) -> dict:
     """A call not run because Altium is showing a message that waits for an
     answer: a script launched now would only queue behind it."""
     return {"success": False,
             "error": f"Not run: '{command}' would wait behind a message Altium is showing that waits "
                      f"for an answer: " + "; ".join(m.describe() for m in open_messages)
-                     + f". {HOW_TO_ANSWER[0].upper()}{HOW_TO_ANSWER[1:]} (it may be one the user "
-                       f"has open), then retry.",
+                     + f". {_ANSWER_FIRST} (it may be one the user has open), then retry.",
             "altium_messages": [m.as_dict() for m in open_messages]}

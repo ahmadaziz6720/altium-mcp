@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.**
+**Open: A11, A15, A31, A32, A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -414,8 +414,8 @@ the plan words them:
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] A164: committed (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
-- [ ] A33: committed
+- [x] A164: committed `69a615e` (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
+- [x] A33: committed (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
 - [ ] A32 (a) to (d): committed
 - [ ] A32 (e): the probe, then committed or left Open
 - [ ] A106 and A81: committed
@@ -950,27 +950,6 @@ and 3): the resident bridge's start kept Altium's main window in front about 1.5
 Checked 2026-12-05 after the update (R1), code: not met. The merge kept `ad25`'s
 `ForegroundGuard` (A84); upstream's guard (`foreground_guard.py`, not started on the fork)
 also does nothing when no window was in front at the start.
-
-### A33 - An OK-only message open before a bridge call is neither pressed nor named - OPEN 2026-11-14
-
-The
-check before the launch lets a lone OK through (leaving it to the watch), Altium refuses
-the launch as busy (a modal "Information" `TMessageForm` over the message), and the watch
-never runs, as it starts only once the command has started: `get_board_summary` ended after
-46 s with "Altium did not start the command (not executed). A script of ours was stuck in
-Altium's debugger…", two boxes left open. A click posted to the message did nothing while
-the busy box was over it; the busy box first, then the message, closed both. Local: before
-the launch, press a lone OK (the topmost box first) and say so, or refuse naming it, as for
-a message with choices; a live test with an OK message left open by a script. (2026-11-14,
-sixth entry, 7.) For the next run.
-
-Checked 2026-12-05 after the update (R1), code: not met. The merge brought no change to the
-launch: the OK-only Error and Information boxes are still closed only after a refused launch,
-and nothing is pressed or named before it.
-
-Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): a lone
-OK open before a call is closed, the topmost box first, the command is not run, and the error
-names the box and asks for the call again. Not taken: a refusal with the box left open.
 
 ### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
 
@@ -2760,3 +2739,53 @@ Test: `test_live_drc.py`,
 `(None, 0) != (['LiveHole'], None)`. After: it passes; `LiveDrcTest` 13/13,
 `LiveDrcProjectTest` 8/8, `LiveDrcRepourTest` 4/4; three new tests in `test_drc.py`; the
 offline tests 1140 in 61 modules, none failed. Fixed in the commit that moves it here.
+
+### A33 - An OK-only message open before a bridge call is neither pressed nor named - BUILT 2026-12-26, proof: the scenario test of its build
+
+The
+check before the launch lets a lone OK through (leaving it to the watch), Altium refuses
+the launch as busy (a modal "Information" `TMessageForm` over the message), and the watch
+never runs, as it starts only once the command has started: `get_board_summary` ended after
+46 s with "Altium did not start the command (not executed). A script of ours was stuck in
+Altium's debugger…", two boxes left open. A click posted to the message did nothing while
+the busy box was over it; the busy box first, then the message, closed both. Local: before
+the launch, press a lone OK (the topmost box first) and say so, or refuse naming it, as for
+a message with choices; a live test with an OK message left open by a script. (2026-11-14,
+sixth entry, 7.) For the next run.
+
+Checked 2026-12-05 after the update (R1), code: not met. The merge brought no change to the
+launch: the OK-only Error and Information boxes are still closed only after a refused launch,
+and nothing is pressed or named before it.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): a lone
+OK open before a call is closed, the topmost box first, the command is not run, and the error
+names the box and asks for the call again. Not taken: a refusal with the box left open.
+
+Reproduced 2026-12-26, live: a script's message with a lone OK left open, then
+`get_board_summary`: after 20 s "Altium did not start the command (not executed). Altium is not
+accepting script runs: ...", the message not named and still open.
+
+Cause: the check before the launch refused only for a message with choices; a lone OK was left to
+the watch, which starts once the command has.
+
+Fix: `AltiumBridge.not_run_behind_messages`, called by `execute_command` in place of that check
+(it needs no lock, so `run_altium_script` can call it too), closes by `altium_messages.close_lone`
+each open message with a lone OK or Close, the topmost first (`EnumWindows`' order: the busy box
+came before the message it lay over), each pictured before. The command is not run:
+"Not run: '<command>' met a message already open in Altium, now closed with its only button: ...
+Call it again.", with `altium_messages`. With a message with choices open the refusal is as
+before.
+
+Decided 2026-12-26 by the run, not the owner: with a message with choices open beside a lone OK
+nothing is pressed, because the refusal stays as it was. One with choices that comes up after a
+press is left open and named with what was closed, and a message that does not close, or comes
+back after each press (three more than were open at first), is named as still open, because the
+error must not ask for a call that would meet it again.
+
+Test: `test_live_windows.py`, `MessageOpenBeforeTest`, read by Win32: the lone message, and the
+busy box over it. Before (the lone message; the other was not run on the old code):
+`[(<handle>, 'Warning')] != [] : left open after 20 s: Failed to get board summary: Altium did
+not start the command (not executed) ...`. After: 2/2, no box left, the second call giving the
+board's summary; `MessageTest` 3/3, `AnswerTest` 4/4, `ForegroundTest` 2/2, `ResidentTest` 4/4;
+six new tests in `test_altium_messages.py`; the offline tests 1146 in 61 modules, none failed.
+Fixed in the commit that moves it here.

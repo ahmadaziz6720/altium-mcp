@@ -677,7 +677,7 @@ class AltiumBridge:
         lists the messages answered in between, each (message, caption).
 
         Altium takes the foreground for every command; it is given back to
-        whoever had it (foreground_guard.py) unless leave_altium_in_front.
+        whoever had it (foreground.py) unless leave_altium_in_front.
         """
         async with self._command_lock:
             problem = await self.ensure_paths()
@@ -2357,6 +2357,8 @@ def _dismiss_altium_dialogs(message_boxes_only: bool = False):
     user32.EnumWindows(cb, 0)
     for h, _, _ in found:
         user32.PostMessageW(h, 0x0010, 0, 0)
+    if found:
+        foreground.box_closed()
     return found
 
 
@@ -7376,7 +7378,7 @@ def _guard_foreground():
 
     Not started on this fork: foreground.ForegroundGuard (A22) is held around
     the whole call (execute_command, run_altium_script) and gives the
-    foreground back the moment Altium takes it, for as long as the call
+    foreground back as soon as Altium takes it, for as long as the call
     lasts. Its live test (test_live_windows: Altium in front under 50 ms
     during a call) failed with this guard alone, Altium in front 190 to 316 ms
     per sandbox run; two guards would give the same window back twice."""

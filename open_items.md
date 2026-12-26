@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A141, A144, A172.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A141, A144, A172.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -452,8 +452,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A171: committed (started 2026-12-27 00:42; 222k tokens, 33 min, 60 calls; 293202a)
 - [x] A145: committed (started 2026-12-27 01:16; Sonnet, 123k tokens, 9 min, 33 calls; 3e2b10b)
 - [x] A140: committed (started 2026-12-27 01:24; Sonnet, 113k tokens, 5 min, 19 calls; 4244521)
-- [x] A143 (b): committed (started 2026-12-27 01:30; Altium restarted at 2.5 GB, no file changed; Sonnet, 128k and, resumed, 147k tokens, 13 min, 53 calls)
-- [ ] A31: committed
+- [x] A143 (b): committed (started 2026-12-27 01:30; Altium restarted at 2.5 GB, no file changed; Sonnet, 128k and, resumed, 147k tokens, 13 min, 53 calls; 655732c)
+- [x] A31: committed (started 2026-12-27 01:45; 208k tokens, 31 min, 53 calls)
 - [ ] A141: probed, committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -819,43 +819,6 @@ Decided 2026-12-05 by the run, not the owner: (a) and (b) share one script that 
 integer form, not two, because both are the same coordinate arithmetic; (g)'s stand-in is a
 10 mil dot, an arc of radius 2.5 mil and width 5 mil, its size the recipe's arithmetic and
 not a measured result, because the item names the full-circle arc and no size.
-
-### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
-
-`ForegroundGuard`
-keeps nothing when `GetForegroundWindow` is 0 at the start, so for that whole call Altium
-is never sent back: in the scenario test of `build-20261114-225815` it took the foreground
-in the middle of a `run_altium_script` (its recovery's `-REditScript:Stop`) and kept it 4
-minutes, and every call after found Altium in front and left it there, by design. The 0
-came from the server's own path: a probe launch refused by a busy Altium raised its
-"Information" box, the guard gave the foreground back, then the box was closed and the
-foreground fell to no window (15 s, 15 s, 31 s). Also, a `run_altium_script` that closes one
-project and opens another left Altium in front about 3.4 s, 2.75 s of it with no foreground
-event (only a 20 ms poll saw it); the same open without the close, 7 ms. Local: keep the
-last window that was not Altium's (from the previous call) when the start reads 0, give it
-back once more after a box the server closes, and a poll beside the events while a call
-runs; a live test for each. (2026-11-14, sixth entry, 2 and 3.) For the next run.
-Met again in the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2 (a)
-and 3): the resident bridge's start kept Altium's main window in front about 1.5 s, and a
-`run_altium_script` closing one project and opening another 2.9 s (the closing script
-1.6 s), each with no foreground event, seen by the poll only.
-
-Checked 2026-12-05 after the update (R1), code: not met. The merge kept `ad25`'s
-`ForegroundGuard` (A84); upstream's guard (`foreground_guard.py`, not started on the fork)
-also does nothing when no window was in front at the start.
-
-Met again 2026-12-26 (the run of that date on messages and focus): `ForegroundTest` failed in
-each of its runs by the run's main session, Altium in front for 1.6 s and up to 2.8 s during a
-bridge read and 0.16 to 0.23 s during a script (limit 50 ms), the same on the commit before the
-run's first fix, whose server code is the release before. It passed 2 of 2 earlier the same day,
-and the resident's own case (`ResidentForegroundTest`) passed at the end. The cause was not
-looked for.
-
-Decided 2026-12-27 in the plan, not the owner: a probe of why the
-give-back came late or not at all on 2026-12-26 first, then the three parts named above, the poll
-giving the foreground back again while Altium still has it, because one event gives one try. A
-user who clicks Altium while a call runs is sent back, as now. Named by the owner for the run of
-2026-12-27.
 
 ### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
 
@@ -2741,3 +2704,78 @@ After: that class 3 of 3, `LiveScreenshotFitTest` 2 of 2, `test_live_screenshot_
 border finder was made to read a sheet whose top line Altium's Active Bar lies over and whose inner
 bottom line the title block takes over: without it `LiveScreenshotFitTest`, code untouched, failed
 2 of 2 on a whole sheet in this window layout. Fixed in the commit that moves it here.
+
+### A31 - A22's guard misses a call that starts with no window in front - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+
+`ForegroundGuard`
+keeps nothing when `GetForegroundWindow` is 0 at the start, so for that whole call Altium
+is never sent back: in the scenario test of `build-20261114-225815` it took the foreground
+in the middle of a `run_altium_script` (its recovery's `-REditScript:Stop`) and kept it 4
+minutes, and every call after found Altium in front and left it there, by design. The 0
+came from the server's own path: a probe launch refused by a busy Altium raised its
+"Information" box, the guard gave the foreground back, then the box was closed and the
+foreground fell to no window (15 s, 15 s, 31 s). Also, a `run_altium_script` that closes one
+project and opens another left Altium in front about 3.4 s, 2.75 s of it with no foreground
+event (only a 20 ms poll saw it); the same open without the close, 7 ms. Local: keep the
+last window that was not Altium's (from the previous call) when the start reads 0, give it
+back once more after a box the server closes, and a poll beside the events while a call
+runs; a live test for each. (2026-11-14, sixth entry, 2 and 3.) For the next run.
+Met again in the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2 (a)
+and 3): the resident bridge's start kept Altium's main window in front about 1.5 s, and a
+`run_altium_script` closing one project and opening another 2.9 s (the closing script
+1.6 s), each with no foreground event, seen by the poll only.
+
+Checked 2026-12-05 after the update (R1), code: not met. The merge kept `ad25`'s
+`ForegroundGuard` (A84); upstream's guard (`foreground_guard.py`, not started on the fork)
+also does nothing when no window was in front at the start.
+
+Met again 2026-12-26 (the run of that date on messages and focus): `ForegroundTest` failed in
+each of its runs by the run's main session, Altium in front for 1.6 s and up to 2.8 s during a
+bridge read and 0.16 to 0.23 s during a script (limit 50 ms), the same on the commit before the
+run's first fix, whose server code is the release before. It passed 2 of 2 earlier the same day,
+and the resident's own case (`ResidentForegroundTest`) passed at the end. The cause was not
+looked for.
+
+Decided 2026-12-27 in the plan, not the owner: a probe of why the
+give-back came late or not at all on 2026-12-26 first, then the three parts named above, the poll
+giving the foreground back again while Altium still has it, because one event gives one try. A
+user who clicks Altium while a call runs is sent back, as now. Named by the owner for the run of
+2026-12-27.
+
+Cause, probed 2026-12-27 (`GetForegroundWindow` read every 5 ms, each event and each give-back
+logged): the give-back was late, never refused and never taken back. (1) In some calls the hook
+told nothing while Altium's main window was in front (2.23 s of a resident start, 0.18 to 0.26 s of
+a script): the event came only once Altium's UI thread was free again. In the next call of the same
+kind it came in time, which is why the test passed and failed by turns. (2) A give-back moves the
+foreground in 2 to 6 ms, but its call returns only when Altium's UI thread takes the change, 0.15 to
+2.8 s later, and the guard, one thread, saw nothing meanwhile. (3) The test read a late event as
+Altium in front, after the foreground was back: part of its times were its own. A box of Altium's
+that the server closes over another leaves no window in front from about 10 ms after.
+
+Fix (`foreground.py`): a poll every 20 ms beside the events, both reading what is in front; each
+give-back in a thread of its own, and again while Altium still has the foreground; the last window
+kept from the call before for a call that starts with none in front, none after a call that found
+Altium in front; one more give-back when no window is in front within a second of a box the server
+closed (`foreground.box_closed`, called where `altium_messages.py`, `sandbox.py` and `main.py` close
+one). A window gone, hidden or minimized is not brought up. No tool or description changed.
+
+Decided 2026-12-27 by the run, not the owner: at most 10 give-backs in a row, 20 ms apart for the
+first four and then twice as long each time, a new row once another window kept the foreground
+0.2 s, and one or two more as the call ends, because a give-back Windows refuses, or that Altium
+undoes each time, would flash the windows for the whole call; the ten span about 1.3 s.
+Decided 2026-12-27 by the run, not the owner: a guard stands down for the rest of its call once a
+capture brings Altium up (`foreground_guard.altium_wanted`, which only upstream's guard heard),
+because a poll would fight the capture for the foreground; the capture gives it back itself.
+
+Tests before, on the old guard with the watch reading what is in front: "Altium had the foreground
+for 2234 ms during the call (1 time(s))" (three resident starts, new), 1106 ms (a call that starts
+with no window in front, new), and after a box the server closed no window in front (`0 != <the
+test window>`, new); `ForegroundTest` and a script that closes one project and opens another (new)
+passed in that run, by (1). After, the 50 ms limit unchanged, nobody typing (idle time read around
+each run): `ForegroundTest` 3 of 3 runs, `ProjectForegroundTest` 3 of 3, the resident's starts 3 of
+3 (nine starts), `NoWindowInFrontTest` 2 of 2; by the probe 0 to 16 ms in each of 11 calls, one of
+them with no event for 2.3 s.
+Also `MessageOpenBeforeTest` 2 of 2, `MessageTest` 3 of 3, `AnswerTest` 4 of 4, `ResidentTest` 4 of
+4, `test_live_screenshot_covered` 4 of 4, `test_live_script_message` 17 of 17, `LiveDrcRepourTest` 4
+of 4; offline (`test_foreground` rewritten, 25) 1210 tests in 63 modules, 0 failed. Fixed in the
+commit that moves it here.

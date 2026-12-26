@@ -140,13 +140,21 @@ class ResidentTest(_Case):
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)
-class ResidentForegroundTest(windows_tests.ForegroundTest if LIVE else unittest.TestCase):
+class ResidentForegroundTest(windows_tests._FrontCase if LIVE else unittest.TestCase):
     """A call the resident serves never brings Altium to the front, not
     even for the milliseconds A22's guard needs."""
 
-    # test_live_windows runs these
-    test_a_read_leaves_the_foreground_where_it_was = None
-    test_a_sandbox_script_leaves_the_foreground_where_it_was = None
+    def test_starting_the_resident_leaves_the_foreground_where_it_was(self):
+        """A31: Altium's main window was in front for 2.2 s of the start, with
+        no foreground event; some starts only, so three of them."""
+        for _ in range(3):
+            stop_all_residents()
+            self.in_front()
+            with windows_tests._Watch() as watch:
+                response, _ = call()
+            self.assertNotIn("did not start the command", str(response.get("error", "")))
+            self.assertEqual(main.altium_bridge.last_route["mode"], "start", main.altium_bridge.last_route)
+            self.check(watch)
 
     def test_a_served_call_never_takes_the_foreground(self):
         asyncio.run(main.altium_bridge.execute_command("get_pcb_layers", {}))  # started, if need be

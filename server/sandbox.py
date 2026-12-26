@@ -68,6 +68,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
+import foreground
 from altium_files import read_altium_text
 
 BODY_BEGIN = "// === BEGIN EXPERIMENT"
@@ -1591,6 +1592,7 @@ def answer_dialog(d: Dialog) -> None:
         user32.PostMessageW(d.hwnd, WM_COMMAND, IDCANCEL, 0)
     else:
         user32.PostMessageW(d.hwnd, WM_CLOSE, 0, 0)
+    foreground.box_closed()
 
 
 # One counter per server process: a Sandbox is created for every call, so a

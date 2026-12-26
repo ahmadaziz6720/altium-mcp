@@ -12,18 +12,21 @@ keep the foreground for the test to mean anything.
 import asyncio
 import ctypes
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, new_board, remove_folder,
-                               tool)
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, new_board, open_documents,
+                               open_project, remove_folder, tool)
 
 if LIVE:
+    import altium_messages
     import foreground
     import main
     import sandbox
@@ -37,24 +40,39 @@ MAX_ALTIUM_FRONT = 0.05
 
 
 class _Watch:
-    """Times, from foreground change events, how long Altium's windows were
-    in front while a call ran."""
+    """Times how long Altium's windows were in front while a call ran: what is
+    in front is read every 5 ms and at each foreground change event. The
+    window an event names is not taken for the one in front: Altium's main
+    window was in front for 2.2 s with no event, and an event can come once
+    the foreground has been given back (A31)."""
 
     def __init__(self):
         self.changes = []
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
 
-    def _on_change(self, hwnd, when):
-        self.changes.append((when, foreground.is_altium_window(hwnd)))
+    def _look(self, *event):
+        with self._lock:
+            front = ctypes.windll.user32.GetForegroundWindow() or 0
+            altium = bool(front) and foreground.is_altium_window(front)
+            if not self.changes or self.changes[-1][1] != altium:
+                self.changes.append((time.perf_counter(), altium))
+
+    def _run(self):
+        while not self._stop.is_set():
+            self._look()
+            time.sleep(0.005)
 
     def __enter__(self):
-        self._events = foreground.ForegroundEvents(self._on_change).__enter__()
-        if not self._events.hooked:
-            raise unittest.SkipTest("no foreground event hook")
-        self.start = time.perf_counter()
+        self._events = foreground.ForegroundEvents(self._look).__enter__()
+        self._poll = threading.Thread(target=self._run, daemon=True)
+        self._poll.start()
         return self
 
     def __exit__(self, *exc):
         self.end = time.perf_counter()
+        self._stop.set()
+        self._poll.join()
         self._events.__exit__(None, None, None)
 
     @property
@@ -74,10 +92,8 @@ class _Watch:
         return sum(1 for _, altium in self.changes if altium)
 
 
-@unittest.skipUnless(LIVE, SKIP_REASON)
-class ForegroundTest(unittest.TestCase):
-    """A22: a call must not take the foreground (and with it the keyboard)
-    from the window the user is working in."""
+class _FrontCase(unittest.TestCase):
+    """A test with a window of another process in front, as the user's."""
 
     def setUp(self):
         check_scripts_are_this_checkouts()
@@ -91,6 +107,9 @@ class ForegroundTest(unittest.TestCase):
              "r.mainloop()"],
             stdout=subprocess.PIPE, text=True)
         self.hwnd = int(self.window.stdout.readline())
+        self.in_front()
+
+    def in_front(self):
         for _ in range(10):
             main._bring_to_front(self.hwnd)
             time.sleep(0.1)
@@ -113,6 +132,12 @@ class ForegroundTest(unittest.TestCase):
                          f"after the call the foreground is {sandbox._window_text(front)!r} "
                          f"of {sandbox._process_name(front)}, not the test window")
 
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class ForegroundTest(_FrontCase):
+    """A22: a call must not take the foreground (and with it the keyboard)
+    from the window the user is working in."""
+
     def test_a_read_leaves_the_foreground_where_it_was(self):
         with _Watch() as watch:
             response = asyncio.run(main.altium_bridge.execute_command("get_pcb_layers", {}))
@@ -125,6 +150,38 @@ class ForegroundTest(unittest.TestCase):
             out = json.loads(asyncio.run(main.run_altium_script(None, "ResultText := 'ok';", 60)))
         self.assertTrue(out.get("success"), out)
         self.check(watch)
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class ProjectForegroundTest(_FrontCase):
+    """A31: a script that closes one project and opens another keeps Altium
+    busy after it took the foreground."""
+
+    EXAMPLE = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\SpiritLevel-SL1")
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        folder = Path(tempfile.mkdtemp(prefix="a31_"))
+        cls.addClassCleanup(remove_folder, folder)
+        cls.projects = []
+        for name in ("one", "two"):
+            shutil.copytree(cls.EXAMPLE, folder / name)
+            cls.projects.append(str(next((folder / name).glob("*.PrjPcb"))))
+        open_project(cls.projects[0])
+
+    def test_closing_one_project_and_opening_another(self):
+        for old, new in (self.projects, self.projects[::-1]):
+            self.in_front()
+            with _Watch() as watch:
+                out = json.loads(asyncio.run(main.run_altium_script(
+                    None, f"Obj1 := Client.GetDocumentByPath('{old}');\n"
+                          "Client.CloseDocument(Obj1);\n"
+                          f"Obj1 := GetWorkspace.DM_OpenProject('{new}', True);\n"
+                          "ResultText := Obj1.DM_ProjectFullPath;", 60)))
+            self.assertEqual(out.get("result", "").strip().lower(), new.lower(), out)
+            self.check(watch)
+            self.assertNotIn(old.lower(), [n.lower() for n in open_documents()])
 
 
 # A script in place of the bridge's: it takes the request as the bridge
@@ -305,6 +362,73 @@ def message_windows():
     return found
 
 
+def close_message_windows():
+    """By Win32, the topmost first: the one under it is disabled."""
+    for _ in range(10):
+        left = message_windows()
+        if not left:
+            break
+        win32gui.PostMessage(left[0][0], 0x0010, 0, 0)  # WM_CLOSE
+        time.sleep(0.5)
+
+
+def launch_message(case, body, expect):
+    """Launch a script and leave it; wait until Altium shows expect boxes."""
+    sb = main._sandbox()
+    files = sb.new_run_files("Probe")
+    sb.write(files, body)
+    sb.launch(files)
+    end = time.monotonic() + 20
+    while len(message_windows()) < expect:
+        case.assertLess(time.monotonic(), end, f"Altium shows {message_windows()}")
+        time.sleep(0.2)
+    time.sleep(0.5)
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class NoWindowInFrontTest(_FrontCase):
+    """A31: a box of Altium's, closed, leaves no window in front."""
+
+    def setUp(self):
+        if message_windows():
+            self.skipTest(f"Altium shows a message already: {message_windows()}")
+        self.addCleanup(main._sandbox().recover)
+        self.addCleanup(close_message_windows)
+        super().setUp()
+
+    def busy_box(self):
+        """The box of a launch refused while a script waits on its message,
+        over that message, with the test window in front."""
+        launch_message(self, "MessageDlg('altium-mcp A31 live test', mtWarning, MkSet(mbOK), 0);", 1)
+        launch_message(self, "ResultText := 'not reached';", 2)
+        self.in_front()
+        return message_windows()[0][0]
+
+    def test_the_foreground_comes_back_after_a_box_the_server_closed(self):
+        box = self.busy_box()
+        message = next(m for m in altium_messages.find() if m.hwnd == box)
+        with foreground.ForegroundGuard(main._bring_to_front):
+            self.assertTrue(altium_messages.press(message), "the box did not close")
+        self.assertEqual(ctypes.windll.user32.GetForegroundWindow() or 0, self.hwnd,
+                         "after the box was closed the test window is not in front")
+
+    def test_a_call_that_starts_with_no_window_in_front(self):
+        # The call before, which finds the test window in front
+        out = json.loads(asyncio.run(main.run_altium_script(None, "ResultText := 'ok';", 60)))
+        self.assertTrue(out.get("success"), out)
+        box = self.busy_box()
+        win32gui.PostMessage(box, 0x0010, 0, 0)  # WM_CLOSE: the message under it stays
+        time.sleep(0.5)
+        if ctypes.windll.user32.GetForegroundWindow():
+            self.skipTest("a window is in front")
+        # The call closes the message, and Altium comes to the front
+        with _Watch() as watch:
+            out = tool(main.get_board_summary(None))
+        self.assertIn("Not run", out.get("error", ""), out)
+        self.assertEqual(message_windows(), [])
+        self.check(watch)
+
+
 @unittest.skipUnless(LIVE, SKIP_REASON)
 class MessageOpenBeforeTest(_MessageCase):
     """A33: a message with a lone OK already open when a call begins is
@@ -320,26 +444,11 @@ class MessageOpenBeforeTest(_MessageCase):
         close(cls.board)
 
     def tearDown(self):
-        # By Win32, the topmost first: the one under it is disabled
-        for _ in range(10):
-            left = message_windows()
-            if not left:
-                break
-            win32gui.PostMessage(left[0][0], 0x0010, 0, 0)  # WM_CLOSE
-            time.sleep(0.5)
+        close_message_windows()
         super().tearDown()
 
     def launch(self, body, expect):
-        """Launch a script and leave it; wait until Altium shows expect boxes."""
-        sb = main._sandbox()
-        files = sb.new_run_files("Probe")
-        sb.write(files, body)
-        sb.launch(files)
-        end = time.monotonic() + 20
-        while len(message_windows()) < expect:
-            self.assertLess(time.monotonic(), end, f"Altium shows {message_windows()}")
-            time.sleep(0.2)
-        time.sleep(0.5)
+        launch_message(self, body, expect)
 
     def check_closed_named_and_free(self, titles):
         start = time.monotonic()

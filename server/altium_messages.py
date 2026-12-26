@@ -37,6 +37,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
+import foreground
 from sandbox import _process_name, _window_text
 
 # Altium's message boxes, Win32 dialogs (a MessageBox, a task dialog) and the
@@ -165,6 +166,7 @@ def press(m: Message, button: Optional[str] = None) -> bool:
     for attempt in range(20):
         time.sleep(0.1)
         if not (user32.IsWindow(m.hwnd) and user32.IsWindowVisible(m.hwnd)):
+            foreground.box_closed()
             return True
         if attempt == 9:
             if button:

@@ -3,7 +3,8 @@
   "default_branch": "main",
   "branches": [
     "ad25",
-    "fix-route-path-net-tracks"
+    "fix-route-path-net-tracks",
+    "fix-replace-component-wires"
   ],
   "identity": "Ahmad Aziz",
   "meaningful_extra": [

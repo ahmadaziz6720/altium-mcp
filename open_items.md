@@ -2212,6 +2212,12 @@ Checked 2026-12-05 after the update (R1), code: the merged `pcb_utils.pas` (merg
 walks `Board.LayerStack_V7`, `ad25`'s read, and adds upstream's `substack_count` and
 `thickness_without_soldermask_mils`, as the line above says. A2 stays as it stands.
 
+Decided 2026-12-26 by the owner: A2 goes upstream as a PR of its own, before A7 and A1. By a
+read of the code only, upstream 0.8.1 still takes each dielectric from
+`LayerObject.Dielectric` (its #113), so the PR changes that fix and names the case it misses:
+`test_new_board`, the copper layers only. To do first: run that live test on upstream 0.8.1,
+and the 16-layer example on the merged code, not run since 2026-12-01.
+
 ### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
 
 9.3k characters for 38 rules, the scope

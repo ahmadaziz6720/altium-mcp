@@ -4313,3 +4313,5 @@ project of two sheets; unrelated projects open, none marked modified before or a
 
 Not covered: the busy box lying over a message (A33); a real start-up and
 `altium_responding` null (A106); the memory refusal itself (A81).
+
+Sorted into A168 (1), new; A169 (5), new; A170 (9), new; usage in open_items.md's intro (10). Held: A164 (1); A33 (2); A32 (3, 4); A106 (6); A81 (7); A61 (8).

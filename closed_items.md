@@ -6768,6 +6768,471 @@ as the text now says.
 Decided 2026-12-26 by the owner: `check_placement` does not measure across layers. The
 description says what is measured, which was the fault.
 
+### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - CLOSED 2026-12-26
+
+Found in the run of 2026-12-26 while A160 was built, by reading, not yet in a run: one of
+Altium's example boards has an enabled Hole Size rule, no kept report of it (all of stopped
+checks) has a line for that kind, and its batch set (`RULESETTOCHECK` in the file) seems to lack
+it. With `rules` naming the kind, a finished check would give `matching_count` 0 and no line in
+the report, with nothing said. Cost: an unchecked rule is read as passed.
+
+Proposed: local; on a finished check, a name whose rules are enabled but have no line in the
+report gets a null count and is named as not checked by this DRC. First a live test: a hole
+size rule the board fails.
+
+Seen 2026-12-26 (findings 2026-12-26, the scenario test of build `0.8.1-20261226-185127`,
+point 8): two more kinds: a board's enabled silkscreen and mask sliver rules have no line in a
+finished check's report. The entry does not say that `rules` was given them.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of that date on messages and
+focus): taken, only with `rules` given. On a finished check a name whose rules are enabled but
+have no line in the report is named as not checked, with a null count; without `rules` the
+result stays as it is, because many enabled rules are of kinds no DRC reports.
+
+Reproduced 2026-12-26, live, on a copy of the Mini PC WiFi example with a hole size rule of
+max 5 mil added: the finished check gave 8 violations of other rules, no hole size line, and
+for that rule `matching_count` 0 with nothing said.
+
+Cause: `run_drc` compared a name in `rules` with the report only when the check had stopped
+(A95, A160); a finished one's 0 was taken as the result.
+
+Fix: `drc.not_checked`: on a finished check, a name whose enabled rules of the board all have
+no line in the report (the matching of A160's `not_in_report`, without the file's kind
+numbers) is in `rules_not_checked`, with a note; `matching_count` is null when every name is
+unchecked or unknown and nothing matched. A stopped check and a call without `rules` are as
+before. The tool's description names the new key.
+
+Decided 2026-12-26 by the run, not the owner: a violation found under an unchecked name is
+still counted and listed, the name named all the same, because it is on the board and the
+report's lines decide what was checked. A kind with at least one enabled rule that has a line
+is not named, and neither is a name whose rules are all disabled, because the item speaks of
+enabled rules with no line.
+
+Test: `test_live_drc.py`,
+`test_a_rule_the_batch_drc_does_not_check_is_not_given_as_clean`. Before:
+`(None, 0) != (['LiveHole'], None)`. After: it passes; `LiveDrcTest` 13/13,
+`LiveDrcProjectTest` 8/8, `LiveDrcRepourTest` 4/4; three new tests in `test_drc.py`; the
+offline tests 1140 in 61 modules, none failed. Fixed in `69a615e`,
+released in `build-20261226-220559`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-220559 (findings 2026-12-26, point
+1): with a hole size rule every via of the board fails (86 of 86, read by script), `rules`
+naming the kind gave `matching_count` null and the kind in `rules_not_checked` with its note;
+the rule's own name beside a checked kind gave 0 for the checked one and named the other; the
+checked kind alone gave 0 with nothing named; without `rules` the reply was as before. A kind
+whose rules are all disabled still reads as clean, as decided above: A168.
+
+### A33 - An OK-only message open before a bridge call is neither pressed nor named - CLOSED 2026-12-26
+
+The
+check before the launch lets a lone OK through (leaving it to the watch), Altium refuses
+the launch as busy (a modal "Information" `TMessageForm` over the message), and the watch
+never runs, as it starts only once the command has started: `get_board_summary` ended after
+46 s with "Altium did not start the command (not executed). A script of ours was stuck in
+Altium's debugger…", two boxes left open. A click posted to the message did nothing while
+the busy box was over it; the busy box first, then the message, closed both. Local: before
+the launch, press a lone OK (the topmost box first) and say so, or refuse naming it, as for
+a message with choices; a live test with an OK message left open by a script. (2026-11-14,
+sixth entry, 7.) For the next run.
+
+Checked 2026-12-05 after the update (R1), code: not met. The merge brought no change to the
+launch: the OK-only Error and Information boxes are still closed only after a refused launch,
+and nothing is pressed or named before it.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): a lone
+OK open before a call is closed, the topmost box first, the command is not run, and the error
+names the box and asks for the call again. Not taken: a refusal with the box left open.
+
+Reproduced 2026-12-26, live: a script's message with a lone OK left open, then
+`get_board_summary`: after 20 s "Altium did not start the command (not executed). Altium is not
+accepting script runs: ...", the message not named and still open.
+
+Cause: the check before the launch refused only for a message with choices; a lone OK was left to
+the watch, which starts once the command has.
+
+Fix: `AltiumBridge.not_run_behind_messages`, called by `execute_command` in place of that check
+(it needs no lock, so `run_altium_script` can call it too), closes by `altium_messages.close_lone`
+each open message with a lone OK or Close, the topmost first (`EnumWindows`' order: the busy box
+came before the message it lay over), each pictured before. The command is not run:
+"Not run: '<command>' met a message already open in Altium, now closed with its only button: ...
+Call it again.", with `altium_messages`. With a message with choices open the refusal is as
+before.
+
+Decided 2026-12-26 by the run, not the owner: with a message with choices open beside a lone OK
+nothing is pressed, because the refusal stays as it was. One with choices that comes up after a
+press is left open and named with what was closed, and a message that does not close, or comes
+back after each press (three more than were open at first), is named as still open, because the
+error must not ask for a call that would meet it again.
+
+Test: `test_live_windows.py`, `MessageOpenBeforeTest`, read by Win32: the lone message, and the
+busy box over it. Before (the lone message; the other was not run on the old code):
+`[(<handle>, 'Warning')] != [] : left open after 20 s: Failed to get board summary: Altium did
+not start the command (not executed) ...`. After: 2/2, no box left, the second call giving the
+board's summary; `MessageTest` 3/3, `AnswerTest` 4/4, `ForegroundTest` 2/2, `ResidentTest` 4/4;
+six new tests in `test_altium_messages.py`; the offline tests 1146 in 61 modules, none failed.
+Fixed in `326ed2a`, released in `build-20261226-220559`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-220559 (findings 2026-12-26, point
+2): an OK-only message left open by a script, then `get_board_summary`: not run, about 1 s, the
+message named with its picture as closed, the box gone (read by Win32), the second call
+answered. Two such messages: both closed and named in one refusal, and the script's result was
+still read. Not covered: the busy box lying over a message, which its live test covers
+(`test_the_busy_box_over_it_is_closed_first`).
+
+### A32 - `run_altium_script` answers Altium's messages its own way - CLOSED 2026-12-26
+
+A24's rule (a message
+with choices is left open and named, a call made while one is open is not run) does not
+reach `run_altium_script`: (a) a script's own `MessageDlg` with Yes and No is closed after
+6 s with `WM_CLOSE`, the script gets 2 (Cancel, not one of its buttons), and the call
+reports `success` true, only `dialogs_dismissed` 1 and a picture saying so; (b) a call
+made while such a message is open is launched anyway and closes it the same way, the
+earlier script running on with that answer, while the call itself reports "Altium never
+started the script: a script of ours was stuck and has been stopped", `recovered` true.
+Also (c), with a timeout shorter than a message's wait it returned after about 55 s "The
+debugger has been stopped, so it is no longer running", `executor_wedged` true, the message
+not named, while the script still waited on it and ran to its end once it was closed. Local:
+`run_altium_script` follows A24's watch and refusal (and A29's tool), and says a script
+waits on a message when it does. (2026-11-14, sixth entry, 5 and 6.) For the next run.
+Met again, unchanged, in the scenario test of `build-20261115-114630` (2026-11-15, first
+entry, 4): (c) as above, about 55 s, six busy boxes raised by its probes, the message left
+open. Also (d) (same entry, 6): `answer_altium_message` on the message such a script left
+open gave `outcome` "no_command_waiting", its note guessing a script of the user's own; it
+was this server's, its call already ended with "no result", and the script's own answer
+is read by no one. The note could say so when the window is a `run_altium_script`'s.
+
+(e) 2026-11-30 (findings 2026-11-30, "two fabrication panels", point 1), build
+`0.7.0-20261115-172812`: a script stopped by Altium's "Access violation ... in module
+'ScriptingSystem.DLL'" dialog (A100 (i)), twice; the tool answered the dialog within seconds
+but returned only at its 120 s timeout ("no result after 120 s"), the step log naming the
+last `SandboxLog`. Not reported as success.
+
+(f) A dialog of Altium's query compiler reported as the script's error: findings 2026-12-01 ("a mistaken
+ECO undone", point 2; "a rule's scope tested", point 1, which corrects the first), build `0.7.0-20261115-172812`. A
+script that only opened a board gave `run-time error` ") expected at Line:2, Char:86. Continue
+execution?", location "sandbox template", line 2, an undo group closed: the dialog was the
+query compiler on a rule scope holding `(HoleSize > 2mm)`, compiled when the board loads. The
+first session took it for a doubled quote in its own script. With the scope in mil the board
+opened without it. Not reported as success, but pointing at the sandbox. Proposed by the
+entry: the result names a query-compiler dialog (its text holds no line of the caller's) as
+such. Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
+merged, still answers every Altium dialog after 6 s, (a) to (e) as above; it now saves each as
+a picture first (`dialog_snapshots`), which names it to a caller who opens the picture. (f):
+a query-compiler box is a `#32770` holding "Continue execution?", so it is taken as the
+script's error, and a line outside the script is given as "sandbox template"
+(`map_error_line`), as the entry found.
+
+Met again 2026-12-05 (findings 2026-12-05, point 7), the scenario test of build
+`0.8.0-20261205-114339`, (c): a Yes/No `MessageDlg` with `timeout_seconds=4` took about 58 s,
+"The debugger has been stopped, so it is no longer running", `executor_wedged` true,
+`recovered` false, the message still open. Workaround that held: `get_altium_windows` listed
+"Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived on and
+the next script ran (A112's planned recovery, by hand).
+
+(f) DONE 2026-12-06, held in the scenario test (its Held line below; BUILT 2026-12-06, Run
+2026-12-01, group 8); (a) to (e) stay Open. Cause: the query compiler's error box is the same `#32770` "... Continue execution?"
+a script error raises, so the watch takes it as the script's, and `map_error_line` gives its
+"Line:N, Char:C", which count in the query, as a place in the run file: line 2 is the
+template's `//` line, so "sandbox template", with the diagnosis that the statement there
+failed. Seen on AD25, against the entry: `(HoleSize > <n>mil)` raised the same box, and a
+number with no unit compiled; a rule added by script with such a scope raised the box at the
+add already (A113 found the add silent for an unknown keyword, not for this syntax error).
+Fix: `map_error_line` names a position at no code of the run file (a blank or comment line,
+past the line's end, or past the file) `where` "Altium's query compiler, on a rule scope of
+the board, not this script", with no line; `run_altium_script` then reports `error` "query
+compiler error", Altium's text in `altium_message`, and a diagnosis to fix the scope, not
+the script, the board perhaps open. No tool description changed. Test before
+(`test_live_query_compiler_dialog`, new: a copy of an example board given a rule whose saved
+scope is made `(HoleSize > <n>mm)` in the file, a fresh `<n>` each run, a script that only
+opens it, Altium read by Win32, a probe and a script on the board): failed, `run-time
+error`, ") expected at Line:2, Char:56. Continue execution?", `where` "sandbox template",
+line 2. After: 1/1; offline 1009/1009 (`test_sandbox` one new case, the template case moved
+to a code line). Decided 2026-12-06 by the run, not the owner: a position at no code of the
+run file is the query compiler's and `error` says so, a position on a code line of the
+template stays "sandbox template", because only a query's position can fall where no Pascal
+is, and "run-time error" with the script's diagnosis sent the caller to their script. Fixed
+in `3930e82`, released in `build-20261206-133918`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build),
+point 2: (f) held, done: on a copy of an example board given a hole-size rule whose saved
+scope was made `(HoleSize > <n>mm)` in the file, a script that only opened it gave `error`
+"query compiler error", `altium_message` ") expected at Line:2, Char:56. Continue
+execution?", `location.where` "Altium's query compiler, on a rule scope of the board, not
+this script", recovered at the first attempt. On two copies of a small 2-layer board given
+the same kind of scope the open raised no box at all (Altium did not compile that scope at
+load there; a script read the bad scope on the board). `dialogs_dismissed` read 0 while the
+box was answered: A137. `run_drc` meeting the same box: A138. (a) to (e) stay Open.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus), for (a)
+to (d): a message with choices is left open until it is answered, as for the other tools, and
+the call names it; a call made meanwhile is refused; `answer_altium_message` gives the script's
+result. Known cost: a script that got through because its message was closed by itself now
+stops there. Not taken: closed by itself and reported as failed. (e): a probe first, whether an
+Altium that answers, with no dialog and a step log that stands still for 10 s, tells a dead
+script from a running one; if not, (e) stays Open.
+
+(a) to (d) DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause: the
+tool had a watch of its own, older than A24's: any dialog up 6 s after the launch got
+`WM_CLOSE`, whatever its buttons; no message was looked for before the launch, nor at the
+timeout, which went straight to the debugger's Stop and its probes; and the run ended with the
+call, so nothing could read its result after. Fix: the part of the tool after the launch is
+now a run kept apart from the call (`_ScriptRun` in `main.py`). (a) A message with choices up
+for the watch's grace ends the call, left open, named with its picture and buttons, `success`
+false, "The script waits on it". (b) An open message before the launch is met by
+`not_run_behind_messages` (A33): choices, refused; a lone OK, closed, and the call asked for
+again. (c) At the timeout an open message is named, and nothing is stopped. (d) The bridge
+keeps the run as the call that waits: `answer_altium_message` gives as `reply` what
+`run_altium_script` would have given (its result, its script error, or Altium's error box
+answered and recovered from), names the next message, or reads the result later when the
+message was answered in Altium; the next script or bridge command drops it. A lone OK, a script
+error box, a compile error and the query compiler's box are answered as before, also after the
+answer. Descriptions: `run_altium_script` 40 characters longer, `answer_altium_message` 37.
+
+Seen on the way: the loop guard's time ran on while the script waited, so a loop after a
+message answered late was cut short ("answer 7 loops 0" for 3). The tool now leaves a file
+when it leaves a message open, on which `SandboxTick` starts its time again, once per message.
+
+Tests before (`test_live_script_message`, new; Altium read by Win32): with Yes and No, "the
+message was closed; the call took 7 s", `success` true, "answer 2"; with `timeout_seconds=4`,
+closed after 59 s, "no result after 4 s", four recoveries; a run behind a message already open
+launched, and after 60 s "Altium never started the script", the message closed. After: 12/12
+there; `test_live_windows` 11/11, `test_live_script_wedge` 1/1, the query compiler's test and
+the late reply of `run_drc` 1/1 each; offline 1158/1158 (12 new).
+
+Decided 2026-12-26 by the run, not the owner:
+- a message with a lone OK still open at the timeout is left open and named too, the run kept,
+  because it is why there is no result, and closing it then would let the script go on with
+  nobody reading it. Not when the script never started: the box is then Altium's refusal;
+- the open messages are looked for after the leftover script error box is handled, because that
+  box has choices and would be refused, not recovered from;
+- the loop guard's time starts again after a message, because the wait for an answer is not a
+  loop's, and a loop cut short gives a wrong result and saves nothing;
+- the waiting script is not said to change the design: the server cannot tell.
+
+(a) to (d) fixed in `7d2c9c3`.
+
+(e) DONE 2026-12-26 (Run 2026-12-26, messages and focus), probed first. What stops the
+script is not the mode (A100 (i)) but the value, `Pad.SolderMaskExpansion := ...` on a pad
+not yet added. The box is a `TMessageForm` "Error" with
+a lone OK, its text only in the picture; the watch closed it after 6 s, and from then to the
+timeout, every second, Altium answered, showed no dialog, and the step log stood still: 43.7 s
+with `timeout_seconds=40`, "no result after 40 s", recovered at the first attempt.
+
+The same signals on scripts that lived on after a box: a `for` loop, a `Sleep`, and 16 s loops of
+PCB:Zoom, of a polygon's `Rebuild` and of opening and closing a board all read as not answering
+5 s after the box and until their end, so the rule does not end them. A loop with
+`Application.ProcessMessages` read exactly as the dead script for 20 s and then gave its result:
+the three signals alone do not tell it. No sign from outside did either: a new script starts at
+once in both (nested in the live one), and a script's own `ShowError` raises the same box.
+
+Decided 2026-12-26 by the run, not the owner: the rule is kept, and not used on a script whose
+text holds `ProcessMessages` (it goes to its timeout as before), nor while a modal dialog of any
+class is up (a script that waits on PCB:Zoom's own box looks dead otherwise), because those are
+the cases found where a running script leaves Altium free. Not probed: a long Altium command that
+answers messages itself for 10 s after a box; it would be stopped as a dead script.
+
+Fix: `_ScriptRun.wait` ends the run as dead after 10 s of that (`DEAD_AFTER`, `_altium_is_free`),
+also after `answer_altium_message`; the result is `error` "script stopped", with the last step,
+Altium recovered and the undo groups left open closed, as for a script error (the undo
+groups by the same code, not tried with one open). With Altium's main window minimised the call
+still goes to its timeout, by the code. No description changed.
+
+Test before (`DeadScriptTest` in `test_live_script_message`, new: the violation on a copy of an
+example board, `timeout_seconds=60`): "the call took 64 s", "no result after 60 s". After: 3/3,
+that call 20 s; a `for` loop and a loop with `ProcessMessages` after a box both gave their result,
+and a script waiting on PCB:Zoom's own box was not taken as dead (it was, with the modal dialog
+check left out). The module's other classes 12/12, `test_live_script_wedge` 1/1; offline 1161/1161
+(3 new). Fixed in `7d2c9c3`, (e) in `6c2e991`, released in `build-20261226-220559`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-220559 (findings 2026-12-26, points
+3 and 4): (a) a Yes/No message ended the call after about 3 s of its 60, left open and named,
+`success` false. (b) A bridge command and a second script were refused at once, naming it. (c)
+With `timeout_seconds` 2 the same, nothing stopped. (d) `answer_altium_message` gave the
+script's result, its next message, and its own error. A lone `ShowMessage` was closed and
+counted as before. (e) A script killed by an access violation ended after 21 s of its 90,
+"script stopped", the last step named, recovered at the first attempt, the next script run. (f)
+held on 2026-12-06, above, so every part has. Not covered: a script with `ProcessMessages` after
+a box, which its live test covers (`DeadScriptTest`). Seen beside (d): a message answered in
+Altium, its script's result lost to a command that never ran: A169.
+
+### A106 - While Altium starts, calls answer "not responding" and `get_server_status` cannot tell - CLOSED 2026-12-26
+
+Sorted out of the entries of 2026-11-25, point 5, and 2026-11-25 (eleventh), point 1, build
+`0.7.0-20261115-172812`. Altium started from `X2.EXE` stays "not responding" for 40 s to two
+minutes while it loads its projects; `run_altium_script` and `get_layout` answer "Not run:
+Altium is not responding. A script or a long command is still running in it ...". Meanwhile
+`get_server_status` says `"server": "Running"`, `altium_found` true, `last_call` "alive", so
+a session cannot tell whether Altium would answer. Waiting for the process to respond with
+its main window titled was enough.
+
+Proposed by the entries: the message names a start-up as one cause, and `get_server_status`
+gives a `responding` field from a probe. Not decided.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): as
+proposed, the field named `altium_responding`, null when Altium is not running.
+
+(Both halves) DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause:
+`ALTIUM_HUNG_ERROR` named only a script or a long command, and `get_server_status` read
+nothing of Altium's state. Fix: the message names a start-up first (it can take two
+minutes: call again), and `get_server_status` gives `altium_responding`: `false` while
+`sandbox.altium_hung`, the reading the calls are refused on, says so, `true` otherwise,
+`null` when no `X2.EXE` runs. It only reads window state, so it never waits on Altium.
+No description changed.
+
+Test before (`StatusWhileHeldTest` in `test_live_altium_busy`, new: a script's `Sleep(20000)`
+holds Altium): "KeyError: 'altium_responding'". After: 1/1, `false` in under 3 s while held,
+`true` after; offline 1167/1167 (6 new, `test_altium_busy`). Not tried live: a real start-up
+and `null`. Windows calls a window hung only after 5 s without its messages, so in the first
+seconds of a hold `altium_responding` is still `true`, as the calls read it too. Fixed
+in `64b8386`, released in `build-20261226-220559`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-220559 (findings 2026-12-26, point
+6): `altium_responding` true when Altium was free, still true in the first second of a script's
+hold (the limit noted above), false 23 s into it, true again after; a script sent during the
+hold was refused at once, a start-up named first. Not covered: a real start-up, and null with
+Altium not running; no live test tried either.
+
+### A81 - The memory guard refuses a read of the unsaved flags, so a restart cannot be checked first - CLOSED 2026-12-26
+
+Sorted out of the group 3 entry of 2026-11-23, point 10, the scenario test of build
+`0.7.0-20261123-140004`, given there as a lesson. At the session's start Altium held 3.7 GB
+(running since the release's live tests), and the server's memory guard
+(`altium_limit_problem` in `server/main.py`, half the machine's RAM) refused every bridge
+call ("Altium is using 3.7 GB of memory ... restart it"), and `run_altium_script` with a
+script that only lists each open document's unsaved flag as well. The refusal asks the user
+to save their work and restart, but what was unsaved could not be read before the restart.
+Done instead: `get_project_info` on the focused project (clean), the files of the open
+projects hashed, Altium's main window closed (no save prompt, 6 s), Altium started from its
+exe, the hashes equal after.
+
+Usage: a session that starts on an Altium of a long live run restarts it first.
+
+Proposed: local; the guard lets a small read of the open documents' modified flags through,
+or its refusal says how to check what is unsaved without Altium. Not decided.
+
+Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
+
+Met again 2026-11-25 and 2026-11-30, build `0.7.0-20261115-172812`: (findings 2026-11-25
+(tenth), point 1) `get_layout` answered while `get_board_summary`, `get_pcb_layer_stackup`,
+`get_project_info` and `run_altium_script` (a script that only sets a string) were refused,
+so the guard does not cover every tool and its refusal is no sure sign of which calls reach
+Altium; the session's attempt to close Altium's main window was refused by the permission
+check and its job did not start. (2026-11-30, "BOM comments", point 1) the refusal came at a
+session's third call on an Altium that had only run a working day of the owner's, not a live
+run, so the usage line above does not cover it; the owner saved, closed and restarted it.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
+`list_open_documents` runs over the memory limit, and the refusal names it as the way to see
+what is unsaved. The window handle limit still refuses every call.
+
+DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause: `altium_limit_problem` refused
+every bridge command over either limit. Fix: it takes the command's name and lets
+`list_open_documents` run over the memory limit; the refusal of every other call says that
+the list still runs and says which documents are unsaved. The handle limit refuses every
+call as before. No description changed.
+
+Test before (`UnsavedReadOverMemoryLimitTest` in `test_live_altium_busy`, new, the memory
+share lowered to 0): "Not running 'list_open_documents': Altium is using 1.5 GB of memory
+..." and the refusals not naming it. After: 3/3, a copied example's board and project each
+listed with the unsaved flag a script had set, both ways round; offline 1167/1167.
+
+Seen on the way: the flag is Altium's `IServerDocument.Modified`, the one `get_project_info`
+reads. A parameter added to a project by script (`DM_AddParameter`) left it `False`, so a
+change Altium itself does not flag is not listed. Fixed
+in `64b8386`, released in `build-20261226-220559`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-220559 (findings 2026-12-26, point
+7), as far as it was met: `list_open_documents` marked the one edited board modified and in
+front. Not covered: the memory refusal itself, as the limit was not reached (about 1.3 GB) and
+not forced; its text was read in the code, and the live test `test_live_altium_busy` covers it
+with the limit lowered.
+
+### A61 - `edit_schematic` leaves Altium's focus or selection changed - CLOSED 2026-12-26
+
+2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
+library; the next `get_screenshot(view_type="sch")` was refused ("Altium has a SCHLIB
+document focused"), twice, each time one script of `Client.ShowDocument` on the sheet first.
+Reported success. Near A26. 2026-11-19 (fifteenth), point 4: after `move_component` the last
+part moved stayed selected, its handles in the next screenshot; harmless.
+
+Proposed: local; the edit puts the sheet back in front and clears its selection. Not
+decided.
+
+Met again 2026-11-23 (findings 2026-11-23, the group 2 entry, point 6), build
+0.7.0-20261123-103915: the same in `build_schematic`. After a build the focused project is
+Free Documents, and the symbol library the build used, already open, is left in front,
+where another project's board was before; a tool called without `project_path` next reads
+Free Documents (`get_project_info` did). Not reported in the result. Local: the document
+that was in front shown again at the end.
+
+Decided 2026-11-23 by the run, not the owner: into A61, not a step of this run, because A61
+is out of this run by the owner's choice of three groups and the point is the same fault in
+another tool.
+
+Met again 2026-12-02 (findings 2026-12-02, "parts added to two existing sheets", point 3), build `0.7.0-20261115-172812`:
+`search_library_symbol` with `library_path` left the vendor `.SchLib` open as Altium's current
+view; closed by script.
+
+Met again 2026-12-05 (findings 2026-12-05, point 8), the scenario test of build
+`0.8.0-20261205-114339`: after `build_schematic` into another project, the symbol library it
+used was the active document.
+
+Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 4), the scenario test of
+build `0.8.0-20261206-090508`: `get_schematic_data` on a new project of two empty sheets,
+one closed and the other in front, left the closed sheet open in Altium after the read
+(closed by script at the end). The message says the call opens a closed sheet; that it
+stays open is not said: a read leaving a document open behind the user's back.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
+`edit_schematic` and `build_schematic` show again the document that was in front and leave no
+moved part selected; `get_schematic_data` closes the sheets it opened itself (known cost: a
+repeated read can be slower). `search_library_symbol` stays as it is, because showing the
+symbol is its purpose.
+
+DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause: `OpenLibraryDocument` shows the
+`.SchLib` it reads a symbol from, open before or not, a new or a closed sheet is shown to be
+worked on, and nothing showed the document from before again; the two reads opened a closed
+sheet and never closed it. Fix: `ExecuteCommandInPlace` (`Altium_API.pas`) notes the document
+in front before `edit_schematic`, `build_schematic`, `get_schematic_data` and
+`get_schematic_pins`, and shows it again at the end, also after a failure. For the two reads
+every open document is noted first, before the step that focuses a sheet, and a sheet not
+among them is closed unsaved at the end; if that list cannot be made, nothing is closed.
+`move_component` clears the moved part's selection. No description changed.
+
+Decided 2026-12-26 by the run, not the owner: `get_schematic_pins` closes the sheet it opened
+too, because it opened it by the same lines as `edit_schematic` and is a read like
+`get_schematic_data`. A sheet `edit_schematic` opened, a sheet `build_schematic` made and the
+`.SchLib` files it opened stay open, only not in front, because the item asks for the front
+document there and the sheet is for the user to review. A moved part's selection is cleared
+also when it was selected before the call; other parts keep theirs. The empty read's "<n> of
+them open" still counts the sheet the call's focus step opened, now saying that a closed one
+is opened for the read and closed again.
+
+Test before (`test_live_front_document`, new, 11 tests, 10 failing): the open library in front
+and "free documents" focused where the sheet or another project's board was, after
+`edit_schematic`, `build_schematic` and a failed call of each; the closed sheets left open by
+both reads; "['R5', 'R4'] != ['R5']", the moved part still selected. The selection of
+2026-11-19 was not met from a part not selected before: the move selects nothing (read by
+script, and no handles in a screenshot), it only kept a selection already there. After:
+11/11, among them a sheet open with an unsaved change, which stays open, modified and
+changed, through both reads; `test_live_schematic_data_message` 4/4 (it expected the sheet
+left open; now closed); offline 1167/1167; `test_live_build_focus` 5/5,
+`test_live_edit_nothing_applied` and `test_live_place_library_state` 8/8. Not tried: a sheet
+that Altium marks modified as it opens it. Fixed in `ac32cb6`,
+released in `build-20261226-220559`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-220559 (findings 2026-12-26, point
+8), another project's board in front, read by script before and after: the front document and
+the focused project were the same after `edit_schematic` placing from an open and from a closed
+`.SchLib` and after a failed call, and after `build_schematic` into a project, as a free sheet
+and failing. `move_component` on one of two selected parts cleared only that one's selection.
+`get_schematic_data` with one of two sheets closed read both and closed it again; a sheet open
+with unsaved changes stayed open, modified. Not covered: `get_schematic_pins`, which its live
+test covers (`test_live_front_document`). A `.SchLib` that `build_schematic` opened itself is
+left marked modified: A170.
+
 ## Not items
 
 ## Run 2026-11-14

@@ -2165,7 +2165,7 @@ hand. Not decided.
 
 ## Waiting
 
-### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
+### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
 
 It returns the Altium exe and the
 script path only, so a result cannot be tied to the code that ran. Until fixed, the release
@@ -2182,6 +2182,11 @@ Decided 2026-12-26 by the owner: A1 goes upstream next, as a PR of its own, the 
 (#135). By a read of the code only, upstream 0.8.1's `get_server_status` still gives no
 version: `server`, `altium_exe`, `script_path`, `altium_found` and `script_found`. The PR
 is the version part alone, a field added; `build` and `BUILD.txt` are this fork's.
+
+Sent 2026-12-26 as upstream PR #136, opened by the owner, from `fix-server-status-version`
+(`e4e4d23` on upstream 0.8.1): `version` read from `manifest.json`, `null` when it cannot be.
+Offline 572 OK, the two new tests in `test_server_status.py` failing without the change; it does
+not reach Altium, so no live test.
 
 ### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: upstream PR #135
 

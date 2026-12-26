@@ -4177,3 +4177,72 @@ marked modified.
 Not covered: A143 (b); a preview on a second monitor.
 
 Sorted into A159 (1), new; A161 (3), new; A160 (4, 5), new; A107 (7), a new part. Held: A97 (1); A121 (2); A125 (3); A95 (4), in part; A105 (6), in part; A107 (7), in part; A79 (8); A80 (9); A133 (10); A143 (11), in part; A86 (12).
+
+**2026-12-26: scenario test of the release with smaller replies (A105, A39, A43) and named unknown rules (A160)**
+
+Release `0.8.1-20261226-185127`. A small 2-layer board, an example board of 115 parts (one of
+210 pads), an example board with one differential pair, a memory module board with 18, a
+database library over text files; unrelated projects open, none marked modified. Sizes in
+characters, the release before (`0.8.1-20261226-124120`) and this one. "Computed" is the old
+form made again from the same data; "measured" is the same call on both releases.
+
+1. A105 (i), held. Every JSON reply was valid and without indentation, the text part of a
+   picture reply too. Same call, same board, in the session of the release before and in this
+   one: `get_project_info` 1,069 and 901, `get_board_summary` 1,757 and 1,193, one property of 16
+   parts 795 and 506, equal in content; `list_open_documents` 5,552 and 4,532, equal but for the
+   server's own script project.
+2. A105 (a), held. 44 placements, one designator not on the board: 7,413 (computed) and 116;
+   positions, rotations and side read back by script, all as asked, and the one locked part
+   named in `locked`. A part asked for beyond Altium's coordinate range came back in
+   `not_as_asked` with `differs` ["x"] and where it is.
+   **A designator given twice in one call is not mentioned**: the part ends at the second
+   position, `placed_count` counts it twice, `not_as_asked` is [], since each entry is read back
+   before the next one moves the part. Reported success.
+3. **A105 (b), held only in part: two pads of another size keep the fields on all the pins.** A
+   quad flat pack of 208 pins with two fiducial pads in its footprint: 60,709 (computed) and
+   30,455, nearly all of that gain from the indentation. `every_pin` holds `layer` alone: width,
+   height and shape are the same on 208 of 210 pads. With the value of most pads in `every_pin`
+   and the two others keeping theirs, the same data is 19,431 (computed). A two-pin and a six-pin
+   part: 2,544 (computed) and 1,072.
+4. A105 (c), held. 209 violations of five rules: unfiltered 12,437, 14 listed, `found_by_rule`
+   72, 63, 51, 21 and 2, the same as the lines of Altium's own report file. With `rules`: all 23
+   of two rules, 15,751. With `max_violations` 5: 6,966. For the size before, A105's record:
+   42,884 and 2,560 for 99 violations of one rule. Small: with `max_violations` given there is
+   neither `found_by_rule` nor a note, and the five were of two rules; the other three are seen
+   only in the report's counts.
+5. A105 (f), held: 575 connections of 125 nets with `max_connections` 5: 1,372, ten nets in
+   `by_net`, `net_count` 125 and the note. Before: 3,316 for 893 connections (A105's record).
+6. A39, held. `write_outjob` with the preset, measured: 10,857 and 3,827, an edit 9,957 and
+   3,118; `get_outjob_settings` 8,805 and 2,787. The ranges written out give the same 54 layers,
+   and the file written is the same byte for byte; a range is taken back in `layers`.
+   `set_pcb_layer_stackup` with the board's own stack 3,303 (an earlier session's) and 1,094, a
+   4-layer preset 4,967 (the same) and 1,575, both "as requested"; with a value Altium changed,
+   success false, `differences` naming the entry and `stack` the whole read, 2,121. The value was
+   a material name with characters outside the Windows code page, which Altium keeps as other
+   characters: said in the reply, but the board is changed by then.
+7. A43, held, measured: 20 matches of 20 without a note, 8,021 and 5,826; 2 of 20 with it, 1,385
+   and 898; 3 of 3 without; a part number 661 and 306. `tables` only when neither is given.
+8. A160, held. A misspelt kind beside a right one: `rules_unknown` with its note, on a finished
+   check (`matching_count` the other names') and on one stopped at 500 (null, the real ones in
+   `rules_not_reached`). A stopped check without `rules`: `rules_not_in_report` named the three
+   enabled clearance rules, the ones without a line; the enabled silkscreen and mask sliver rules
+   were not named, and a finished check of the board has no line for them either. On another
+   stopped check every rule had a line, and the field was absent.
+9. A163, held. "(0.25mm (9.8425mil) < 0.2504mm (9.86mil))": `actual_mils` 9.843, `limit_mils`
+   9.858. Small: the limit is worked out from the rounded millimetres, though the exact mils
+   stand beside them.
+10. A161, held: the one pair (checked by script) and three of 18 on the other board listed with
+    their names; `All` counts "no object kind" (5 and 1,460).
+11. A107 (the property's case), held: "Footprint", "footprint", "ROTATION" and "Rotation" give
+    the values; a misspelt name still answers what was read and which properties there are.
+12. A162, held: -90, -180, -270, -360, -45, -450 and -0.5 read back modulo 360 by script; -1 and
+    none keep the rotation. `set_component_position` with -90 answers 270.
+13. A159, the description's part, held: it says what is measured. Same 9 violations and 24
+    `box_overlaps` as before; a silkscreen line over another part's copper is still at 25.39 in
+    `box_overlaps`, as the text now says it would be.
+14. For the next session: `run_drc` with `keep_report` left Altium's HTML report open as a tab,
+    under a `file:///` name; it was closed by looking for its file name among the documents of
+    each server module.
+
+Not covered: a check finished through `answer_altium_message`; the old release's `run_drc` and
+`get_unrouted_connections` on these boards, whose sizes before are A105's record.

@@ -4315,3 +4315,71 @@ Not covered: the busy box lying over a message (A33); a real start-up and
 `altium_responding` null (A106); the memory refusal itself (A81).
 
 Sorted into A168 (1), new; A169 (5), new; A170 (9), new; usage in open_items.md's intro (10). Held: A164 (1); A33 (2); A32 (3, 4); A106 (6); A81 (7); A61 (8).
+
+**2026-12-27: scenario test of the release that reads `DRCEnabled` (A171), joined script paths (A145), the stack-up's counts (A140), a sheet fitted by name (A143 (b)), the foreground poll (A31) and the project-open usage (A141)**
+
+Release `bin\0.8.1-20261227-030900` (build line `0.8.1-ad25-20261227-030900 0951a28`). A small
+2-layer board, a second small project and an example project, all copies.
+
+1. A171, held, in three states of the same board, each compared with `run_drc`. A clearance, a
+   width and a silk-to-silk rule were put at priority 1 over the board's own, and three tracks
+   placed. All on: the object check, `check_silkscreen` and the DRC named the upper rules. Upper
+   ones off by `DRCEnabled` (`Enabled` still read True): `get_pcb_rules` gave them `enabled`
+   false, `which_rule` the lower rule at priority 2, and the object check and the DRC the same two
+   violations of the lower rules (5 mil under 10, a width of 8 under 10); the search margin went
+   from 131 to 31 mil; `route_path` with `undo_on_violation` took its track off again by the lower
+   rule; `check_silkscreen` found the one silk violation of the lower rule that the DRC found.
+   Every rule of the three kinds off: `which_rule` "No enabled clearance rule applies to this
+   pair", `kinds_not_checked` in the object check and `route_path`, `drc_not_checked` in
+   `check_silkscreen`, and `run_drc` `rules_not_checked` with a null count.
+2. **`run_drc` with `rules` naming a silk-to-silk rule leaves that rule's report rows out**
+   (small). With one violation of it listed, `report.rules` was [] and `rules_omitted` 18 of 18;
+   without a filter its three rows are there. By the code a row is kept by its descriptor's lead
+   ("Silk to Silk"), compared with the kind ("Silk To Silk Clearance Constraint"), which never
+   match; silk to solder mask reads the same way ("Silk To Solder Mask"), not tried. The
+   violations and `matching_count` were right.
+3. `check_silkscreen` gives another distance than the DRC for the same violation (small): 24.6 mil
+   against 29.596, limit 30; with a 100 mil rule three different tracks all read 24.6. The
+   verdict is Altium's own check and was right. The figure is `PrimPrimDistance` on the text,
+   perhaps to its box. Somebody moving the text by that figure moves it too far.
+4. Altium's own, not the server's: the first DRC after the upper width rule was switched off
+   listed the one track's violation twice, and its report counted 2; by the totals the next DRC
+   counted it once.
+5. A145, held. A sheet reached by a prefix variable plus a file name and one by two joined
+   literals were both copied, though closed before the run; a third, its prefix variable set
+   twice, was named in `not_snapshotted` beside the two copies. The script changed and saved all
+   three; the rollback gave the first two back byte for byte. A name joined to a function's result
+   was named too, though the script only showed it.
+6. A140, held. The 4-layer preset on 2 layers: 16 values listed (6 in `would_change`, 5 for each
+   new layer), then `changed` 15 and `already_set` 1; `above` "new layer 2", then the bottom
+   layer; the stack read by script as asked. The same preset again: `changed` 0, no `already_set`.
+7. A143 (b), held. A sheet zoomed into an empty part came whole by its name, `fitted_sheet` true;
+   a closed one with `open_if_closed` came whole, was closed again and the board brought back; the
+   board, zoomed to a part, had the same view after both, with no `fitted_sheet`.
+8. **Two `get_screenshot` calls sent in one message run over each other.** Each switches the
+   document, waits and copies the screen, and nothing keeps the other out. Met three ways:
+   "No visible editing area for '<A>'. Visible documents: <B>" while A was open (also when
+   repeated on purpose, one of two failing); `document`, meant for the sheet in front, reported
+   success with the other call's board (`captured_document` did say so); a sheet's zoomed view
+   already fitted by the other call. The document each brings back may then be the other's. The
+   description does not say to send them one at a time, and a client sends independent calls
+   together. Worked around by one call per message.
+9. A capture was refused with "a window of explorer.exe lies over the area", rightly (A133): a
+   taskbar preview was left open over Altium with the pointer on the other monitor. It cost
+   several calls to see what it was, as the message names the program only and says to move the
+   window away. Moving the pointer onto that taskbar button and off again closed it.
+10. A31, held. A window of another process in front, `GetForegroundWindow` read about every 5 ms
+    in a thread of its own: Altium was never seen in front in three reads by the resident (a DRC
+    among them, its dialog giving two events), in a plain script, in two scripts that closed one
+    project and opened another (about 3 s before), and in one whose `ShowMessage` the server
+    closed (four events), and the window was in front after each. The same poll saw a capture's
+    550 ms. Not covered: a call that starts with no window in front, and the resident's start.
+11. A141, the usage held. For two projects not open, one of them with a sheet saved seconds
+    before, `get_erc_violations(project_path=...)` opened and compiled it, and a script reading
+    only `DM_DocumentFlattened` gave its parts and nets at once; the document in front and the
+    focused project stayed. No freeze.
+12. For the next session: `SCH:Jump` to a location did not move a sheet's view here, whatever the
+    coordinates, and `SCH:Zoom` with `Action=ZoomIn` zooms about the mouse pointer. To show an
+    empty part, put the pointer over one and zoom in. The live test's "panned off" view may
+    be the zoom alone. Showing the home page in a script after the one that closes did not hold
+    this time; doing it once more did.

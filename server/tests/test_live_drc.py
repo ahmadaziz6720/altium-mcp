@@ -27,8 +27,10 @@ tests on a copy of the board's whole project folder.
 import asyncio
 import json
 import os
+import re
 import shutil
 import stat
+import struct
 import tempfile
 import threading
 import time
@@ -42,9 +44,11 @@ from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkou
 if LIVE:
     import drc
     import main
+    import pythoncom
     import win32api
     import win32con
     import win32gui
+    from win32com import storagecon
 
 WIFI = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Mini PC\Mini PC - WiFi\WiFi.PcbDoc")
 
@@ -174,6 +178,22 @@ def batch_rules(board):
     rules = [r.strip("\r\n").split("~", 3) for r in script(RULES % board).split("^") if r.strip()]
     return {name: " ".join(text.split()) for name, kind, enabled, text in rules
             if enabled == "True" and int(kind) in WIFI_BATCH}
+
+
+def add_to_batch(board, kinds):
+    """Add rule kinds to those the closed board file's batch DRC checks (the
+    WiFi board's leave the silkscreen kinds out)."""
+    mode = storagecon.STGM_READWRITE | storagecon.STGM_SHARE_EXCLUSIVE
+    root = pythoncom.StgOpenStorage(board, None, mode)
+    options = root.OpenStorage("Design Rule Checker Options6", None, mode, None, 0)
+    stream = options.OpenStream("Data", None, mode, 0)
+    body = stream.Read(stream.Stat()[2])[4:]
+    added = "".join(f",{k}" for k in sorted(kinds)).encode()
+    body, found = re.subn(rb"(\|RULESETTOCHECK=[^|\x00]*)", lambda m: m.group(1) + added, body)
+    assert found == 1, "the board's file holds no list of checked kinds"
+    stream.SetSize(len(body) + 4)
+    stream.Seek(0, 0)
+    stream.Write(struct.pack("<I", len(body)) + body)
 
 
 def report_documents(folder):
@@ -484,6 +504,23 @@ class LiveDrcTest(unittest.TestCase):
         self.assertEqual({drc.rule_key(drc._kind(r["rule"])) for r in rules}, {"clearance"}, rules)
         self.assertGreater(sum(r["violations"] for r in rules), 0, rules)
         self.assertGreater(out["matching_count"], 0, out)
+
+    def test_a_silk_rules_rows_are_in_the_report(self):
+        # A173: a silk to silk rule's rows lead with other words than its
+        # violations, and "rules" naming it left them out
+        close(self.board)
+        add_to_batch(self.board, {54, 55})     # silk to solder mask, silk to silk
+        open_board(self.board)
+        rule = tool(main.create_pcb_rule(None, "silk_to_silk", "LiveSilk", {"gap_mils": 20},
+                                         board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+        out = tool(main.run_drc(None, board_path=self.board, rules=["LiveSilk"]))
+        self.assertTrue(out["ran"], out)
+        found = json.loads(script(VIOLATIONS)).get("LiveSilk", 0)
+        self.assertGreater(found, 0, "the rule should fail on the board's silkscreen")
+        rows = out["report"]["rules"]
+        self.assertEqual({drc._kind(r["rule"]) for r in rows}, {"Silk to Silk"}, out["report"])
+        self.assertIn(found, [r["violations"] for r in rows], rows)
 
     def test_check_of_the_focused_board_leaves_its_folder_as_found(self):
         # A5, a board under Free Documents, named by no board_path: the

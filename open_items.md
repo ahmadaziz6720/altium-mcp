@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172 to A176.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A174 to A176.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -487,7 +487,7 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
   1.47 GB free after a restart of Altium, pid 14580; launcher and output `check_20261227-030900.ps1`
   and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 03:22, 11 min, 150 turns, EXIT 0), its
   outcome sorted: A171, A145, A140, A143, A31, A141 held; A173 to A176 new, taken
-- [ ] A173: committed (started 2026-12-27 03:26)
+- [x] A173: committed (started 2026-12-27 03:26; Sonnet, 149k tokens, 19 min, 47 calls, Altium restarted after)
 - [ ] A174: committed
 - [ ] A175 and A176: committed
 - [ ] Group 1 again (2): tests and release (build: )
@@ -2130,25 +2130,6 @@ way, is not known.
 Proposed: local; the same expression on the same board with the rules on and off, against what
 the PCB filter in Altium selects. Not decided.
 
-### A173 - `run_drc` with `rules` naming a silk-to-silk rule leaves its report rows out - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
-point 2. On a board with one violation of a silk-to-silk rule, `run_drc` with `rules` naming that
-rule gave `report.rules` [] and `rules_omitted` 18 of 18; without `rules` the report has its three
-silk-to-silk rows. The violation listed and `matching_count` were right. Reported success. Cost:
-the report reads as if it held nothing on the rule asked for.
-
-By the code (`narrow_report` in `server/drc.py`): a row is kept when the words that lead it, up to
-its values, are the kind asked for. This kind's row leads with "Silk to Silk", its violations with
-"Silk To Silk Clearance Constraint", and `rule_key` drops only the "Constraint", so the two never
-match. Silk to solder mask reads the same way ("Silk To Solder Mask"); not tried. `not_reached`
-compares a stopped report's rows by the same words.
-
-Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a read
-that gives a partial answer, the group's kind. A row's lead is compared with its rule in a way
-that holds for silk to silk and for silk to solder mask, and every rule kind's lead is checked
-against its kind name, because another kind may differ the same way.
-
 ### A174 - `check_silkscreen` gives another distance than the DRC for the same violation - OPEN 2026-12-27
 
 Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
@@ -2505,3 +2486,44 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A173 - `run_drc` with `rules` naming a silk-to-silk rule leaves its report rows out - BUILT 2026-12-27, proof: its own live test on the build that carries it
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 2. On a board with one violation of a silk-to-silk rule, `run_drc` with `rules` naming that
+rule gave `report.rules` [] and `rules_omitted` 18 of 18; without `rules` the report has its three
+silk-to-silk rows. The violation listed and `matching_count` were right. Reported success. Cost:
+the report reads as if it held nothing on the rule asked for.
+
+By the code (`narrow_report` in `server/drc.py`): a row is kept when the words that lead it, up to
+its values, are the kind asked for. This kind's row leads with "Silk to Silk", its violations with
+"Silk To Silk Clearance Constraint", and `rule_key` drops only the "Constraint", so the two never
+match. Silk to solder mask reads the same way ("Silk To Solder Mask"); not tried. `not_reached`
+compares a stopped report's rows by the same words.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a read
+that gives a partial answer, the group's kind. A row's lead is compared with its rule in a way
+that holds for silk to silk and for silk to solder mask, and every rule kind's lead is checked
+against its kind name, because another kind may differ the same way.
+
+Cause, read from Altium: a report row leads with its rule's Descriptor and a violation with the
+kind's name, and the two differ for more kinds than the two silkscreen ones: board outline
+("Board Clearance Constraint"), routing via ("Routing Via"), plane connect, polygon connect,
+differential pairs, matched lengths and others. A rule asked by its own name also kept no row
+when it had no violation. Fixed: `rule_key` (`server/drc.py`) takes a row's words for the kind's
+name (`_ROW_WORDS`), so the filter, `not_reached` and the rest compare them in one place, and
+`_kind` reads a room's row, which leads with the room's name; `narrow_report` also takes a named
+rule's kind from the board's rules (`main.py` passes them). Component Orientations (no
+descriptor) and Nets to Ignore ("Rule") have no row to be told by. Test before, offline: three
+new tests of `test_drc.py` failed (`[] != ['Silk to Silk']`); live,
+`test_a_silk_rules_rows_are_in_the_report`: `'Silk to Silk'` missing, `'rules': []`,
+`'rules_omitted': 9`. After: offline 1213 of 1213 in 63 modules; live `test_live_drc.py` 23 of
+29 (`LiveDrcTest` 15, `LiveDrcProjectTest` 8). `LiveCompileFolderTest` and
+`LiveDrcRepourTest` (6) were not run: 405 MB free on the host, under the run's 450.
+
+Decided 2026-12-27 by the run, not the owner: a rule asked by its own name keeps its kind's rows
+also with no violation, by the board's rules, because an empty list there reads as if the report
+held nothing on the rule.
+
+Fixed in the commit that moves it here.
+

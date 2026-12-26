@@ -57,6 +57,151 @@ def board_file(path, kinds):
                  + kinds.encode() + b"|ONLINERULESETTOCHECK=0,1,2,27,39|REPORTDEADCOPPER=TRUE\x00")
 
 
+# Each rule kind as Altium names it (its violations lead with the same words)
+# and a report row of it, which is the rule's Descriptor: read from Altium
+# Designer 25 (A173). Not here, as no row can be told from their words:
+# Component Orientations (no descriptor) and Nets to Ignore ("Rule").
+KIND_ROWS = [
+    ('Clearance Constraint',
+     'Clearance Constraint (Gap=10mil) (All),(All)'),
+    ('Parallel Segment Constraint',
+     'Parallel Segment Constraint (Gap=10mil ) (Limit=10000mil) (All),(All)'),
+    ('Width Constraint',
+     'Width Constraint (Min=0.25mm) (Max=0.35mm) (Preferred=0.3mm) (All)'),
+    ('Length Constraint',
+     'Length Constraint (Min=0mil) (Max=100000mil) (All)'),
+    ('Matched Net Lengths',
+     'Matched Lengths(Tolerance=1000mil) (All)'),
+    ('Daisy Chain Stub Length',
+     'Daisy Chain Stub Length(Maximum =1000mil) (All)'),
+    ('Power Plane Connect Style',
+     'Power Plane Connect Rule(Relief Connect )(Expansion=20mil) (Conductor Width=10mil) (Air Gap=10mil) (Entries=4) (All)'),
+    ('Routing Topology',
+     'Routing Topology Rule(Topology=Shortest) (All)'),
+    ('Routing Priority',
+     'TRoutingPriorityRule(Priority=0) (All)'),
+    ('Routing Layers',
+     'Routing Layers(All)'),
+    ('Routing Corners',
+     'Routing Corners (Style=45-Degree) (Min Setback=100mil) (Max Setback=100mil) (All)'),
+    ('Routing Via Style',
+     'Routing Via (MinHoleWidth=28mil) (MaxHoleWidth=28mil) (PreferredHoleWidth=28mil) (MinWidth=50mil) (MaxWidth=50mil) (PreferedWidth=50mil) (All)'),
+    ('Power Plane Clearance',
+     'Power Plane Clearance (Clearance =20mil) (All)'),
+    ('Solder Mask Expansion',
+     'Solder Mask Expansion (Expansion =4mil) (All)'),
+    ('Paste Mask Expansion',
+     'Paste Mask Expansion (Expansion =0mil) (All)'),
+    ('Short-Circuit Constraint',
+     'Short-Circuit Constraint (Allowed=No) (All),(All)'),
+    ('Un-Routed Net Constraint',
+     'Un-Routed Net Constraint ( (All) )'),
+    ('Vias Under SMD Constraint',
+     'Vias Under SMD Constraint (Allowed=Not Allowed) (All)'),
+    ('Maximum Via Count Constraint',
+     'Maximum Via Count Constraint (Limit=1000) (All)'),
+    ('Minimum Annular Ring',
+     'Minimum Annular Ring (Minimum=10mil) (All)'),
+    ('Polygon Connect Style',
+     'Polygon Connect Rule(Relief Connect )(Conductor Width=10mil) (Relief Angle=90 Angle) (Entries=4) (Air Gap Width=10mil) (All),(All)'),
+    ('Acute Angle Constraint',
+     'Acute Angle Constraint (Minimum=60.000) (All)'),
+    ('Room Definition',
+     "Room demo (Bounding Region = (1000mil, 1000mil, 6000mil, 6000mil) (InComponentClass('demo'))"),
+    ('SMD To Corner Constraint',
+     'SMD To Corner (Distance=0mil) (All)'),
+    ('Component Clearance Constraint',
+     'Component Clearance Constraint ( Horizontal Gap = 10mil, Vertical Gap = 10mil ) (All),(All)'),
+    ('Permitted Layers Rule',
+     'Permitted Layers - (Top Layer, Bottom Layer) (All)'),
+    ('Signal Stimulus',
+     'Net stimulus (All)'),
+    ('Overshoot - Falling Edge',
+     'Overshoot - Falling Edge (Maximum=1.000V) (All)'),
+    ('Overshoot - Rising Edge',
+     'Overshoot - Rising Edge (Maximium=1.000V) (All)'),
+    ('Undershoot - Falling Edge',
+     'Undershoot - Falling Edge (Maximum=1.000V) (All)'),
+    ('Undershoot - Rising Edge',
+     'Undershoot - Rising Edge (Maximum=1.000V) (All)'),
+    ('Impedance Constraint',
+     'Impedance (Minimum=1.000Ohms Maximum=10.00Ohms)'),
+    ('Signal Top Value',
+     'Allowable Top Value (Minimum=5.000V)'),
+    ('Signal Base Value',
+     'Allowable Base Value (Maximum=0.000V)'),
+    ('Flight Time - Rising Edge',
+     'Flight Time - Rising Edge (Maximum=1.000nS)'),
+    ('Flight Time - Falling Edge',
+     'Flight Time - Falling Edge (Maximum=1.000nS)'),
+    ('Slope - Rising Edge',
+     'Slope - Rising Edge (Maximum = 1.000ns) (All)'),
+    ('Slope - Falling Edge',
+     'Slope - Falling Edge (Maximum = 1.000ns) (All)'),
+    ('Supply Nets',
+     'Supply Net(s)(All)'),
+    ('Hole Size Constraint',
+     'Hole Size Constraint (Min=1mil) (Max=100mil) (All)'),
+    ('Fabrication Testpoint Style',
+     'Fabrication Testpoint Style (Under Component=Yes) (All)'),
+    ('Fabrication Testpoint Usage',
+     'Fabrication Testpoint Usage (Valid =One Required, Allow multiple per net=No) (All)'),
+    ('Un-Connected Pin Constraint',
+     'Un-Connected Pin Constraint ( (All) )'),
+    ('SMD To Plane Constraint',
+     'SMD To Plane Constraint (Distance=0mil) (All)'),
+    ('SMD Neck-Down Constraint',
+     'SMD Neck-Down Constraint (Percent=50%) (All)'),
+    ('Layer Pairs',
+     'Pads and Vias to follow the Drill pairs settings'),
+    ('Fanout Control',
+     'Fanout Control Rule ( (All) )'),
+    ('Height Constraint',
+     'Height Constraint (Min=0mil) (Max=1000mil) (Prefered=500mil) (All)'),
+    ('Differential Pairs Routing',
+     'Differential Pairs Uncoupled Length using the Gap Constraints (Min=0.254mm) (Max=0.254mm) (Prefered=0.254mm)  and Width Constraints (Min=0.381mm) (Max=0.381mm) (Prefered=0.381mm) (All)'),
+    ('Hole To Hole Clearance Constraint',
+     'Hole To Hole Clearance (Gap=10mil) (All),(All)'),
+    ('Minimum Solder Mask Sliver Constraint',
+     'Minimum Solder Mask Sliver (Gap=10mil) (All),(All)'),
+    ('Silk To Solder Mask Clearance Constraint',
+     'Silk To Solder Mask (Clearance=10mil) (IsPad),(All)'),
+    ('Silk To Silk Clearance Constraint',
+     'Silk to Silk (Clearance=10mil) (All),(All)'),
+    ('Net Antennae',
+     'Net Antennae (Tolerance=0mil) (All)'),
+    ('Assembly Testpoint Style',
+     'Assembly Testpoint Style (Under Component=Yes) (All)'),
+    ('Assembly Testpoint Usage',
+     'Assembly Testpoint Usage (Valid =One Required, Allow multiple per net=No) (All)'),
+    ('Silk To Board Region Clearance',
+     'Silk primitive without silk layer'),
+    ('SMD Entry Constraint',
+     'SMD Entry (Side = Allowed) (Corner = Allowed) (Any Angle = Not Allowed) (Ignore First Corner = Allowed)'),
+    ('Modified Polygon',
+     'Modified Polygon (Allow modified: No), (Allow shelved: No)'),
+    ('Board Outline Clearance',
+     'Board Clearance Constraint (Gap=0mil) (All)'),
+    ('Max Via Stub Length (Back Drilling rule)',
+     'Max Via Stub Length (Back Drilling rule) (Max Stub Length = 15mil) (All)'),
+    ('Creepage Distance',
+     'Creepage Distance Constraint =(10mil) (All),(All)'),
+    ('Return Path',
+     'Return Path Constraints (Gap =0mil) (All)'),
+    ('Routing Neck-Down',
+     'Routing Neck-Down Length Constraint (Max=2.54mm) (All)'),
+    ('Wire Bonding',
+     'Wire Bonding Rule using the Constraints (Wire To Wire Gap = 4mil)    (Min Wire Length  = 39.37mil)    (Max Wire Length  = 196.85mil(Bond Finger Margin  = 1mil)     (All)'),
+]
+
+
+def rows_report(rows):
+    """A .drc report holding the rows given as (rule descriptor, violations)."""
+    head = REPORT.split("\n\n", 1)[0]
+    body = "".join(f"Processing Rule : {rule}\nRule Violations :{n}\n\n" for rule, n in rows)
+    return head + "\n\n" + body
+
+
 class ReportTest(unittest.TestCase):
     def test_parse_report(self):
         r = drc.parse_report(REPORT)
@@ -100,6 +245,41 @@ class ReportTest(unittest.TestCase):
         n = drc.narrow_report(r, ["clearance_gnd"], [gnd])
         self.assertEqual([x["violations"] for x in n["rules"]], [3])
         self.assertEqual(drc.narrow_report(r, ["clearance_gnd"], [])["rules"], [])
+
+    def test_a_silk_rules_rows_are_kept(self):
+        # A173: the rows lead with other words than the violations do
+        r = drc.parse_report(rows_report([("Silk to Silk (Clearance=0.254mm) (All),(All)", 3),
+                                          ("Silk To Solder Mask (Clearance=0.254mm) (IsPad),(All)", 0),
+                                          ("Clearance Constraint (Gap=0.2mm) (All),(All)", 1)]))
+        for name, kind, row in (("MySilk", "Silk To Silk Clearance Constraint", "Silk to Silk"),
+                                ("MyMask", "Silk To Solder Mask Clearance Constraint", "Silk To Solder Mask")):
+            found = {"rule": name, "description": kind + ": (0.1mm < 0.254mm) Between Text And Track"}
+            for ask in (name, kind, row):
+                n = drc.narrow_report(r, [ask], [found])
+                self.assertEqual([drc._kind(x["rule"]) for x in n["rules"]], [row], ask)
+            self.assertTrue(drc.matches(found, [row]), row)
+            # the rule's own name with no violation: what the board holds says its kind
+            mine = board_rule(name, 0, kind, row + " (Clearance=0.254mm) (All),(All)")
+            n = drc.narrow_report(r, [name], [], [mine])
+            self.assertEqual([drc._kind(x["rule"]) for x in n["rules"]], [row], name)
+
+    def test_every_kinds_rows_are_its_own(self):
+        # A173: each kind matched to its own rows and to no other kind's
+        r = drc.parse_report(rows_report([(row, 1) for _, row in KIND_ROWS]))
+        self.assertEqual(len(r["rules"]), len(KIND_ROWS))
+        for kind_name, row in KIND_ROWS:
+            kept = drc.narrow_report(r, [kind_name])["rules"]
+            self.assertEqual([x["rule"] for x in kept], [row], kind_name)
+
+    def test_a_stopped_reports_silk_rows_count_as_checked(self):
+        # A173: a row with violations under its own words is not "not reached"
+        head, rest = rows_report([(row, 1) for _, row in KIND_ROWS]).split("\n\n", 1)
+        r = drc.parse_report(head + "\n\nERROR : More than 500 violations detected, DRC was stopped\n\n" + rest)
+        self.assertEqual(drc.not_reached(r, [kind for kind, _ in KIND_ROWS]), [])
+        r["rules"] = [x for x in r["rules"] if not x["rule"].startswith("Silk to Silk")]
+        self.assertEqual(drc.not_reached(r, ["Silk To Silk Clearance Constraint",
+                                             "Silk To Solder Mask Clearance Constraint"]),
+                         ["Silk To Silk Clearance Constraint"])
 
     def test_stopped_at_the_violation_limit(self):
         head, rest = REPORT.split("\n\n", 1)

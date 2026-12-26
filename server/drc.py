@@ -401,18 +401,55 @@ LIST_FILTERED, LIST_PER_RULE = 200, 3
 NAME_NOT_IN_REPORT = 20
 
 
+# A rule kind's report rows lead with its rule's Descriptor, and where those
+# words are not the kind's name (which its violations lead with): the row's
+# words and the name, both as rule_key writes them. Read from Altium (A173).
+_ROW_WORDS = {
+    "matchedlengths": "matchednetlengths",
+    "maxviastublength": "maxviastublengthbackdrillingrule",
+    "powerplaneconnectrule": "powerplaneconnectstyle",
+    "routingtopologyrule": "routingtopology",
+    "troutingpriorityrule": "routingpriority",
+    "routingvia": "routingviastyle",
+    "polygonconnectrule": "polygonconnectstyle",
+    "permittedlayers": "permittedlayersrule",
+    "netstimulus": "signalstimulus",
+    "allowabletopvalue": "signaltopvalue",
+    "allowablebasevalue": "signalbasevalue",
+    "supplynet": "supplynets",
+    "padsandviastofollowthedrillpairssettings": "layerpairs",
+    "fanoutcontrolrule": "fanoutcontrol",
+    "differentialpairsuncoupledlengthusingthegapconstraints": "differentialpairsrouting",
+    "holetohole": "holetoholeclearance",
+    "silktosoldermask": "silktosoldermaskclearance",
+    "silktosilk": "silktosilkclearance",
+    "silkprimitivewithoutsilklayer": "silktoboardregionclearance",
+    "boardclearance": "boardoutlineclearance",
+    "returnpathconstraints": "returnpath",
+    "routingneckdownlength": "routingneckdown",
+    "wirebondingruleusingtheconstraints": "wirebonding",
+}
+
+
 def _kind(descriptor: str) -> str:
     # the rule kind leads the descriptor, up to its values or its colon:
     # "Board Outline Clearance(Outline Edge): (Collision < 25mil) ..."
+    # A room's row leads with the room's own name
+    if descriptor.startswith("Room ") and "(Bounding Region" in descriptor:
+        return "Room Definition"
     return re.split(r"[(:]", descriptor, 1)[0].strip()
 
 
 def rule_key(text: str) -> str:
     """A rule name or kind as compared by the rules filter: any case, without
     spaces, punctuation or a trailing "Constraint", so "Un-Routed Net",
-    "UnRoutedNet" and "Un-Routed Net Constraint" are the same."""
+    "UnRoutedNet" and "Un-Routed Net Constraint" are the same. A report row's
+    words for a kind are the kind (_ROW_WORDS): "Silk to Silk" is "Silk To
+    Silk Clearance Constraint"."""
     key = re.sub(r"[\W_]", "", text.lower())
-    return key[:-len("constraint")] if key.endswith("constraint") else key
+    if key.endswith("constraint"):
+        key = key[:-len("constraint")]
+    return _ROW_WORDS.get(key, key)
 
 
 def _mils(number: str, unit: str, other: Optional[str], other_unit: Optional[str]) -> float:
@@ -521,17 +558,19 @@ def parse_report(text: str) -> dict:
             "stopped": any("stopped" in e.lower() for e in errors)}
 
 
-def narrow_report(report: dict, rules, violations=()) -> dict:
+def narrow_report(report: dict, rules, violations=(), board_rules=()) -> dict:
     """The parsed report cut to the rules a `rules` filter asks for, by the
     same match the violations get (matches): a report entry names its rule
     by kind and settings ("Clearance Constraint (Gap=0.15mm) (All),(All)"),
     not by the rule's own name, so an entry is kept when its kind is one of
-    rules; a rule's own name in rules keeps the kinds of the violations
-    (the ones given) that name picked. "rules_omitted" counts the entries
+    rules; a rule's own name in rules keeps its kind, by the board's rules
+    and by the violations (the ones given) that name picked. "rules_omitted" counts the entries
     left out; the totals stay the whole check's."""
     if not rules:
         return report
     kinds = {rule_key(r) for r in rules}
+    kinds |= {rule_key(_kind(r["descriptor"]) or r["kind_name"])
+              for r in board_rules or () if rule_key(r["name"]) in kinds}
     for v in violations:
         if matches(v, rules):
             kinds.add(rule_key(v.get("kind") or _kind(v.get("description", ""))))

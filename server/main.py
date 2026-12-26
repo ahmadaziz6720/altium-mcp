@@ -9417,7 +9417,8 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
         out["list_note"] = note
     if parsed is not None:
         out["report"] = {"path": str(report),
-                         **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations))}
+                         **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations,
+                                                              board_rules))}
         missed = drc.not_reached(parsed, [r for r in known_names if r not in disabled], fetched_violations)
         if missed:
             out["rules_not_reached"] = missed

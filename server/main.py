@@ -2057,26 +2057,44 @@ async def get_all_designators(ctx: Context) -> str:
         logger.error(f"Error processing component data: {e}")
         return json.dumps({"error": f"Failed to process component data: {str(e)}"})
 
+# Pad fields that are often the same on every pin of a part
+_PIN_FIELDS = ("rotation", "layer", "width", "height", "shape")
+
+
+def _pins_once(comp):
+    """comp of get_component_pins with each pad field alike on all its pins
+    given once, in every_pin (A105)."""
+    pins = comp.get("pins") or []
+    if len(pins) < 2:
+        return comp
+    every = {k: pins[0][k] for k in _PIN_FIELDS if k in pins[0] and all(p.get(k) == pins[0][k] for p in pins)}
+    if not every:
+        return comp
+    out = {k: v for k, v in comp.items() if k != "pins"}
+    out["every_pin"] = every
+    out["pins"] = [{k: v for k, v in p.items() if k not in every} for p in pins]
+    return out
+
+
 @_tool(read_only=True)
 async def get_component_pins(ctx: Context, cmp_designators: list) -> str:
     """
     Get pin data for components in Altium
 
     Args:
-        cmp_designators (list): List of designators of the components (e.g., ["R1", "C5", "U3"])
+        cmp_designators (list): Designators, e.g. ["R1", "U3"]
 
     Returns:
-        str: JSON array, one entry per component with its placement info
-             (x/y in mils relative to the board origin, rotation in degrees
-             counterclockwise, layer) and a "pins" list. Per pin:
-             - x/y: absolute pad position (mils, relative to board origin)
-             - dx/dy: pad offset from the component origin in the footprint's
-               rotation-0 frame. To predict a pad position for a planned
-               placement: mirror dx (dx = -dx) if placing on the bottom layer,
-               rotate (dx, dy) counterclockwise by the planned rotation, then
-               add the planned component x/y.
-             - rotation: the pad's own rotation (NOT the component rotation)
-             - net, layer, width, height, shape
+        str: JSON array, per component its x/y (mils from the board origin),
+             rotation (degrees CCW), layer and "pins". Per pin:
+             - name, net
+             - x/y: absolute pad position
+             - dx/dy: pad offset from the component origin at rotation 0.
+               To predict a pad position for a planned placement: dx = -dx
+               on the bottom layer, rotate (dx, dy) CCW by the planned
+               rotation, add the planned x/y.
+             - rotation (the pad's own), layer, width, height, shape: one
+               that is the same on every pin is in "every_pin" instead
     """
     logger.info(f"Getting pin data for components: {cmp_designators}")
     
@@ -2100,6 +2118,8 @@ async def get_component_pins(ctx: Context, cmp_designators: list) -> str:
         return json.dumps({"message": "No pin data found for the specified components"})
     
     logger.info(f"Retrieved pin data for components")
+    if isinstance(pins_data, list):
+        pins_data = [_pins_once(c) for c in pins_data]
     return json.dumps(pins_data, indent=2)
 
 SANDBOX_DIR = MCP_DIR / "SandboxScript"
@@ -4258,14 +4278,52 @@ async def move_components(ctx: Context, cmp_designators: list, x_offset: float, 
     logger.info(f"Components moved successfully")
     return json.dumps({"success": True, "result": result}, indent=2)
 
+# How far Altium's read-back may be from what was asked and still count as
+# asked, in mils and in degrees: it keeps whole 1/10000 mils
+PLACED_TOLERANCE = 0.001
+
+
+def _placement_reply(result, asked):
+    """place_components' result: the count, the designators missing and only
+    the parts Altium does not read back as asked (A105).
+
+    asked holds (designator, x, y, rotation, layer, locked) in the request's
+    order, which is the order of the script's components; a rotation of -1,
+    a layer of "" and a lock of None were not asked for.
+    """
+    if not isinstance(result, dict) or "components" not in result:
+        return result
+    missing = {d.upper() for d in result.get("missing_designators", [])}
+    found = [a for a in asked if a[0].upper() not in missing]
+    not_as_asked, locked = [], []
+    for part, (_, x, y, rotation, layer, lock) in zip(result["components"], found):
+        differs = [k for k, v in (("x", x), ("y", y)) if not abs(part[k] - v) <= PLACED_TOLERANCE]
+        if rotation != -1:
+            turn = (part["rotation"] - rotation) % 360
+            if not min(turn, 360 - turn) <= PLACED_TOLERANCE:
+                differs.append("rotation")
+        if layer and part["layer"] != f"{layer.title()} Layer":
+            differs.append("layer")
+        if lock is not None and part["locked"] != lock:
+            differs.append("locked")
+        if differs:
+            not_as_asked.append(dict(part, differs=differs))
+        if lock is None and part["locked"]:
+            locked.append(part["designator"])
+    out = {k: v for k, v in result.items() if k != "components"}
+    out["not_as_asked"] = not_as_asked
+    if locked:
+        out["locked"] = locked
+    return out
+
+
 @_tool()
 async def place_components(ctx: Context, placements: list, board_path: str = "") -> str:
     """
     Place multiple components at absolute positions in a single Altium transaction.
 
-    This is the batch version of set_component_position - prefer it whenever
-    placing more than one component, since every tool call is a full round
-    trip into Altium. The whole batch is one undo step.
+    The batch form of set_component_position: prefer it for more than one
+    component. The whole batch is one undo step.
 
     Coordinate conventions: x/y are in mils relative to the board origin;
     rotation is in degrees counterclockwise.
@@ -4297,8 +4355,9 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
                     {"designator": "C5", "x": 1050, "y": 2000, "layer": "bottom"}]
 
     Returns:
-        str: JSON object with placed_count, missing_designators, and the final
-             x/y/rotation/layer of each placed component as Altium reports them
+        str: JSON: placed_count, missing_designators, not_as_asked (only the
+             parts read back not as asked, with "differs") and, if any,
+             locked (locked parts not asked to be)
     """
     logger.info(f"Placing {len(placements)} components")
 
@@ -4306,6 +4365,7 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
     # ('Designator|X|Y|Rotation|Layer') - the DelphiScript side parses the
     # request line by line, so nested JSON objects are not safe to send
     entries = []
+    asked = []
     errors = []
     for idx, placement in enumerate(placements):
         if not isinstance(placement, dict):
@@ -4342,6 +4402,7 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
             continue
         try:
             entry = f"{designator}|{float(x)}|{float(y)}|{float(rotation)}|{layer}|{lock}|{texts}"
+            asked.append((designator, float(x), float(y), float(rotation), layer, locked))
         except (TypeError, ValueError):
             errors.append(f"placements[{idx}] x, y, and rotation must be numbers")
             continue
@@ -4362,7 +4423,7 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
         logger.error(f"Error placing components: {error_msg}")
         return json.dumps({"success": False, "error": f"Failed to place components: {error_msg}"})
 
-    result = response.get("result", {})
+    result = _placement_reply(response.get("result", {}), asked)
     logger.info(f"Placed components successfully")
     return json.dumps({"success": True, "result": result}, indent=2)
 
@@ -6524,8 +6585,8 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
     """
     List the connections still to be routed (Altium's ratsnest lines): for a
     group of components, some nets, or the whole board. Unlike run_drc it
-    has no 500-violation limit and needs no DRC run, so it is the quick way
-    to see what a group still lacks after placing and routing it.
+    has no 500-violation limit and needs no DRC run: the quick way to see
+    what a group lacks.
 
     Args:
         designators (list): Components whose nets to check. Unless area is
@@ -6537,7 +6598,7 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
             connection says whether both its ends lie in it (inside).
         margin_mils (float): See designators (default 40).
         max_connections (int): Most connections listed (default 200); the
-            counts cover them all.
+            counts cover all.
         board_path (str): Full path of the .PcbDoc; empty for the focused
             board, or the one the PCB tools last used.
 
@@ -6552,8 +6613,9 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
 
     Returns:
         JSON: connection_count, inside_count (both ends in the area),
-        by_net counts, area, and connections (net, from, to, from_pad,
-        to_pad, length in mils, inside), longest first.
+        net_count, by_net (counts of the 10 nets with most), area, and
+        connections (net, from, to, from_pad, to_pad, length in mils,
+        inside), longest first.
     """
     names, err = _names(designators, "designators")
     if err:
@@ -6595,11 +6657,14 @@ async def get_unrouted_connections(ctx: Context, designators: list = None, nets:
         by_net[c["net"]] = by_net.get(c["net"], 0) + 1
     found = {p["designator"].upper() for p in pads}
     missing = [d for d in names if d.upper() not in found]
-    return json.dumps({"success": True, "board": board, "connection_count": len(labelled),
-                       "inside_count": sum(1 for c in labelled if c["inside"]),
-                       "by_net": dict(sorted(by_net.items(), key=lambda kv: -kv[1])),
-                       "area": [round(v, 2) for v in box] if box else None,
-                       "missing_designators": missing, "connections": labelled[:max(0, limit)]}, indent=1)
+    reply = {"success": True, "board": board, "connection_count": len(labelled),
+             "inside_count": sum(1 for c in labelled if c["inside"]), "net_count": len(by_net),
+             "by_net": dict(sorted(by_net.items(), key=lambda kv: -kv[1])[:10])}
+    if len(by_net) > 10:
+        reply["by_net_note"] = f"by_net is the first 10 of {len(by_net)} nets, those with most connections"
+    reply.update({"area": [round(v, 2) for v in box] if box else None,
+                  "missing_designators": missing, "connections": labelled[:max(0, limit)]})
+    return json.dumps(reply, indent=1)
 
 
 def _exact_segments(layer, net, width, pts):

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A161.**
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A162.**
 Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
 `build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
 rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
@@ -323,7 +323,8 @@ Group 2's sentence also names A159, A160, A161 and A107 (added 2026-12-26, from 
 check), with this text before the closing part: `A160: run_drc dengan rules yang salah ketik
 di samping yang benar, di cek yang selesai dan yang berhenti di batas 500; lalu tanpa rules
 di board yang berhenti di batas. A161: query_objects All dan differential pair, namanya.
-A107: get_component_property_values dengan huruf besar kecil yang beda.`
+A107: get_component_property_values dengan huruf besar kecil yang beda. A162:
+place_components dengan rotasi negatif.`
 
 What a check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line,
 an item with parts left staying Open with the line; **a fix not holding**, back under
@@ -422,6 +423,7 @@ item for the owner.
   `get_component_property_values` matches the property's name without regard to case. Files:
   `main.py`, `pcb_utils.pas`. A159 stays Open for measuring across layers, A107 for
   `get_schematic_data`.
+  **A162** goes with them, found by the step of A105 (a): a negative rotation taken modulo 360.
 
 **Out of this run**: every other open item, among them those that stall or confuse a session
 (A31 to A34, A61, A81, A106), which the plan offered as a third group and did not recommend.
@@ -474,12 +476,12 @@ The run keeps no timer.
   one run, no resume, 12 min, 136 turns, 1,209 MB free after a restart; held all eleven (A95,
   A105, A107 and A143 in the parts built); new A159 to A161 and a part of A107, into group 2;
   entry committed 6c6fdd9, sort 133k tokens, 2 min
-- [x] A105 (i): committed; 99k tokens, 3 min, 20 calls (Sonnet)
-- [ ] A105 (a), (b) and (f): committed
+- [x] A105 (i): committed 1f45b2e; 99k tokens, 3 min, 20 calls (Sonnet)
+- [x] A105 (a), (b) and (f): committed; 156k tokens, 9 min, 33 calls (Sonnet)
 - [ ] A105 (c): committed
 - [ ] A39 and A43: committed
 - [ ] A160: committed
-- [ ] A159 (the description), A161 and A107 (the property's case): committed
+- [ ] A159 (the description), A161, A107 (the property's case) and A162: committed
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: check (session id: ), its outcome sorted
 - [ ] The report
@@ -2169,6 +2171,35 @@ than the JSON parsed and written again, because every key, number and escape the
 written; and the JSON text of a mixed reply is made compact too, its pictures untouched,
 because it is the same indented text.
 
+Built 2026-12-26, (a), (b) and (f): cause, `place_components` sent back every placed part,
+`get_unrouted_connections` every net in `by_net`, and `get_component_pins` the same pad fields
+on every pin. Fix (`main.py`): (a) `placed_count`, `missing_designators`, `not_as_asked` (the
+parts Altium reads back not as asked, their values and `differs`: x and y within 0.001 mil,
+rotation modulo 360 within 0.001 degree, side, lock; a rotation, side or lock not asked for is
+not compared) and `locked`, the locked parts the call did not ask to lock, when there are any.
+The old reply's only warning was each part's `locked`; it said nothing of the texts. (f)
+`by_net` is the ten nets with most connections, `net_count` all of them, and `by_net_note`
+says "the first 10 of n" when there are more. (b) `rotation`, `layer`, `width`, `height` and
+`shape` that are the same on all of a part's pins are given once, in `every_pin`. Before:
+offline `test_small_replies`, 8 tests, 7 failing ("None != {'layer': 'Top Layer', ...", "'pla...
+'components': ..." != "... 'not_as_asked': []", KeyError `net_count`); live
+`test_live_layout`, "'components' unexpectedly found", and `test_live_unrouted`, "27 != 10 :
+1728 characters, 27 nets listed". After: offline 8 OK, all 1106 OK (455, 384, 267); live
+`test_live_layout`, `test_live_unrouted`, `test_live_short_path_board` and the
+`place_components` case of `test_live_move_ratsnest` OK (16 tests). Sizes through
+`call_tool`, before and after in characters, on copies of Altium's SODIMM example: 90 parts
+placed where they are, 8,712 and 88; 893 connections of 229 nets with `max_connections` 5,
+3,316 and 1,322; a 78-pin part (the examples' nearest to a hundred tried), 12,457 and 6,080,
+its five fields each the same on all 78 pins and about half of the reply. Descriptions:
+`place_components` 2,120 to 2,076 characters, `get_component_pins` 938 to 754,
+`get_unrouted_connections` 1,796 to 1,793. Proof: the scenario test of group 2's build.
+Decided 2026-12-26 by the run, not the owner: the pad fields are lifted only when alike on
+every pin and only for these five, because a name, net or position read off a pin must stay on
+it; and a locked part is named only when the call did not ask to lock it, because that is the
+one the caller may not know of.
+Seen while testing: the script keeps a part's rotation when asked for a negative one other than
+-1 (`Rotation >= 0`), and said nothing; such a part is now listed in `not_as_asked`.
+
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 
 Every
@@ -2453,6 +2484,18 @@ Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's r
 point, small and in these files, a new item", with A107's new part: the pair's name given;
 "object 0" probed (what those objects are) and named or left out of `by_kind`, whichever is
 true.
+
+### A162 - `place_components` keeps a part's rotation when asked for a negative one - OPEN 2026-12-26
+
+Seen in the run of 2026-12-26 while A105 (a) was tested, on `ad25` after
+`build-20261226-124120`: a part asked for `rotation` -90 kept the rotation it had. The script
+turns a part only when `Rotation >= 0`, -1 being "not given", so every negative angle is
+dropped. Reported success; since A105 (a) the part is listed in `not_as_asked`.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item": a negative rotation the caller gives is taken
+modulo 360, in `place_components` and in any other tool with the same "not given" value,
+because -90 is an ordinary way to write 270.
 
 ## Waiting
 

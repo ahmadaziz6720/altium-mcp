@@ -21,7 +21,9 @@ front or the view is not recognised, and leave Altium in 2D.
 """
 import asyncio
 import base64
+import collections
 import io
+import json
 import shutil
 import tempfile
 import time
@@ -358,6 +360,60 @@ class LiveUnroutedPadNamesTest(unittest.TestCase):
             self.assertTrue((c["from_pad"] or "").startswith("R14-") or (c["to_pad"] or "").startswith("R14-")
                             or c["inside"], c)
         self.assertEqual(out["by_net"].get(TWO_PAD), 1, out)
+
+
+def connections_by_net(board):
+    """{net: connection objects} of the board, read by a board iterator."""
+    out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Primitive;
+    S : String;
+Board := PCBServer.GetPCBBoardByPath('{board}');
+S := '';
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eConnectionObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    if P.Net <> nil then S := S + P.Net.Name + #13#10;
+    P := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""")
+    return collections.Counter(line.strip() for line in out.splitlines() if line.strip())
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(WIFI.exists(), f"Altium's example board is not at {WIFI}")
+class LiveUnroutedManyNetsTest(unittest.TestCase):
+    """A105 (f): with more than ten nets open, by_net holds the first ten."""
+
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="unrouted_live_")))
+        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.board = str(tmp / "manynets.PcbDoc")
+        shutil.copyfile(WIFI, cls.board)
+        open_board(cls.board)
+        cls.addClassCleanup(close_all_under, str(tmp))
+        out = tool(main.delete_pcb_objects(None, kinds=["track", "arc", "via"], area=[-20000, -20000, 20000, 20000],
+                                           board_path=cls.board))
+        assert out.get("deleted", 0) > 0, out
+
+    def test_by_net_is_the_ten_nets_with_most_connections(self):
+        out = tool(main.get_unrouted_connections(None, max_connections=5, board_path=self.board))
+        want = connections_by_net(self.board)
+        self.assertGreater(len(want), 10, "the board has more than ten open nets")
+        self.assertEqual(out["connection_count"], sum(want.values()), out)
+        self.assertEqual(len(out["by_net"]), 10, f"{len(json.dumps(out))} characters, {len(out['by_net'])} nets listed")
+        self.assertEqual(out["net_count"], len(want), out)
+        self.assertEqual(sorted(out["by_net"].values(), reverse=True), sorted(want.values(), reverse=True)[:10])
+        self.assertTrue(all(want[net] == n for net, n in out["by_net"].items()), out["by_net"])
+        self.assertIn(f"first 10 of {len(want)} nets", out["by_net_note"])
 
 
 if __name__ == "__main__":

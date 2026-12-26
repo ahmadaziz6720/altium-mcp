@@ -1,16 +1,51 @@
 """Live test of get_layout(include_touching=true) in a running Altium
 Designer (A6): a pour that reaches beyond the area is given by its net,
-layer and bounding box, not with its whole outline.
+layer and bounding box, not with its whole outline. And of place_components'
+reply (A105 (a)): the parts not as asked, not every part.
 
 See tests/live_altium.py for how to run it. On a new board it places a
 2000 x 2000 mil pour, a small pour and a track, then reads a 200 mil area.
 """
+import json
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, new_board, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, new_board,
+                               open_board, script, tool)
 
 if LIVE:
     import main
+    import win32api
+
+WIFI = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Mini PC\Mini PC - WiFi\WiFi.PcbDoc")
+
+
+def parts_by_script(board):
+    """{designator: (x, y, rotation)} of the board's parts, mils from the origin."""
+    out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    C : IPCB_Component;
+    S : String;
+Board := PCBServer.GetPCBBoardByPath('{board}');
+S := '';
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eComponentObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+C := It.FirstPCBObject;
+while C <> nil do
+begin
+    S := S + C.Name.Text + '|' + FloatToStr(CoordToMils(C.X - Board.XOrigin)) + '|' +
+         FloatToStr(CoordToMils(C.Y - Board.YOrigin)) + '|' + FloatToStr(C.Rotation) + #13#10;
+    C := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""")
+    rows = [line.strip().replace(",", ".").split("|") for line in out.splitlines() if line.strip()]
+    return {r[0]: (float(r[1]), float(r[2]), float(r[3])) for r in rows}
 
 
 def _square(x1, y1, x2, y2):
@@ -49,6 +84,42 @@ class LiveLayoutTest(unittest.TestCase):
         self.assertTrue(out["success"], out)
         self.assertEqual(sorted(p["name"] for p in out["pours"]), ["BIG", "SMALL"])
         self.assertEqual(out["beyond_area"], [])
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(LIVE and WIFI.exists(), "Altium's example board is not there")
+class LivePlaceReplyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="place_live_")))
+        cls.addClassCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        cls.board = str(tmp / "place.PcbDoc")
+        shutil.copyfile(WIFI, cls.board)
+        open_board(cls.board)
+        cls.addClassCleanup(close_all_under, str(tmp))
+
+    def test_only_the_parts_not_as_asked_are_listed(self):
+        before = parts_by_script(self.board)
+        # Three parts not at 270 degrees; the script keeps the rotation of a
+        # part asked for -90, so that one ends elsewhere than asked
+        a, b, c = sorted(d for d, p in before.items() if abs(p[2] - 270) > 1)[:3]
+
+        def ask(d, **more):
+            return dict({"designator": d, "x": before[d][0] + 10.00004, "y": before[d][1]}, **more)
+
+        out = tool(main.place_components(None, [ask(a), ask(b, rotation=-90), ask(c, rotation=before[c][2] + 360),
+                                                {"designator": "NOPART99", "x": 0, "y": 0}],
+                                         board_path=self.board))
+        after = parts_by_script(self.board)
+        for d in (a, b, c):
+            self.assertAlmostEqual(after[d][0], before[d][0] + 10, delta=0.001)
+            self.assertAlmostEqual(after[d][2], before[d][2], delta=0.001)
+        result = out["result"]
+        self.assertEqual(result["placed_count"], 3, out)
+        self.assertEqual(result["missing_designators"], ["NOPART99"], out)
+        self.assertNotIn("components", result, f"{len(json.dumps(out))} characters, every part listed")
+        self.assertEqual([(p["designator"], p["differs"]) for p in result["not_as_asked"]], [(b, ["rotation"])], out)
 
 
 if __name__ == "__main__":

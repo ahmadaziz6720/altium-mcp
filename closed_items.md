@@ -6388,6 +6388,248 @@ Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026
 12): seven misspelt or foreign arguments on six tools refused, with the near match, nothing
 run. Raw calls with lists, numbers and booleans as text, and one with `_meta`, ran as before.
 
+### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - CLOSED 2026-12-26
+
+Every
+`write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
+Gerber's 55 plotted layers one by one (the preset plots every copper layer), an edit of two
+settings the same 10k; `set_pcb_layer_stackup` returns `requested` and `stack` both, 3 to 5k
+for a 2- or 4-layer board. Local: a summary (plotted layers as "every copper layer" plus the
+others by name; the stack only where it differs from what was asked) with the full read
+behind a flag. (2026-11-15, second entry, 7.) For the next run.
+
+Met again 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`: `write_outjob` changing
+only the BOM columns returned about 3.4k characters a file, three files (findings 2026-11-25
+(second), point 4); a new fab OutJob about 10k, most of it the Gerber's 55 plotted layer IDs
+for a board of four copper layers (2026-11-30, "fabrication outputs (Gerber", point 3);
+`set_pcb_layer_stackup` 9k for two calls on a 4-layer preset (2026-11-30, "two fabrication
+panels", point 7).
+
+Met again 2026-12-05 (findings 2026-12-05, point 9), the scenario test of build
+`0.8.0-20261205-114339`: `write_outjob` with a preset still returns about 10.8k characters,
+the plotted-layer list of every possible copper layer.
+
+Met again 2026-12-06 (findings 2026-12-06, the scenario test of build
+`0.8.0-20261206-041220`, point 9), in a tool this item did not name: `get_outjob_settings` on
+the JLCPCB preset's OutJob returns 8.8k characters, most of them the Gerber's 55 plotted
+layers (30 mid layers and 16 planes on a 2-layer board); two reads to check one output's
+`connected_containers` cost 17.5k.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): layer runs written as ranges,
+nothing lost, and `stack` only where it differs from what was asked; no flag.
+
+Cause: each Gerber layer of the parsed file went into the reply as `{id, name}`, and the
+preset plots every copper layer; `set_pcb_layer_stackup` always put the whole read back
+beside `requested`.
+
+Fix: `get_outjob_settings` and `write_outjob`'s `settings` give `plotted_layers` and
+`add_to_all_plots` as names, three or more in a row as "Mid Layer 1 to 30"
+(`outjob_parser.layer_ranges`; `parse_outjob` itself is unchanged), and `write_outjob`'s
+`layers` takes such a range. `set_pcb_layer_stackup` gives `stack` as "as requested" where
+the set succeeded and the read back shows no difference, and the read back otherwise.
+
+Decided 2026-12-26 by the run, not the owner: the layer IDs are left out, a run of two stays
+two names, and a kind's numbers stand together where its first one was, because the names
+give the IDs and a plot set has no order. "As requested" is judged on the values asked for,
+keeps `total_thickness_mils` beside it, and a set done only in part gives the read back,
+because a value that was not asked for is the board's own and `get_pcb_layer_stackup`
+reads it.
+
+Test before (offline, old code): "'Mid Layer 1 to 30' not found in [{'id': 16777217,
+'name': 'Top Layer'}, ..." and, for the stack, "{'board_name': 'b.PcbDoc', 'layers': [...]}
+!= 'as requested'". After: offline 1115/1115 in two parts. Replies through `call_tool`, on
+the preset: `write_outjob` 5686 to 3737 characters (an edit 4883 to 2934),
+`get_outjob_settings` 4588 to 2639, a 4-layer set 2911 to 1431. The live modules
+`test_live_outjob_writer` and `test_live_set_layer_stackup`, their asserts changed to
+match, ran with the group's tests: 1/1 and 4/4. Fixed in the commit that moves it
+here.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+6): the same calls on the release before and on this one, in characters: `write_outjob` with
+the preset 10,857 and 3,827, an edit 9,957 and 3,118, `get_outjob_settings` 8,805 and 2,787.
+The ranges written out give the same 54 layers, the file written is the same byte for byte,
+and `layers` takes a range back. `set_pcb_layer_stackup` answers "as requested" for the
+board's own stack (3,303 and 1,094) and for a 4-layer preset (4,967 and 1,575), the sizes
+before from an earlier session. With a value Altium changed, success is false, `differences`
+names the entry and `stack` is the whole read.
+
+### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - CLOSED 2026-12-26
+
+With 20 matches
+and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
+every reply repeats the `tables` list (about 0.3k characters), and a search of 20 matches is
+8k. Local: fetch one row more to tell; the tables list once, or only when asked. (2026-11-15,
+third entry, 7.) For the next run.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as the item says.
+
+Cause: the query took `TOP max_rows` and the note was given at `max_rows` rows, and `tables`
+was put into every reply.
+
+Fix: the query reads one row more, the reply holds `max_rows` rows at most and gives
+`max_rows`, the note ("more than max_rows (20) matches in <table>") comes only when that
+row was there, and `tables` is in the reply only with neither `term` nor `part_number`.
+
+Test before (offline, old code): "KeyError: 'max_rows'", and at exactly 2 matches "'note'
+unexpectedly found in {'success': True, ...". After: offline 1115/1115 in two parts, a
+table of exactly `max_rows` matches and one with one more among them. A reply of 20 matches
+of 20, on a synthetic table, 3365 to 3134 characters. It needs no Altium. Fixed in the
+commit that moves it here.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+7): 20 matches of 20 without a note, 3 of 3 the same, 2 of 20 with it; `tables` only when
+neither a term nor a part number is given. The same calls on the release before and on this
+one, in characters: 8,021 and 5,826, 1,385 and 898, a part number 661 and 306.
+
+### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+points 5 and 4 (its small one), near A95 and A86.
+(a) A misspelt kind beside a right one, on a check that finished: `matching_count` 0, the
+name nowhere in the reply, so it reads as clean. On a check stopped at Altium's limit, a name
+that does not exist is in `rules_not_reached`, as if it were a rule. Reported success.
+(b) A stopped check without `rules`: 24 rules have a null count, but the clearance and silk
+rules have no line in the report at all and are not named.
+
+Proposed: local; `run_drc` compares the names with the board's rules and says which match
+none.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item", because an unknown is read as clean. (a) A name
+in `rules` that matches no rule on the board, by kind or by name, is named in the reply as
+such, finished check or stopped, and not listed in `rules_not_reached`; its count is not
+given as a result. (b) A stopped check without `rules` names the board's enabled rules that
+have no line in the report, or gives their count if that is long.
+
+Cause: the reply compared the names with nothing: a name was only looked for among the
+violations and the report's lines, and a stopped report was never held against the board's
+rules.
+
+Fix (`drc.py`, `main.py`, `pcb_utils.pas`): the check's own script gives the board's rules
+(name, enabled, kind, descriptor) in the same reply, after the check and from the board it
+checked, so there is no second call; they are not passed on in the result. (a) A name that is
+no rule's name and no kind, as the filter compares them, is in `rules_unknown`, with
+`rules_unknown_note`, and not in `rules_not_reached`; `matching_count` is null when no name
+matched a rule, else it counts the others'. Rules not read: nothing is said. (b) A stopped
+check without `rules` gives `rules_not_in_report`: the enabled rules, of the kinds the board's
+batch DRC checks, with no line in the report; their number past twenty.
+`answer_altium_message` gives the same for a late reply. A rule named in letters outside a-z
+is matched by the filter too, which took it as no name.
+
+Decided 2026-12-26 by the run, not the owner: the kinds the batch DRC checks are read from the
+board's file (`RULESETTOCHECK` in its `Design Rule Checker Options6`), because naming a rule
+the DRC never checks would mislead, no script property for them is proven here, and one that
+does not exist stops the script. Where they cannot be read, or a rule with a line is of a kind
+not among them (the options changed since the save), the reply gives the count of the rules of
+every kind without a line, and says so.
+
+Assumed, for the live test to check: a finished report has one line for each enabled rule of
+those kinds, equal to the rule's Descriptor (seen equal for clearance and width rules).
+
+Test before (offline, old code): "None != ['Clearence']" on a finished check, "(None,
+['Clearence']) != (['Clearence'], None)" on a stopped one, and no `rules_not_in_report`
+("None != 6"). After: offline 1124/1124 in two parts, seven new tests among them. Live,
+2026-12-26, `test_live_drc.LiveDrcTest`: `test_a_name_that_matches_no_rule_is_named` 1/1
+(22 s), a finished and a stopped check in it, so (a) held in Altium and the script runs.
+`test_a_stopped_check_names_the_rules_without_a_line`, of (b) and of what is assumed above,
+failed on its first run in its own script ("Undeclared identifier: BoardIterator_Create"): it
+read the rules of the board in front, and there was none after a check that kept its report. It
+reads them by the board's path now, and passed with the group's tests, 1/1. Neither was run
+on the old code in Altium. Fixed in the commit that moves it here.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+8): (a) a misspelt kind beside a right one is in `rules_unknown` with its note, on a finished
+check (`matching_count` the other names') and on one stopped at 500 (null, the real ones in
+`rules_not_reached`). (b) A stopped check without `rules` named the three enabled clearance
+rules, the ones without a line, in `rules_not_in_report`; on another stopped check every rule
+had a line and the field was absent. The enabled silkscreen and mask sliver rules were not
+named, and a finished check of that board has no line for them either: A164. Not covered: a
+check finished through `answer_altium_message`.
+
+### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - CLOSED 2026-12-26
+
+Seen in the run of 2026-12-26 while A105 (c) was tested. Altium writes a violation close to its
+limit as "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which `drc.measurement` does not read:
+no `actual_mils`, `limit_mils` or `comparison`, and since A105 (c) such a violation is ranked
+as one with no numbers.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 with A160, by the run's rule
+"a new point, small and in these files, a new item": both forms are read.
+
+Fix (`drc.py`): both patterns, the pair in brackets and "Actual ... = ..., Target ... = ...",
+take a value with the other unit after it in brackets, and read the first one; the forms read
+before are read as before. The words between "Actual" or "Target" and "=" are at most 60
+characters: a long text of "Actual" took the old pattern 11 s, now under half a second.
+
+Test before (offline, old code): "(None, None, None) != (11.98, 12.0, '<')". After: offline
+1124/1124 in two parts, a timed test at 100,000 characters among them. Live,
+2026-12-26: `test_live_drc.LiveDrcTest`, its `test_a_violation_in_both_units_has_its_numbers`,
+1/1 (12 s); not run on the old code in Altium. Fixed in the commit that moves it here.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+9): "(0.25mm (9.8425mil) < 0.2504mm (9.86mil))" gives `actual_mils` 9.843 and `limit_mils`
+9.858. The limit is worked out from the rounded millimetres, not taken from the mils beside
+them: A167 (b).
+
+### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+point 3, small, left by A125 (closed).
+(a) A differential pair is listed without a `name`.
+(b) The expression `All` still counts "object 0" in `by_kind`: 5 on a small board, 1460 on a
+larger one. No `Is...` kind asked for gave them back; what they are was not found.
+
+Proposed: local; the pair's name given, and "object 0" named once it is known.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item", with A107's new part: the pair's name given;
+"object 0" probed (what those objects are) and named or left out of `by_kind`, whichever is
+true.
+
+Cause: (a) `QueryObjectJSON` names no differential pair; (b) some objects have `ObjectId` 0
+(`eNoObject`), which `QueryKindName` can only number. Fix: (a) the pair's `name` is given
+(`pcb_utils.pas`); (b) `query_objects` writes "object 0" as "no object kind", in `by_kind` and
+in the listed objects (`main.py`).
+Decided 2026-12-26 by the run, not the owner: those objects are counted under "no object
+kind", not left out of `by_kind`, so that `by_kind` still adds up to `matched`. What they are
+is still not probed: the step ran without Altium.
+Test before (`tests.test_bridge_json`, the query faked): `AssertionError: {'track': 1,
+'object 0': 2} != {'track': 1, 'no object kind': 2}`. After: it passes; offline 1,129 OK.
+Live, with the group's tests: `tests.test_live_region_kind` 4/4, its
+`test_query_objects_names_a_differential_pair` among them, for (a). Fixed in the
+commit that moves it here.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+10): (a) the one pair of a board (checked by script) and three of 18 on another are listed
+with their names. (b) `All` counts "no object kind", 5 and 1,460.
+
+### A162 - `place_components` keeps a part's rotation when asked for a negative one - CLOSED 2026-12-26
+
+Seen in the run of 2026-12-26 while A105 (a) was tested, on `ad25` after
+`build-20261226-124120`: a part asked for `rotation` -90 kept the rotation it had. The script
+turns a part only when `Rotation >= 0`, -1 being "not given", so every negative angle is
+dropped. Reported success; since A105 (a) the part is listed in `not_as_asked`.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item": a negative rotation the caller gives is taken
+modulo 360, in `place_components` and in any other tool with the same "not given" value,
+because -90 is an ordinary way to write 270.
+
+Cause: the scripts turn a part only when `Rotation >= 0`, -1 being "not given". Fix: in
+`main.py`, `place_components` and `set_component_position` send any other rotation modulo
+360; -1 and no rotation still mean "keep". No script changed. `move_components` has another
+"not given" value, 0, and its script already applies a negative angle: left as it was.
+Test before (`tests.test_small_replies`, the bridge faked): `AssertionError: Lists differ:
+[-90.0, 270.0, -450.0, 90.0, 0.0] != [270, 270, 270, 90, 0]`, and `[-90, 270, 90] !=
+[270, 270, 90]` for `set_component_position`. After: both pass; offline 1,129 OK. Live,
+with the group's tests: `tests.test_live_layout` 3/3, class `LivePlaceReplyTest` among them,
+which asked -90 of a part and expected it unturned, and now expects 270. Fixed in the commit that moves it
+here.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+12): -90, -180, -270, -360, -45, -450 and -0.5 read back modulo 360 by script; -1 and none
+keep the rotation. `set_component_position` with -90 answers 270.
+
 ## Not items
 
 ## Run 2026-11-14

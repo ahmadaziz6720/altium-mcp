@@ -4246,3 +4246,5 @@ form made again from the same data; "measured" is the same call on both releases
 
 Not covered: a check finished through `answer_altium_message`; the old release's `run_drc` and
 `get_unrouted_connections` on these boards, whose sizes before are A105's record.
+
+Sorted into A165 (2), new; A166 (3), new; A167 (4, 9), new; A164 (8), a line; usage in open_items.md's intro (14). Held: A105 (1, 2, 3, 4, 5), in part; A39 (6); A43 (7); A160 (8); A163 (9); A161 (10); A107 (11), in part; A162 (12); A159 (13), in part. Not filed (6): a material name outside the code page, already said in the reply.

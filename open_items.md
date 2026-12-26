@@ -12,7 +12,15 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A164.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A164 to A167.**
+Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
+`build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
+held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
+open for their other parts; A165, new (`place_components` does not name a designator given
+twice), A166, new (two odd pads keep their fields on every pin), and A167, new (`run_drc`'s
+list cut by `max_violations` does not say so, and mils from rounded millimetres), all taken
+into group 2 of the run; a line in A164; point 14's lesson on the DRC report's tab into the
+usage prose below.
 Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
 `build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
 rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
@@ -183,6 +191,9 @@ A script that opens a project does so with `GetWorkspace.DM_OpenProject(<path>, 
 before its board: `Client.OpenDocument('PrjPcb', <path>)` put the board under Free
 Documents. The DRC report is open under a `file:///` name, and
 `Client.GetDocumentByPath` on its path returns nil (findings 2026-11-14, second entry, 5).
+With `keep_report` that tab stays open in Altium: it is closed by looking for the report's file
+name among the documents of each server module (findings 2026-12-26, the scenario test of
+`build-20261226-185127`, 14).
 Closing Altium is not free of writes: a restart with nothing modified wrote a generated
 `.PrjPcbStructure` again and touched other generated files, so a restart hashes the open
 projects' files before and compares them after (Run 2026-11-22).
@@ -427,6 +438,15 @@ item for the owner.
   First of all the live tests' `new_board()` (`tests/live_altium.py`), a commit of its own: the
   board is taken out of the project it landed in and that project's modified flag put back as
   found (*Lessons*), tried with a project of the test's own in focus.
+- **A165, A166 and A167** (Sonnet), from group 2's check; test first, no new argument.
+  A165: `place_components` names a designator given twice, compares the last entry's values
+  and counts the part once; the call is not refused. A166: `get_component_pins`' `every_pin`
+  holds the value most pins have, a pin that differs keeps its own field, and the reply or the
+  description says that a pin's own field wins. A167: `run_drc` gives each rule's count and
+  says the list is cut whenever it leaves violations out, and takes the mils Altium wrote where
+  both units are there. Test to start from: offline, a designator in two entries, a part with
+  two pads of another size, a list cut by `max_violations` alone, and a violation in both
+  units. Files: `main.py`, `drc.py`.
 
 **Out of this run**: every other open item, among them those that stall or confuse a session
 (A31 to A34, A61, A81, A106), which the plan offered as a third group and did not recommend.
@@ -515,10 +535,14 @@ project, so the run leaves it.
   the listing 231,177 to 230,889 characters; `test_live_new_board`'s setUp repaired first
   (be9ec8d; 92k tokens, 3 min, 19 calls, Sonnet), failing on the old helper;
   registered in both projects, tag and release page made
-- [ ] Group 2: check (session id: d47773de-870f-4fc9-a32e-fc8bd633d3bc, launcher
+- [x] Group 2: check (session id: d47773de-870f-4fc9-a32e-fc8bd633d3bc, launcher
   `check_20261226-185127.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
   started 2026-12-26 18:53, pid 21328, output `check_20261226-185127.out.txt` there;
-  Altium restarted before it, 1,616 MB free; A159 and A163 added to its sentence
+  Altium restarted before it, 1,616 MB free; A159 and A163 added to its sentence;
+  one run, no resume, 11 min, 107 turns, 1,616 MB free after a restart; held A39, A43, A160 to
+  A163, A105 (i), (a), (c) and (f), A107 (the property's case) and A159 (the description),
+  A105 (b) in part; new A165 to A167, into group 2; entry committed c6d9f08, sort 133k tokens, 3 min
+- [ ] A165, A166 and A167: started 2026-12-26 19:15; its own tests the proof, the check not run again, the next build carries it
 - [ ] The report
 
 ## Open
@@ -1972,6 +1996,11 @@ case. Test before (`tests.test_bridge_json`, the bridge faked): "Footprint" answ
 `{'read': ..., 'board_properties': [...]}` `!= [{'designator': 'R1', 'value': '0603'}]`.
 After: it passes; offline 1,129 OK. Proof: the scenario test of `build-20261226-185127`.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+11): the property's case only; the item stays open for `get_schematic_data`'s part.
+"Footprint", "footprint", "ROTATION" and "Rotation" give the values; a misspelt name still
+answers what was read and which properties there are.
+
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 7), build
@@ -2267,6 +2296,26 @@ on the others), so the description now says "unless the board sets another"; and
 close to its limit is written "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which
 `drc.measurement` does not read, so it has no `actual_mils` and counts as one with no numbers.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, points
+1 to 5): (i), (a), (c) and (f), and (b) in part; the item stays open for (d), (g) and (h),
+what is left of (b) being A166's. Sizes in characters.
+(i) Every JSON reply valid and without indentation, a picture reply's text part too; the same
+calls on the release before and on this one, equal in content: `get_project_info` 1,069 and
+901, `get_board_summary` 1,757 and 1,193; `list_open_documents`, of (h), 5,552 and 4,532.
+(a) 44 placements, one designator not on the board: 7,413 (the old form computed) and 116;
+the places, rotations and side read back by script, the one locked part named; a part asked
+for beyond Altium's coordinate range came back in `not_as_asked`. A designator given twice is
+not mentioned: A165.
+(b) A two-pin and a six-pin part: 2,544 (computed) and 1,072. A part of 210 pads: 60,709
+(computed) and 30,455, nearly all of it the indentation, since two pads of another size keep
+three fields on every pin: A166.
+(c) 209 violations of five rules: 12,437 unfiltered, 14 listed, `found_by_rule` equal to the
+lines of Altium's own report; `rules` lists all 23 of two rules. With `max_violations` alone
+nothing says what is left out: A167 (a). Not covered: a check finished through
+`answer_altium_message`.
+(f) 575 connections of 125 nets with `max_connections` 5: 1,372, ten nets in `by_net`,
+`net_count` 125 and the note.
+
 ### A83 - `get_project_components` returns too much - OPEN 2026-11-23
 
 From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
@@ -2486,6 +2535,12 @@ primitives" is gone (16 characters shorter, 1,351 to 1,335). Test before
 'Verify component placement: ...`. After: it passes; offline 1,129 OK. No script changed, so
 no live case; proof: the scenario test of `build-20261226-185127`.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+13): the description's part only; the item stays open for measuring across layers, the
+owner's. The text says what is measured. The same 9 violations and 24 `box_overlaps` as
+before; a silkscreen line over another part's copper is still in `box_overlaps` at 25.39 mil,
+as the text now says.
+
 ### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - OPEN 2026-12-26
 
 Found in the run of 2026-12-26 while A160 was built, by reading, not yet in a run: one of
@@ -2497,6 +2552,55 @@ the report, with nothing said. Cost: an unchecked rule is read as passed.
 Proposed: local; on a finished check, a name whose rules are enabled but have no line in the
 report gets a null count and is named as not checked by this DRC. First a live test: a hole
 size rule the board fails.
+
+Seen 2026-12-26 (findings 2026-12-26, the scenario test of build `0.8.1-20261226-185127`,
+point 8): two more kinds: a board's enabled silkscreen and mask sliver rules have no line in a
+finished check's report. The entry does not say that `rules` was given them.
+
+### A165 - `place_components` does not say that a designator was given twice - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+point 2, left by A105 (a). With one designator in two entries of a call, the part ends at the
+second position, `placed_count` counts it twice and `not_as_asked` is [], since each entry is
+read back before the next one moves the part. Reported success.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because the first entry is lost without a word:
+such a designator is named in the reply, the last entry's values are the ones that hold and
+are compared, and `placed_count` counts the part once. The call is not refused, and there is
+no new argument.
+
+### A166 - `get_component_pins` keeps a field on every pin when a few pads differ - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+point 3, what is left of A105 (b). `every_pin` gives a field only when all of a part's pins
+have it alike. A quad flat pack of 208 pins with two fiducial pads in its footprint:
+`every_pin` holds `layer` alone, and width, height and shape, the same on 208 of 210 pads,
+stay on all of them: 30,455 characters, where most pads' values in `every_pin` and the two
+others keeping theirs would give 19,431 (computed).
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because a pad or two undoes the saving:
+`every_pin` holds the value most pins have, and a pin that differs keeps its own field. This
+replaces the run's choice in A105 (b), "only when alike on every pin". The reply or the
+description makes clear that a pin's own field wins, or the result would mislead. No new
+argument.
+
+### A167 - `run_drc` with `max_violations` does not say what its list leaves out, and works out mils from rounded millimetres - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+points 4 and 9 (the small one of each), left by A105 (c) and A163 (closed).
+(a) With `max_violations` given alone, a cut list comes with neither `found_by_rule` nor a
+note: five listed of 209, of two rules, the other three rules with violations seen only in the
+report's counts.
+(b) For a violation written in both units, `limit_mils` and `actual_mils` are worked out from
+the rounded millimetres though the exact mils stand beside them: "0.2504mm (9.86mil)" gives
+9.858.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because rules with violations go unnamed. (a)
+Whenever the list leaves violations out, the reply gives each rule's count and says that the
+list is cut. (b) The mils written by Altium are used when both units are there.
 
 ## Waiting
 
@@ -2808,208 +2912,3 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
-### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
-
-Every
-`write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
-Gerber's 55 plotted layers one by one (the preset plots every copper layer), an edit of two
-settings the same 10k; `set_pcb_layer_stackup` returns `requested` and `stack` both, 3 to 5k
-for a 2- or 4-layer board. Local: a summary (plotted layers as "every copper layer" plus the
-others by name; the stack only where it differs from what was asked) with the full read
-behind a flag. (2026-11-15, second entry, 7.) For the next run.
-
-Met again 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`: `write_outjob` changing
-only the BOM columns returned about 3.4k characters a file, three files (findings 2026-11-25
-(second), point 4); a new fab OutJob about 10k, most of it the Gerber's 55 plotted layer IDs
-for a board of four copper layers (2026-11-30, "fabrication outputs (Gerber", point 3);
-`set_pcb_layer_stackup` 9k for two calls on a 4-layer preset (2026-11-30, "two fabrication
-panels", point 7).
-
-Met again 2026-12-05 (findings 2026-12-05, point 9), the scenario test of build
-`0.8.0-20261205-114339`: `write_outjob` with a preset still returns about 10.8k characters,
-the plotted-layer list of every possible copper layer.
-
-Met again 2026-12-06 (findings 2026-12-06, the scenario test of build
-`0.8.0-20261206-041220`, point 9), in a tool this item did not name: `get_outjob_settings` on
-the JLCPCB preset's OutJob returns 8.8k characters, most of them the Gerber's 55 plotted
-layers (30 mid layers and 16 planes on a 2-layer board); two reads to check one output's
-`connected_containers` cost 17.5k.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): layer runs written as ranges,
-nothing lost, and `stack` only where it differs from what was asked; no flag.
-
-Cause: each Gerber layer of the parsed file went into the reply as `{id, name}`, and the
-preset plots every copper layer; `set_pcb_layer_stackup` always put the whole read back
-beside `requested`.
-
-Fix: `get_outjob_settings` and `write_outjob`'s `settings` give `plotted_layers` and
-`add_to_all_plots` as names, three or more in a row as "Mid Layer 1 to 30"
-(`outjob_parser.layer_ranges`; `parse_outjob` itself is unchanged), and `write_outjob`'s
-`layers` takes such a range. `set_pcb_layer_stackup` gives `stack` as "as requested" where
-the set succeeded and the read back shows no difference, and the read back otherwise.
-
-Decided 2026-12-26 by the run, not the owner: the layer IDs are left out, a run of two stays
-two names, and a kind's numbers stand together where its first one was, because the names
-give the IDs and a plot set has no order. "As requested" is judged on the values asked for,
-keeps `total_thickness_mils` beside it, and a set done only in part gives the read back,
-because a value that was not asked for is the board's own and `get_pcb_layer_stackup`
-reads it.
-
-Test before (offline, old code): "'Mid Layer 1 to 30' not found in [{'id': 16777217,
-'name': 'Top Layer'}, ..." and, for the stack, "{'board_name': 'b.PcbDoc', 'layers': [...]}
-!= 'as requested'". After: offline 1115/1115 in two parts. Replies through `call_tool`, on
-the preset: `write_outjob` 5686 to 3737 characters (an edit 4883 to 2934),
-`get_outjob_settings` 4588 to 2639, a 4-layer set 2911 to 1431. The live modules
-`test_live_outjob_writer` and `test_live_set_layer_stackup`, their asserts changed to
-match, ran with the group's tests: 1/1 and 4/4. Fixed in the commit that moves it
-here.
-
-### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
-
-With 20 matches
-and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
-every reply repeats the `tables` list (about 0.3k characters), and a search of 20 matches is
-8k. Local: fetch one row more to tell; the tables list once, or only when asked. (2026-11-15,
-third entry, 7.) For the next run.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as the item says.
-
-Cause: the query took `TOP max_rows` and the note was given at `max_rows` rows, and `tables`
-was put into every reply.
-
-Fix: the query reads one row more, the reply holds `max_rows` rows at most and gives
-`max_rows`, the note ("more than max_rows (20) matches in <table>") comes only when that
-row was there, and `tables` is in the reply only with neither `term` nor `part_number`.
-
-Test before (offline, old code): "KeyError: 'max_rows'", and at exactly 2 matches "'note'
-unexpectedly found in {'success': True, ...". After: offline 1115/1115 in two parts, a
-table of exactly `max_rows` matches and one with one more among them. A reply of 20 matches
-of 20, on a synthetic table, 3365 to 3134 characters. It needs no Altium. Fixed in the
-commit that moves it here.
-
-### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
-points 5 and 4 (its small one), near A95 and A86.
-(a) A misspelt kind beside a right one, on a check that finished: `matching_count` 0, the
-name nowhere in the reply, so it reads as clean. On a check stopped at Altium's limit, a name
-that does not exist is in `rules_not_reached`, as if it were a rule. Reported success.
-(b) A stopped check without `rules`: 24 rules have a null count, but the clearance and silk
-rules have no line in the report at all and are not named.
-
-Proposed: local; `run_drc` compares the names with the board's rules and says which match
-none.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
-point, small and in these files, a new item", because an unknown is read as clean. (a) A name
-in `rules` that matches no rule on the board, by kind or by name, is named in the reply as
-such, finished check or stopped, and not listed in `rules_not_reached`; its count is not
-given as a result. (b) A stopped check without `rules` names the board's enabled rules that
-have no line in the report, or gives their count if that is long.
-
-Cause: the reply compared the names with nothing: a name was only looked for among the
-violations and the report's lines, and a stopped report was never held against the board's
-rules.
-
-Fix (`drc.py`, `main.py`, `pcb_utils.pas`): the check's own script gives the board's rules
-(name, enabled, kind, descriptor) in the same reply, after the check and from the board it
-checked, so there is no second call; they are not passed on in the result. (a) A name that is
-no rule's name and no kind, as the filter compares them, is in `rules_unknown`, with
-`rules_unknown_note`, and not in `rules_not_reached`; `matching_count` is null when no name
-matched a rule, else it counts the others'. Rules not read: nothing is said. (b) A stopped
-check without `rules` gives `rules_not_in_report`: the enabled rules, of the kinds the board's
-batch DRC checks, with no line in the report; their number past twenty.
-`answer_altium_message` gives the same for a late reply. A rule named in letters outside a-z
-is matched by the filter too, which took it as no name.
-
-Decided 2026-12-26 by the run, not the owner: the kinds the batch DRC checks are read from the
-board's file (`RULESETTOCHECK` in its `Design Rule Checker Options6`), because naming a rule
-the DRC never checks would mislead, no script property for them is proven here, and one that
-does not exist stops the script. Where they cannot be read, or a rule with a line is of a kind
-not among them (the options changed since the save), the reply gives the count of the rules of
-every kind without a line, and says so.
-
-Assumed, for the live test to check: a finished report has one line for each enabled rule of
-those kinds, equal to the rule's Descriptor (seen equal for clearance and width rules).
-
-Test before (offline, old code): "None != ['Clearence']" on a finished check, "(None,
-['Clearence']) != (['Clearence'], None)" on a stopped one, and no `rules_not_in_report`
-("None != 6"). After: offline 1124/1124 in two parts, seven new tests among them. Live,
-2026-12-26, `test_live_drc.LiveDrcTest`: `test_a_name_that_matches_no_rule_is_named` 1/1
-(22 s), a finished and a stopped check in it, so (a) held in Altium and the script runs.
-`test_a_stopped_check_names_the_rules_without_a_line`, of (b) and of what is assumed above,
-failed on its first run in its own script ("Undeclared identifier: BoardIterator_Create"): it
-read the rules of the board in front, and there was none after a check that kept its report. It
-reads them by the board's path now, and passed with the group's tests, 1/1. Neither was run
-on the old code in Altium. Fixed in the commit that moves it here.
-
-### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
-
-Seen in the run of 2026-12-26 while A105 (c) was tested. Altium writes a violation close to its
-limit as "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which `drc.measurement` does not read:
-no `actual_mils`, `limit_mils` or `comparison`, and since A105 (c) such a violation is ranked
-as one with no numbers.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2 with A160, by the run's rule
-"a new point, small and in these files, a new item": both forms are read.
-
-Fix (`drc.py`): both patterns, the pair in brackets and "Actual ... = ..., Target ... = ...",
-take a value with the other unit after it in brackets, and read the first one; the forms read
-before are read as before. The words between "Actual" or "Target" and "=" are at most 60
-characters: a long text of "Actual" took the old pattern 11 s, now under half a second.
-
-Test before (offline, old code): "(None, None, None) != (11.98, 12.0, '<')". After: offline
-1124/1124 in two parts, a timed test at 100,000 characters among them. Live,
-2026-12-26: `test_live_drc.LiveDrcTest`, its `test_a_violation_in_both_units_has_its_numbers`,
-1/1 (12 s); not run on the old code in Altium. Fixed in the commit that moves it here.
-
-### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
-point 3, small, left by A125 (closed).
-(a) A differential pair is listed without a `name`.
-(b) The expression `All` still counts "object 0" in `by_kind`: 5 on a small board, 1460 on a
-larger one. No `Is...` kind asked for gave them back; what they are was not found.
-
-Proposed: local; the pair's name given, and "object 0" named once it is known.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
-point, small and in these files, a new item", with A107's new part: the pair's name given;
-"object 0" probed (what those objects are) and named or left out of `by_kind`, whichever is
-true.
-
-Cause: (a) `QueryObjectJSON` names no differential pair; (b) some objects have `ObjectId` 0
-(`eNoObject`), which `QueryKindName` can only number. Fix: (a) the pair's `name` is given
-(`pcb_utils.pas`); (b) `query_objects` writes "object 0" as "no object kind", in `by_kind` and
-in the listed objects (`main.py`).
-Decided 2026-12-26 by the run, not the owner: those objects are counted under "no object
-kind", not left out of `by_kind`, so that `by_kind` still adds up to `matched`. What they are
-is still not probed: the step ran without Altium.
-Test before (`tests.test_bridge_json`, the query faked): `AssertionError: {'track': 1,
-'object 0': 2} != {'track': 1, 'no object kind': 2}`. After: it passes; offline 1,129 OK.
-Live, with the group's tests: `tests.test_live_region_kind` 4/4, its
-`test_query_objects_names_a_differential_pair` among them, for (a). Fixed in the
-commit that moves it here.
-
-### A162 - `place_components` keeps a part's rotation when asked for a negative one - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
-
-Seen in the run of 2026-12-26 while A105 (a) was tested, on `ad25` after
-`build-20261226-124120`: a part asked for `rotation` -90 kept the rotation it had. The script
-turns a part only when `Rotation >= 0`, -1 being "not given", so every negative angle is
-dropped. Reported success; since A105 (a) the part is listed in `not_as_asked`.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
-point, small and in these files, a new item": a negative rotation the caller gives is taken
-modulo 360, in `place_components` and in any other tool with the same "not given" value,
-because -90 is an ordinary way to write 270.
-
-Cause: the scripts turn a part only when `Rotation >= 0`, -1 being "not given". Fix: in
-`main.py`, `place_components` and `set_component_position` send any other rotation modulo
-360; -1 and no rotation still mean "keep". No script changed. `move_components` has another
-"not given" value, 0, and its script already applies a negative angle: left as it was.
-Test before (`tests.test_small_replies`, the bridge faked): `AssertionError: Lists differ:
-[-90.0, 270.0, -450.0, 90.0, 0.0] != [270, 270, 270, 90, 0]`, and `[-90, 270, 90] !=
-[270, 270, 90]` for `set_component_position`. After: both pass; offline 1,129 OK. Live,
-with the group's tests: `tests.test_live_layout` 3/3, class `LivePlaceReplyTest` among them,
-which asked -90 of a part and expected it unturned, and now expects 270. Fixed in the commit that moves it
-here.

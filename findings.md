@@ -4383,3 +4383,5 @@ Release `bin\0.8.1-20261227-030900` (build line `0.8.1-ad25-20261227-030900 0951
     empty part, put the pointer over one and zoom in. The live test's "panned off" view may
     be the zoom alone. Showing the home page in a script after the one that closes did not hold
     this time; doing it once more did.
+
+Sorted into A173 (2), new; A174 (3), new; A175 (8), new; A176 (9), new; usage in open_items.md's intro (12). Held: A171 (1); A145 (5); A140 (6); A143 (7); A31 (10); A141 (11). Not filed (4): Altium's own, one violation listed twice by the first DRC after a rule was switched off.

@@ -12,7 +12,13 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172 to A176.**
+Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
+A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
+silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
+A175, new (two `get_screenshot` calls at once run over each other), and A176, new (a taskbar
+preview named only as explorer.exe), all four taken into the run; point 12's lesson on a sheet's
+view into the usage prose below.
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -165,7 +171,7 @@ silently.
 The run of 2026-12-26 is done (2026-12-26): twenty points in two groups and what their scenario
 tests found, three releases; its section, its report the last step's lines, moved to
 `closed_items.md`. Closed at its plan: A51 and A76 as usage, A130 decided against; A11 parked. What
-it left: A164 for the next run, since held and closed, and the parts of A95, A105, A107 and A143 still open. A159 closed
+it left: A164 for the next run, since held and closed, and the parts of A95, A105, A107 and A143 (since held and closed) still open. A159 closed
 after it, on the owner's word: no measuring across layers.
 
 A run is planned, of 2026-12-27, its section below: eight items in one group (A44 with A134,
@@ -174,7 +180,7 @@ A171, A145, A140, A143 (b), A31, A141); A146 closed at its plan.
 The second run of 2026-12-26, on messages and focus, is done (2026-12-26): A164, A33, A32, A106,
 A81 and A61, and the three its scenario test found (A168 to A170), two releases; its section, its
 report the last step's lines, moved to `closed_items.md`. What it left: A171, new, and a line in
-A31.
+A31, both since held and closed.
 
 The run of 2026-12-25 is done (2026-12-26): seven items and the four its scenario test found, two
 releases; its section, its report the last step's lines, moved to `closed_items.md`. What it left:
@@ -219,6 +225,9 @@ After a script that closes documents, the front document is read, and shown agai
 a call of its own: a script that closed eleven and then showed the home page read it as in front,
 and the next call found another document there (findings 2026-12-26, the scenario test of
 `build-20261226-220559`, 10).
+`SCH:Jump` did not move a sheet's view, `SCH:Zoom` with `Action=ZoomIn` zooms about the mouse
+pointer, and showing the home page after a script that closes may need doing twice (findings
+2026-12-27, 12).
 Closing Altium is not free of writes: a restart with nothing modified wrote a generated
 `.PrjPcbStructure` again and touched other generated files, so a restart hashes the open
 projects' files before and compares them after (Run 2026-11-22).
@@ -414,6 +423,19 @@ for the owner.
   Not reproduced: the item goes to Waiting on that usage, what was tried written into it.
   Files: `docs/recipes.md`, this file; `sandbox.py` or `main.py` only with a cause.
 
+**Found by the check** (2026-12-27), decided by the run, small and in these files or of the
+group's kind; each one's proof is its own test, the check not run again:
+
+- **A173**: taken. A report row's lead compared with its rule so that silk to silk and silk to
+  solder mask match, every kind's lead checked. Files, likely: `drc.py`, `test_drc.py`,
+  `test_live_drc.py`.
+- **A174**: taken, a probe first of what gives the DRC's figure; none found, no figure given as the
+  distance. Files, likely: `pcb_utils.pas`, `main.py`, a live silkscreen test.
+- **A175**: taken. One lock around the whole capture, the bringing back included. Files, likely:
+  `main.py`, the live screenshot tests.
+- **A176**: taken, with A175. The refusal names a taskbar preview and how it is closed. Files,
+  likely: `screenshot_target.py`, `main.py`, `test_live_screenshot_covered.py`.
+
 **Closed at the plan**: A146, on the owner's word: the lint was right.
 
 **Out of this run**: every other open item, A11 parked among them; the pull requests open
@@ -461,9 +483,14 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] Group 1: tests and release (started 2026-12-27 02:25, 46 min; build: 20261227-030900, commit `0951a28`;
   offline 1210 of 1210 in 63 modules; live 121 of 122, 1 skipped, as a window was in front both
   times: a call that starts with no window in front; Altium restarted twice, no file changed)
-- [ ] Group 1: check (session id: 6eafc46d-3e8e-4c50-86ff-db9d17dae616; started 2026-12-27 03:11,
+- [x] Group 1: check (session id: 6eafc46d-3e8e-4c50-86ff-db9d17dae616; started 2026-12-27 03:11,
   1.47 GB free after a restart of Altium, pid 14580; launcher and output `check_20261227-030900.ps1`
-  and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 03:22, 11 min, 150 turns, EXIT 0), its
+  outcome sorted: A171, A145, A140, A143, A31, A141 held; A173 to A176 new, taken
+- [ ] A173: committed (started 2026-12-27 03:26)
+- [ ] A174: committed
+- [ ] A175 and A176: committed
+- [ ] Group 1 again (2): tests and release (build: )
 - [ ] The report
 
 ## Open
@@ -2103,6 +2130,72 @@ way, is not known.
 Proposed: local; the same expression on the same board with the rules on and off, against what
 the PCB filter in Altium selects. Not decided.
 
+### A173 - `run_drc` with `rules` naming a silk-to-silk rule leaves its report rows out - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 2. On a board with one violation of a silk-to-silk rule, `run_drc` with `rules` naming that
+rule gave `report.rules` [] and `rules_omitted` 18 of 18; without `rules` the report has its three
+silk-to-silk rows. The violation listed and `matching_count` were right. Reported success. Cost:
+the report reads as if it held nothing on the rule asked for.
+
+By the code (`narrow_report` in `server/drc.py`): a row is kept when the words that lead it, up to
+its values, are the kind asked for. This kind's row leads with "Silk to Silk", its violations with
+"Silk To Silk Clearance Constraint", and `rule_key` drops only the "Constraint", so the two never
+match. Silk to solder mask reads the same way ("Silk To Solder Mask"); not tried. `not_reached`
+compares a stopped report's rows by the same words.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a read
+that gives a partial answer, the group's kind. A row's lead is compared with its rule in a way
+that holds for silk to silk and for silk to solder mask, and every rule kind's lead is checked
+against its kind name, because another kind may differ the same way.
+
+### A174 - `check_silkscreen` gives another distance than the DRC for the same violation - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 3. For one silk-to-silk violation, limit 30 mil, `check_silkscreen` gave `distance_mils`
+24.6 where the DRC gave 29.596. With a 100 mil rule three different tracks all read 24.6. That the
+pair is a violation is Altium's own check and was right. Reported success. Cost: somebody who
+moves the text by that figure moves it too far.
+
+By the code the figure is `Board.PrimPrimDistance` on the text (`pcb_utils.pas`), which the notes
+at the top of `server/silkscreen.py` say uses the text's box, half a stroke beyond its ink. That
+may be the 5 mil between the two figures; it does not explain one figure for three tracks. The
+`board_edge` violations take their distance by the same call.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a wrong
+figure. A probe first of what gives the DRC's figure (the violation's own text, or the text's true
+outline). If nothing does, the figure is left out or said to be to the text's box, because a wrong
+number is never to be given as the distance.
+
+### A175 - Two `get_screenshot` calls sent in one message run over each other - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 8. Each call switches the document, waits, copies the screen and brings the earlier document
+back, and nothing keeps another call out meanwhile. Met three ways: "No visible editing area for
+'<A>'. Visible documents: <B>" while A was open (one of two failing again when repeated on
+purpose); target `document`, meant for the sheet in front, reported success with the other call's
+board, only `captured_document` saying so; and a sheet's zoomed view already fitted by the other
+call. The document each brings back may be the other's as well. The description does not say to
+send them one at a time, and a client sends independent calls together. Worked around by one call
+per message.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is a wrong capture
+given as success, in the group's files. The calls wait for each other: one lock around the whole
+capture, the bringing back of the earlier document included. No new argument.
+
+### A176 - `get_screenshot`'s refusal over a taskbar preview names only explorer.exe - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 9. A capture was refused, rightly (A133, closed), with "a window of explorer.exe lies over
+the area". It was a taskbar preview left open over Altium while the pointer was on the other
+monitor. The message names the program only and says to move the window away, which a preview does
+not allow, so it cost several calls to see what it was. Moving the pointer onto that taskbar
+button and off again closed it.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run with A175, because the files are
+the same. The refusal says that it is a taskbar preview when it is one, and how it is closed: move
+the pointer off it, or onto that taskbar button and off again.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2412,323 +2505,3 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
-
-### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
-
-Found in the run of 2026-12-26 on messages and focus while A168 was built, by reading and by a
-probe on a copy of an example board: a rule's checkbox in Altium is `IPCB_Rule.DRCEnabled` (the
-file's `ENABLED`), while `Enabled` is True on a disabled rule too. A168 changed the one script
-`run_drc` reads its rules by. Still on `Enabled`, by the code: the rule lists in `pcb_utils.pas`
-(three places that give `enabled`), its clearance and hole-to-hole reads (three), and the board
-outline clearance in `silk_autoplacer.pas`. `Rule.Enabled := False` on the temporary query rule
-does not untick it either; set so by script, a clearance rule stayed checked and the setting did
-not survive a save. Cost: a rule the user switched off is listed as on, and its limit is used.
-
-Proposed: local; those reads take `DRCEnabled`, first a live test with a disabled rule of each
-kind. Not decided: out of the run that found it, because it reaches tools outside its group.
-
-Decided 2026-12-27 in the plan, not the owner: every place that
-reads `Enabled` to list a rule or use its limit takes `DRCEnabled`, one more among them that the
-text above does not name (the largest silk clearances the silkscreen tools read,
-`pcb_utils.pas`), because a rule switched off is then neither listed as on nor used. The
-temporary query rule is left as it is, because it is on the board only while a call runs. Where
-the dominant rule of an object is a disabled one, the check does not pass the object as clean,
-because the rule below it may be the one the DRC applies: probed first. Named by the owner for
-the run of 2026-12-27.
-
-Probed 2026-12-27, two rules of a kind, the upper one switched off by `DRCEnabled`: for all six
-kinds tried (clearance, width, hole size, hole to hole, silk to silk, silk to solder mask)
-`FindDominantRuleForObject` and `FindDominantRuleForObjectPair` give the lower rule, which is
-on. Altium's DRC on the same board applied the lower rule too: 11 violations by it, of every
-kind but silk to silk (that pair was reported by neither rule), and none by the upper. With
-every rule of a kind off they give no rule. `Enabled` read True on every rule, so it is not
-used. The object check thus never skipped an object for a disabled dominant rule; it did say "No
-violations." where a kind had no rule on.
-
-Cause: the scripts read `Enabled`. Fix: `DRCEnabled` at the eight places: the three that give
-`enabled` (`create_pcb_rule`, `get_pcb_rules`, `which_rule`), the silkscreen tools' largest
-clearances, the reach of the object check, its two tests of the dominant rule, and the auto
-placer's distance to the board edge. The search of the scripts found no other place. The
-temporary query rule is as it was.
-
-Decided 2026-12-27 by the run, not the owner: `check_objects_drc` and `route_path` name in
-`kinds_not_checked` each kind that has no enabled rule on the board, and the note is then not
-"No violations."; `check_silkscreen` does so in `drc_not_checked`, because nothing of the kind is
-tested then and an empty list reads as clean (as A168 for `run_drc`). The keys are there only in
-that case. `which_rule` says "No enabled ... rule applies". No tool's description changed.
-
-Test: live `test_live_disabled_rules` (new, 6 tests), a copy of the WiFi example with a rule of
-seven kinds switched off, read back by script. Before, 5 of 6 failed: seven rules listed as on;
-`(300.0, 310.0, 3000.0)` for the silkscreen limits, the disabled rules'; `1211.0 != 31` for the
-search margin; no label placed by the auto placer; `None != ['clearance']` with every clearance
-rule off. The sixth, the lower rule applied, passed before too. (The scopes of that run's rules were
-All; one net since, as Altium's online check took 50 s a rule.) After: 6 of 6. Beside it, 25
-others of the tools touched: `test_live_pcb_rules` and `test_live_create_pcb_rule` 12,
-`test_live_silk_vias` 5, `LiveRouteTakenOffTest` 5, `LiveRouteViaHoleTest` 3, all OK.
-Offline: one new test in `test_silkscreen`, cases in `test_pcb_geometry` and `test_pcb_query`;
-all 1188 in 63 modules OK. Fixed in `293202a`, released in `build-20261227-030900`.
-
-### A145 - `run_altium_script`'s automatic snapshot misses a document whose path the script builds from parts - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
-
-Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 3), build
-`0.8.0-20261206-133918`. A script building every path from one prefix
-(`P := 'C:\...\'; OpenSchDoc(P + 'x.SchDoc')`) got no snapshot, the note saying "the script
-names no document by its full path". Two sheets changed with no rollback. Passing
-`snapshot=[...]` works.
-
-Proposed by the entry: usage; the note (`nothing_snapshotted_note`) says a path built from
-parts is not seen either. Not decided.
-
-Met again 2026-12-25 (findings 2026-12-25, point 8), build `0.8.1-20261225-115647`: a run that
-saved a library under a path joined from two strings took no snapshot, the same note.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a path
-joined from literals, or from a variable given one literal value, is resolved and its document
-copied; one still not seen is named in the result. No new argument. Not taken: the note alone.
-
-Decided 2026-12-27 by the run, not the owner: a variable also stays unresolved when its name is
-declared twice (a local or a parameter shadows it), when it is a routine or a parameter, when it
-is given bare to `Delete`, `Insert`, `SetLength`, `Str`, `Val`, `Read`, `ReadLn`, `InputQuery`
-or a routine of the script with a `var` or `out` parameter, or when one of its characters is
-assigned, because a copy of the wrong file reads as a rollback that exists. A `with` counts as a
-loop here. A name only compared or shown (`=`, `<>`, `Pos`, `SameText`, `SandboxLog`,
-`ShowMessage`, `ResultText :=`) is not listed as not snapshotted, because no document is changed
-by it. A full path in a comment is still copied, as before. `snapshot=[...]` or `[]` lists no
-names, because the caller chose.
-
-Cause: `doc_paths` matched only one literal holding a whole path. Fix: `sandbox.py` reads the
-script's tokens once and resolves a whole `+` expression of literals and of variables set once,
-outside every loop, to literals; `unresolved_doc_names` gives the other names ending in a
-document's extension, shown in the result's `snapshot.not_snapshotted`, also when other
-documents were copied; the note for no document says a path built from parts may not be seen.
-The tool's description grew 133 characters.
-
-Test: live `test_live_snapshot_paths` (new): a script changes and saves a sheet's copy through
-`P + 'Sheet.SchDoc'`, then the rollback, the file's hash before and after. Before:
-`AssertionError: Lists differ: [] != ['...\\Sheet.SchDoc']`, no snapshot. After: 1 of 1. Offline:
-4 new tests in `test_sandbox` (173 OK), one of them a script over 300 kB read in under 3 s; all
-1192 in 63 modules OK. Fixed in `3e2b10b`, released in `build-20261227-030900`.
-
-### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 7, minors on A37's fix, which held. The 4-layer preset's
-dry run on a 2-layer stack listed 16 values (`would_change` the two outer coppers and the
-existing dielectric's four; `would_add` two layers, each with its copper thickness and a
-dielectric's values); the real call counted `changed` 15, `differences` []: which listed
-value was not written is not said (perhaps a new layer's value already at Altium's
-default). Both `would_add` entries say `above` "Bottom Layer", so their order is only the
-list's.
-
-Proposed: local; the dry run marks a listed value the call will find already set (or the
-call counts it), and `above` names each new layer's own place. Not decided; out of the run
-of 2026-12-01, for the owner.
-
-Decided 2026-12-27 in the plan, not the owner: `above` names the
-layer that comes right below in the final stack, a new one too, and the real call says how many
-of the listed values were already set (`already_set`), because the dry run cannot know Altium's
-values for a layer that does not exist yet. In Python alone. Named by the owner for the run of
-2026-12-27.
-
-Cause: `layer_stack.plan` anchors every new layer above the next *kept* copper below it, which
-is what Altium's insert needs, and the dry run showed that anchor. The listed and written counts
-differ because a dry run cannot read a layer that does not exist yet.
-
-Fixed in `4244521`, released in `build-20261227-030900`, in Python alone. The dry run's `above` names the next
-copper below in the final stack (`new layer 2`, then the bottom layer's name, for the 4-layer
-preset on 2 layers); the spec sent to Altium keeps its anchor. The real call gives `already_set`,
-the values a dry run lists less `changed`, left out at 0.
-
-Decided 2026-12-27 by the run, not the owner: `already_set` is left out of a call that fails (a
-value refused, `differences`, no read back) and of one that removes a layer, because listed less
-written may not be true there (which dielectric Altium keeps on a removal is its own).
-
-Test before (`test_dry_run_and_call_count_the_same_values`, live): "Lists differ:
-['Bottom Layer', 'Bottom Layer'] != ['new layer 2', 'Bottom Layer']". After: passes, 16 listed,
-15 `changed`, `already_set` 1, the same as counted against the same layers added with no value
-and read back. The module's other 4 live tests and the offline tests (1196 in 63 modules) pass.
-
-### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
-
-Sorted out of the entries of 2026-12-06 ("a second project's sheets edited", point 2;
-"audit follow-up on a four-sheet schematic", point 1; "net class directives by blanket",
-point 2), build `0.8.0-20261206-133918`.
-(a) `get_screenshot(target="document:<full path of a closed sheet>", open_if_closed=true)`
-failed with "No Altium window found", `restored_document` and `closed_again: true` in the
-same result, while Altium answered every other call that minute (`get_server_status`'s
-resident bridge alive, `edit_schematic`, `run_altium_script`). In another session Altium was
-minimized: the `document:` target gave the same "No Altium window found", which reads as
-Altium not running, where `view_type` `sch` said "Altium window is too small to capture
-(199x34); is it minimized?". Whether the first session's Altium was minimized is not said.
-Both worked around by `render_sheet`. Not reported as success.
-(b) a `document:` capture of a sheet whose view was panned to an empty area came back blank
-grey; after `Sch:Zoom Action=Document` by script the next showed the sheet. Whether this
-target goes through A60 (a)'s fit is not read here.
-
-Proposed by the entries: (a) the `document:` target gives the minimized message. Not
-decided; (b) not proposed.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): (a) as proposed. (b) is not
-in that run.
-
-(a) built 2026-12-26, proof: the scenario test of `build-20261226-124120`. The window search leaves a
-minimized window out, so every caller said there was none. `get_screenshot` with a `target`,
-`get_altium_windows` and `dismiss_dialog` now answer "Altium is minimized: restore its window,
-and try again" when a main window of Altium's is there minimized, and "No Altium window found"
-only when none is. Test before (`tests/test_live_screenshot_covered.py`): `'minimized' not
-found in 'No Altium window found'` for all three; after, it passes. In the commit that adds
-this. (b) stays open.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
-11): (a) only; the item stays open for (b), not covered. `document:` (an open board and a
-closed sheet), `current`, `get_altium_windows` and `dismiss_dialog` say "Altium is
-minimized"; a read of the board still answers. `view_type` keeps its own sentence ("too small
-to capture ...").
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): (b) a sheet
-captured by `document:<name>` is always fitted whole, as `view_type` `sch` does; `document` and
-`current` stay as they are, so a view zoomed by hand can still be captured. Known cost: the
-sheet's zoom in Altium changes too. Not taken: fitted only when the capture is blank.
-
-(a) held (above); (b) is what waits. (b) cause: `focus_document`, which a `document:<name>`
-capture goes through, only showed the document (`Client.ShowDocument`); the whole-sheet fit of A60
-was in the `view_type` path alone. Fix: a capture that names a document sends `fit_sheet` with its
-request (`screenshot_target.focus_params`), and `focus_document` then sends `SCH:Zoom
-Action=Document` when that sheet is the one in front, not a library or a board, and answers
-`fitted_sheet`; the request that only brings the earlier document back does not send it. The
-description's line for `document:<name>` gained "a sheet is fitted whole" (25 characters). Test
-before (`tests/test_live_screenshot_fit.py`, `LiveScreenshotDocumentFitTest`, a copy of an example
-project): for a sheet panned off, `no closed sheet border in the capture: the sheet is cut`. A sheet
-opened for the capture already showed whole on the old code, where only `fitted_sheet` was missing;
-the test that the board's view and the sheet brought back are untouched passed before and after.
-After: that class 3 of 3, `LiveScreenshotFitTest` 2 of 2, `test_live_screenshot_view_document` 2 of
-2, `test_live_screenshot_covered` 4 of 4, offline 1196 tests in 63 modules, 0 failed. The test's
-border finder was made to read a sheet whose top line Altium's Active Bar lies over and whose inner
-bottom line the title block takes over: without it `LiveScreenshotFitTest`, code untouched, failed
-2 of 2 on a whole sheet in this window layout. Fixed in `655732c`, released in `build-20261227-030900`.
-
-### A31 - A22's guard misses a call that starts with no window in front - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
-
-`ForegroundGuard`
-keeps nothing when `GetForegroundWindow` is 0 at the start, so for that whole call Altium
-is never sent back: in the scenario test of `build-20261114-225815` it took the foreground
-in the middle of a `run_altium_script` (its recovery's `-REditScript:Stop`) and kept it 4
-minutes, and every call after found Altium in front and left it there, by design. The 0
-came from the server's own path: a probe launch refused by a busy Altium raised its
-"Information" box, the guard gave the foreground back, then the box was closed and the
-foreground fell to no window (15 s, 15 s, 31 s). Also, a `run_altium_script` that closes one
-project and opens another left Altium in front about 3.4 s, 2.75 s of it with no foreground
-event (only a 20 ms poll saw it); the same open without the close, 7 ms. Local: keep the
-last window that was not Altium's (from the previous call) when the start reads 0, give it
-back once more after a box the server closes, and a poll beside the events while a call
-runs; a live test for each. (2026-11-14, sixth entry, 2 and 3.) For the next run.
-Met again in the scenario test of `build-20261115-114630` (2026-11-15, first entry, 2 (a)
-and 3): the resident bridge's start kept Altium's main window in front about 1.5 s, and a
-`run_altium_script` closing one project and opening another 2.9 s (the closing script
-1.6 s), each with no foreground event, seen by the poll only.
-
-Checked 2026-12-05 after the update (R1), code: not met. The merge kept `ad25`'s
-`ForegroundGuard` (A84); upstream's guard (`foreground_guard.py`, not started on the fork)
-also does nothing when no window was in front at the start.
-
-Met again 2026-12-26 (the run of that date on messages and focus): `ForegroundTest` failed in
-each of its runs by the run's main session, Altium in front for 1.6 s and up to 2.8 s during a
-bridge read and 0.16 to 0.23 s during a script (limit 50 ms), the same on the commit before the
-run's first fix, whose server code is the release before. It passed 2 of 2 earlier the same day,
-and the resident's own case (`ResidentForegroundTest`) passed at the end. The cause was not
-looked for.
-
-Decided 2026-12-27 in the plan, not the owner: a probe of why the
-give-back came late or not at all on 2026-12-26 first, then the three parts named above, the poll
-giving the foreground back again while Altium still has it, because one event gives one try. A
-user who clicks Altium while a call runs is sent back, as now. Named by the owner for the run of
-2026-12-27.
-
-Cause, probed 2026-12-27 (`GetForegroundWindow` read every 5 ms, each event and each give-back
-logged): the give-back was late, never refused and never taken back. (1) In some calls the hook
-told nothing while Altium's main window was in front (2.23 s of a resident start, 0.18 to 0.26 s of
-a script): the event came only once Altium's UI thread was free again. In the next call of the same
-kind it came in time, which is why the test passed and failed by turns. (2) A give-back moves the
-foreground in 2 to 6 ms, but its call returns only when Altium's UI thread takes the change, 0.15 to
-2.8 s later, and the guard, one thread, saw nothing meanwhile. (3) The test read a late event as
-Altium in front, after the foreground was back: part of its times were its own. A box of Altium's
-that the server closes over another leaves no window in front from about 10 ms after.
-
-Fix (`foreground.py`): a poll every 20 ms beside the events, both reading what is in front; each
-give-back in a thread of its own, and again while Altium still has the foreground; the last window
-kept from the call before for a call that starts with none in front, none after a call that found
-Altium in front; one more give-back when no window is in front within a second of a box the server
-closed (`foreground.box_closed`, called where `altium_messages.py`, `sandbox.py` and `main.py` close
-one). A window gone, hidden or minimized is not brought up. No tool or description changed.
-
-Decided 2026-12-27 by the run, not the owner: at most 10 give-backs in a row, 20 ms apart for the
-first four and then twice as long each time, a new row once another window kept the foreground
-0.2 s, and one or two more as the call ends, because a give-back Windows refuses, or that Altium
-undoes each time, would flash the windows for the whole call; the ten span about 1.3 s.
-Decided 2026-12-27 by the run, not the owner: a guard stands down for the rest of its call once a
-capture brings Altium up (`foreground_guard.altium_wanted`, which only upstream's guard heard),
-because a poll would fight the capture for the foreground; the capture gives it back itself.
-
-Tests before, on the old guard with the watch reading what is in front: "Altium had the foreground
-for 2234 ms during the call (1 time(s))" (three resident starts, new), 1106 ms (a call that starts
-with no window in front, new), and after a box the server closed no window in front (`0 != <the
-test window>`, new); `ForegroundTest` and a script that closes one project and opens another (new)
-passed in that run, by (1). After, the 50 ms limit unchanged, nobody typing (idle time read around
-each run): `ForegroundTest` 3 of 3 runs, `ProjectForegroundTest` 3 of 3, the resident's starts 3 of
-3 (nine starts), `NoWindowInFrontTest` 2 of 2; by the probe 0 to 16 ms in each of 11 calls, one of
-them with no event for 2.3 s.
-Also `MessageOpenBeforeTest` 2 of 2, `MessageTest` 3 of 3, `AnswerTest` 4 of 4, `ResidentTest` 4 of
-4, `test_live_screenshot_covered` 4 of 4, `test_live_script_message` 17 of 17, `LiveDrcRepourTest` 4
-of 4; offline (`test_foreground` rewritten, 25) 1210 tests in 63 modules, 0 failed. Fixed in `3587dac`, released in `build-20261227-030900`.
-
-### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
-
-Sorted out of the entry of 2026-12-06 ("a footprint copied between two project libraries",
-point 1), build `0.8.0-20261206-133918`. A script `GetWorkspace.DM_OpenProject(<path>, True)` then
-`DM_Compile`, for a project not yet open in the workspace, a few seconds after
-`edit_schematic` had saved two of its sheets and a library of it had been saved by
-`SaveDoc`, gave after 120 s "no result after 120 s: the script is still running and Altium
-is not responding", last step `sandbox start` (the hang before the first `SandboxLog`, in
-the open), `executor_wedged` true. Altium stayed Not Responding, CPU flat (0.14 s in 5 s),
-over 5 minutes; `get_altium_windows` listed only the resident script form, no modal dialog;
-`get_screenshot` (`current` and `dialog`) "Screenshot operation timed out". Only ending
-X2.EXE freed it. After the restart `get_erc_violations(project_path)` opened and compiled
-the same project at once, and a script reading the workspace project's
-`DM_DocumentFlattened` (no open, no compile) ran in seconds. Not reported as success.
-Whether the open or the compile hung is not known. A112 (closed, its fix in this build)
-names what Altium shows; here Altium showed nothing, so there was nothing to name or close.
-The intro's line on a script that opens a project names exactly `DM_OpenProject(<path>,
-True)`.
-
-Proposed by the entry: usage; the line says a project is opened and compiled by
-`get_erc_violations(project_path=...)` first, and a script only reads the flattened
-document. Not decided: met once, its cause unknown.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a bounded try
-to bring the freeze back (at most six tries, or two hangs), and either way the usage as proposed:
-a project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first.
-
-Probed 2026-12-27 (Run 2026-12-27), not reproduced in six tries, none of them a hang; the cause
-is still unknown, and nothing in the server was changed. Each try took a fresh copy of an Altium
-example project not open in Altium, with three other projects open: two sheets saved by
-`edit_schematic`, a library by `SaveDoc`, and the script at once after the last save. With the
-steps before the script and the server it ran on:
-
-1. SpiritLevel-SL1, the `.PcbLib` saved; `DM_OpenProject` alone: 2.1 s.
-2. The same, `SandboxLog`, then `DM_Compile` and `DM_DocumentFlattened`: 2.6 s, both steps logged.
-3. On build `0.8.0-20261206-133918`, the one that froze, and nearer the entry: a part placed from
-   the project's `.SchLib` with a parameter, a footprint made by `create_footprints_batch` before
-   the `SaveDoc`, open and compile with no `SandboxLog` between: 2.1 s.
-4. As 3, the copy in a git repository of its own, its files changed since the commit: 2.1 s.
-5. As 2, in a git repository, the `.SchLib` saved first and the sheets last: 2.6 s.
-6. As 4, on Bluetooth Sentinel (more sheets, device sheets among them): 3.1 s.
-
-Every script gave the flattened document's parts (1 did not compile), and `get_erc_violations`
-compiled each project after it. Not tried: a fresh Altium, a project open earlier in the session
-and closed, a larger project, somebody working in Altium meanwhile.
-
-Written, the usage only: the recipe A62 in `docs/recipes.md` and the intro's line here say that a
-project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first, and
-that a script then only reads it. This keeps a session away from the freeze; it does not fix it.
-If it comes back, the item is open again: a `SandboxLog` between the open and the compile then
-says which of the two hung. `test_recipes` passes; no tool or description changed. Written in `9a9a633`, released in `build-20261227-030900`.

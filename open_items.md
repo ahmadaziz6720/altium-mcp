@@ -161,9 +161,9 @@ tests found, three releases; its section, its report the last step's lines, move
 it left: A164 for the next run, and the parts of A95, A105, A107 and A143 still open. A159 closed
 after it, on the owner's word: no measuring across layers.
 
-The next run, chosen by the owner 2026-12-26, not planned yet (`backlog:plan`): A164, A32, A33,
-A106, A81 and A61, results that mislead and an Altium that hangs or does not answer; fixes to the
-tools there are, no new tool.
+The second run of 2026-12-26 is planned (its section below, before the open items): A164, A33,
+A32, A106, A81 and A61, results that mislead and an Altium that hangs or does not answer; fixes
+to the tools there are, no new tool. Phase 2 is `backlog:run`'s.
 
 The run of 2026-12-25 is done (2026-12-26): seven items and the four its scenario test found, two
 releases; its section, its report the last step's lines, moved to `closed_items.md`. What it left:
@@ -240,6 +240,189 @@ A10 to A16 come from a review of the tools against a whole design flow (schemati
 missing library parts, ERC; a board with its rules and layer stack; placement; routing,
 DRC; fabrication outputs for an assembly service), not from a session's entry: what the
 flow needs that no tool does (2026-11-12). They are features, not faults.
+
+## Run 2026-12-26, messages and focus
+
+Six items in one group: results that mislead, and an Altium that hangs or does not answer
+(A164, A33, A32 (a) to (e), A106, A81, A61). Phase 2 unattended after the opening answer,
+across as many sessions as it needs, from the first step not ticked below. `upstream/main` has
+no commit `ad25` lacks (fetched 2026-12-26), so no update is in it. Not the run of the same date
+in `closed_items.md`, which is done.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
+  run's: the option that keeps the server's checks honest and its results true, the smaller
+  change when two are equal, written into its item as "Decided <date> by the run, not the
+  owner: ..., because ..." and listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The
+  listing is measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from
+  `server/` in the venv).
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that
+  finds no way, stays Open with what was tried written into it, its partial code in a stash
+  named for it (`git stash push -m "run messages-and-focus <code>" -- <files>`), and the run
+  goes on. A permission prompt or a dialog nobody answers is the one thing it cannot pass: it
+  writes where it stood below and stops, the steps that need no Altium going on first.
+- **One subagent per checklist line**, the main session thin; serial, one at a time in the
+  main tree on `ad25`, never beside a live test or a scenario test. Models: Sonnet for A164
+  and for A106 with A81; the default model for the rest and for the check's sort. The tests
+  and the release are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-26.md`, read with this run's
+  section and the new session's scratchpad in place of the old ones it names. A figure here
+  that disagrees with the code or Altium: the code and Altium win, and it says so.
+- **Altium's restart** is the main session's (`restart_altium.ps1` in the same folder, which
+  hashes the projects' files before and compares them after): when it hangs, when X2 is over
+  2.5 GB, or when the host is under about 450 MB free. Before it, `modflag.py` there lists the
+  modified documents: one that no test made is the owner's, and there is no restart then. The
+  save dialog is answered Save None only when all it lists are the tests' documents.
+- **The group**: the offline tests in full (`.github/workflows/tests.yml`), then the live
+  modules, one class per call in the foreground: `test_live_drc`, `test_live_windows`,
+  `test_live_script_wedge`, `test_live_query_compiler_dialog`, `test_live_resident`,
+  `test_live_build_focus`, `test_live_edit_nothing_applied`, `test_live_open_schlib`,
+  `test_live_schematic_data_message`, and the new ones; the release by `CLAUDE.md`, *Release
+  and run*, steps 1 to 5, registered in every project that registers it; then the check. At
+  most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
+  the release. No pull request in this run.
+
+### The check
+
+As in the runs of 2026-12-25 and 2026-12-26 (`closed_items.md`, *The check*): a headless
+session in the test project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free,
+Altium is restarted first, as above; still under it, the check starts anyway, written on its
+line. Altium is started from `C:\Program Files\Altium\AD25\X2.EXE` and left to finish loading.
+The launcher is `%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after
+`check_20261226-185127.ps1` there (its flags, its `-Resume`, its `EXIT <code>` line) with a new
+session id, started detached by `Start-Process`, for which a permission rule stands. The last
+check took 11 minutes.
+
+**The sentence**: `Uji skenario release <v>-<stamp> (A164, A33, A32, A106, A81, A61), menurut
+reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
+get_project_info, get_board_summary). A164: run_drc dengan rules yang menyebut jenis rule yang
+aktif tapi tidak dicek batch DRC board itu (hole size di salinan board contoh yang file-nya
+tidak mencantumkan jenis itu), lalu jenis yang dicek dan bersih, lalu tanpa rules. A33: pesan
+OK saja sudah terbuka (dari skrip) sebelum get_board_summary; apa yang disebut, apakah kotaknya
+hilang, dan apakah call kedua jalan. A32: run_altium_script dengan MessageDlg Yes/No: (a) apakah
+pesannya dibiarkan terbuka dan disebut, (b) call lain selama pesan itu terbuka, (c)
+timeout_seconds pendek, (d) answer_altium_message lalu hasil skripnya; juga ShowMessage OK saja,
+dan (e) skrip yang mati karena access violation, berapa lama call-nya. A106: get_server_status
+waktu Altium sibuk dan waktu bebas. A81: list_open_documents, dan teks penolakan batas memori
+kalau tercapai (jangan sengaja menghabiskan memori). A61: edit_schematic place_component dari
+.SchLib yang sudah terbuka dan yang belum, move_component, build_schematic waktu dokumen project
+lain di depan, dan get_schematic_data dengan satu sheet tertutup; dokumen yang di depan, seleksi,
+dan daftar dokumen terbuka sebelum dan sesudah.` followed by the closing part of
+`check_20261226-185127.ps1`'s sentence, from `Mesin ini dua monitor` to its end.
+
+What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held`
+line, an item with parts left staying Open with the line; **a fix not holding**, back under
+`## Open`, fixed and checked again while a round is left; **a new point, small and in these
+files**, a new item, its own test its proof; **a new point needing the owner**, a new Open item
+for the owner.
+
+### Items
+
+**Group 1**, in this order:
+
+- **A164** (Sonnet). On a finished check with `rules`, a name whose rules are enabled on the
+  board but have no line in Altium's report is named as not checked by this DRC, and
+  `matching_count` is null when nothing else was asked for or found. Without `rules` the
+  result stays as it is: many enabled rules (routing via style, priorities) are of kinds a DRC
+  never reports. The report's lines decide, not the file's kind numbers. Test to start from: a
+  copy of the Mini PC WiFi example, whose Hole Size rule is enabled (read from the file
+  2026-12-26) and whose batch set stops at kind 21, the rule given a limit the board fails; if
+  its report does hold a hole size line, another kind of its enabled rules (the mask sliver).
+  Files: `drc.py`, `main.py`.
+- **A33** (default model). Before a command is sent, an open message with a lone OK or Close is
+  pressed, the topmost box first (the busy "Information" box lies over the first), each with
+  its picture; the command is not run, and the error names what was closed and says to call
+  again. A message with choices is refused as now. Test to start from: an OK message left open
+  by a script, then `get_board_summary`. Files: `main.py`, `altium_messages.py`.
+- **A32 (a) to (d)** (default model). `run_altium_script` follows A24's rule. (a) A message
+  with choices that has been up for the watch's grace is left open, and the call ends at once
+  naming it, its picture and buttons, `success` false, saying the script waits on it. (b) A
+  call made while one is open is not launched, refused as the bridge refuses. (c) At the
+  timeout an open message is looked for before anything is stopped, and named; the debugger is
+  not stopped then. (d) The run is kept as the call that waits, so `answer_altium_message`
+  names it and gives the script's own result or error. A lone OK is closed and counted as now;
+  a script-error box and "Select Item To Run" stay as now. The server's own scripts
+  (`run_quick`) are not changed. Test to start from: a script's `MessageDlg` with Yes and No,
+  answered Yes, its result read back; the same with `timeout_seconds=4`; a second call while
+  it is open. Files: `main.py`, `altium_messages.py`, `sandbox.py`.
+- **A32 (e)** (default model), a probe first: with the script of A100 (i) (a mask expansion
+  mode set on a pad not yet added), whether "Altium answers, shows no dialog, and the step log
+  has not grown for 10 s after a box was answered" tells a dead script from one still running
+  (a long `for`, a long Altium call, both of which hold Altium's window thread). It does: the
+  call ends then, as a script that stopped, and recovers as for a script error. It does not:
+  (e) stays Open, what was tried written into it. Files: `main.py`, `sandbox.py`.
+- **A106 and A81** (Sonnet). A106: `ALTIUM_HUNG_ERROR` names a start-up as one cause (it can
+  take two minutes; call again), and `get_server_status` gives `altium_responding`: true,
+  false, or null when Altium is not running, by the same reading the calls use
+  (`sandbox.altium_hung`). A81: `list_open_documents` runs over the memory limit, and the
+  memory refusal says that it lists what is unsaved; the window handle limit refuses every
+  call as now. Test to start from: offline, the limits and the hung reading faked; live,
+  `list_open_documents` with the share limit lowered in the test, and `altium_responding` read
+  while a script of the test's holds Altium. Files: `main.py`.
+- **A61** (default model). `edit_schematic` and `build_schematic` show again at their end the
+  document that was in front when the call began, while it is still open, also where the call
+  failed; what the call moved is not left selected. `get_schematic_data` closes again, unsaved,
+  the sheets it opened itself and only those, one marked modified by the opening too, and shows
+  the front document again. Every other call that opens a sheet by the same code
+  (`schematic_utils.pas`) is read for the same fault, fixed if it is the same line.
+  `search_library_symbol` is not changed: showing the symbol is its purpose. Test to start
+  from: `edit_schematic` placing from a `.SchLib` already open, and `build_schematic` with
+  another project's board in front, the front document read by script before and after. Files:
+  `schematic_utils.pas`, `main.py`.
+
+**Out of this run**: every other open item; the pull requests open upstream (#133 to #136).
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01, 2026-12-25 and 2026-12-26 (`closed_items.md`) hold:
+  read what a tool did from Altium or the saved file, not from its result; a costly setup once
+  per class; every document a test made closed unsaved; two monitors, Altium's dialogs on the
+  laptop's screen; the next live test only when no `unittest` process is left; the modified
+  flags read after every step; the host's free memory and the count of
+  `CefSharp.BrowserSubprocess` read before each live call; an offline try-out that fakes
+  `execute_command` alone still reaches Altium through `run_altium_script`.
+
+- A test that leaves a message open on purpose closes it in its own teardown, by Win32 and not
+  by the tool it tests: left open, it holds Altium for every test after it.
+
+### Opening answer
+
+The owner, 2026-12-26, on the written plan, which held six questions with a recommendation for
+each: "Start the plan", the plan not changed. So each recommendation is taken, the grants as
+the plan words them:
+
+- A32: a message with choices is left open until it is answered, as for the other tools. Known
+  cost: a script that got through because its message was closed by itself now stops there. Not
+  taken: closed by itself, the call reported as failed.
+- A33: the OK-only box is closed, named, and the call asked for again. Not taken: refused with
+  the box left open.
+- A61: the sheets `get_schematic_data` opened are closed again. Known cost: a repeated read can
+  be slower. Not taken: left open and named in the result.
+- Grants, "sama seperti run sebelumnya": "Commit per langkah, push `ad25`, folder release dan
+  venv, daftar ulang di semua project yang memakai `altium-mcp`, tag `build-*`, halaman release
+  di fork, uji headless (boleh di-stop dan di-resume), commit entry ujinya, dan restart Altium
+  kecuali ada dokumen lo yang belum disimpan. Save None hanya untuk dokumen buatan tes. Tidak
+  ada PR, tidak ada timer." One subagent per step.
+- The changes left uncommitted (A159's closing, this run's choice) in a commit of their own
+  before the plan.
+- Phase 2 in a new session.
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [ ] A164: committed
+- [ ] A33: committed
+- [ ] A32 (a) to (d): committed
+- [ ] A32 (e): the probe, then committed or left Open
+- [ ] A106 and A81: committed
+- [ ] A61: committed
+- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] The report
 
 ## Open
 
@@ -528,6 +711,10 @@ check and its job did not start. (2026-11-30, "BOM comments", point 1) the refus
 session's third call on an Altium that had only run a working day of the owner's, not a live
 run, so the usage line above does not cover it; the owner saved, closed and restarted it.
 
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
+`list_open_documents` runs over the memory limit, and the refusal names it as the way to see
+what is unsaved. The window handle limit still refuses every call.
+
 ### A106 - While Altium starts, calls answer "not responding" and `get_server_status` cannot tell - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-25, point 5, and 2026-11-25 (eleventh), point 1, build
@@ -540,6 +727,9 @@ its main window titled was enough.
 
 Proposed by the entries: the message names a start-up as one cause, and `get_server_status`
 gives a `responding` field from a probe. Not decided.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): as
+proposed, the field named `altium_responding`, null when Altium is not running.
 
 ### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
@@ -729,6 +919,14 @@ the same kind of scope the open raised no box at all (Altium did not compile tha
 load there; a script read the bad scope on the board). `dialogs_dismissed` read 0 while the
 box was answered: A137. `run_drc` meeting the same box: A138. (a) to (e) stay Open.
 
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus), for (a)
+to (d): a message with choices is left open until it is answered, as for the other tools, and
+the call names it; a call made meanwhile is refused; `answer_altium_message` gives the script's
+result. Known cost: a script that got through because its message was closed by itself now
+stops there. Not taken: closed by itself and reported as failed. (e): a probe first, whether an
+Altium that answers, with no dialog and a step log that stands still for 10 s, tells a dead
+script from a running one; if not, (e) stays Open.
+
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
 `ForegroundGuard`
@@ -769,6 +967,10 @@ sixth entry, 7.) For the next run.
 Checked 2026-12-05 after the update (R1), code: not met. The merge brought no change to the
 launch: the OK-only Error and Information boxes are still closed only after a refused launch,
 and nothing is pressed or named before it.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus): a lone
+OK open before a call is closed, the topmost box first, the command is not run, and the error
+names the box and asks for the call again. Not taken: a refusal with the box left open.
 
 ### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
 
@@ -1477,6 +1679,12 @@ build `0.8.0-20261206-090508`: `get_schematic_data` on a new project of two empt
 one closed and the other in front, left the closed sheet open in Altium after the read
 (closed by script at the end). The message says the call opens a closed sheet; that it
 stays open is not said: a read leaving a document open behind the user's back.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
+`edit_schematic` and `build_schematic` show again the document that was in front and leave no
+moved part selected; `get_schematic_data` closes the sheets it opened itself (known cost: a
+repeated read can be slower). `search_library_symbol` stays as it is, because showing the
+symbol is its purpose.
 
 ### A62 - No tool changes a project option - OPEN 2026-11-22
 
@@ -2212,6 +2420,11 @@ size rule the board fails.
 Seen 2026-12-26 (findings 2026-12-26, the scenario test of build `0.8.1-20261226-185127`,
 point 8): two more kinds: a board's enabled silkscreen and mask sliver rules have no line in a
 finished check's report. The entry does not say that `rules` was given them.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of that date on messages and
+focus): taken, only with `rules` given. On a finished check a name whose rules are enabled but
+have no line in the report is named as not checked, with a null count; without `rules` the
+result stays as it is, because many enabled rules are of kinds no DRC reports.
 
 ## Waiting
 

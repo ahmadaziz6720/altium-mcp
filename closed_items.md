@@ -7864,6 +7864,202 @@ the usage held. For two projects not open, one of them with a sheet saved second
 project stayed. No freeze. The freeze itself was never reproduced and its cause is unknown: if it
 comes back, this item opens again.
 
+### A173 - `run_drc` with `rules` naming a silk-to-silk rule leaves its report rows out - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 2. On a board with one violation of a silk-to-silk rule, `run_drc` with `rules` naming that
+rule gave `report.rules` [] and `rules_omitted` 18 of 18; without `rules` the report has its three
+silk-to-silk rows. The violation listed and `matching_count` were right. Reported success. Cost:
+the report reads as if it held nothing on the rule asked for.
+
+By the code (`narrow_report` in `server/drc.py`): a row is kept when the words that lead it, up to
+its values, are the kind asked for. This kind's row leads with "Silk to Silk", its violations with
+"Silk To Silk Clearance Constraint", and `rule_key` drops only the "Constraint", so the two never
+match. Silk to solder mask reads the same way ("Silk To Solder Mask"); not tried. `not_reached`
+compares a stopped report's rows by the same words.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a read
+that gives a partial answer, the group's kind. A row's lead is compared with its rule in a way
+that holds for silk to silk and for silk to solder mask, and every rule kind's lead is checked
+against its kind name, because another kind may differ the same way.
+
+Cause, read from Altium: a report row leads with its rule's Descriptor and a violation with the
+kind's name, and the two differ for more kinds than the two silkscreen ones: board outline
+("Board Clearance Constraint"), routing via ("Routing Via"), plane connect, polygon connect,
+differential pairs, matched lengths and others. A rule asked by its own name also kept no row
+when it had no violation. Fixed: `rule_key` (`server/drc.py`) takes a row's words for the kind's
+name (`_ROW_WORDS`), so the filter, `not_reached` and the rest compare them in one place, and
+`_kind` reads a room's row, which leads with the room's name; `narrow_report` also takes a named
+rule's kind from the board's rules (`main.py` passes them). Component Orientations (no
+descriptor) and Nets to Ignore ("Rule") have no row to be told by. Test before, offline: three
+new tests of `test_drc.py` failed (`[] != ['Silk to Silk']`); live,
+`test_a_silk_rules_rows_are_in_the_report`: `'Silk to Silk'` missing, `'rules': []`,
+`'rules_omitted': 9`. After: offline 1213 of 1213 in 63 modules; live `test_live_drc.py` 23 of
+29 (`LiveDrcTest` 15, `LiveDrcProjectTest` 8). `LiveCompileFolderTest` and
+`LiveDrcRepourTest` (6) were not run: 405 MB free on the host, under the run's 450.
+
+Decided 2026-12-27 by the run, not the owner: a rule asked by its own name keeps its kind's rows
+also with no violation, by the board's rules, because an empty list there reads as if the report
+held nothing on the rule.
+
+Fixed in `6ce4b87`, released in `build-20261227-045854`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-045854`, `test_live_drc` 29 of 29:
+with `rules` naming a silk-to-silk rule its rows are in `report.rules`; every kind's lead is matched
+to its own name offline. The scenario test was not run on this build.
+
+### A174 - `check_silkscreen` gives another distance than the DRC for the same violation - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 3. For one silk-to-silk violation, limit 30 mil, `check_silkscreen` gave `distance_mils`
+24.6 where the DRC gave 29.596. With a 100 mil rule three different tracks all read 24.6. That the
+pair is a violation is Altium's own check and was right. Reported success. Cost: somebody who
+moves the text by that figure moves it too far.
+
+By the code the figure is `Board.PrimPrimDistance` on the text (`pcb_utils.pas`), which the notes
+at the top of `server/silkscreen.py` say uses the text's box, half a stroke beyond its ink. That
+may be the 5 mil between the two figures; it does not explain one figure for three tracks. The
+`board_edge` violations take their distance by the same call.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is small and a wrong
+figure. A probe first of what gives the DRC's figure (the violation's own text, or the text's true
+outline). If nothing does, the figure is left out or said to be to the text's box, because a wrong
+number is never to be given as the distance.
+
+Cause, read from Altium on a copy of an example board: `PrimPrimDistance` measures a text by its
+box. Tracks 5, 12, 18 and 24 mil from the box of a stroke-font text read just that, in either
+argument order, where the DRC gave 6.97, 13.98, 19.96 and 25.98: half the stroke (1.97 mil) more,
+as the 5 mil of the finding is half a 10 mil stroke. One figure for three tracks is the box too:
+three tracks on one line below a TrueType text all read 8, the DRC 7.99, 7.99 and 8.43, by the ink
+nearest each. The finding's three tracks fit that (one part's outline, one of them failing a 30 mil
+rule and two not); no argument order, cache or first pair is at work. For a text and a pad it gives
+99999 mil, and a text put 1000 mil off the board read 999.49 mil from the edge.
+
+Fixed: the violation that `ActualCheck` returns holds the DRC's own words in its `Descriptor`, the
+same figure to the digit (`Description` holds it too, `Name` does not). `check_silkscreen` sends that
+in place of the distance, for silk to silk and for the board edge, and `drc.silk_distances` reads the
+figure with the parser `run_drc` uses, to 2 decimals as before. `set_designator_positions`' verify
+and `place_label_block`'s check take it from the same call. The verdicts, the arguments and the
+descriptions are unchanged. `silk_to_mask` lines never had a distance and still have none.
+
+Others that use `PrimPrimDistance`: `which_rule` reported it as the distance for the silk kinds,
+fixed the same way (`drc.rule_distance`; silk to a pad had read 99999). `clearance` and
+`check_objects_drc` are left: the clearance rule itself takes a copper text by its box (9 mil, the
+DRC 0.229 mm). `check_placement` leaves texts out. The auto placer and `get_designator_options` do
+not use it; they measure to the ink by their own geometry.
+
+Decided 2026-12-27 by the run, not the owner: a text on or past the board edge gets no figure,
+because Altium calls it a collision however far off the board it is; silk that touches stays 0.
+Decided 2026-12-27 by the run, not the owner: `which_rule` gives a silk pair with a text that passes
+as `distance_to_text_box_mils`, because there is no violation to read and the box's figure is not
+the distance; a pair Altium does not measure (99999) gets none.
+
+Not changed, seen on the way: `check_silkscreen` looks 30 mil around a text's box, so under a silk
+rule of more than that it lists fewer violations than the DRC.
+
+Test before, live (`test_live_silk_distance.py`, against the violations a batch DRC leaves on the
+board, read by script): `[5.0, 12.0, 18.0, 24.0] != [6.97, 13.98, 19.96, 25.98]`,
+`[8.0, 8.0, 8.0] != [7.99, 7.99, 8.43]`, `[999.49] != [None]`, and `which_rule` `5 != 6.97`; the
+100 mil limit failed as the 30 mil one. After: 5 of 5; `test_live_disabled_rules.py` 6 of 6,
+`test_live_silk_vias.py` and `test_live_designator_visibility.py` 7 of 7; offline 1215 of 1215 in 63
+modules, two of them new in `test_drc.py`. The batch DRC listed no board outline violation for the
+label 3 mil from the edge, so that figure is held against where the label was put.
+
+Fixed in `64b5a37`, released in `build-20261227-045854`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-045854`, `test_live_silk_distance` 5
+of 5: the figures of `check_silkscreen` and `which_rule` are the DRC's own. The scenario test was
+not run on this build.
+
+### A175 - Two `get_screenshot` calls sent in one message run over each other - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 8. Each call switches the document, waits, copies the screen and brings the earlier document
+back, and nothing keeps another call out meanwhile. Met three ways: "No visible editing area for
+'<A>'. Visible documents: <B>" while A was open (one of two failing again when repeated on
+purpose); target `document`, meant for the sheet in front, reported success with the other call's
+board, only `captured_document` saying so; and a sheet's zoomed view already fitted by the other
+call. The document each brings back may be the other's as well. The description does not say to
+send them one at a time, and a client sends independent calls together. Worked around by one call
+per message.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is a wrong capture
+given as success, in the group's files. The calls wait for each other: one lock around the whole
+capture, the bringing back of the earlier document included. No new argument.
+
+Cause: a capture is two or three commands with waits of up to seconds between them, and only each
+command was held (`_command_lock`). Fixed in `main.py`: `AltiumBridge.capture_alone` runs the whole
+of `get_screenshot`, for every `target` and `view_type`, under a lock of its own
+(`_capture_lock`), from its first look at the screen to the bringing back of the earlier document,
+and lets it go on an error too. It is taken before the command lock, never inside it, so the two
+cannot deadlock. A capture's time limits start when its turn comes. A call cancelled while it
+captures leaves the capture to end by itself, so the earlier document still comes back before the
+next one starts; one cancelled while it waits never runs. No other tool captures by this code
+(`render_pcb` and the silkscreen pictures are drawn, not copied from the screen). No argument and
+no description changed.
+
+Decided 2026-12-27 by the run, not the owner: the other tools' commands, `run_altium_script` and
+`rollback_altium_script` wait for a capture that is running (`capture_over`), because one sent in
+the same message could switch the document between the capture's switch and its copy. A capture
+does not wait for a command already running unless it needs one itself, as now, because
+`get_screenshot(target="dialog")` must still show the dialog a running command is held by.
+
+Not covered: a command or a script that started before the capture and is still running, when the
+capture needs no command of its own (`current`, `document` with no name, `dialog`, `panel`,
+`region`) or the script reaches Altium after the capture's switch; another server (another
+session) using the same Altium; the user.
+
+Test before, offline (`test_screenshot_turns.py`, Altium faked, the order of switch, copy and
+bringing back recorded): 7 of 8 failed, among them `('B.PcbDoc', 'B.PcbDoc') != ('Mine.SchDoc',
+'Mine.SchDoc')` for target `document` beside another call; live
+(`test_two_captures_sent_together_show_each_its_own_document` in `test_live_screenshot_fit.py`, a
+sheet and a board by `asyncio.gather`), the document in front after it was the other call's sheet
+and not the one before. After: 8 of 8, and the live one, each picture the same as that of the
+capture sent alone; live `test_live_screenshot_fit.py` 6 of 6, `test_live_screenshot_view_document.py`
+2 of 2, `test_live_screenshot_covered.py` 4 of 4; offline 1224 of 1224 in 64 modules.
+
+Fixed in `cfae683`, released in `build-20261227-045854`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-045854`, `test_live_screenshot_fit`
+6 of 6, among them a sheet and a board captured at once, each its own; offline
+`test_screenshot_turns` 8 of 8. The scenario test was not run on this build.
+
+### A176 - `get_screenshot`'s refusal over a taskbar preview names only explorer.exe - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 9. A capture was refused, rightly (A133, closed), with "a window of explorer.exe lies over
+the area". It was a taskbar preview left open over Altium while the pointer was on the other
+monitor. The message names the program only and says to move the window away, which a preview does
+not allow, so it cost several calls to see what it was. Moving the pointer onto that taskbar
+button and off again closed it.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run with A175, because the files are
+the same. The refusal says that it is a taskbar preview when it is one, and how it is closed: move
+the pointer off it, or onto that taskbar button and off again.
+
+Read on Windows 11: the preview's window is of class `XamlExplorerHostIslandWindow`, but Alt+Tab and
+Task View are windows of that class too. The preview alone has a window region (the preview's box),
+the other two have none; the titles were not used. Fixed: `screenshot_target.is_taskbar_preview`
+goes by class and region, and the refusal reads "Nothing was captured: a taskbar preview lies over
+the area. Close it by moving the pointer off it, or onto its taskbar button and off again, and try
+again." With another program's window over the area as well, the present words come first and the
+preview is said after them. Any other window of explorer.exe keeps the present words. The same for
+`target` and `view_type`.
+
+Not covered: Windows 10, whose preview was not at hand to read; it keeps the present words there
+unless it is the same window.
+
+Test before, live (`test_live_screenshot_covered.py`, a preview raised by Win+T): `'a taskbar
+preview lies over the area' not found in 'Nothing was captured: Altium is not in front, a window
+of explorer.exe lies over the area. ...'`. After: 4 of 4; offline, one new test in
+`test_screenshot_target.py`, in the counts of A175.
+
+Fixed in `cfae683`, released in `build-20261227-045854`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-045854`,
+`test_live_screenshot_covered` 4 of 4: the refusal says a taskbar preview lies over the area and how
+to close it. The scenario test was not run on this build.
+
 ## Not items
 
 ## Run 2026-11-14

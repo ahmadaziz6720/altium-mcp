@@ -2227,7 +2227,7 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
 
-### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: the upstream PR, not sent yet
+### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: upstream PR #134
 
 Sorted out of the entry of 2026-12-25 (the scenario test of build
 `0.8.1-20261225-115647`), point 5. The new pin landed exactly on the far end of a short wire
@@ -2267,7 +2267,15 @@ the first time, each right: a port, a power port, a junction, a No ERC marker or
 on the stub, nothing at its far end, and a mirrored part. A directive on the stub was not
 run. What is left of it is A151 and A152. Waits for the upstream PR.
 
-### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - BUILT 2026-12-25, proof: the upstream PR, not sent yet
+Sent 2026-12-26 as upstream PR #134, with A149, A151 and A152, opened by the owner from
+`fix-replace-component-wires` (`b5d60b1` on upstream 0.8.1): `SettleWireAtPin`, `OnStub` and
+`ReplaceSchComponent` as on `ad25`, and A152's null lists written apart from A153, whose
+smaller reply is not in it. The live tests are not in it, as upstream has none. On that
+branch: offline 571 OK; live, run beside it from `ad25`, `LiveReplaceWiresTest` 15 of 15, a
+mirrored part among them, the project made by script as upstream has no `create_project`. On
+upstream without the fix 14 of the 15 failed, the one that passed being the net that is open.
+
+### A149 - `replace_component` with `library` names a `workspace` in `details` though none was used - BUILT 2026-12-25, proof: upstream PR #134
 
 Sorted out of the entry of 2026-12-25 (the scenario test of build
 `0.8.1-20261225-115647`), point 6. The new part came from the `.SchLib` given, and `details`
@@ -2284,6 +2292,8 @@ from a workspace, which still names it, was not run. Released in `build-20261225
 Held 2026-12-25: the scenario test of build 0.8.1-20261225-223905 (findings 2026-12-25,
 second entry, point 2): no `workspace` in `details`, in the dry run or the real one, for
 parts from a `.SchLib`. Waits for the upstream PR.
+
+Sent 2026-12-26 in upstream PR #134, with A148, where its tests are.
 
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: a session that meets another box during `run_drc`
 
@@ -2343,7 +2353,7 @@ repour message hidden from the dialog driver, 4/4 at the build's commit.
 Decided 2026-12-26 by the run, not the owner: the proof is now a session that meets another
 box during `run_drc`, because the scenario test cannot raise one.
 
-### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - BUILT 2026-12-26, proof: the upstream PR, not sent yet
+### A151 - `replace_component` leaves the stub under the pin when only a power port is at its far end - BUILT 2026-12-26, proof: upstream PR #134
 
 Sorted out of the second entry of 2026-12-25 (the scenario test of build
 `0.8.1-20261225-223905`), point 4. A pin, a 100 mil wire and a ground symbol: the new pin
@@ -2393,7 +2403,9 @@ to a second part by name: the stub removed in all five, no warning, the netlist 
 dangling wire there in the saved file; the stubs with something on them kept, each with its
 reason. It waits for its upstream PR.
 
-### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - BUILT 2026-12-26, proof: the upstream PR, not sent yet
+Sent 2026-12-26 in upstream PR #134, with A148, where its tests are.
+
+### A152 - `replace_component`'s dry run of a mirrored part gives empty wire lists, as if no wire were touched - BUILT 2026-12-26, proof: upstream PR #134
 
 Sorted out of the second entry of 2026-12-25 (the scenario test of build
 `0.8.1-20261225-223905`), point 5. `wires_moved`, `wires_not_moved`, `wires_removed` and
@@ -2418,6 +2430,8 @@ released in `build-20261226-004526`.
 Checked 2026-12-26 by the scenario test of build 0.8.1-20261226-004526 (findings 2026-12-26,
 point 8): held. Two mirrored parts in a dry run: the four wire lists null, the `note` says
 why; the real run then removed the stub of each. It waits for its upstream PR.
+
+Sent 2026-12-26 in upstream PR #134, with A148, where its tests are.
 
 ### A158 - The fixes of `route_path` (A122, A154, A155) are not offered upstream - BUILT 2026-12-26, proof: upstream PR #133
 

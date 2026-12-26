@@ -444,8 +444,8 @@ the plan words them:
   its outcome sorted (`cd363bb`; 128k tokens, 2 min); ended by itself in 8 min, 117 turns: six held, three new points
 - [x] A168: committed `2b3848c` (started 2026-12-26 22:20; 161k tokens, 18 min, 44 calls; A171 filed)
 - [x] A169: committed `57954a4` (started 2026-12-26 22:39; 217k tokens, 24 min, 45 calls, Altium restarted after)
-- [x] A170: committed (started 2026-12-26 23:05; 164k tokens, 14 min, 30 calls)
-- [ ] Group 1 again (2): tests and release (build: ), no check: their own tests are the proof
+- [x] A170: committed `858cf8b` (started 2026-12-26 23:05; 164k tokens, 14 min, 30 calls)
+- [ ] Group 1 again (2): tests and release (build: ; started 2026-12-26 23:19), no check: their own tests are the proof
 - [ ] The report
 
 ## Open

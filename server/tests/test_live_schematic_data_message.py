@@ -126,7 +126,8 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
         # A project of one sheet with no component, compiled and left focused:
         # the sheet counts and gives nothing. With no schematic in front the
         # call opens the project's sheet to focus it before it reads, so
-        # Altium holds that one open when it reads (1 of 1)
+        # Altium holds that one open when it reads (1 of 1). It is closed
+        # again after the read (A61)
         sheet = str(self.tmp / "Top.SchDoc")
         shutil.copyfile(TOP_SHEET, sheet)
         # The project's board in front focuses it: a compile alone does not
@@ -144,7 +145,7 @@ class LiveSchematicDataMessageTest(unittest.TestCase):
         self.assertFalse(is_open(sheet), "the fixture left the sheet open")
 
         message = get_data([DESIGNATOR]).get("error", "")
-        self.assertTrue(is_open(sheet), "the call did not open the sheet it read")
+        self.assertFalse(is_open(sheet), "the call left the sheet it opened open")
         self.assertTrue(message.startswith("No schematic data found"), message)
         self.assertIn(focused_project(), message, message)
         self.assertIn("with 1 schematic sheet, 1 of them open", message, message)

@@ -2102,6 +2102,36 @@ begin
     end;
 end;
 
+// ExecuteCommand, and for the schematic commands Altium's window as it was
+// found, also where the command failed (A61): the document that was in front
+// shown again, and the sheets a read opened itself closed again. An edit or a
+// build leaves its sheet open, for the user to review.
+function ExecuteCommandInPlace(CommandName: String): String;
+var
+    Front   : String;
+    Reads   : Boolean;
+    WasOpen : TStringList;
+begin
+    Reads := (CommandName = 'get_schematic_data') or (CommandName = 'get_schematic_pins');
+    if not (Reads or (CommandName = 'edit_schematic') or (CommandName = 'build_circuit')) then
+    begin
+        Result := ExecuteCommand(CommandName);
+        Exit;
+    end;
+    // Before the try: with the open documents not all noted, nothing is
+    // closed. The focus step opens sheets too, so it comes after.
+    Front := FrontDocumentName;
+    WasOpen := TStringList.Create;
+    if Reads then NoteOpenDocuments(WasOpen);
+    try
+        Result := ExecuteCommand(CommandName);
+    finally
+        if Reads then CloseSheetsOpenedSince(WasOpen);
+        ShowInFrontAgain(Front);
+        WasOpen.Free;
+    end;
+end;
+
 // Function to extract a parameter name-value pair from a JSON line
 procedure ExtractParameter(Line: String);
 var
@@ -2317,7 +2347,7 @@ begin
             if CommandType <> '' then
             begin
                 EnsureDesignProjectFocused();
-                Result := ExecuteCommand(CommandType);
+                Result := ExecuteCommandInPlace(CommandType);
 
                 if Result <> '' then
                 begin

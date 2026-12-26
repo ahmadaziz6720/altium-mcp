@@ -522,6 +522,68 @@ begin
     end;
 end;
 
+// The file name of the document in front, '' when there is none
+function FrontDocumentName: String;
+begin
+    Result := '';
+    if (Client.CurrentView <> nil) and (Client.CurrentView.OwnerDocument <> nil) then
+        Result := Client.CurrentView.OwnerDocument.FileName;
+end;
+
+// Show the document of this name again, when it is still open and another is
+// in front
+procedure ShowInFrontAgain(Name: String);
+var
+    Doc : IServerDocument;
+begin
+    if Name = '' then Exit;
+    if PathKey(FrontDocumentName) = PathKey(Name) then Exit;
+    Doc := FindOpenDocument(Name);
+    if Doc <> nil then Client.ShowDocument(Doc);
+end;
+
+// Every open document, by PathKey. Taken before a read opens any sheet, for
+// CloseSheetsOpenedSince.
+procedure NoteOpenDocuments(Names: TStringList);
+var
+    i, j   : Integer;
+    Module : IServerModule;
+begin
+    for i := 0 to Client.Count - 1 do
+    begin
+        Module := Client.ServerModule[i];
+        if Module <> nil then
+            for j := 0 to Module.DocumentCount - 1 do
+                Names.Add(PathKey(Module.Documents[j].FileName));
+    end;
+end;
+
+// Close, unsaved, the schematic sheets that are open and not in Names (see
+// NoteOpenDocuments): the ones the read opened itself, which it never edits,
+// though Altium may mark one modified as it loads it. A sheet open before is
+// in Names, so it stays open with the user's unsaved changes.
+procedure CloseSheetsOpenedSince(Names: TStringList);
+var
+    i, j   : Integer;
+    Module : IServerModule;
+    Doc    : IServerDocument;
+begin
+    for i := 0 to Client.Count - 1 do
+    begin
+        Module := Client.ServerModule[i];
+        if Module <> nil then
+            for j := Module.DocumentCount - 1 downto 0 do
+            begin
+                Doc := Module.Documents[j];
+                if (UpperCase(Doc.Kind) = 'SCH') and (Names.IndexOf(PathKey(Doc.FileName)) < 0) then
+                begin
+                    Doc.SetModified(False);
+                    Client.CloseDocument(Doc);
+                end;
+            end;
+    end;
+end;
+
 // Bring the board at Path to the front, opening it when it is not open, for a
 // command whose request names its board (board_path) instead of acting on
 // whichever board has focus. That is what keeps an edit meant for one board,

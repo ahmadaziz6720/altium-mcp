@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A134, A140, A141, A143 to A146.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -418,8 +418,8 @@ the plan words them:
 - [x] A33: committed `326ed2a` (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
 - [x] A32 (a) to (d): committed `7d2c9c3` (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
 - [x] A32 (e): the probe held, committed `6c2e991` (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
-- [x] A106 and A81: committed (started 2026-12-26 20:51; 141k tokens, 6 min, 26 calls)
-- [ ] A61: committed
+- [x] A106 and A81: committed `64b8386` (started 2026-12-26 20:51; 141k tokens, 6 min, 26 calls)
+- [x] A61: committed (started 2026-12-26 20:58; 218k tokens, 18 min, 46 calls, Altium restarted once)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
@@ -1480,48 +1480,6 @@ area as Altium shows it; not a footprint chosen by name, nor in 3D. (c) in part:
 touched; on a copy of Altium's SpiritLevel-SL1 example an area of 3500 x 1050 mil gave a
 525 x 158 picture at 150 dpi, its parts, pins and labels readable. Not met for (c): a zoom to
 parts by designator, and edits not yet saved (the file is drawn).
-
-### A61 - `edit_schematic` leaves Altium's focus or selection changed - OPEN 2026-11-22
-
-2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
-library; the next `get_screenshot(view_type="sch")` was refused ("Altium has a SCHLIB
-document focused"), twice, each time one script of `Client.ShowDocument` on the sheet first.
-Reported success. Near A26. 2026-11-19 (fifteenth), point 4: after `move_component` the last
-part moved stayed selected, its handles in the next screenshot; harmless.
-
-Proposed: local; the edit puts the sheet back in front and clears its selection. Not
-decided.
-
-Met again 2026-11-23 (findings 2026-11-23, the group 2 entry, point 6), build
-0.7.0-20261123-103915: the same in `build_schematic`. After a build the focused project is
-Free Documents, and the symbol library the build used, already open, is left in front,
-where another project's board was before; a tool called without `project_path` next reads
-Free Documents (`get_project_info` did). Not reported in the result. Local: the document
-that was in front shown again at the end.
-
-Decided 2026-11-23 by the run, not the owner: into A61, not a step of this run, because A61
-is out of this run by the owner's choice of three groups and the point is the same fault in
-another tool.
-
-Met again 2026-12-02 (findings 2026-12-02, "parts added to two existing sheets", point 3), build `0.7.0-20261115-172812`:
-`search_library_symbol` with `library_path` left the vendor `.SchLib` open as Altium's current
-view; closed by script.
-
-Met again 2026-12-05 (findings 2026-12-05, point 8), the scenario test of build
-`0.8.0-20261205-114339`: after `build_schematic` into another project, the symbol library it
-used was the active document.
-
-Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 4), the scenario test of
-build `0.8.0-20261206-090508`: `get_schematic_data` on a new project of two empty sheets,
-one closed and the other in front, left the closed sheet open in Altium after the read
-(closed by script at the end). The message says the call opens a closed sheet; that it
-stays open is not said: a read leaving a document open behind the user's back.
-
-Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
-`edit_schematic` and `build_schematic` show again the document that was in front and leave no
-moved part selected; `get_schematic_data` closes the sheets it opened itself (known cost: a
-repeated read can be slower). `search_library_symbol` stays as it is, because showing the
-symbol is its purpose.
 
 ### A62 - No tool changes a project option - OPEN 2026-11-22
 
@@ -2893,3 +2851,76 @@ listed with the unsaved flag a script had set, both ways round; offline 1167/116
 Seen on the way: the flag is Altium's `IServerDocument.Modified`, the one `get_project_info`
 reads. A parameter added to a project by script (`DM_AddParameter`) left it `False`, so a
 change Altium itself does not flag is not listed. Fixed in the commit that moves it here.
+
+### A61 - `edit_schematic` leaves Altium's focus or selection changed - BUILT 2026-12-26, proof: the scenario test of its build
+
+2026-11-19 (eighth), point 1: `place_component` from a `.SchLib` left the focus on that
+library; the next `get_screenshot(view_type="sch")` was refused ("Altium has a SCHLIB
+document focused"), twice, each time one script of `Client.ShowDocument` on the sheet first.
+Reported success. Near A26. 2026-11-19 (fifteenth), point 4: after `move_component` the last
+part moved stayed selected, its handles in the next screenshot; harmless.
+
+Proposed: local; the edit puts the sheet back in front and clears its selection. Not
+decided.
+
+Met again 2026-11-23 (findings 2026-11-23, the group 2 entry, point 6), build
+0.7.0-20261123-103915: the same in `build_schematic`. After a build the focused project is
+Free Documents, and the symbol library the build used, already open, is left in front,
+where another project's board was before; a tool called without `project_path` next reads
+Free Documents (`get_project_info` did). Not reported in the result. Local: the document
+that was in front shown again at the end.
+
+Decided 2026-11-23 by the run, not the owner: into A61, not a step of this run, because A61
+is out of this run by the owner's choice of three groups and the point is the same fault in
+another tool.
+
+Met again 2026-12-02 (findings 2026-12-02, "parts added to two existing sheets", point 3), build `0.7.0-20261115-172812`:
+`search_library_symbol` with `library_path` left the vendor `.SchLib` open as Altium's current
+view; closed by script.
+
+Met again 2026-12-05 (findings 2026-12-05, point 8), the scenario test of build
+`0.8.0-20261205-114339`: after `build_schematic` into another project, the symbol library it
+used was the active document.
+
+Met again 2026-12-06 (findings 2026-12-06, fourth entry, point 4), the scenario test of
+build `0.8.0-20261206-090508`: `get_schematic_data` on a new project of two empty sheets,
+one closed and the other in front, left the closed sheet open in Altium after the read
+(closed by script at the end). The message says the call opens a closed sheet; that it
+stays open is not said: a read leaving a document open behind the user's back.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus):
+`edit_schematic` and `build_schematic` show again the document that was in front and leave no
+moved part selected; `get_schematic_data` closes the sheets it opened itself (known cost: a
+repeated read can be slower). `search_library_symbol` stays as it is, because showing the
+symbol is its purpose.
+
+DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause: `OpenLibraryDocument` shows the
+`.SchLib` it reads a symbol from, open before or not, a new or a closed sheet is shown to be
+worked on, and nothing showed the document from before again; the two reads opened a closed
+sheet and never closed it. Fix: `ExecuteCommandInPlace` (`Altium_API.pas`) notes the document
+in front before `edit_schematic`, `build_schematic`, `get_schematic_data` and
+`get_schematic_pins`, and shows it again at the end, also after a failure. For the two reads
+every open document is noted first, before the step that focuses a sheet, and a sheet not
+among them is closed unsaved at the end; if that list cannot be made, nothing is closed.
+`move_component` clears the moved part's selection. No description changed.
+
+Decided 2026-12-26 by the run, not the owner: `get_schematic_pins` closes the sheet it opened
+too, because it opened it by the same lines as `edit_schematic` and is a read like
+`get_schematic_data`. A sheet `edit_schematic` opened, a sheet `build_schematic` made and the
+`.SchLib` files it opened stay open, only not in front, because the item asks for the front
+document there and the sheet is for the user to review. A moved part's selection is cleared
+also when it was selected before the call; other parts keep theirs. The empty read's "<n> of
+them open" still counts the sheet the call's focus step opened, now saying that a closed one
+is opened for the read and closed again.
+
+Test before (`test_live_front_document`, new, 11 tests, 10 failing): the open library in front
+and "free documents" focused where the sheet or another project's board was, after
+`edit_schematic`, `build_schematic` and a failed call of each; the closed sheets left open by
+both reads; "['R5', 'R4'] != ['R5']", the moved part still selected. The selection of
+2026-11-19 was not met from a part not selected before: the move selects nothing (read by
+script, and no handles in a screenshot), it only kept a selection already there. After:
+11/11, among them a sheet open with an unsaved change, which stays open, modified and
+changed, through both reads; `test_live_schematic_data_message` 4/4 (it expected the sheet
+left open; now closed); offline 1167/1167; `test_live_build_focus` 5/5,
+`test_live_edit_nothing_applied` and `test_live_place_library_state` 8/8. Not tried: a sheet
+that Altium marks modified as it opens it. Fixed in the commit that moves it here.

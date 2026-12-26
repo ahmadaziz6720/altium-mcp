@@ -1771,7 +1771,8 @@ async def create_schematic_symbol(ctx: Context, symbol_name: str, description: s
 def no_schematic_data_message(read) -> str:
     """The error for a get_schematic_data that found no component at all. `read`
     is what the script says it read: the focused project's path, its count of
-    schematic sheets and how many were open before the call (A67 (g))."""
+    schematic sheets and how many were open as it began to read, the one its
+    focus step opened counted (A67 (g))."""
     if not isinstance(read, dict) or "project_path" not in read:
         return "No schematic data found"
     sheets = int(read.get("schematic_sheets") or 0)
@@ -1783,7 +1784,7 @@ def no_schematic_data_message(read) -> str:
     else:
         text += ("with 0 schematic sheets: a library or a document outside a project in front is "
                  "such a project. ")
-    text += "The sheets read are the focused project's (opened by the call when closed)"
+    text += "The sheets read are the focused project's (a closed one opened for the read and closed again)"
     if sheets and opened:
         # The project was focused and its sheets read: the advice does not apply (A132)
         return text + ", and they hold no component."

@@ -5482,6 +5482,8 @@ begin
         if GetFieldFromPipeString(Rec, 3) <> '' then
             Comp.MoveByXY(StrToInt(GetFieldFromPipeString(Rec, 3)) - Comp.Location.X,
                           StrToInt(GetFieldFromPipeString(Rec, 4)) - Comp.Location.Y);
+        // One selected before the call is not left selected where it now is
+        Comp.Selection := False;
         SchEndModify(Comp);
         Result := True;
     end

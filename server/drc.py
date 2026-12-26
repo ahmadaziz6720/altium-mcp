@@ -333,7 +333,7 @@ class Check:
     before its reply. Kept while the call waits on a message of Altium's, so
     that the reply read later gets the same handling (A139)."""
     board_path: str
-    max_violations: int
+    max_violations: Optional[int]   # None: not given
     rules: List[str]
     nets: List[str]
     area: Optional[list]
@@ -347,6 +347,17 @@ class Check:
     @property
     def filtered(self) -> bool:
         return bool(self.rules or self.nets or self.area is not None)
+
+    @property
+    def cut(self) -> bool:
+        """Whether only each rule's worst violations are listed (A105)."""
+        return self.max_violations is None and not self.filtered
+
+    @property
+    def fetch(self) -> int:
+        """How many violations the script lists: all Altium kept, up to a
+        cap, where the choice among them is made here."""
+        return FILTER_FETCH if self.filtered or self.cut else self.max_violations
 
     def answered(self, cls: str, title: str, buttons, text: str, pressed: str) -> None:
         """A message of this check's that the caller answered."""
@@ -371,8 +382,11 @@ _NUM = r"(-?\d+(?:\.\d+)?)\s*(mm|mil|um)"
 _PAIR = re.compile(r"\(\s*" + _NUM + r"\s*([<>]=?)\s*" + _NUM + r"\s*\)")
 _ACTUAL = re.compile(r"Actual [\w ]*?=\s*" + _NUM + r",\s*Target [\w ]*?=\s*" + _NUM)
 _TO_MILS = {"mm": 1 / 0.0254, "mil": 1.0, "um": 0.001 / 0.0254}
-# How many violations a filtered run_drc fetches from Altium before filtering
+# How many violations run_drc fetches from Altium before it filters them or
+# picks each rule's worst
 FILTER_FETCH = 5000
+# How many it lists: with a filter, and of each rule without one
+LIST_FILTERED, LIST_PER_RULE = 200, 3
 
 
 def _kind(descriptor: str) -> str:
@@ -406,6 +420,24 @@ def measurement(descriptor: str) -> dict:
         limit = round(float(m.group(3)) * _TO_MILS[m.group(4)], 3)
         out.update(actual_mils=actual, limit_mils=limit, comparison="<" if actual < limit else ">")
     return out
+
+
+def _past_limit(v: dict) -> float:
+    """How far a violation is past its limit, in mils: objects that touch
+    the furthest, one Altium gives no numbers for the least."""
+    if "(collision" in v.get("description", "").lower():
+        return float("inf")
+    return abs(v["actual_mils"] - v["limit_mils"]) if "actual_mils" in v else -1.0
+
+
+def worst_by_rule(violations: List[dict]) -> Tuple[List[dict], Dict[str, int]]:
+    """Each rule's LIST_PER_RULE violations furthest past its limit, the
+    worst first (Altium's order between equals), and how many it has."""
+    rules: Dict[str, List[dict]] = {}
+    for v in violations:
+        rules.setdefault(v.get("rule", ""), []).append(v)
+    listed = [v for vs in rules.values() for v in sorted(vs, key=_past_limit, reverse=True)[:LIST_PER_RULE]]
+    return listed, {name: len(vs) for name, vs in rules.items()}
 
 
 def _points(v: dict):

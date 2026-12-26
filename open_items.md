@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A162.**
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A163.**
 Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
 `build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
 rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
@@ -409,8 +409,8 @@ item for the owner.
   stays out of a search's reply. Test to start from: offline, the preset's reply size and a
   table with exactly `max_rows` matches. Files: `outjob_parser.py`, `outjob_writer.py`,
   `dblib_search.py`, `main.py`.
-- **A160** (default model), after A105 (c), which changes the same code; from group 1's
-  check. (a) A name in `rules` that matches no rule on the board, by kind or by name, is
+- **A160 with A163** (default model), after A105 (c), which changes the same code; A160 from
+  group 1's check, A163 (a value in both units) seen in A105 (c)'s step. (a) A name in `rules` that matches no rule on the board, by kind or by name, is
   named in the reply as such, finished check or stopped, not in `rules_not_reached`, and its
   count is not given as a result. (b) A stopped check without `rules` names the board's
   enabled rules that have no line in the report, or gives their count if that is long. Files:
@@ -424,6 +424,9 @@ item for the owner.
   `main.py`, `pcb_utils.pas`. A159 stays Open for measuring across layers, A107 for
   `get_schematic_data`.
   **A162** goes with them, found by the step of A105 (a): a negative rotation taken modulo 360.
+  First of all the live tests' `new_board()` (`tests/live_altium.py`), a commit of its own: the
+  board is taken out of the project it landed in and that project's modified flag put back as
+  found (*Lessons*), tried with a project of the test's own in focus.
 
 **Out of this run**: every other open item, among them those that stall or confuse a session
 (A31 to A34, A61, A81, A106), which the plan offered as a third group and did not recommend.
@@ -434,6 +437,13 @@ item for the owner.
   tool did from Altium or the saved file, not from its result; a costly setup once per class;
   every document a test made closed unsaved; two monitors, Altium's dialogs on the laptop's
   screen; the next live test only when no `unittest` process is left.
+
+- A live test's `new_board()` puts its board into whatever project has the focus, and closing the
+  board leaves the entry there: one of the owner's projects open in Altium was left marked
+  modified, with two test boards in its list, nothing on disk changed (seen 2026-12-26 13:13,
+  after the step of A105 (a)). It is left as it is, Altium not restarted while it is marked, and
+  the helper is fixed in the step of A159. Until then no test that calls it runs. The modified
+  flags are read after every step, not only before a restart.
 
 ### Opening answer
 
@@ -477,10 +487,10 @@ The run keeps no timer.
   A105, A107 and A143 in the parts built); new A159 to A161 and a part of A107, into group 2;
   entry committed 6c6fdd9, sort 133k tokens, 2 min
 - [x] A105 (i): committed 1f45b2e; 99k tokens, 3 min, 20 calls (Sonnet)
-- [x] A105 (a), (b) and (f): committed; 156k tokens, 9 min, 33 calls (Sonnet)
-- [ ] A105 (c): committed
+- [x] A105 (a), (b) and (f): committed 6f260f1; 156k tokens, 9 min, 33 calls (Sonnet)
+- [x] A105 (c): committed; 151k tokens, 14 min, 39 calls (default model)
 - [ ] A39 and A43: committed
-- [ ] A160: committed
+- [ ] A160 and A163: committed
 - [ ] A159 (the description), A161, A107 (the property's case) and A162: committed
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: check (session id: ), its outcome sorted
@@ -2200,6 +2210,32 @@ one the caller may not know of.
 Seen while testing: the script keeps a part's rotation when asked for a negative one other than
 -1 (`Rotation >= 0`), and said nothing; such a part is now listed in `not_as_asked`.
 
+Built 2026-12-26, (c): cause, `run_drc` listed up to 200 violations whole, about 430 characters
+each, whoever asked. Fix (`drc.py`, `main.py`): `max_violations` is not given by default; then,
+with no `rules`, `nets` or `area`, at most three violations of a rule are listed, the reply
+gives `found_by_rule` (each rule's count, by its own name) beside `listed_by_rule`, and
+`list_note` says that not all are listed and that `rules=[<its name>]` lists a rule's, up to
+`max_violations` (200 if not given). Nothing left out: neither field, the list as before. With a
+filter or `max_violations` the list is as before. It is in `_drc_result`, so a check finished
+through `answer_altium_message` is cut the same. Before: offline `test_drc`, 5 new tests, 3
+failing ("{'Gap': 40, 'Fat': 30, 'Open': 2} != {'Gap': 3, 'Fat': 3, 'Open': 2}"); live
+`test_live_drc`, "{'LiveFat': 16, 'LiveViaGap': 8} != {'LiveFat': 3, 'LiveViaGap': 3} : 12315
+characters". After: offline 1111 OK (601, 510); live `LiveDrcTest` 8, `LiveDrcProjectTest` 8 and
+`test_live_query_compiler_dialog` 2 OK, the counts read from the board by script. Sizes through
+`call_tool`, before and after in characters, on a copy of Altium's WiFi example: 99 violations
+of one rule, 42,884 and 2,560; 24 of two rules, 12,298 and 4,292. Description: 3,940 to 3,939
+characters. Proof: the scenario test of group 2's build.
+Decided 2026-12-26 by the run, not the owner: the three are those furthest past the rule's
+limit, the worst first (objects that touch before any distance, one Altium gives no numbers for
+last, Altium's order between equals), because the values are read for every violation anyway and
+the worst say most; all the board's violations are fetched for it (up to 5,000, as with a
+filter), the check no slower on 99. And `found_by_rule` is added, because the report counts by
+kind and settings, not by the name `rules` takes, and is missing when Altium writes none.
+Seen while testing: the violation limit is kept in the board file (30 on the WiFi example, 500
+on the others), so the description now says "unless the board sets another"; and a violation
+close to its limit is written "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which
+`drc.measurement` does not read, so it has no `actual_mils` and counts as one with no numbers.
+
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 
 Every
@@ -2496,6 +2532,16 @@ Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's r
 point, small and in these files, a new item": a negative rotation the caller gives is taken
 modulo 360, in `place_components` and in any other tool with the same "not given" value,
 because -90 is an ordinary way to write 270.
+
+### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - OPEN 2026-12-26
+
+Seen in the run of 2026-12-26 while A105 (c) was tested. Altium writes a violation close to its
+limit as "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which `drc.measurement` does not read:
+no `actual_mils`, `limit_mils` or `comparison`, and since A105 (c) such a violation is ranked
+as one with no numbers.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 with A160, by the run's rule
+"a new point, small and in these files, a new item": both forms are read.
 
 ## Waiting
 

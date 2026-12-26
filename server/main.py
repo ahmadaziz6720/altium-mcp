@@ -8788,7 +8788,7 @@ async def get_pcb_rules(ctx: Context) -> str:
     return json.dumps(rules_data, indent=2)
 
 @_tool()
-async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200, rules: list = None,
+async def run_drc(ctx: Context, board_path: str = "", max_violations: int = None, rules: list = None,
                   nets: list = None, area: list = None, keep_report: bool = False) -> str:
     """
     Run the design rule check (DRC) on a PCB and list the violations.
@@ -8839,13 +8839,13 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
         nets (list): Only violations with an object on one of these nets.
         area (list): Only violations located in [x1, y1, x2, y2] (mils from
             the board origin), by their own or an object's position.
-            With any filter, matching_count counts the matching violations;
-            listed_by_rule always counts the ones listed.
-        max_violations (int): How many violations to list in full.
-            violation_count counts every violation the check found, but
-            Altium stops the check at its own violation limit (500 unless
-            changed in its Design Rule Checker dialog); "complete": false
-            then says the board may have more.
+            With a filter, matching_count counts the matching violations;
+            listed_by_rule those listed.
+        max_violations (int): How many to list. Not given: 200 with a
+            filter; without, a rule's three furthest past its limit, and
+            found_by_rule counts all. violation_count counts every one
+            found; "complete": false says Altium stopped at its limit
+            (500 unless the board sets another); there may be more.
         keep_report (bool): Keep the report Altium wrote (default False:
             it is deleted once read).
 
@@ -8873,7 +8873,8 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
 
     board_path = long_path(board_path)
     logger.info(f"Running DRC on {board_path or 'the focused board'}")
-    check = drc.Check(board_path, int(max_violations), rules, nets, area, keep_report)
+    check = drc.Check(board_path, None if max_violations is None else int(max_violations),
+                      rules, nets, area, keep_report)
 
     # What the board's folder holds where the report goes, taken once the
     # dialog is up (the board brought to the front and named in
@@ -8897,9 +8898,7 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
                                           or check.boxes.handles(m.cls, m.text)),
             watcher=lambda abort: check.boxes.answer(), finish=finish,
             params={"board_path": board_path,
-                        # filtered: the violations Altium kept (500 unless its
-                        # limit was raised), up to a cap, then filter
-                        "max_violations": drc.FILTER_FETCH if check.filtered else check.max_violations})
+                        "max_violations": check.fetch})
     finally:
         driver.cancel()
         try:
@@ -8977,14 +8976,30 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
         fetched = out.get("violations", [])
         picked = [v for v in fetched if drc.matches(v, rules, check.nets, check.area)]
         out["matching_count"] = len(picked)
-        out["violations"] = picked[:max(0, check.max_violations)]
+        most = drc.LIST_FILTERED if check.max_violations is None else check.max_violations
+        out["violations"] = picked[:max(0, most)]
         if out.get("violation_count", 0) > len(fetched):
             out["filter_note"] = (f"The filters looked at the first {len(fetched)} of "
                                   f"{out['violation_count']} violations; matching_count may be low.")
+    found = {}
+    if check.cut:
+        listed, found = drc.worst_by_rule(fetched_violations)
+        if len(listed) == len(fetched_violations):
+            found = {}      # none left out: the list stays as Altium gave it
+        else:
+            out["violations"] = listed
     by_rule = {}
     for v in out.get("violations", []):
         by_rule[v.get("rule", "")] = by_rule.get(v.get("rule", ""), 0) + 1
     out["listed_by_rule"] = by_rule
+    if found:
+        out["found_by_rule"] = found
+        out["list_note"] = (f"Not all are listed: at most {drc.LIST_PER_RULE} of a rule, those furthest past its "
+                            "limit; found_by_rule counts them all. rules=[<its name>] lists a rule's "
+                            f"violations, up to max_violations ({drc.LIST_FILTERED} if not given).")
+        if out.get("violation_count", 0) > len(fetched_violations):
+            out["list_note"] += (f" Only the first {len(fetched_violations)} of {out['violation_count']} "
+                                 "were looked at and counted by rule.")
     # A check that did not run wrote no report: one found is another run's,
     # and its counts would read as a result. Either way the folder is left
     # as the call found it (remove_report keeps what was there before).

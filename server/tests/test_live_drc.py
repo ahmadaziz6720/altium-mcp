@@ -73,6 +73,38 @@ class HoldReport:
         self.thread.join(10)
 
 
+# The violations on the focused board, counted by rule
+VIOLATIONS = """var
+  Board : IPCB_Board;
+  Iter  : IPCB_BoardIterator;
+  V     : IPCB_Violation;
+  Names : TStringList;
+  I     : Integer;
+begin
+Board := PCBServer.GetCurrentPCBBoard;
+Names := TStringList.Create;
+Iter := Board.BoardIterator_Create;
+Iter.AddFilter_ObjectSet(MkSet(eViolationObject));
+Iter.AddFilter_LayerSet(AllLayers);
+Iter.AddFilter_Method(eProcessAll);
+V := Iter.FirstPCBObject;
+while V <> nil do
+begin
+  I := StrToIntDef(Names.Values[V.Rule.Name], 0);
+  Names.Values[V.Rule.Name] := IntToStr(I + 1);
+  V := Iter.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(Iter);
+for I := 0 to Names.Count - 1 do
+begin
+  if I > 0 then ResultText := ResultText + ', ';
+  ResultText := ResultText + '"' + Names.Names[I] + '": ' + Names.Values[Names.Names[I]];
+end;
+ResultText := '{' + ResultText + '}';
+Names.Free;
+end;"""
+
+
 def report_documents(folder):
     """The reports' documents Altium has open under folder, read by script
     (a report is open under a file:/// name)."""
@@ -153,6 +185,40 @@ class LiveDrcTest(unittest.TestCase):
                           and r["violations"]], [], report)
         self.assertIsNone(out["matching_count"], f"0 reads as clean: {out}")
         self.assertEqual(out["rules_not_reached"], ["Clearance"], out)
+
+    def test_without_a_filter_three_violations_a_rule_are_listed(self):
+        # A105 (c): 76k characters for 100 violations. The width rule's 16
+        # and the via rule's 8 are under this board's limit of 30
+        rule = tool(main.create_pcb_rule(None, "width", "LiveFat",
+                                         {"min_mils": 100, "max_mils": 200, "preferred_mils": 150},
+                                         "InNet('GND')", board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+
+        def check(**kw):
+            """The reply as a session gets it, and its size."""
+            start = time.monotonic()
+            sent = asyncio.run(main.mcp.call_tool("run_drc", {"board_path": self.board, **kw}))
+            sent = sent[0] if isinstance(sent, tuple) else sent
+            text = "".join(c.text for c in sent)
+            print(f"run_drc {kw}: {len(text)} characters, {time.monotonic() - start:.1f} s", flush=True)
+            return json.loads(text), len(text)
+
+        out, size = check()
+        self.assertTrue(out["ran"], out.get("error"))
+        whole, whole_size = check(max_violations=5000)
+        on_board = json.loads(script(VIOLATIONS))
+        self.assertGreater(min(on_board.values()), 3, on_board)
+        self.assertEqual(whole["listed_by_rule"], on_board, "a given max_violations lists as before")
+        self.assertNotIn("found_by_rule", whole)
+        self.assertEqual(out["listed_by_rule"], {r: min(n, 3) for r, n in on_board.items()},
+                         f"{size} characters")
+        self.assertEqual(out["found_by_rule"], on_board)
+        self.assertEqual(out["violation_count"], sum(on_board.values()))
+        for name in on_board:
+            past = [[abs(v["limit_mils"] - v["actual_mils"]) for v in reply["violations"]
+                     if v["rule"] == name and "actual_mils" in v] for reply in (whole, out)]
+            self.assertEqual(past[1], sorted(past[0], reverse=True)[:3], name)
+        self.assertLess(size, whole_size / 2)
 
     def test_report_lists_only_the_rules_asked_for(self):
         # A20: the filter used to narrow the violations and leave the

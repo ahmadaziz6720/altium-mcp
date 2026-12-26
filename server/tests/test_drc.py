@@ -545,6 +545,7 @@ class RunDrcReplyTest(unittest.TestCase):
 
     async def execute(self, command, params, handled=None, watcher=None, finish=None, **kw):
         self.commands.append(command)
+        self.asked = params.get("max_violations", self.asked)
         await asyncio.sleep(0)   # the driver starts
         if command != "run_drc":
             return {"success": True, "result": {"success": True}}
@@ -570,9 +571,68 @@ class RunDrcReplyTest(unittest.TestCase):
 
     def reply(self, rid="ab"):
         return {"success": True, "request_id": rid, "result": {
-            "success": True, "board": str(self.board), "violation_count": 2, "violations": [
-                {"rule": "HoleSize", "description": "Hole Size Constraint: (3mm > 2mm) Via"},
-                {"rule": "Sliver", "description": "Minimum Solder Mask Sliver Constraint: (0.1mm < 0.2mm)"}]}}
+            "success": True, "board": str(self.board), "violation_count": self.count or len(self.found),
+            "violations": [dict(v) for v in self.found[:self.asked]]}}
+
+    # What is on the board; count: more than that; asked: how many the script was asked to list
+    count = asked = None
+    found = [{"rule": "HoleSize", "description": "Hole Size Constraint: (3mm > 2mm) Via"},
+             {"rule": "Sliver", "description": "Minimum Solder Mask Sliver Constraint: (0.1mm < 0.2mm)"}]
+    # 40 of a clearance rule, the last one touching, 30 of a width rule, 2
+    # nets not routed
+    MANY = ([{"rule": "Gap", "description": f"Clearance Constraint: ({(i * 7 % 39) / 100 + 0.01:.2f}mm < 0.5mm) "
+                                            f"Between Via {i} And Via"} for i in range(39)]
+            + [{"rule": "Gap", "description": "Clearance Constraint: (Collision < 0.5mm) Between Via c And Via"}]
+            + [{"rule": "Fat", "description": f"Width Constraint: Track {i} Actual Width = 0.{10 + i}mm, "
+                                              "Target Width = 0.09mm"} for i in range(30)]
+            + [{"rule": "Open", "description": f"Un-Routed Net Constraint: Net {i}"} for i in range(2)])
+
+    def run_plain(self, **kw):
+        self.left = None
+        return json.loads(asyncio.run(main.run_drc(None, board_path=str(self.board), **kw)))
+
+    def assert_cut(self, out):
+        self.assertEqual(out["listed_by_rule"], {"Gap": 3, "Fat": 3, "Open": 2})
+        self.assertEqual(out["found_by_rule"], {"Gap": 40, "Fat": 30, "Open": 2}, out)
+        self.assertEqual(out["violation_count"], 72)
+        self.assertIn("rules=[", out["list_note"])
+        # The furthest past the limit, the worst first
+        self.assertEqual([v["description"].split("(")[1].split(" <")[0] for v in out["violations"][:3]],
+                         ["Collision", "0.01mm", "0.02mm"])
+        self.assertEqual([v["actual_mils"] for v in out["violations"][3:6]], [15.354, 14.961, 14.567])
+
+    def test_without_a_filter_three_violations_a_rule_are_listed(self):
+        # A105 (c): 76k characters for 100 violations
+        self.found = self.MANY
+        self.assert_cut(self.run_plain())
+
+    def test_a_late_reply_is_cut_the_same(self):
+        self.found, self.left = self.MANY, self.OTHER
+        asyncio.run(main.run_drc(None, board_path=str(self.board)))
+        self.assert_cut(self.answer("Yes", up=[self.OTHER])["reply"])
+
+    def test_asked_for_the_list_is_whole(self):
+        self.found = self.MANY
+        for kw, listed in (({"max_violations": 200}, {"Gap": 40, "Fat": 30, "Open": 2}),
+                           ({"max_violations": 50}, {"Gap": 40, "Fat": 10}),
+                           ({"max_violations": 0}, {}),
+                           ({"rules": ["Gap"]}, {"Gap": 40}),
+                           ({"rules": ["Gap"], "max_violations": 5}, {"Gap": 5})):
+            with self.subTest(**kw):
+                out = self.run_plain(**kw)
+                self.assertEqual(out["listed_by_rule"], listed)
+                self.assertNotIn("found_by_rule", out)
+                self.assertNotIn("list_note", out)
+
+    def test_nothing_cut_says_nothing(self):
+        out = self.run_plain()
+        self.assertEqual(len(out["violations"]), 2)
+        self.assertNotIn("found_by_rule", out)
+        self.assertNotIn("list_note", out)
+
+    def test_counts_of_a_part_of_the_violations_say_so(self):
+        self.found, self.count = self.MANY, 6000
+        self.assertIn("first 72 of 6000", self.run_plain().get("list_note", ""))
 
     def start(self, message=None, **kw):
         self.left = message

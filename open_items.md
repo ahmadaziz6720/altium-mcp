@@ -2178,6 +2178,11 @@ Scenario test of that build held (2026-11-12, 1): `version` 0.7.0, `build` equal
 release folder's `BUILD.txt`, `script_path` in the same folder. Waits for the upstream PR
 for the version part.
 
+Decided 2026-12-26 by the owner: A1 goes upstream next, as a PR of its own, the way A2 did
+(#135). By a read of the code only, upstream 0.8.1's `get_server_status` still gives no
+version: `server`, `altium_exe`, `script_path`, `altium_found` and `script_found`. The PR
+is the version part alone, a field added; `build` and `BUILD.txt` are this fork's.
+
 ### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: upstream PR #135
 
 On a 2-layer
@@ -2249,6 +2254,11 @@ Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the sco
 `filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
 9 %): what is left is mostly the key names and indentation repeated on every rule.
 Waits for the upstream PR.
+
+Checked 2026-12-26 on upstream 0.8.1, by a read of the code only: the scope is still given in
+`descriptor` and in `filter1`/`filter2`. `ad25`'s fix renames `descriptor` to `constraint`,
+which changes upstream's format for about 9 %, so what its PR holds is to be asked of the
+owner before the branch is made. After A1.
 
 ### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: upstream PR #134
 

@@ -542,7 +542,10 @@ project, so the run leaves it.
   one run, no resume, 11 min, 107 turns, 1,616 MB free after a restart; held A39, A43, A160 to
   A163, A105 (i), (a), (c) and (f), A107 (the property's case) and A159 (the description),
   A105 (b) in part; new A165 to A167, into group 2; entry committed c6d9f08, sort 133k tokens, 3 min
-- [x] A165, A166 and A167: committed; 151k tokens, 10 min, 34 calls (Sonnet); offline 1137/1137, live 16/16; their own tests the proof, the check not run again, the next build carries them
+- [x] A165, A166 and A167: committed e04a1b2; 151k tokens, 10 min, 34 calls (Sonnet); offline 1137/1137, live 16/16; their own tests the proof, the check not run again, released in the second round
+- [ ] Group 2 again (2): tests and release (build: ); the round the plan leaves, as in the run of
+  2026-12-25: offline 1137/1137, live 16/16 on the changed code (`LiveDrcTest` 12,
+  `test_live_layout` 4); the listing 230,880 characters; no check
 - [ ] The report
 
 ## Open

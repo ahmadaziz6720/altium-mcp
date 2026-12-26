@@ -1423,10 +1423,13 @@ async def get_component_property_values(ctx: Context, property_name: str) -> str
         property_values = []
         for component in components_list:
             designator = component.get("designator")
-            if designator and property_name in component:
+            # "Footprint" is the property "footprint" (A107)
+            key = property_name if property_name in component else next(
+                (k for k in component if k.casefold() == property_name.casefold()), None)
+            if designator and key is not None:
                 property_values.append({
                     "designator": designator,
-                    "value": component.get(property_name)
+                    "value": component[key]
                 })
         
         logger.info(f"Found {len(property_values)} components with property '{property_name}'")
@@ -4201,6 +4204,12 @@ async def create_net_class(ctx: Context, class_name: str, net_names: list) -> st
     logger.info(f"Net class '{class_name}' created/modified successfully")
     return json.dumps(result, indent=2)
     
+def _rotation(value):
+    """A rotation as the scripts take it. They read a negative one as "keep the
+    current", so only -1, "not given", stays negative (A162)."""
+    return value if value == -1 else value % 360
+
+
 @_tool()
 async def set_component_position(ctx: Context, cmp_designator: str, x: float, y: float, rotation: float = -1) -> str:
     """
@@ -4223,7 +4232,7 @@ async def set_component_position(ctx: Context, cmp_designator: str, x: float, y:
             "designator": cmp_designator,
             "x": x,
             "y": y,
-            "rotation": rotation
+            "rotation": _rotation(rotation)
         }
     )
     
@@ -4401,7 +4410,8 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
             errors.append(str(e))
             continue
         try:
-            entry = f"{designator}|{float(x)}|{float(y)}|{float(rotation)}|{layer}|{lock}|{texts}"
+            rotation = _rotation(float(rotation))
+            entry = f"{designator}|{float(x)}|{float(y)}|{rotation}|{layer}|{lock}|{texts}"
             asked.append((designator, float(x), float(y), float(rotation), layer, locked))
         except (TypeError, ValueError):
             errors.append(f"placements[{idx}] x, y, and rotation must be numbers")
@@ -4680,10 +4690,10 @@ async def check_placement(ctx: Context, cmp_designators: list = None, clearance_
     Verify component placement: find the parts closer than a clearance.
 
     Checks each target component against every other component on the same
-    side of the board. Bounding boxes (which include silkscreen) are used as
-    a fast prefilter; close pairs are then measured precisely with Altium's
-    primitive-to-primitive distance, so reported distances are true minimum
-    distances between any primitives (pads, silk, etc.) of the two parts.
+    side of the board. Bounding boxes prefilter; close pairs are measured by
+    Altium's primitive distance, only between objects on one layer, and a
+    through-hole pad with copper. Silkscreen over another part's copper is not
+    found (check_silkscreen does, for designators only).
 
     Run this after placing components - a screenshot is not verification.
 
@@ -5226,6 +5236,14 @@ async def query_objects(ctx: Context, expression: str, area: list = None, unit: 
         "board_path": long_path(board_path)})
     if result is None:
         return json.dumps({"success": False, "error": error})
+    # Altium gives some objects ObjectId 0, no kind, which the script can
+    # only number (A161)
+    by_kind = result.get("by_kind", {})
+    if "object 0" in by_kind:
+        by_kind["no object kind"] = by_kind.pop("object 0")
+    for item in result.get("objects", []):
+        if item.get("kind") == "object 0":
+            item["kind"] = "no object kind"
     bare = pcb_query.bare_numbers(expression)
     if bare:
         result["warning"] = (f"{', '.join(bare)} has no unit, so the engine read it in "

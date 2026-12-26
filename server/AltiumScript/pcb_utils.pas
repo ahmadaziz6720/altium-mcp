@@ -6793,7 +6793,7 @@ begin
                     else
                         AddJSONProperty(Item, 'name', Prim.Name);
                 end;
-            ePolyObject, eRuleObject, eNetObject: AddJSONProperty(Item, 'name', Prim.Name);
+            ePolyObject, eRuleObject, eNetObject, eDifferentialPairObject: AddJSONProperty(Item, 'name', Prim.Name);
         end;
         if (Prim.ObjectId <> eNetObject) and (Prim.ObjectId <> eRuleObject) and (Prim.ObjectId <> eComponentObject) then
         begin

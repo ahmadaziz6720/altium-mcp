@@ -1,7 +1,8 @@
 """Live test of get_layout(include_touching=true) in a running Altium
 Designer (A6): a pour that reaches beyond the area is given by its net,
 layer and bounding box, not with its whole outline. And of place_components'
-reply (A105 (a)): the parts not as asked, not every part.
+reply (A105 (a)): the parts not as asked, not every part. A part asked for
+-90 degrees ends at 270 (A162).
 
 See tests/live_altium.py for how to run it. On a new board it places a
 2000 x 2000 mil pour, a small pour and a track, then reads a 200 mil area.
@@ -99,10 +100,9 @@ class LivePlaceReplyTest(unittest.TestCase):
         open_board(cls.board)
         cls.addClassCleanup(close_all_under, str(tmp))
 
-    def test_only_the_parts_not_as_asked_are_listed(self):
+    def test_parts_placed_as_asked_are_only_counted_a_negative_rotation_too(self):
         before = parts_by_script(self.board)
-        # Three parts not at 270 degrees; the script keeps the rotation of a
-        # part asked for -90, so that one ends elsewhere than asked
+        # Three parts not at 270 degrees, so that -90 has to turn the second
         a, b, c = sorted(d for d, p in before.items() if abs(p[2] - 270) > 1)[:3]
 
         def ask(d, **more):
@@ -112,14 +112,14 @@ class LivePlaceReplyTest(unittest.TestCase):
                                                 {"designator": "NOPART99", "x": 0, "y": 0}],
                                          board_path=self.board))
         after = parts_by_script(self.board)
-        for d in (a, b, c):
+        for d, turn in ((a, before[a][2]), (b, 270), (c, before[c][2])):
             self.assertAlmostEqual(after[d][0], before[d][0] + 10, delta=0.001)
-            self.assertAlmostEqual(after[d][2], before[d][2], delta=0.001)
+            self.assertAlmostEqual(after[d][2] % 360, turn % 360, delta=0.001)
         result = out["result"]
         self.assertEqual(result["placed_count"], 3, out)
         self.assertEqual(result["missing_designators"], ["NOPART99"], out)
         self.assertNotIn("components", result, f"{len(json.dumps(out))} characters, every part listed")
-        self.assertEqual([(p["designator"], p["differs"]) for p in result["not_as_asked"]], [(b, ["rotation"])], out)
+        self.assertEqual(result["not_as_asked"], [], out)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A161, A162, A164.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A164.**
 Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
 `build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
 rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
@@ -450,6 +450,10 @@ item for the owner.
   was under its limit. Only a restart gives it back. The host's free memory is read before each
   live call, with the count of those children.
 
+- An offline try-out that fakes `execute_command` alone still reaches Altium: `run_altium_script`
+  starts it by itself. Four helper calls ran that way in the step of A159, which was to call
+  nothing. A check of a live test's code without Altium loads the module, never calls it.
+
 ### Opening answer
 
 The owner, 2026-12-26, on the written plan, which held five questions with a recommendation for
@@ -470,6 +474,25 @@ each: "Start the plan", the plan not changed. So each recommendation is taken:
 The run keeps no timer.
 
 ### Where the run stands
+
+Blocked 2026-12-26 14:00, before "Group 2: tests and release": the host has about 400 MB free
+(Altium and its browser children hold over 6 GB), only a restart of Altium gives it back, and
+one of the owner's projects is marked modified (*Lessons*, `new_board()`), which the opening
+answer excepts from a restart. The owner closes that project without saving, or saves it with
+the two test boards taken off its list. Every item step is committed, none pushed since
+`806d438`. To go on:
+
+1. `modflag.py` lists nothing (from `server/`, in the venv; in
+   `%LOCALAPPDATA%\altium-mcp\checks`), then `restart_altium.ps1 -Tag r1226-3` there. The two
+   documents with no path still open, a `PCB3` and a `Schlib1`, are the tests' own.
+2. First `tests.test_live_new_board`, alone: until it passes, no other test that calls
+   `new_board()` runs (`check_placement`, `layer_stackup`, `layout`, `pcb_rules`,
+   `region_kind`). `modflag.py` after it.
+3. `LiveDrcTest.test_a_stopped_check_names_the_rules_without_a_line` (its first run failed in
+   its own script, since corrected), then the rest of the plan's live list, with
+   `test_live_replace_wires` and `test_live_layer_stackup` added (their helper changed).
+   `test_live_drc` in two calls for `LiveDrcTest`, one for each other class.
+4. Offline in full, last seen 1,129 OK; then the release.
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
@@ -495,8 +518,8 @@ The run keeps no timer.
 - [x] A105 (a), (b) and (f): committed 6f260f1; 156k tokens, 9 min, 33 calls (Sonnet)
 - [x] A105 (c): committed e4f16a5; 151k tokens, 14 min, 39 calls (default model)
 - [x] A39 and A43: committed e0b611d; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
-- [x] A160 and A163: committed; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
-- [ ] A159 (the description), A161, A107 (the property's case) and A162: committed
+- [x] A160 and A163: committed e2913fc; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
+- [x] A159 (the description), A161, A107 (the property's case) and A162: committed; 192k tokens, 6 min, 33 calls (Sonnet); offline only, its live tests with the group's; the helper a commit before it
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: check (session id: ), its outcome sorted
 - [ ] The report
@@ -1946,6 +1969,12 @@ Decided 2026-12-26 by the run, not the owner: this part taken into group 2, by t
 matched without regard to case, because the answer names the property and denies it at once.
 `get_schematic_data`'s part stays out of the run.
 
+Built 2026-12-26, the property's case. Cause: `get_component_property_values` looked the name
+up as written. Fix: a part's property is taken by that name, else by the same name in another
+case. Test before (`tests.test_bridge_json`, the bridge faked): "Footprint" answered
+`{'read': ..., 'board_properties': [...]}` `!= [{'designator': 'R1', 'value': '0603'}]`.
+After: it passes; offline 1,129 OK. Proof: the scenario test of group 2's build.
+
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 7), build
@@ -2451,32 +2480,14 @@ Read at the sort: `check_silkscreen` tests the designators only, not a part's ow
 lines (its description; A102). So the text names it for designators, not for every silkscreen
 over copper.
 
-### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
-point 3, small, left by A125 (closed).
-(a) A differential pair is listed without a `name`.
-(b) The expression `All` still counts "object 0" in `by_kind`: 5 on a small board, 1460 on a
-larger one. No `Is...` kind asked for gave them back; what they are was not found.
-
-Proposed: local; the pair's name given, and "object 0" named once it is known.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
-point, small and in these files, a new item", with A107's new part: the pair's name given;
-"object 0" probed (what those objects are) and named or left out of `by_kind`, whichever is
-true.
-
-### A162 - `place_components` keeps a part's rotation when asked for a negative one - OPEN 2026-12-26
-
-Seen in the run of 2026-12-26 while A105 (a) was tested, on `ad25` after
-`build-20261226-124120`: a part asked for `rotation` -90 kept the rotation it had. The script
-turns a part only when `Rotation >= 0`, -1 being "not given", so every negative angle is
-dropped. Reported success; since A105 (a) the part is listed in `not_as_asked`.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
-point, small and in these files, a new item": a negative rotation the caller gives is taken
-modulo 360, in `place_components` and in any other tool with the same "not given" value,
-because -90 is an ordinary way to write 270.
+Built 2026-12-26, the description's part; measuring across layers stays open, so A159 does.
+Fix: `check_placement`'s description says it measures only between objects on one layer, and
+a through-hole pad with copper, that silkscreen over another part's copper is not found, and
+names `check_silkscreen` for designators only; "true minimum distances between any
+primitives" is gone (16 characters shorter, 1,351 to 1,335). Test before
+(`tests.test_tool_docs`): `AssertionError: 'between any primitives' unexpectedly found in
+'Verify component placement: ...`. After: it passes; offline 1,129 OK. No script changed, so
+no live case; proof: the scenario test of group 2's build.
 
 ### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - OPEN 2026-12-26
 
@@ -2954,3 +2965,54 @@ Test before (offline, old code): "(None, None, None) != (11.98, 12.0, '<')". Aft
 1124/1124 in two parts, a timed test at 100,000 characters among them. Live,
 2026-12-26: `test_live_drc.LiveDrcTest`, its `test_a_violation_in_both_units_has_its_numbers`,
 1/1 (12 s); not run on the old code in Altium. Fixed in the commit that moves it here.
+
+### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - BUILT 2026-12-26, proof: the scenario test of group 2's build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+point 3, small, left by A125 (closed).
+(a) A differential pair is listed without a `name`.
+(b) The expression `All` still counts "object 0" in `by_kind`: 5 on a small board, 1460 on a
+larger one. No `Is...` kind asked for gave them back; what they are was not found.
+
+Proposed: local; the pair's name given, and "object 0" named once it is known.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item", with A107's new part: the pair's name given;
+"object 0" probed (what those objects are) and named or left out of `by_kind`, whichever is
+true.
+
+Cause: (a) `QueryObjectJSON` names no differential pair; (b) some objects have `ObjectId` 0
+(`eNoObject`), which `QueryKindName` can only number. Fix: (a) the pair's `name` is given
+(`pcb_utils.pas`); (b) `query_objects` writes "object 0" as "no object kind", in `by_kind` and
+in the listed objects (`main.py`).
+Decided 2026-12-26 by the run, not the owner: those objects are counted under "no object
+kind", not left out of `by_kind`, so that `by_kind` still adds up to `matched`. What they are
+is still not probed: the step ran without Altium.
+Test before (`tests.test_bridge_json`, the query faked): `AssertionError: {'track': 1,
+'object 0': 2} != {'track': 1, 'no object kind': 2}`. After: it passes; offline 1,129 OK.
+The live run is still to come, of (a) above all, whose script line has not been compiled:
+`tests.test_live_region_kind`, `test_query_objects_names_a_differential_pair`. Fixed in the
+commit that moves it here.
+
+### A162 - `place_components` keeps a part's rotation when asked for a negative one - BUILT 2026-12-26, proof: the scenario test of group 2's build
+
+Seen in the run of 2026-12-26 while A105 (a) was tested, on `ad25` after
+`build-20261226-124120`: a part asked for `rotation` -90 kept the rotation it had. The script
+turns a part only when `Rotation >= 0`, -1 being "not given", so every negative angle is
+dropped. Reported success; since A105 (a) the part is listed in `not_as_asked`.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item": a negative rotation the caller gives is taken
+modulo 360, in `place_components` and in any other tool with the same "not given" value,
+because -90 is an ordinary way to write 270.
+
+Cause: the scripts turn a part only when `Rotation >= 0`, -1 being "not given". Fix: in
+`main.py`, `place_components` and `set_component_position` send any other rotation modulo
+360; -1 and no rotation still mean "keep". No script changed. `move_components` has another
+"not given" value, 0, and its script already applies a negative angle: left as it was.
+Test before (`tests.test_small_replies`, the bridge faked): `AssertionError: Lists differ:
+[-90.0, 270.0, -450.0, 90.0, 0.0] != [270, 270, 270, 90, 0]`, and `[-90, 270, 90] !=
+[270, 270, 90]` for `set_component_position`. After: both pass; offline 1,129 OK. The live
+run is still to come: `tests.test_live_layout`, class `LivePlaceReplyTest`, which asked -90
+of a part and expected it unturned, and now expects 270. Fixed in the commit that moves it
+here.

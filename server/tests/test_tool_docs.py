@@ -56,6 +56,13 @@ class ToolDocsTest(unittest.TestCase):
         self.assertIn("The pad under an end is named (from_pad, to_pad)", text)
         self.assertNotIn("An end on a pad's centre", text)
 
+    def test_check_placement_says_what_it_does_not_measure(self):
+        # A159: nothing is measured between two layers
+        text = " ".join(self.tools["check_placement"].description.split())
+        self.assertNotIn("between any primitives", text)
+        self.assertIn("only between objects on one layer", text)
+        self.assertIn("check_silkscreen does, for designators only", text)
+
 
 if __name__ == "__main__":
     unittest.main()

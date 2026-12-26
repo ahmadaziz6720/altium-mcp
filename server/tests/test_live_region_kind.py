@@ -131,8 +131,10 @@ ResultText := 'made';""")
             self.assertEqual(found[key], None if name in COPPER else name, (name, out))
 
     def test_query_objects_names_a_differential_pair(self):
-        out = tool(main.query_objects(None, "All", limit=0))
+        out = tool(main.query_objects(None, "All", limit=1000))
         self.assertEqual(out["by_kind"].get("differential pair"), 1, out)
+        # A161: by its name
+        self.assertEqual([o.get("name") for o in out["objects"] if o["kind"] == "differential pair"], ["DPAIR"], out)
         # and the board's classes, which were "object 15"
         self.assertEqual([k for k in out["by_kind"] if k.startswith("object ")], [], out)
         self.assertIn("class", out["by_kind"], out)

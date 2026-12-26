@@ -106,6 +106,22 @@ class PropertyValuesTest(unittest.TestCase):
         self.assertEqual((out["property"], out["values"]), ("LCSC", []))
         self.assertEqual(out["board_properties"], ["designator", "footprint", "layer"])
 
+    def test_the_name_is_matched_without_regard_to_case(self):
+        # A107: "Footprint" was answered as a property no part has
+        self.assertEqual(self.values("Footprint"), [{"designator": "R1", "value": "0603"}])
+
+
+class QueryKindTest(unittest.TestCase):
+    def test_an_object_of_no_kind_is_not_object_0(self):
+        # A161: Altium gives some objects ObjectId 0 (eNoObject)
+        async def fake(command, params):
+            return {"matched": 3, "by_kind": {"track": 1, "object 0": 2},
+                    "objects": [{"kind": "object 0"}, {"kind": "track"}]}, ""
+        with mock.patch.object(main, "_run_query", fake):
+            out = json.loads(asyncio.run(main.query_objects(None, "All")))
+        self.assertEqual(out["by_kind"], {"track": 1, "no object kind": 2})
+        self.assertEqual([o["kind"] for o in out["objects"]], ["no object kind", "track"])
+
 
 if __name__ == "__main__":
     unittest.main()

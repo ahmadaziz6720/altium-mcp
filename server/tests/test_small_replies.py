@@ -64,6 +64,36 @@ class PlaceComponentsReplyTest(unittest.TestCase):
         self.assertEqual(out["locked"], ["R1"], "locked, and the call did not ask for it")
 
 
+class NegativeRotationTest(unittest.TestCase):
+    """A162: the scripts read a negative rotation as "keep", -1 by name."""
+
+    def sent(self, tool, *args):
+        params = []
+
+        async def bridge(command, request):
+            params.append(request)
+            return {"success": True, "result": {}}
+
+        with mock.patch.object(main.altium_bridge, "execute_command", bridge):
+            asyncio.run(tool(None, *args))
+        return params[0]
+
+    def test_place_components(self):
+        def turn(**rotation):
+            entry = self.sent(main.place_components, [dict({"designator": "R1", "x": 1, "y": 2}, **rotation)])
+            return float(entry["placements"][0].split("|")[3])
+
+        self.assertEqual([turn(rotation=r) for r in (-90, 270, -450, 90, 0)], [270, 270, 270, 90, 0])
+        self.assertEqual([turn(), turn(rotation=-1)], [-1, -1], "not given")
+
+    def test_set_component_position(self):
+        def turn(*rotation):
+            return self.sent(main.set_component_position, "R1", 1, 2, *rotation)["rotation"]
+
+        self.assertEqual([turn(r) for r in (-90, 270, 90)], [270, 270, 90])
+        self.assertEqual([turn(), turn(-1)], [-1, -1], "not given")
+
+
 class ComponentPinsReplyTest(unittest.TestCase):
     def pins(self, *pins):
         out = call(main.get_component_pins, [{"designator": "U1", "rotation": 90, "layer": "Top Layer",

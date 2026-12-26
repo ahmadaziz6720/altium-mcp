@@ -4175,3 +4175,5 @@ marked modified.
     ran as before.
 
 Not covered: A143 (b); a preview on a second monitor.
+
+Sorted into A159 (1), new; A161 (3), new; A160 (4, 5), new; A107 (7), a new part. Held: A97 (1); A121 (2); A125 (3); A95 (4), in part; A105 (6), in part; A107 (7), in part; A79 (8); A80 (9); A133 (10); A143 (11), in part; A86 (12).

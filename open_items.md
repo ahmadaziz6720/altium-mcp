@@ -12,7 +12,15 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A161.**
+Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
+`build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
+rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
+their other parts; A159, new (`check_placement` measures nothing across two layers), A160,
+new (a name in `run_drc`'s `rules` that matches no rule reads as clean), A161, new (a
+differential pair without its name, "object 0"), and a new part of A107 (the property's
+case), all taken into group 2 of the run, the measuring across layers for the owner.
+Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -262,7 +270,8 @@ below. `upstream/main` has no commit `ad25` lacks (fetched 2026-12-26), so no up
     `test_live_symbol_footprint`, `test_live_build_focus`, `test_live_screenshot_fit`,
     `test_live_screenshot_view_document`, `test_live_layout`.
   - Group 2 live: `test_live_drc`, `test_live_layout`, `test_live_unrouted`,
-    `test_live_outjob_writer`, `test_live_set_layer_stackup`, `test_live_replace_component`.
+    `test_live_outjob_writer`, `test_live_set_layer_stackup`, `test_live_replace_component`,
+    `test_live_region_kind` (A161, added after group 1's check).
 - **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
   the release. No pull request in this run.
 
@@ -309,6 +318,12 @@ get_unrouted_connections dengan max_connections 5. A39: write_outjob dengan pres
 get_outjob_settings, dan set_pcb_layer_stackup yang sama persis dan yang tidak sama dengan
 permintaan. A43: search_dblib dengan hasil tepat max_rows dan lebih dari itu.` and the same
 closing part.
+
+Group 2's sentence also names A159, A160, A161 and A107 (added 2026-12-26, from group 1's
+check), with this text before the closing part: `A160: run_drc dengan rules yang salah ketik
+di samping yang benar, di cek yang selesai dan yang berhenti di batas 500; lalu tanpa rules
+di board yang berhenti di batas. A161: query_objects All dan differential pair, namanya.
+A107: get_component_property_values dengan huruf besar kecil yang beda.`
 
 What a check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line,
 an item with parts left staying Open with the line; **a fix not holding**, back under
@@ -393,6 +408,20 @@ item for the owner.
   stays out of a search's reply. Test to start from: offline, the preset's reply size and a
   table with exactly `max_rows` matches. Files: `outjob_parser.py`, `outjob_writer.py`,
   `dblib_search.py`, `main.py`.
+- **A160** (default model), after A105 (c), which changes the same code; from group 1's
+  check. (a) A name in `rules` that matches no rule on the board, by kind or by name, is
+  named in the reply as such, finished check or stopped, not in `rules_not_reached`, and its
+  count is not given as a result. (b) A stopped check without `rules` names the board's
+  enabled rules that have no line in the report, or gives their count if that is long. Files:
+  `drc.py`, `main.py`.
+- **A159 (the description) with A161 and A107 (the property's case)** (Sonnet), from group
+  1's check. `check_placement`'s description says what is measured (objects on one layer, and
+  a through-hole pad with copper) and names `check_silkscreen`, for designators only (A159's
+  last paragraph); no longer than now. `query_objects` gives a differential pair's name, and
+  "object 0" is probed, then named or left out of `by_kind`, whichever is true.
+  `get_component_property_values` matches the property's name without regard to case. Files:
+  `main.py`, `pcb_utils.pas`. A159 stays Open for measuring across layers, A107 for
+  `get_schematic_data`.
 
 **Out of this run**: every other open item, among them those that stall or confuse a session
 (A31 to A34, A61, A81, A106), which the plan offered as a third group and did not recommend.
@@ -440,13 +469,17 @@ The run keeps no timer.
   `test_live_query_compiler_dialog` 2 each), and `test_live_screenshot_fit` 0/2 as since the
   update; the listing 230,739 to 231,177 characters;
   registered in both projects, tag and release page made
-- [ ] Group 1: check (session id: 2f2eaf7e-458e-4e70-9e24-7f8b33fdc23e, launcher
+- [x] Group 1: check (session id: 2f2eaf7e-458e-4e70-9e24-7f8b33fdc23e, launcher
   `check_20261226-124120.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
-  started 2026-12-26 12:43, pid 16524, 1,209 MB free after a restart
-- [ ] A105 (i): committed
+  one run, no resume, 12 min, 136 turns, 1,209 MB free after a restart; held all eleven (A95,
+  A105, A107 and A143 in the parts built); new A159 to A161 and a part of A107, into group 2;
+  entry committed 6c6fdd9, sort 133k tokens, 2 min
+- [ ] A105 (i): started 2026-12-26 12:59; notes: scratchpad 404792419320, A105i/notes.md
 - [ ] A105 (a), (b) and (f): committed
 - [ ] A105 (c): committed
 - [ ] A39 and A43: committed
+- [ ] A160: committed
+- [ ] A159 (the description), A161 and A107 (the property's case): committed
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: check (session id: ), its outcome sorted
 - [ ] The report
@@ -1168,6 +1201,13 @@ Decided 2026-12-26 by the run, not the owner: a 0 or missing line in a stopped r
 as not reached, with or without `rules` for the counts, because Altium writes 0 for rules it
 did not check. A rule checked and clean before the limit is named too, as unknown.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
+4): the rules not reached only; the item stays open for its other parts. An unrouted board
+stopped at 500 Un-Routed Net with one real clearance violation on it: `rules=["Clearance"]`
+gave `matching_count` null and named the rule in `rules_not_reached`. Without `rules`, 24
+rules had a null count, but the clearance and silk rules had no line and were not named: A160
+(b).
+
 ### A101 - No tool places or moves a free pad - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
@@ -1876,6 +1916,19 @@ characters longer). A property some part has is answered as before. Test before
 offline 1,085 OK. Proof: the scenario test of
 `build-20261226-124120`.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
+7): the property values' part only; the item stays open for `get_schematic_data`'s and for
+the property's case, below.
+
+The property's name, a new part (findings 2026-12-26, point 7), build
+`0.8.1-20261226-124120`: `get_component_property_values` matches it by case, so "Footprint"
+answers that no part has the property, beside a `board_properties` list holding "footprint".
+
+Decided 2026-12-26 by the run, not the owner: this part taken into group 2, by the run's rule
+"a new point, small and in these files, a new item", with A161: the property's name is
+matched without regard to case, because the answer names the property and denies it at once.
+`get_schematic_data`'s part stays out of the run.
+
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 7), build
@@ -2095,6 +2148,11 @@ designators asked about, because the whole board's names were the waste, `auto_h
 already say what a call hid, and `objects_in_area` with `include_hidden` lists the hidden ones.
 `hidden_count` includes the ones the same call auto-hid.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
+6): (e) only; the item stays open for its other parts. Placed and hidden add up to the parts
+on two boards (27 and 1; 3 and 13), and with `auto_hide` too (2 and 14, `auto_hidden_count`
+1).
+
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 
 Every
@@ -2278,6 +2336,12 @@ only when none is. Test before (`tests/test_live_screenshot_covered.py`): `'mini
 found in 'No Altium window found'` for all three; after, it passes. In the commit that adds
 this. (b) stays open.
 
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
+11): (a) only; the item stays open for (b), not covered. `document:` (an open board and a
+closed sheet), `current`, `get_altium_windows` and `dismiss_dialog` say "Altium is
+minimized"; a read of the board still answers. `view_type` keeps its own sentence ("too small
+to capture ...").
+
 ### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
@@ -2313,6 +2377,66 @@ known.
 
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
+
+### A159 - `check_placement` measures no distance between two layers, and its description says it does - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+point 1, the half of it that A97 (closed) does not cover. `Board.PrimPrimDistance` gives
+99999 mil for a silkscreen track against a copper object, so only pairs on one layer (and a
+through-hole pad with copper) count. One part's silkscreen crossing another part's copper (0
+mil by geometry) was in `box_overlaps` at 25.39 mil, another at 4.75 mil at 31.66, neither a
+violation at the 6 mil asked. The description says "true minimum distances between any
+primitives (pads, silk, etc.)". Reported success. Older than A97's fix, which did not change
+the distances.
+
+Proposed: local; the description says what is measured. Whether to measure across layers is
+the owner's.
+
+Decided 2026-12-26 by the run, not the owner: in part, taken into group 2, by the run's rule
+"a new point, small and in these files, a new item": the description says what is measured
+(objects on one layer, and a through-hole pad with copper) and names `check_silkscreen` for
+silkscreen over another part's copper; it is no longer than now. Measuring across layers is
+left for the owner, because it changes what counts as a violation. The item stays Open for
+that after the text is done.
+
+Read at the sort: `check_silkscreen` tests the designators only, not a part's own silkscreen
+lines (its description; A102). So the text names it for designators, not for every silkscreen
+over copper.
+
+### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+points 5 and 4 (its small one), near A95 and A86.
+(a) A misspelt kind beside a right one, on a check that finished: `matching_count` 0, the
+name nowhere in the reply, so it reads as clean. On a check stopped at Altium's limit, a name
+that does not exist is in `rules_not_reached`, as if it were a rule. Reported success.
+(b) A stopped check without `rules`: 24 rules have a null count, but the clearance and silk
+rules have no line in the report at all and are not named.
+
+Proposed: local; `run_drc` compares the names with the board's rules and says which match
+none.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item", because an unknown is read as clean. (a) A name
+in `rules` that matches no rule on the board, by kind or by name, is named in the reply as
+such, finished check or stopped, and not listed in `rules_not_reached`; its count is not
+given as a result. (b) A stopped check without `rules` names the board's enabled rules that
+have no line in the report, or gives their count if that is long.
+
+### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - OPEN 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+point 3, small, left by A125 (closed).
+(a) A differential pair is listed without a `name`.
+(b) The expression `All` still counts "object 0" in `by_kind`: 5 on a small board, 1460 on a
+larger one. No `Is...` kind asked for gave them back; what they are was not found.
+
+Proposed: local; the pair's name given, and "object 0" named once it is known.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item", with A107's new part: the pair's name given;
+"object 0" probed (what those objects are) and named or left out of `by_kind`, whichever is
+true.
 
 ## Waiting
 
@@ -2623,288 +2747,3 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
-
-### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 3), 2026-11-25
-(fifth), point 5; (sixth), point 1; (ninth), point 1; 2026-11-30 ("a placement of about 300
-parts", point 2), build `0.7.0-20261115-172812`.
-(a) Pairs whose own `distance_mils` is over the clearance asked are listed as violations
-(`bounding_box_overlap`): 14 of 25 at 35 to 174 mil for 6 asked; 17 at 37 to 44; 31 of 31 at
-7.1 to 174 on 300 parts, `violation_count` counting them all, 30k characters over 7 calls,
-the real ones found only by reading every entry. A footprint's box reaches far past its pads
-for a text on a mechanical layer (a designator special string 229 mil off the origin on
-Mechanical 13, a "+" text). Correct by the description, but the clearance asked does not
-decide.
-(b) Nothing says which object made a box's far edge or which layers the two nearest
-primitives are on: the clearance counts the Mechanical 15 courtyard (two terminals at 1.35
-mil whose silkscreen is 18 mil apart).
-(c) No whole-board form: with no designators and nothing selected it answers "No components
-to check", so a whole board takes `get_all_designators` and the names sent back.
-
-Proposed by the entries: only pairs under the clearance as violations, box overlaps as a
-count or behind an option, the layer and kind of the object at each box's edge; an empty
-list or `all: true` for every part. Not decided.
-
-Met again 2026-12-01 in three entries, build `0.7.0-20261115-172812`: (a) 12 bounding-box lines for 51 parts, each
-with 9.3 mil or more of real clearance (findings 2026-12-01, "a second board of a project group placed", point
-2), and 21 "violations" on 258 parts, every one an overlap with 7.1 mil or more, the two real
-ones (3.2 and 4.3 mil) picked out by `distance_mils` ("an existing four-layer board of about
-260 parts", point 6); (b) two courtyards (Mechanical 15) 2.6 mil apart reported as `"layer":
-"Top Layer"`, `"type": "clearance"`, under the 6 mil default, so a caller reads a copper
-problem; found by `PrimPrimDistance` per primitive ("free silkscreen labels", point 3).
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): a violation is a pair under
-the clearance only; a box overlap with enough distance goes into a short list of its own,
-uncounted; the nearest objects' layer and kind named; the whole board when nothing is named
-or selected.
-
-Cause: `CheckPlacement` (`pcb_utils.pas`) listed a pair when its boxes overlapped or its
-distance was under the clearance, and `ComponentMinDistance` kept the distance only, not the
-two primitives it was between. A box also holds the pads' solder mask: two pads 4 mil apart
-overlap by box.
-Fix: only a pair under the clearance is in `violations`, with `a_object` and `b_object` (kind
-and layer of the two nearest primitives, "track on Mechanical Layer 15"); a pair whose boxes
-overlap at the clearance or more is in `box_overlaps` with its distance, not counted. With
-nothing named and no part selected every part is checked, and `checked` says which it was
-(designators, selection, whole board).
-
-Measured first, AD25, on a copy of the larger example board (115 parts, a PQ208 and an LCD
-over other parts): the old code with every designator given took 62.2 s of the 120 s. The boxes
-are now read once, and a primitive farther from the other part than the distance found so far
-is not measured: 14.5 s, the 33 distances the same as the old code's. Its 33 "violations" are 9
-and 24 `box_overlaps`, the reply 8,354 characters before and 4,509 now. A second example board
-(73 parts) takes 3.8 s. The check reports its progress, so the limit counts from the last pair
-and a larger board is not cut at 120 s: the live test checks the board with the limit set to
-8 s. The 16-layer example was not opened, for the host's memory.
-
-Decided 2026-12-26 by the run, not the owner: `type` and `layer` are gone from a violation,
-because every violation is now one of distance, and the part's own "Top Layer" was read as a
-copper problem. `checked` is new in the result, because a selection left from before would
-otherwise pass for the whole board. A 3D body is named "3D body" by `QueryKindName`, so in
-`query_objects` too, because "object 12" says nothing (A125 names the differential pair).
-
-Test before (`tests/test_live_check_placement.py`, new; the parts made by script on a new
-board, their distances measured by a script), on the old code 4 of 4 failed:
-`AssertionError: None != 8 : {'success': False, 'error': 'Failed to check placement: No
-components to check (no designators given and no components selected)'}`; the nearest objects
-`(None, None)`; no `checked`. The first test, of the violations, stopped there on its own
-expectation (4 mil apart taken as boxes not overlapping); corrected and run again on the old
-code, it fails on the fault: `Lists differ: ... First extra element 3: ('OVA', 'OVB')`, the
-pair 130 mil apart whose boxes overlap, `violation_count` 4 for 3.
-After: 5 of 5, the example board among them; `test_live_query_compiler_dialog` 2 of 2; offline
-1,079 OK. The tool's description is 24 characters shorter. Fixed in the commit that moves it
-here.
-
-### A121 - `render_pcb` paints a non-copper Multi Layer region over the whole board, and `objects_in_area` gives a region no kind - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-Sorted out of the entry of 2026-12-05, point 2, the scenario test of build
-`0.8.0-20261205-114339`; both tools are upstream's, new in the update (A84). On a small
-2-layer board `render_pcb` came out one flat grey, no track, pad or pour to be seen, with
-`drawn` counting 67 Top Layer objects; the same with `layers=["Top Layer"]` alone, its
-`drawn` still listing 35 "multi layer". The board holds one region on Multi Layer the size of
-the outline that is not copper (`IPCB_Region.Kind` 3, no net, not in a polygon, not a
-keepout): it is painted over everything. `objects_in_area` lists the same object as a plain
-`region` on Multi Layer with no kind. Reported success with a wrong result.
-
-Proposed: a region that is not copper left out of the picture (or drawn as an outline), and
-`objects_in_area` giving a region's kind; upstream's code, so an issue or PR there as well.
-Not decided.
-
-Met again 2026-12-05 (the scenario test of build `0.8.0-20261205-162656`, named in its
-session's report, not in its findings entry): `render_pcb` still painted the board one flat
-grey.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): a region that is not copper
-is left out of `render_pcb`'s picture, and `objects_in_area` names its kind.
-
-Cause: the region's record (`GeoRecord`, `pcb_utils.pas`) held no kind, so `render_pcb` drew
-every region as copper and `objects_in_area` could not name one. Fix: the record carries the
-region's `Kind` and keepout flag, a reply gives `region_kind` only for a region that is not
-copper (`cutout`, `named_region`, `board_cutout`, `cavity`, `kind N`, `keepout`), and
-`render_pcb` leaves such a region out of the picture and of `drawn`. It is the same field in
-the other replies that list a region (`check_objects_drc`, `clearance`). A new board has a
-region of kind 3 on Multi Layer of its own, so every board's picture was open to this.
-
-Decided 2026-12-26 by the run, not the owner: a keepout region on a copper layer or Multi
-Layer is left out too and named `keepout`, because it is not copper; on Keep-Out Layer or a
-drawing layer it stays, being that layer's graphic. A board cutout that is a real hole is left
-out like the rest and is not drawn as an outline, as the owner's decision says.
-
-Test before (`tests/test_live_region_kind.py`, new; regions of kinds 0 to 4 and a keepout
-made by script on a new board, their kinds read back by script): `AssertionError:
-{(192, 192, 192): 19000} != {(0, 0, 190): 961, (190, 0, 0): 1271, (0, 0, 0): 16768}`, the
-picture with them one flat grey, and `None != 'board_cutout'`. The picture's test first
-stopped on its own expectation (the board's own region was in the first picture); corrected
-and run again on the old code. After: 4 of 4, the picture pixel for pixel the copper's alone;
-`test_live_route_layers` 11 of 11, `LiveRuleScopeTest` 7 of 7; offline 1,081 OK.
-`render_pcb`'s description is 63 characters longer. Fixed in the commit that moves it here.
-
-### A125 - `query_objects` lists a differential pair object as "object 18" in `by_kind` - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-Sorted out of the entry of 2026-12-05 (fourth, the scenario test of build
-`0.8.0-20261205-194401`), point 5. With a differential pair on the board, `query_objects`
-counts the pair object in `by_kind` under `"object 18"`, the kind's number, not a name. The
-counts are right; only the kind is unnamed. `query_objects` is upstream's tool.
-
-Proposed: upstream or local; the kind named in `by_kind` (a differential pair). Not decided.
-
-Met again 2026-12-05 (findings 2026-12-05, fifth entry, point 7), build
-`0.8.0-20261205-201347`: a differential pair object still listed as `"object 18"` in
-`query_objects`' `by_kind`.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): the kind named, on `ad25`.
-
-Cause: `QueryKindName` had no case for a differential pair object. Fix: it answers
-"differential pair", and names the other kinds a query can meet that it left as a number:
-`class` (15), `connection`, `coordinate`, `from-to`, `violation`, `embedded board`,
-`split plane`.
-
-Test before (`tests/test_live_region_kind.py`, a pair object added to a new board by script):
-`None != 1 : ... 'by_kind': {'region': 8, 'object 15': 17, 'rule': 35, 'object 18': 1}`, and
-with the pair named, `['object 15'] != []`, the new board's 17 classes (by script, `ObjectId`
-`eClassObject`, the first "All Polygons"). After: the module 4 of 4;
-`test_script_bundle`, `test_tool_docs` and `test_pcb_query` 34 of 34 (offline 1,081 OK
-before the added names, which are DelphiScript only). Fixed in the commit that moves it here.
-
-Decided 2026-12-26 by the run, not the owner: the classes and the other unnamed kinds are
-named in this step too, because "object 15" is the same slip as "object 18" and a number
-says nothing to the reader.
-
-### A79 - A footprint linked by name keeps the case it was typed in, not the library's - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-Sorted out of the group 3 entry of 2026-11-23, point 3, the scenario test of build
-`0.7.0-20261123-140004`, the point that held A66. `create_schematic_symbol` given a footprint
-name in lower case that the project's saved `.PcbLib` holds in another case linked it to
-that library and made it current, as A66 promises, but stored the model name as typed, not
-as the library has it; the saved library holds the same, and the compile lists the part's
-footprint in that case. Reported success, `problems` []. Whether a board update resolves
-the footprint in the other case was not tried.
-
-Proposed: local; the lookup that fills the library (A66's, `server/symbol_footprint.py`)
-writes the name as the library holds it too. Not decided.
-
-Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as proposed.
-
-Cause: the lookup compared names without regard to case and gave back only the library, so
-both fills kept the name as typed. Fix: `pcblib_file.held_footprints` gives the names as the
-saved library spells them, `symbol_footprint.locate` gives each with its library, and
-`fill_records` and `fill_spec` write that name. A record that names its library is not looked
-up and is written as given.
-
-Test before (`tests.test_symbol_footprint`, a saved library holding the name in another
-case): `Lists differ: ['osc_big|...Spelled.PcbLib|'] != ['Osc_Big|...Spelled.PcbLib|']`.
-After: it passes for `create_schematic_symbol` and the batch; offline 1,085 OK;
-`tests/test_live_symbol_footprint.py` 11 of 11. Fixed in the commit that moves it here.
-
-### A80 - `build_schematic` into the focused project names that project in `detached_from` - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-Sorted out of the group 3 entry of 2026-11-23, point 9, the scenario test of build
-`0.7.0-20261123-140004`. `build_schematic(project_path=P, sheet_path=...)` while P itself is
-the focused project returns `detached_from: P`, the project the sheet was added to, as if
-the sheet had been taken out of another one. The sheet is in P and in its saved project
-file; only the field is wrong. Reported success. Bears on A26 (closed, held in group 2's
-scenario test), whose fix gives `detached_from`: the case of a target that is itself the
-focused project.
-
-Proposed: local; no `detached_from` when the project the sheet would be detached from is
-the target. Not decided.
-
-Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as proposed.
-
-Cause: the build script names the focused project it took the new sheet out of, and
-`build_schematic` passed that on after adding the sheet to that same project. Fix: in
-`main.py`, `detached_from` is left out when it is the target project and the sheet was saved
-into it.
-
-Test before (`tests/test_live_build_focus.py`, `test_into_the_focused_project_itself`):
-`AssertionError: 'detached_from' unexpectedly found in {'success': True, 'detached_from':
-'...Other.PrjPcb', ...`, `Other.PrjPcb` being the target, with the sheet listed in it and in
-its saved file. After: the module 5 of 5; offline 1,085 OK. Fixed in the commit that moves it
-here.
-
-Decided 2026-12-26 by the run, not the owner: `detached_from` stays when the sheet was not
-saved into the target (a part missing, the add refused), because the sheet then is out of
-that project and the field is true.
-
-### A133 - `get_screenshot` of a document includes another program's window over the editing area, unsaid - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 6. `get_screenshot(target="document:<sheet>")` returned a
-picture with another program's window in it: a taskbar hover preview of a browser, over the
-lower middle of the editing area. `success` true, no warning. The description says Altium's
-own windows over a capture are checked; a window of another program over the area is not,
-and its content (here a page of the user's) goes into the image and to the caller. Near A90
-(closed) and A60.
-
-Proposed: the capture checks the windows of other programs over the area it copies, and
-refuses or warns. Not decided: whether to refuse or warn is the owner's, because the image
-can carry another program's content to the caller; not taken into the run of 2026-12-01.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): refused, not warned, as the
-guard does for any other program's window, after a probe of why it was not seen.
-
-Cause: the guard's list of windows, not its timing. A taskbar preview is a window of
-explorer.exe (`XamlExplorerHostIslandWindow`) in a z-order band above the desktop's, and
-`GetWindow`, by which `_windows_above` walked, leaves those bands out, as `EnumWindows` does
-(62 of 329 top-level windows here, Start, Search and the notification centre among them). A
-screen copy holds the preview. The test's own windows (ordinary, topmost, tool, layered,
-click-through) were all in the old walk. The preview can also stay drawn after another window
-has the front, with the pointer elsewhere.
-
-Fix, in `main.py`: the walk is by `FindWindowEx`, from the top down to the captured window,
-and starts again when a window in it goes away. The preview's window is as large as the
-monitor and its region only the preview, so a window outside the desktop's band counts by
-its region's box (`screenshot_target.shell_window_rect`), whole when it has none. The
-`view_type` form uses the same guard.
-
-Test before (`tests/test_live_screenshot_covered.py`, a preview raised by Win+T, the screen
-copy replaced so that nothing is copied): `True is not false : captured with a taskbar
-preview over it: area and preview at the copy [((524, 94, 1713, 986), (1054, 809, 1367,
-1020))]`. After: refused, "a window of explorer.exe lies over the area"; a region beside the
-preview, an ordinary capture, and one under a cloaked or fully transparent window go through;
-4 of 4, three times; `tests/test_live_screenshot_view_document.py` 2 of 2; offline 1,086 OK.
-Not tried: a preview raised by the mouse. Fixed in the commit that moves it here.
-
-Decided 2026-12-26 by the run, not the owner: a window at alpha 0 no longer refuses a
-capture, because it draws nothing; and when the windows over Altium cannot be listed in five
-tries the capture fails saying so, because a list cut short would pass a covered one.
-
-### A86 - Every tool drops an argument it does not have, without a word - BUILT 2026-12-26, proof: the scenario test of `build-20261226-124120`
-
-From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
-a tool does not have is dropped silently (the mcp package's argument model), so a misspelt
-argument reads as success; A58's test before got its false success so. Only `spec_file`
-refuses a name it does not know.
-
-Proposed: upstream, the code is upstream's; an unknown argument refused, if the package
-allows it without a new argument. Not decided.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): an unknown argument refused,
-on `ad25` first.
-
-Cause: the argument model the mcp package (1.30.0) builds for a tool ignores a name it does
-not have.
-
-Fix (`server/main.py`): `_tool` puts on each tool's argument model a check of the names
-given, once for every tool. A name the tool does not have fails the call before the tool
-runs, the message naming it (with a near match where there is one) and the tool's own
-arguments, or that it takes none. The listed schema is unchanged: 100 tools, 231,177
-characters before and after. A client's `_meta` is in the request's params, beside the
-arguments, and passes.
-
-Test (`server/tests/test_unknown_argument.py`, offline, every registered tool through the
-server's `call_tool`). Before: 102 failures, among them "the tool ran without the argument"
-for `rotaton` on `set_component_position`, run with `rotation` -1. After: 7 tests OK;
-offline 574 + 519 OK. One read through `call_tool` against the running Altium:
-`get_server_status` and `get_project_info` answer as before, a misspelt name is refused.
-
-Decided 2026-12-26 by the run, not the owner: no name is let through, a field of a client's
-own inside `arguments` (or `ctx`) included, because the package keeps `_meta` outside them
-and a name let through would be a silent drop again.
-
-Fixed in the commit that moves it here.

@@ -6009,6 +6009,61 @@ same day: not sent upstream, it stays on `ad25`. It saves about 9 % and changes 
 format there: `descriptor` becomes `constraint`, and upstream's `test_altium_script.py` asserts
 `descriptor` in each rule. A merge of upstream keeps `ad25`'s `constraint`.
 
+### A51 - `build_schematic`'s net labels take no justification - CLOSED 2026-12-26, usage
+
+Sorted out of the entry of 2026-11-18 (second), point 8: every sheet's labels went in a
+second call through `edit_schematic`'s `add_net_label`.
+
+Proposed: local; a `justification` key on `net_labels`. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written 2026-11-23 in `docs/recipes.md`, marked *No script*, still Open: the way the record
+proved is a tool call (`edit_schematic`'s `add_net_label` with `justification`), and the
+decision asks for a script. Missing: such a script, proved, or a decision that the tool
+call is enough to close it as usage.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 7),
+build `0.7.0-20261115-172812`: two labels placed by `build_schematic` at a wire's right free
+end hung off it; `check_schematic` flagged them (label_justification), fixed by `delete_at`
+and `add_net_label` with `justification` 2.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): closed as usage: the way that
+held is a tool call, `edit_schematic`'s `add_net_label` with `justification`, written in
+`docs/recipes.md`; no script is asked of it.
+
+### A76 - Component revision warnings come and go between compiles, and `total` with them - CLOSED 2026-12-26, usage
+
+Sorted out of the second entry of 2026-11-23, point 5, the scenario test of build
+`0.7.0-20261123-031122`: Altium's component revision warnings ("Can't perform revision
+status validation: Failed to connect to server") come and go between compiles, so
+`get_erc_violations`' `total` differs between two compiles of the same sheets. In 2 of 12
+compiles all four were absent: `total` 235, then 239 for the same sheets after the project
+was reopened; on another copy 1, where 5 was expected. Reported success. Cause not looked
+for.
+
+Usage: compare two compiles by `errors` and their groups, not by `total`.
+
+Decided 2026-11-23 by the run, not the owner: not taken into this run, because its cause is
+unknown and looks to be Altium's, not a small fix in group 1's files.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): closed as usage, the warnings
+being Altium's own. The usage line stands in the intro of `open_items.md`.
+
+### A130 - `create_footprints_batch` takes a `VIA` record its description does not list - DECIDED AGAINST 2026-12-26
+
+Sorted out of the entry of 2026-12-06 (second, the scenario test of build
+`0.8.0-20261206-041220`), point 8, met by A128's check. The batch takes a
+`VIA|x|y|size|hole|low|high` record (its two layers checked by A128's fix, and given back by
+`get_footprint_primitives` as `type` "via"), but `create_footprints_batch`'s description does
+not list it, so a caller learns of it only from the server's code or a dump.
+
+Proposed: one line in the description, or left as it is; the owner's call because of the
+token rule (the description grows). Not decided; not taken into the run of 2026-12-01.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): left as it is: the line would
+grow the description for a record met once.
+
 ## Not items
 
 ## Run 2026-11-14

@@ -201,7 +201,8 @@ class LiveScreenshotCoveredTest(unittest.TestCase):
         out, _ = self.with_preview("document", view)
         self.assertFalse(out.get("success"),
                          f"captured with a taskbar preview over it: area and preview at the copy {self.copies}")
-        self.assertIn("explorer.exe lies over the area", out["error"])
+        self.assertIn("a taskbar preview lies over the area", out["error"])     # A176
+        self.assertIn("pointer off it", out["error"])
         self.assertEqual(self.copies, [])
 
     def test_b_a_taskbar_preview_beside_the_area_does_not(self):
@@ -221,6 +222,7 @@ class LiveScreenshotCoveredTest(unittest.TestCase):
                 self.assertEqual(not out.get("success"), refused, out)
                 if refused:
                     self.assertIn("lies over the area", out["error"])
+                    self.assertNotIn("taskbar", out["error"])
 
     def test_d_a_minimized_altium_is_named_so(self):
         previous, placement = win32gui.GetForegroundWindow(), win32gui.GetWindowPlacement(self.altium)

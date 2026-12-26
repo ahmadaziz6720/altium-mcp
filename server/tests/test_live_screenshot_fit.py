@@ -11,6 +11,9 @@ panned off came out as it was, cut or blank. Not a board's view, and not the
 view of a sheet the call only brings back to the front. For those, copies of
 that example's project, board and sheets.
 
+Two captures sent together show each its own document (A175): each picture is
+compared with that of the same capture sent alone.
+
 A copy of the power sheet of the SpiritLevel-SL1 example Altium installs is
 used (skipped when it is not there), set to A3 and zoomed in, in a temporary
 folder, closed unsaved; the document that was in front is shown again. See
@@ -152,6 +155,7 @@ class LiveScreenshotDocumentFitTest(unittest.TestCase):
             shutil.copyfile(SHEET.parent / name, tmp / name)
         cls.sheet, cls.closed = tmp / "SL_Power.SchDoc", tmp / "SL_LCD_SW_LED_2E.SchDoc"
         cls.board = tmp / f"{PROJECT}.PcbDoc"
+        cls.front = tmp / "SL_Config_2E.SchDoc"
         # Cleanups run last first: the project, then the front, then the folder
         cls.addClassCleanup(show_again, front_document())
         cls.addClassCleanup(close_project, str(tmp / f"{PROJECT}.PrjPcb"))
@@ -194,6 +198,28 @@ class LiveScreenshotDocumentFitTest(unittest.TestCase):
         meta, im = self.capture("document")
         self.assertNotIn("fitted_sheet", meta)
         self.assertIsNone(sheet_frame(im), "the sheet brought back was fitted")
+
+    def test_two_captures_sent_together_show_each_its_own_document(self):
+        # A175: each switched the document under the other
+        targets = [f"document:{self.sheet.name}", f"document:{self.board.name}"]
+        alone = [self.capture(target)[1] for target in targets]
+        script(f"Client.ShowDocument(Client.OpenDocument('SCH', '{self.front}'));")
+
+        async def together():
+            return await asyncio.gather(*(main.get_screenshot(None, target=t, hide_hud=True) for t in targets))
+        shots = asyncio.run(together())
+        self.assertEqual(front_document().lower(), str(self.front).lower(), "another document was left in front")
+        for shot, path, im in zip(shots, (self.sheet, self.board), alone):
+            self.assertIsInstance(shot, list, f"{path.suffix}: {shot}")
+            meta = json.loads(shot[0])
+            self.assertEqual(meta["captured_document"], path.name, meta)
+            self.assertIn(path.name, meta["window_title"], meta)
+            self.assertEqual(meta["restored_document"].lower(), str(self.front).lower(), meta)
+            got = Image.open(io.BytesIO(shot[1].data)).convert("RGB")
+            self.assertEqual(got.size, im.size)
+            differing = sum(1 for p in ImageChops.difference(got, im).getdata() if p != (0, 0, 0))
+            self.assertLess(differing / (im.size[0] * im.size[1]), 0.01,
+                            f"{path.suffix}: not the picture of a capture sent alone")
 
 
 if __name__ == "__main__":

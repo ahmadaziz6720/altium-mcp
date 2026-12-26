@@ -253,6 +253,22 @@ class PickTest(unittest.TestCase):
         self.assertIn("another program", st.covering_error([""]))
         self.assertIn("and 2 more", st.covering_error([f"p{i}.exe" for i in range(5)]))
 
+    def test_a_taskbar_preview_is_named_and_how_it_is_closed(self):
+        # As read on Windows 11 (A176): the preview has a region, Alt+Tab and
+        # Task View, windows of the same class, have none
+        cls = "XamlExplorerHostIslandWindow"
+        self.assertTrue(st.is_taskbar_preview(cls, (1109, 809, 1422, 1020)))
+        self.assertFalse(st.is_taskbar_preview(cls, None))
+        self.assertFalse(st.is_taskbar_preview("Shell_TrayWnd", (0, 0, 1920, 60)))
+        only = st.covering_error([], True)
+        self.assertIn("a taskbar preview lies over the area", only)
+        self.assertIn("pointer off it, or onto its taskbar button and off again", only)
+        self.assertNotIn("move that window away", only)
+        both = st.covering_error(["chrome.exe"], True)
+        self.assertIn("a window of chrome.exe lies over", both)
+        self.assertIn("A taskbar preview lies there too", both)
+        self.assertNotIn("taskbar", st.covering_error(["explorer.exe"]))
+
     def test_clip(self):
         self.assertEqual(st.clip((-2, 0, 1906, 1030), (0, 0, 1920, 1080)), (0, 0, 1906, 1030))
         self.assertIsNone(st.clip((2000, 0, 2100, 10), (0, 0, 1920, 1080)))

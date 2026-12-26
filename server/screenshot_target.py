@@ -34,6 +34,8 @@ FRAME_CLASSES = {"TDocumentForm", "TApplication"}
 MIN_DIALOG_SIZE = 60
 # A panel undocked from Altium's main window is a top-level window of this class
 FLOATING_PANEL_CLASSES = {"TClientBarControl"}
+# The Windows shell's window for a taskbar preview, among others
+TASKBAR_PREVIEW_CLASS = "XamlExplorerHostIslandWindow"
 # Altium's document kinds by file extension
 DOCUMENT_KINDS = {".schdoc": "SCH", ".pcbdoc": "PCB", ".schlib": "SCHLIB",
                   ".pcblib": "PCBLIB", ".outjob": "OUTPUTJOB"}
@@ -123,6 +125,7 @@ class Win:
     parent_cls: str = ""
     children: List["Win"] = field(default_factory=list)
     pid: int = 0
+    taskbar_preview: bool = False
 
     @property
     def width(self) -> int:
@@ -343,10 +346,21 @@ def shell_window_rect(rect: Rect, region: Optional[Rect]) -> Rect:
     return clip((l + region[0], t + region[1], l + region[2], t + region[3]), rect) or (l, t, l, t)
 
 
-def covering_error(programs: Sequence[str]) -> str:
+def is_taskbar_preview(cls: str, region: Optional[Rect]) -> bool:
+    """Whether a shell window is the preview over a taskbar button, by its
+    class and region (see shell_window_rect). Alt+Tab and Task View are
+    windows of that class too, with no region."""
+    return cls == TASKBAR_PREVIEW_CLASS and region is not None
+
+
+def covering_error(programs: Sequence[str], taskbar_preview: bool = False) -> str:
     """Why a covered capture was refused. Names only the programs (e.g.
     chrome.exe), never window titles: those can carry anything the user has
-    open, such as a mail subject or an address."""
+    open, such as a mail subject or an address. A taskbar preview over the
+    area is said on its own, as it cannot be moved away (A176)."""
+    close = "Close it by moving the pointer off it, or onto its taskbar button and off again"
+    if taskbar_preview and not programs:
+        return f"Nothing was captured: a taskbar preview lies over the area. {close}, and try again."
     names = []
     for p in programs:
         p = p or "another program"
@@ -354,7 +368,8 @@ def covering_error(programs: Sequence[str]) -> str:
             names.append(p)
     shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
     return (f"Nothing was captured: Altium is not in front, a window of {shown} lies over "
-            f"the area. Bring Altium to the front, or move that window away, and try again.")
+            f"the area. Bring Altium to the front, or move that window away, and try again."
+            + (f" A taskbar preview lies there too. {close}." if taskbar_preview else ""))
 
 
 def altium_windows(top_windows: Sequence[Win], frame_hwnd: int, frame_enabled: bool) -> List[Dict]:

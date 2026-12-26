@@ -594,6 +594,10 @@ class AltiumBridge:
         # using the same exchange folder by the file lock
         self._command_lock = asyncio.Lock()
         self._exchange_lock = ExchangeLock(EXCHANGE_DIR / "bridge.lock")
+        # Held for a whole get_screenshot, which is several commands with
+        # waits between them (capture_alone); taken before the command lock
+        self._capture_lock = asyncio.Lock()
+        self._capture: Optional[asyncio.Task] = None
         # The command a call left waiting on an Altium message with choices
         # (A24), for answer_altium_message to read its reply (A29): command,
         # request_id, mutating, hwnd of the message it waits on (None once
@@ -650,6 +654,28 @@ class AltiumBridge:
                     f"Altium_API.PrjScr, then retry.")
         return None
 
+    async def capture_alone(self, capture: Callable[[], Awaitable[Any]]) -> Any:
+        """Run capture(), from its switch of the document in front to the
+        bringing back of the earlier one, with no other capture beside it
+        (A175). A call cancelled meanwhile leaves it to end by itself, so the
+        document still comes back before the next one starts."""
+        await self._capture_lock.acquire()
+        run = self._capture = asyncio.create_task(capture())
+
+        def over(_):
+            self._capture = None
+            self._capture_lock.release()
+        run.add_done_callback(over)
+        return await asyncio.shield(run)
+
+    async def capture_over(self):
+        """Wait for a capture that is running, but for the capture's own
+        commands. Not held for the command that follows: a capture that
+        switches nothing still runs beside it (of a dialog it shows)."""
+        if asyncio.current_task() is not self._capture:
+            async with self._capture_lock:
+                pass
+
     async def execute_command(self, command: str, params: Dict[str, Any], timeout: float = RESPONSE_TIMEOUT,
                               handled=None,
                               watcher: Optional[Callable[[asyncio.Event], Awaitable[None]]] = None,
@@ -679,6 +705,7 @@ class AltiumBridge:
         Altium takes the foreground for every command; it is given back to
         whoever had it (foreground.py) unless leave_altium_in_front.
         """
+        await self.capture_over()
         async with self._command_lock:
             problem = await self.ensure_paths()
             if problem:
@@ -2371,9 +2398,11 @@ def _sandbox() -> sandbox.Sandbox:
 
 def _keeping_foreground(fn):
     """Run a tool that launches scripts in Altium with the foreground kept
-    where the user has it (foreground.ForegroundGuard)."""
+    where the user has it (foreground.ForegroundGuard), once a capture that
+    is running, which wants Altium in front, is over."""
     @functools.wraps(fn)
     async def wrapper(*args, **kwargs):
+        await altium_bridge.capture_over()
         with foreground.ForegroundGuard(_bring_to_front):
             return await fn(*args, **kwargs)
     return wrapper
@@ -3129,6 +3158,7 @@ async def rollback_altium_script(ctx: Context, run_id: str, discard_unsaved: boo
         return json.dumps({"success": False, "error": "not run: Altium is showing a script error "
                                                       "dialog. Answer or close it, then retry."})
 
+    await altium_bridge.capture_over()
     paths = [e["path"] for e in entries]
     # Dialogs the helpers closed (a Save prompt would otherwise hang them)
     dialogs = []
@@ -8135,17 +8165,18 @@ async def get_screenshot(ctx: Context, target: str = None, view_type: str = None
         resolved = screenshot_target.resolve(target, view_type)
     except screenshot_target.TargetError as e:
         return json.dumps({"success": False, "error": str(e)})
-    # Before anything is switched in Altium: nothing could be captured
-    if await asyncio.to_thread(_desktop_denied):
-        return json.dumps({"success": False, "error": screenshot_target.DESKTOP_DENIED_ERROR})
-    if resolved is None:
-        result = await _view_type_screenshot(view_type, zoom_to)
-    elif zoom_to and resolved.kind != "document":
+    if resolved is not None and zoom_to and resolved.kind != "document":
         return json.dumps({"success": False,
                            "error": "zoom_to works with target 'document' or 'document:<board>' only"})
-    else:
-        result = await _target_screenshot(resolved, zoom_to, open_if_closed,
-                                          hide_floating_panels, hide_hud)
+
+    async def capture():
+        # Before anything is switched in Altium: nothing could be captured
+        if await asyncio.to_thread(_desktop_denied):
+            return json.dumps({"success": False, "error": screenshot_target.DESKTOP_DENIED_ERROR})
+        if resolved is None:
+            return await _view_type_screenshot(view_type, zoom_to)
+        return await _target_screenshot(resolved, zoom_to, open_if_closed, hide_floating_panels, hide_hud)
+    result = await altium_bridge.capture_alone(capture)
     if isinstance(result, list):
         info = json.loads(result[0])
         try:
@@ -8413,12 +8444,21 @@ def _windows_above(hwnd, pid):
             w = _win(h)
             w.pid = win32process.GetWindowThreadProcessId(h)[1]
             if h not in desktop:
-                w.rect = screenshot_target.shell_window_rect(w.rect, _region_box(h))
+                region = _region_box(h)
+                w.taskbar_preview = screenshot_target.is_taskbar_preview(w.cls, region)
+                w.rect = screenshot_target.shell_window_rect(w.rect, region)
             if w.width > 0 and w.height > 0:
                 out.append(w)
         except Exception:
             pass  # the window went away meanwhile
     return out
+
+
+def _covered_refusal(cover):
+    """The result of a capture refused for the windows of cover over it."""
+    programs = [os.path.basename(win_processes.image_path(w.pid)) for w in cover if not w.taskbar_preview]
+    return {"success": False, "error": screenshot_target.covering_error(
+        programs, any(w.taskbar_preview for w in cover))}
 
 
 def _altium_top_windows(pid):
@@ -8692,13 +8732,9 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
 
             def covered():
                 return screenshot_target.covering(rect, _windows_above(top, pid))
-
-            def refuse(cover):
-                programs = [os.path.basename(win_processes.image_path(w.pid)) for w in cover]
-                return {"success": False, "error": screenshot_target.covering_error(programs)}
             cover = covered()
             if cover:
-                return refuse(cover)
+                return _covered_refusal(cover)
             img = _grab_screen_rect(rect)
             # A view that was just opened or switched to can still be unpainted
             # (all one colour): give it up to about 5 s more
@@ -8709,7 +8745,7 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
                 img = _grab_screen_rect(rect)
             cover = covered()
             if cover:
-                return refuse(cover)
+                return _covered_refusal(cover)
             if t.kind in ("current", "document", "region"):
                 # a dialog Altium opened while the capture was being taken
                 refusal, _ = screenshot_target.altium_windows_over(rect, _altium_window_list(hwnd, pid))
@@ -8926,10 +8962,7 @@ async def _view_type_screenshot(view_type: str, zoom_to: list = None):
 
                 def covering_refusal():
                     cover = screenshot_target.covering(frame, _windows_above(hwnd, altium_pid))
-                    if not cover:
-                        return None
-                    programs = [os.path.basename(win_processes.image_path(w.pid)) for w in cover]
-                    return {"success": False, "error": screenshot_target.covering_error(programs)}
+                    return _covered_refusal(cover) if cover else None
 
                 # Take screenshot using GDI functions instead of ImageGrab
                 try:

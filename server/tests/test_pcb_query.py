@@ -184,7 +184,7 @@ class WatchedCommandTest(unittest.TestCase):
     def run_watched(self, script, watcher):
         import main
         bridge = main.AltiumBridge.__new__(main.AltiumBridge)
-        bridge._command_lock = asyncio.Lock()
+        bridge._command_lock, bridge._capture_lock, bridge._capture = asyncio.Lock(), asyncio.Lock(), None
         bridge._exchange_lock = FakeLock()
         stops = []
 

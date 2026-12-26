@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A175 to A177.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A177.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -488,8 +488,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
   and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 03:22, 11 min, 150 turns, EXIT 0), its
   outcome sorted: A171, A145, A140, A143, A31, A141 held; A173 to A176 new, taken
 - [x] A173: committed (started 2026-12-27 03:26; Sonnet, 149k tokens, 19 min, 47 calls, Altium restarted after; 6ce4b87)
-- [x] A174: committed (started 2026-12-27 03:47; 234k tokens, 14 min, 46 calls; A177 filed)
-- [ ] A175 and A176: committed
+- [x] A174: committed (started 2026-12-27 03:47; 234k tokens, 14 min, 46 calls; A177 filed; 64b5a37)
+- [x] A175 and A176: committed (started 2026-12-27 04:01; 187k tokens, 12 min, 39 calls)
 - [ ] Group 1 again (2): tests and release (build: )
 - [ ] The report
 
@@ -2130,35 +2130,6 @@ way, is not known.
 Proposed: local; the same expression on the same board with the rules on and off, against what
 the PCB filter in Altium selects. Not decided.
 
-### A175 - Two `get_screenshot` calls sent in one message run over each other - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
-point 8. Each call switches the document, waits, copies the screen and brings the earlier document
-back, and nothing keeps another call out meanwhile. Met three ways: "No visible editing area for
-'<A>'. Visible documents: <B>" while A was open (one of two failing again when repeated on
-purpose); target `document`, meant for the sheet in front, reported success with the other call's
-board, only `captured_document` saying so; and a sheet's zoomed view already fitted by the other
-call. The document each brings back may be the other's as well. The description does not say to
-send them one at a time, and a client sends independent calls together. Worked around by one call
-per message.
-
-Decided 2026-12-27 by the run, not the owner: taken into this run, because it is a wrong capture
-given as success, in the group's files. The calls wait for each other: one lock around the whole
-capture, the bringing back of the earlier document included. No new argument.
-
-### A176 - `get_screenshot`'s refusal over a taskbar preview names only explorer.exe - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
-point 9. A capture was refused, rightly (A133, closed), with "a window of explorer.exe lies over
-the area". It was a taskbar preview left open over Altium while the pointer was on the other
-monitor. The message names the program only and says to move the window away, which a preview does
-not allow, so it cost several calls to see what it was. Moving the pointer onto that taskbar
-button and off again closed it.
-
-Decided 2026-12-27 by the run, not the owner: taken into this run with A175, because the files are
-the same. The refusal says that it is a taskbar preview when it is one, and how it is closed: move
-the pointer off it, or onto that taskbar button and off again.
-
 ### A177 - `check_silkscreen` looks only 30 mil around a text, so a larger silk limit gives fewer violations than the DRC - OPEN 2026-12-27
 
 Seen in the run of 2026-12-27 while A174 was built: `check_silkscreen` tests a text against the
@@ -2576,5 +2547,86 @@ board, read by script): `[5.0, 12.0, 18.0, 24.0] != [6.97, 13.98, 19.96, 25.98]`
 `test_live_silk_vias.py` and `test_live_designator_visibility.py` 7 of 7; offline 1215 of 1215 in 63
 modules, two of them new in `test_drc.py`. The batch DRC listed no board outline violation for the
 label 3 mil from the edge, so that figure is held against where the label was put.
+
+Fixed in the commit that moves it here.
+
+### A175 - Two `get_screenshot` calls sent in one message run over each other - BUILT 2026-12-27, proof: its own live test on the build that carries it
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 8. Each call switches the document, waits, copies the screen and brings the earlier document
+back, and nothing keeps another call out meanwhile. Met three ways: "No visible editing area for
+'<A>'. Visible documents: <B>" while A was open (one of two failing again when repeated on
+purpose); target `document`, meant for the sheet in front, reported success with the other call's
+board, only `captured_document` saying so; and a sheet's zoomed view already fitted by the other
+call. The document each brings back may be the other's as well. The description does not say to
+send them one at a time, and a client sends independent calls together. Worked around by one call
+per message.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run, because it is a wrong capture
+given as success, in the group's files. The calls wait for each other: one lock around the whole
+capture, the bringing back of the earlier document included. No new argument.
+
+Cause: a capture is two or three commands with waits of up to seconds between them, and only each
+command was held (`_command_lock`). Fixed in `main.py`: `AltiumBridge.capture_alone` runs the whole
+of `get_screenshot`, for every `target` and `view_type`, under a lock of its own
+(`_capture_lock`), from its first look at the screen to the bringing back of the earlier document,
+and lets it go on an error too. It is taken before the command lock, never inside it, so the two
+cannot deadlock. A capture's time limits start when its turn comes. A call cancelled while it
+captures leaves the capture to end by itself, so the earlier document still comes back before the
+next one starts; one cancelled while it waits never runs. No other tool captures by this code
+(`render_pcb` and the silkscreen pictures are drawn, not copied from the screen). No argument and
+no description changed.
+
+Decided 2026-12-27 by the run, not the owner: the other tools' commands, `run_altium_script` and
+`rollback_altium_script` wait for a capture that is running (`capture_over`), because one sent in
+the same message could switch the document between the capture's switch and its copy. A capture
+does not wait for a command already running unless it needs one itself, as now, because
+`get_screenshot(target="dialog")` must still show the dialog a running command is held by.
+
+Not covered: a command or a script that started before the capture and is still running, when the
+capture needs no command of its own (`current`, `document` with no name, `dialog`, `panel`,
+`region`) or the script reaches Altium after the capture's switch; another server (another
+session) using the same Altium; the user.
+
+Test before, offline (`test_screenshot_turns.py`, Altium faked, the order of switch, copy and
+bringing back recorded): 7 of 8 failed, among them `('B.PcbDoc', 'B.PcbDoc') != ('Mine.SchDoc',
+'Mine.SchDoc')` for target `document` beside another call; live
+(`test_two_captures_sent_together_show_each_its_own_document` in `test_live_screenshot_fit.py`, a
+sheet and a board by `asyncio.gather`), the document in front after it was the other call's sheet
+and not the one before. After: 8 of 8, and the live one, each picture the same as that of the
+capture sent alone; live `test_live_screenshot_fit.py` 6 of 6, `test_live_screenshot_view_document.py`
+2 of 2, `test_live_screenshot_covered.py` 4 of 4; offline 1224 of 1224 in 64 modules.
+
+Fixed in the commit that moves it here.
+
+### A176 - `get_screenshot`'s refusal over a taskbar preview names only explorer.exe - BUILT 2026-12-27, proof: its own test
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-030900`),
+point 9. A capture was refused, rightly (A133, closed), with "a window of explorer.exe lies over
+the area". It was a taskbar preview left open over Altium while the pointer was on the other
+monitor. The message names the program only and says to move the window away, which a preview does
+not allow, so it cost several calls to see what it was. Moving the pointer onto that taskbar
+button and off again closed it.
+
+Decided 2026-12-27 by the run, not the owner: taken into this run with A175, because the files are
+the same. The refusal says that it is a taskbar preview when it is one, and how it is closed: move
+the pointer off it, or onto that taskbar button and off again.
+
+Read on Windows 11: the preview's window is of class `XamlExplorerHostIslandWindow`, but Alt+Tab and
+Task View are windows of that class too. The preview alone has a window region (the preview's box),
+the other two have none; the titles were not used. Fixed: `screenshot_target.is_taskbar_preview`
+goes by class and region, and the refusal reads "Nothing was captured: a taskbar preview lies over
+the area. Close it by moving the pointer off it, or onto its taskbar button and off again, and try
+again." With another program's window over the area as well, the present words come first and the
+preview is said after them. Any other window of explorer.exe keeps the present words. The same for
+`target` and `view_type`.
+
+Not covered: Windows 10, whose preview was not at hand to read; it keeps the present words there
+unless it is the same window.
+
+Test before, live (`test_live_screenshot_covered.py`, a preview raised by Win+T): `'a taskbar
+preview lies over the area' not found in 'Nothing was captured: Altium is not in front, a window
+of explorer.exe lies over the area. ...'`. After: 4 of 4; offline, one new test in
+`test_screenshot_target.py`, in the counts of A175.
 
 Fixed in the commit that moves it here.

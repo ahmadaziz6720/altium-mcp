@@ -457,8 +457,10 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A140: committed (started 2026-12-27 01:24; Sonnet, 113k tokens, 5 min, 19 calls; 4244521)
 - [x] A143 (b): committed (started 2026-12-27 01:30; Altium restarted at 2.5 GB, no file changed; Sonnet, 128k and, resumed, 147k tokens, 13 min, 53 calls; 655732c)
 - [x] A31: committed (started 2026-12-27 01:45; 208k tokens, 31 min, 53 calls; 3587dac)
-- [x] A141: probed, committed (started 2026-12-27 02:17; not reproduced in six tries, no hang; 168k tokens, 9 min, 35 calls)
-- [ ] Group 1: tests and release (build: )
+- [x] A141: probed, committed (started 2026-12-27 02:17; not reproduced in six tries, no hang; 168k tokens, 9 min, 35 calls; 9a9a633)
+- [ ] Group 1: tests and release (started 2026-12-27 02:25; build: 20261227-030900;
+  offline 1210 of 1210 in 63 modules; live 121 of 122, 1 skipped, as a window was in front both
+  times: a call that starts with no window in front; Altium restarted twice, no file changed)
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2409,85 +2411,7 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
-### A44 - A live test leaves a temporary `Parts.SchLib` open in Altium - BUILT 2026-12-27, proof: the live pass of the run of 2026-12-27, folders and open documents counted before and after
-
-After the release's
-live tests a `Parts.SchLib` from a live test's temporary folder was still in Free Documents.
-Local: find the test (those that build a `.SchLib`) and close the library in its tear-down,
-so a scenario test starts from a clean Altium. (2026-11-15, third entry, 8.) For the next
-run.
-Met again 2026-11-23 (findings 2026-11-23, point 7), build `0.7.0-20261123-001227`, in
-kind: at the start of its scenario test the project in focus, not a test project, held three
-`PCBn.PcbDoc` with no path, unsaved: a live test made boards while that project had focus.
-A live test leaves boards behind as well as a library.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A134.
-
-Cause: a document with no path was closed only by the line of the test that made it, so a test
-that failed before that line left it open; one opened from a test's folder was closed by the
-folder's own `close_all_under`, whose outcome nobody read. Which test left the library and the
-three boards of November was not found, and none was open at the start of this work.
-Fix, in `tests/` alone (one piece of work with A134): `new_document` in `live_altium.py` (and
-`new_board` by it) notes the name of what it made, after comparing it with what was open
-before, and closes it at the end of the test module when the test has neither closed nor saved
-it. A document with no path that it did not make, the user's, is not known to it and stays.
-What is open from a test's folder is closed by A134's `remove_folder`, which then asks Altium
-again: a document still open fails the clean-up.
-A sheet with no path that a tool made (`build_schematic` with no `sheet_path`) is still closed
-by the test's own line.
-
-Tests: offline `test_folder_cleanup` (new, 9 tests, with A134's); live `test_live_cleanup` (new,
-3 OK): a library left open and modified in a test's folder is closed with it; of two new boards
-the one known as the test's is closed and the other stays. Altium's open documents before and
-after all the live tests run for this: the same 22, and the server's own resident project.
-Fixed in the commit that moves it here.
-
-### A134 - Live tests leave their `*_live_*` folders in %TEMP% - BUILT 2026-12-27, proof: the live pass of the run of 2026-12-27, folders and open documents counted before and after
-
-Sorted out of the entry of 2026-12-06 (third, the scenario test of build
-`0.8.0-20261206-083001`), point 10, a lesson for the fork's sessions. 26 folders `*_live_*`
-(`intlib_live_` and others) from live tests run between 2026-11-12 and 2026-12-06 remain in
-`%TEMP%`, though the tests' cleanup removes them with `ignore_errors`; Altium probably still
-held a file in them when the cleanup ran, so the removal failed unsaid. Near A44 (a live
-test leaves a library open in Altium).
-
-Proposed: a live test closes in Altium what it opened from its folder before removing it,
-and a removal that fails is said. Not decided; not taken into the run of 2026-12-01, for
-the owner.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): taken with A44.
-
-Decided 2026-12-27 in the plan, not the owner: the test's helper
-closes, then removes, and says a removal that fails; the folders already in `%TEMP%` on 2026-12-27
-(28 of them `intlib_live_`) are not deleted by the run, because the owner was not asked for that.
-
-Cause: not an open document. Altium keeps an `.IntLib` it has just placed a part from open for
-a second or so after every document is closed (measured: 1.1 s after the last close, with no
-other call), and `shutil.rmtree(..., ignore_errors=True)` ran within that second, once, and said
-nothing. 33 of the 41 folders of 2026-12-27 hold only such a library; the rest hold a board, a
-sheet's or a library's copy, or nothing, and what held those was not found.
-Fix, in `tests/` alone: `remove_folder` in `live_altium.py` closes unsaved every document open
-from the folder (by its long, short or `file:///` name), removes the folder, tries again for up
-to 10 s, and prints `LEFT BEHIND: <folder>` with the files left when it still stands. It refuses
-a folder that is not under `%TEMP%`. The 53 live modules that removed a folder take it in place
-of `shutil.rmtree`; a `close_all_under` of the same folder right beside it went into it.
-
-Decided 2026-12-27 by the run, not the owner: a folder that could not be removed is said on
-stderr and fails nothing, while a document still open in Altium fails the clean-up, because a
-file held a while longer says nothing of what was tested and would make sound tests fail by
-chance, and a document left open is what the next test starts from.
-
-Before: `test_live_libraries.LiveIntLibTest` run once, 5 OK, and a 42nd folder in `%TEMP%` with
-`QTouch.IntLib` in it, unsaid. After: the same class, 5 OK, no new folder; `test_live_cleanup`
-(new, 3 OK), where the old removal is made first and leaves the library, and `remove_folder`
-then takes it; 13 tests of eight other changed classes OK, no folder left. On the first
-run the set-up of `test_live_sch_second_window` failed (the new editor window did not show the
-sheet it was given), code this does not touch, and it passed when run again. Offline
-`test_folder_cleanup` (new, 9 tests, one with a file held open: the removal that fails is said)
-and all 1187 in 63 modules OK. The 41 folders there before are not deleted; the plan leaves
-them to the owner. Fixed in the commit that moves it here.
-
-### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
 
 Found in the run of 2026-12-26 on messages and focus while A168 was built, by reading and by a
 probe on a copy of an example board: a rule's checkbox in Altium is `IPCB_Rule.DRCEnabled` (the
@@ -2540,9 +2464,9 @@ All; one net since, as Altium's online check took 50 s a rule.) After: 6 of 6. B
 others of the tools touched: `test_live_pcb_rules` and `test_live_create_pcb_rule` 12,
 `test_live_silk_vias` 5, `LiveRouteTakenOffTest` 5, `LiveRouteViaHoleTest` 3, all OK.
 Offline: one new test in `test_silkscreen`, cases in `test_pcb_geometry` and `test_pcb_query`;
-all 1188 in 63 modules OK. Fixed in the commit that moves it here.
+all 1188 in 63 modules OK. Fixed in `293202a`, released in `build-20261227-030900`.
 
-### A145 - `run_altium_script`'s automatic snapshot misses a document whose path the script builds from parts - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+### A145 - `run_altium_script`'s automatic snapshot misses a document whose path the script builds from parts - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
 
 Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 3), build
 `0.8.0-20261206-133918`. A script building every path from one prefix
@@ -2581,9 +2505,9 @@ Test: live `test_live_snapshot_paths` (new): a script changes and saves a sheet'
 `P + 'Sheet.SchDoc'`, then the rollback, the file's hash before and after. Before:
 `AssertionError: Lists differ: [] != ['...\\Sheet.SchDoc']`, no snapshot. After: 1 of 1. Offline:
 4 new tests in `test_sandbox` (173 OK), one of them a script over 300 kB read in under 3 s; all
-1192 in 63 modules OK. Fixed in the commit that moves it here.
+1192 in 63 modules OK. Fixed in `3e2b10b`, released in `build-20261227-030900`.
 
-### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
 
 Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
 `0.8.0-20261206-133918`), point 7, minors on A37's fix, which held. The 4-layer preset's
@@ -2608,7 +2532,7 @@ Cause: `layer_stack.plan` anchors every new layer above the next *kept* copper b
 is what Altium's insert needs, and the dry run showed that anchor. The listed and written counts
 differ because a dry run cannot read a layer that does not exist yet.
 
-Fixed in the commit that moves it here, in Python alone. The dry run's `above` names the next
+Fixed in `4244521`, released in `build-20261227-030900`, in Python alone. The dry run's `above` names the next
 copper below in the final stack (`new layer 2`, then the bottom layer's name, for the 4-layer
 preset on 2 layers); the spec sent to Altium keeps its anchor. The real call gives `already_set`,
 the values a dry run lists less `changed`, left out at 0.
@@ -2622,7 +2546,7 @@ Test before (`test_dry_run_and_call_count_the_same_values`, live): "Lists differ
 15 `changed`, `already_set` 1, the same as counted against the same layers added with no value
 and read back. The module's other 4 live tests and the offline tests (1196 in 63 modules) pass.
 
-### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
 
 Sorted out of the entries of 2026-12-06 ("a second project's sheets edited", point 2;
 "audit follow-up on a four-sheet schematic", point 1; "net class directives by blanket",
@@ -2679,9 +2603,9 @@ After: that class 3 of 3, `LiveScreenshotFitTest` 2 of 2, `test_live_screenshot_
 2, `test_live_screenshot_covered` 4 of 4, offline 1196 tests in 63 modules, 0 failed. The test's
 border finder was made to read a sheet whose top line Altium's Active Bar lies over and whose inner
 bottom line the title block takes over: without it `LiveScreenshotFitTest`, code untouched, failed
-2 of 2 on a whole sheet in this window layout. Fixed in the commit that moves it here.
+2 of 2 on a whole sheet in this window layout. Fixed in `655732c`, released in `build-20261227-030900`.
 
-### A31 - A22's guard misses a call that starts with no window in front - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+### A31 - A22's guard misses a call that starts with no window in front - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
 
 `ForegroundGuard`
 keeps nothing when `GetForegroundWindow` is 0 at the start, so for that whole call Altium
@@ -2753,10 +2677,9 @@ each run): `ForegroundTest` 3 of 3 runs, `ProjectForegroundTest` 3 of 3, the res
 them with no event for 2.3 s.
 Also `MessageOpenBeforeTest` 2 of 2, `MessageTest` 3 of 3, `AnswerTest` 4 of 4, `ResidentTest` 4 of
 4, `test_live_screenshot_covered` 4 of 4, `test_live_script_message` 17 of 17, `LiveDrcRepourTest` 4
-of 4; offline (`test_foreground` rewritten, 25) 1210 tests in 63 modules, 0 failed. Fixed in the
-commit that moves it here.
+of 4; offline (`test_foreground` rewritten, 25) 1210 tests in 63 modules, 0 failed. Fixed in `3587dac`, released in `build-20261227-030900`.
 
-### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - BUILT 2026-12-27, proof: the scenario test of `build-20261227-030900`
 
 Sorted out of the entry of 2026-12-06 ("a footprint copied between two project libraries",
 point 1), build `0.8.0-20261206-133918`. A script `GetWorkspace.DM_OpenProject(<path>, True)` then
@@ -2806,5 +2729,4 @@ Written, the usage only: the recipe A62 in `docs/recipes.md` and the intro's lin
 project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first, and
 that a script then only reads it. This keeps a session away from the freeze; it does not fix it.
 If it comes back, the item is open again: a `SandboxLog` between the open and the compile then
-says which of the two hung. `test_recipes` passes; no tool or description changed. Written in the
-commit that moves it here.
+says which of the two hung. `test_recipes` passes; no tool or description changed. Written in `9a9a633`, released in `build-20261227-030900`.

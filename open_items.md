@@ -474,7 +474,7 @@ The run keeps no timer.
   one run, no resume, 12 min, 136 turns, 1,209 MB free after a restart; held all eleven (A95,
   A105, A107 and A143 in the parts built); new A159 to A161 and a part of A107, into group 2;
   entry committed 6c6fdd9, sort 133k tokens, 2 min
-- [ ] A105 (i): started 2026-12-26 12:59; notes: scratchpad 404792419320, A105i/notes.md
+- [x] A105 (i): committed; 99k tokens, 3 min, 20 calls (Sonnet)
 - [ ] A105 (a), (b) and (f): committed
 - [ ] A105 (c): committed
 - [ ] A39 and A43: committed
@@ -2152,6 +2152,22 @@ Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026
 6): (e) only; the item stays open for its other parts. Placed and hidden add up to the parts
 on two boards (27 and 1; 3 and 13), and with `auto_hide` too (2 and 14, `auto_hidden_count`
 1).
+
+Built 2026-12-26, (i): cause, the tools return `json.dumps` with `indent=1` or `indent=2` and
+the text was sent as it was. Fix (`main.py`): `_tool` registers a wrapper (`_compact_reply`)
+that takes the blanks outside strings out of a JSON object or list, also in the text parts of a
+mixed reply; other text and the pictures go through, the `indent` arguments stay, and `_tool`
+still returns the plain function, so a call between tools is not wrapped. Before: offline
+`test_compact_reply`, 5 tests, failing ("'\n' unexpectedly found in '[\n  "NET_0",..."; every
+tool's registered function the plain one). After: 5 OK; offline 1098 OK (319, 306, 473); the
+listing 231,177 characters before and after. Read from Altium through `call_tool`, equal in
+content, before and after in characters: `get_project_info` 396 and 330, `get_board_summary`
+3,706 and 2,323, `get_all_nets` 799 and 594, `get_pcb_layers` 3,749 and 2,589. Proof: the
+scenario test of group 2's build.
+Decided 2026-12-26 by the run, not the owner: the blanks are cut from the text itself rather
+than the JSON parsed and written again, because every key, number and escape then stays as
+written; and the JSON text of a mixed reply is made compact too, its pictures untouched,
+because it is the same indented text.
 
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 

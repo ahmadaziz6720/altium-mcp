@@ -251,16 +251,53 @@ def _tool(read_only: bool = False):
     read_only marks a tool that only reads from Altium, so clients can tell it
     from the tools that change a design. Results stay plain text content: by
     default mcp would infer an output schema from "-> str" and send every
-    result twice, once more as structuredContent.
+    result twice, once more as structuredContent. What is registered sends a
+    JSON reply without indentation; the function itself is given back as it was.
     """
     register = mcp.tool(annotations=READ_ONLY if read_only else None, structured_output=False)
 
     def decorate(fn):
-        register(fn)
+        register(_compact_reply(fn))
         _refuse_unknown_arguments(mcp._tool_manager.get_tool(fn.__name__))
         return fn
 
     return decorate
+
+
+# A JSON string, kept as written, or a run of JSON's blanks between two tokens
+_JSON_STRING_OR_BLANK = re.compile(r'("[^"\\]*(?:\\.[^"\\]*)*")|[ \t\r\n]+')
+
+
+def _compact_json(value):
+    """value without its indentation if it is a JSON object or list (A105).
+
+    Only the blanks outside strings go, so every key and number stays as
+    written, a repeated key or NaN too. Anything else is given back as it is.
+    """
+    if not isinstance(value, str) or not value.lstrip().startswith(("{", "[")):
+        return value
+    try:
+        json.loads(value)
+    except (ValueError, RecursionError):
+        return value
+    return _JSON_STRING_OR_BLANK.sub(lambda m: m.group(1) or "", value)
+
+
+def _compact_reply(fn):
+    """fn as it is registered: the same name, signature and docstring, its
+    JSON text, or each such text of a mixed reply, sent compact."""
+    def compact(reply):
+        if isinstance(reply, list):
+            return [_compact_json(part) for part in reply]
+        return _compact_json(reply)
+
+    if asyncio.iscoroutinefunction(fn):
+        async def wrapper(*args, **kwargs):
+            return compact(await fn(*args, **kwargs))
+    else:
+        def wrapper(*args, **kwargs):
+            return compact(fn(*args, **kwargs))
+    return functools.wraps(fn)(wrapper)
 
 
 def _refuse_unknown_arguments(tool):

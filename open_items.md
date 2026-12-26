@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A32, A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.**
+**Open: A11, A15, A31, A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -416,8 +416,8 @@ the plan words them:
 - [x] Phase 1: the opening question asked and answered
 - [x] A164: committed `69a615e` (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
 - [x] A33: committed `326ed2a` (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
-- [x] A32 (a) to (d): committed (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
-- [ ] A32 (e): the probe, then committed or left Open
+- [x] A32 (a) to (d): committed `7d2c9c3` (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
+- [x] A32 (e): the probe held, committed (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
 - [ ] A106 and A81: committed
 - [ ] A61: committed
 - [ ] Group 1: tests and release (build: )
@@ -761,7 +761,8 @@ script reporting its count; a full-circle arc stands in ("two panel boards empti
 at once ("silkscreen of a dense four-layer board", point 1).
 (i) `SolderMaskExpansionMode := eMaskExpansionMode_Manual` on a pad not yet added stops the
 script with an access violation in `ScriptingSystem.DLL`, twice ("two fabrication panels",
-point 1; the wait after it is A32 (e), the board left unsaveable A88).
+point 1; the wait after it is A32 (e), the board left unsaveable A88). Corrected 2026-12-26 by a
+probe: the mode is set without a fault; the value, `SolderMaskExpansion := ...`, is what stops it.
 
 Proposed: usage; the ones a caller cannot guess, (a), (b), (e) and (g) first, as lines in
 the description or `docs/recipes.md`; (c) the compile error giving the caller's line only.
@@ -832,140 +833,6 @@ Decided 2026-12-05 by the run, not the owner: (a) and (b) share one script that 
 integer form, not two, because both are the same coordinate arithmetic; (g)'s stand-in is a
 10 mil dot, an arc of radius 2.5 mil and width 5 mil, its size the recipe's arithmetic and
 not a measured result, because the item names the full-circle arc and no size.
-
-### A32 - `run_altium_script` answers Altium's messages its own way - OPEN 2026-11-14
-
-A24's rule (a message
-with choices is left open and named, a call made while one is open is not run) does not
-reach `run_altium_script`: (a) a script's own `MessageDlg` with Yes and No is closed after
-6 s with `WM_CLOSE`, the script gets 2 (Cancel, not one of its buttons), and the call
-reports `success` true, only `dialogs_dismissed` 1 and a picture saying so; (b) a call
-made while such a message is open is launched anyway and closes it the same way, the
-earlier script running on with that answer, while the call itself reports "Altium never
-started the script: a script of ours was stuck and has been stopped", `recovered` true.
-Also (c), with a timeout shorter than a message's wait it returned after about 55 s "The
-debugger has been stopped, so it is no longer running", `executor_wedged` true, the message
-not named, while the script still waited on it and ran to its end once it was closed. Local:
-`run_altium_script` follows A24's watch and refusal (and A29's tool), and says a script
-waits on a message when it does. (2026-11-14, sixth entry, 5 and 6.) For the next run.
-Met again, unchanged, in the scenario test of `build-20261115-114630` (2026-11-15, first
-entry, 4): (c) as above, about 55 s, six busy boxes raised by its probes, the message left
-open. Also (d) (same entry, 6): `answer_altium_message` on the message such a script left
-open gave `outcome` "no_command_waiting", its note guessing a script of the user's own; it
-was this server's, its call already ended with "no result", and the script's own answer
-is read by no one. The note could say so when the window is a `run_altium_script`'s.
-
-(e) 2026-11-30 (findings 2026-11-30, "two fabrication panels", point 1), build
-`0.7.0-20261115-172812`: a script stopped by Altium's "Access violation ... in module
-'ScriptingSystem.DLL'" dialog (A100 (i)), twice; the tool answered the dialog within seconds
-but returned only at its 120 s timeout ("no result after 120 s"), the step log naming the
-last `SandboxLog`. Not reported as success.
-
-(f) A dialog of Altium's query compiler reported as the script's error: findings 2026-12-01 ("a mistaken
-ECO undone", point 2; "a rule's scope tested", point 1, which corrects the first), build `0.7.0-20261115-172812`. A
-script that only opened a board gave `run-time error` ") expected at Line:2, Char:86. Continue
-execution?", location "sandbox template", line 2, an undo group closed: the dialog was the
-query compiler on a rule scope holding `(HoleSize > 2mm)`, compiled when the board loads. The
-first session took it for a doubled quote in its own script. With the scope in mil the board
-opened without it. Not reported as success, but pointing at the sandbox. Proposed by the
-entry: the result names a query-compiler dialog (its text holds no line of the caller's) as
-such. Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed.
-
-Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
-merged, still answers every Altium dialog after 6 s, (a) to (e) as above; it now saves each as
-a picture first (`dialog_snapshots`), which names it to a caller who opens the picture. (f):
-a query-compiler box is a `#32770` holding "Continue execution?", so it is taken as the
-script's error, and a line outside the script is given as "sandbox template"
-(`map_error_line`), as the entry found.
-
-Met again 2026-12-05 (findings 2026-12-05, point 7), the scenario test of build
-`0.8.0-20261205-114339`, (c): a Yes/No `MessageDlg` with `timeout_seconds=4` took about 58 s,
-"The debugger has been stopped, so it is no longer running", `executor_wedged` true,
-`recovered` false, the message still open. Workaround that held: `get_altium_windows` listed
-"Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived on and
-the next script ran (A112's planned recovery, by hand).
-
-(f) DONE 2026-12-06, held in the scenario test (its Held line below; BUILT 2026-12-06, Run
-2026-12-01, group 8); (a) to (e) stay Open. Cause: the query compiler's error box is the same `#32770` "... Continue execution?"
-a script error raises, so the watch takes it as the script's, and `map_error_line` gives its
-"Line:N, Char:C", which count in the query, as a place in the run file: line 2 is the
-template's `//` line, so "sandbox template", with the diagnosis that the statement there
-failed. Seen on AD25, against the entry: `(HoleSize > <n>mil)` raised the same box, and a
-number with no unit compiled; a rule added by script with such a scope raised the box at the
-add already (A113 found the add silent for an unknown keyword, not for this syntax error).
-Fix: `map_error_line` names a position at no code of the run file (a blank or comment line,
-past the line's end, or past the file) `where` "Altium's query compiler, on a rule scope of
-the board, not this script", with no line; `run_altium_script` then reports `error` "query
-compiler error", Altium's text in `altium_message`, and a diagnosis to fix the scope, not
-the script, the board perhaps open. No tool description changed. Test before
-(`test_live_query_compiler_dialog`, new: a copy of an example board given a rule whose saved
-scope is made `(HoleSize > <n>mm)` in the file, a fresh `<n>` each run, a script that only
-opens it, Altium read by Win32, a probe and a script on the board): failed, `run-time
-error`, ") expected at Line:2, Char:56. Continue execution?", `where` "sandbox template",
-line 2. After: 1/1; offline 1009/1009 (`test_sandbox` one new case, the template case moved
-to a code line). Decided 2026-12-06 by the run, not the owner: a position at no code of the
-run file is the query compiler's and `error` says so, a position on a code line of the
-template stays "sandbox template", because only a query's position can fall where no Pascal
-is, and "run-time error" with the script's diagnosis sent the caller to their script. Fixed
-in `3930e82`, released in `build-20261206-133918`.
-
-Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build),
-point 2: (f) held, done: on a copy of an example board given a hole-size rule whose saved
-scope was made `(HoleSize > <n>mm)` in the file, a script that only opened it gave `error`
-"query compiler error", `altium_message` ") expected at Line:2, Char:56. Continue
-execution?", `location.where` "Altium's query compiler, on a rule scope of the board, not
-this script", recovered at the first attempt. On two copies of a small 2-layer board given
-the same kind of scope the open raised no box at all (Altium did not compile that scope at
-load there; a script read the bad scope on the board). `dialogs_dismissed` read 0 while the
-box was answered: A137. `run_drc` meeting the same box: A138. (a) to (e) stay Open.
-
-Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus), for (a)
-to (d): a message with choices is left open until it is answered, as for the other tools, and
-the call names it; a call made meanwhile is refused; `answer_altium_message` gives the script's
-result. Known cost: a script that got through because its message was closed by itself now
-stops there. Not taken: closed by itself and reported as failed. (e): a probe first, whether an
-Altium that answers, with no dialog and a step log that stands still for 10 s, tells a dead
-script from a running one; if not, (e) stays Open.
-
-(a) to (d) DONE 2026-12-26 (Run 2026-12-26, messages and focus); (e) stays Open. Cause: the
-tool had a watch of its own, older than A24's: any dialog up 6 s after the launch got
-`WM_CLOSE`, whatever its buttons; no message was looked for before the launch, nor at the
-timeout, which went straight to the debugger's Stop and its probes; and the run ended with the
-call, so nothing could read its result after. Fix: the part of the tool after the launch is
-now a run kept apart from the call (`_ScriptRun` in `main.py`). (a) A message with choices up
-for the watch's grace ends the call, left open, named with its picture and buttons, `success`
-false, "The script waits on it". (b) An open message before the launch is met by
-`not_run_behind_messages` (A33): choices, refused; a lone OK, closed, and the call asked for
-again. (c) At the timeout an open message is named, and nothing is stopped. (d) The bridge
-keeps the run as the call that waits: `answer_altium_message` gives as `reply` what
-`run_altium_script` would have given (its result, its script error, or Altium's error box
-answered and recovered from), names the next message, or reads the result later when the
-message was answered in Altium; the next script or bridge command drops it. A lone OK, a script
-error box, a compile error and the query compiler's box are answered as before, also after the
-answer. Descriptions: `run_altium_script` 40 characters longer, `answer_altium_message` 37.
-
-Seen on the way: the loop guard's time ran on while the script waited, so a loop after a
-message answered late was cut short ("answer 7 loops 0" for 3). The tool now leaves a file
-when it leaves a message open, on which `SandboxTick` starts its time again, once per message.
-
-Tests before (`test_live_script_message`, new; Altium read by Win32): with Yes and No, "the
-message was closed; the call took 7 s", `success` true, "answer 2"; with `timeout_seconds=4`,
-closed after 59 s, "no result after 4 s", four recoveries; a run behind a message already open
-launched, and after 60 s "Altium never started the script", the message closed. After: 12/12
-there; `test_live_windows` 11/11, `test_live_script_wedge` 1/1, the query compiler's test and
-the late reply of `run_drc` 1/1 each; offline 1158/1158 (12 new).
-
-Decided 2026-12-26 by the run, not the owner:
-- a message with a lone OK still open at the timeout is left open and named too, the run kept,
-  because it is why there is no result, and closing it then would let the script go on with
-  nobody reading it. Not when the script never started: the box is then Altium's refusal;
-- the open messages are looked for after the leftover script error box is handled, because that
-  box has choices and would be refused, not recovered from;
-- the loop guard's time starts again after a message, because the wait for an answer is not a
-  loop's, and a loop cut short gives a wrong result and saves nothing;
-- the waiting script is not said to change the design: the server cannot tell.
-
-Fixed in the commit that writes this.
 
 ### A31 - A22's guard misses a call that starts with no window in front - OPEN 2026-11-14
 
@@ -2829,3 +2696,170 @@ not start the command (not executed) ...`. After: 2/2, no box left, the second c
 board's summary; `MessageTest` 3/3, `AnswerTest` 4/4, `ForegroundTest` 2/2, `ResidentTest` 4/4;
 six new tests in `test_altium_messages.py`; the offline tests 1146 in 61 modules, none failed.
 Fixed in the commit that moves it here.
+
+### A32 - `run_altium_script` answers Altium's messages its own way - BUILT 2026-12-26, proof: the scenario test of its build
+
+A24's rule (a message
+with choices is left open and named, a call made while one is open is not run) does not
+reach `run_altium_script`: (a) a script's own `MessageDlg` with Yes and No is closed after
+6 s with `WM_CLOSE`, the script gets 2 (Cancel, not one of its buttons), and the call
+reports `success` true, only `dialogs_dismissed` 1 and a picture saying so; (b) a call
+made while such a message is open is launched anyway and closes it the same way, the
+earlier script running on with that answer, while the call itself reports "Altium never
+started the script: a script of ours was stuck and has been stopped", `recovered` true.
+Also (c), with a timeout shorter than a message's wait it returned after about 55 s "The
+debugger has been stopped, so it is no longer running", `executor_wedged` true, the message
+not named, while the script still waited on it and ran to its end once it was closed. Local:
+`run_altium_script` follows A24's watch and refusal (and A29's tool), and says a script
+waits on a message when it does. (2026-11-14, sixth entry, 5 and 6.) For the next run.
+Met again, unchanged, in the scenario test of `build-20261115-114630` (2026-11-15, first
+entry, 4): (c) as above, about 55 s, six busy boxes raised by its probes, the message left
+open. Also (d) (same entry, 6): `answer_altium_message` on the message such a script left
+open gave `outcome` "no_command_waiting", its note guessing a script of the user's own; it
+was this server's, its call already ended with "no result", and the script's own answer
+is read by no one. The note could say so when the window is a `run_altium_script`'s.
+
+(e) 2026-11-30 (findings 2026-11-30, "two fabrication panels", point 1), build
+`0.7.0-20261115-172812`: a script stopped by Altium's "Access violation ... in module
+'ScriptingSystem.DLL'" dialog (A100 (i)), twice; the tool answered the dialog within seconds
+but returned only at its 120 s timeout ("no result after 120 s"), the step log naming the
+last `SandboxLog`. Not reported as success.
+
+(f) A dialog of Altium's query compiler reported as the script's error: findings 2026-12-01 ("a mistaken
+ECO undone", point 2; "a rule's scope tested", point 1, which corrects the first), build `0.7.0-20261115-172812`. A
+script that only opened a board gave `run-time error` ") expected at Line:2, Char:86. Continue
+execution?", location "sandbox template", line 2, an undo group closed: the dialog was the
+query compiler on a rule scope holding `(HoleSize > 2mm)`, compiled when the board loads. The
+first session took it for a doubled quote in its own script. With the scope in mil the board
+opened without it. Not reported as success, but pointing at the sandbox. Proposed by the
+entry: the result names a query-compiler dialog (its text holds no line of the caller's) as
+such. Decided 2026-12-05 in the plan, not the owner (Run 2026-12-01, group 8), as proposed.
+
+Checked 2026-12-05 after the update (R1), code: not met. Upstream's `run_altium_script`,
+merged, still answers every Altium dialog after 6 s, (a) to (e) as above; it now saves each as
+a picture first (`dialog_snapshots`), which names it to a caller who opens the picture. (f):
+a query-compiler box is a `#32770` holding "Continue execution?", so it is taken as the
+script's error, and a line outside the script is given as "sandbox template"
+(`map_error_line`), as the entry found.
+
+Met again 2026-12-05 (findings 2026-12-05, point 7), the scenario test of build
+`0.8.0-20261205-114339`, (c): a Yes/No `MessageDlg` with `timeout_seconds=4` took about 58 s,
+"The debugger has been stopped, so it is no longer running", `executor_wedged` true,
+`recovered` false, the message still open. Workaround that held: `get_altium_windows` listed
+"Confirm" (`#32770`, modal), `dismiss_dialog("Confirm")` closed it, the resident lived on and
+the next script ran (A112's planned recovery, by hand).
+
+(f) DONE 2026-12-06, held in the scenario test (its Held line below; BUILT 2026-12-06, Run
+2026-12-01, group 8); (a) to (e) stay Open. Cause: the query compiler's error box is the same `#32770` "... Continue execution?"
+a script error raises, so the watch takes it as the script's, and `map_error_line` gives its
+"Line:N, Char:C", which count in the query, as a place in the run file: line 2 is the
+template's `//` line, so "sandbox template", with the diagnosis that the statement there
+failed. Seen on AD25, against the entry: `(HoleSize > <n>mil)` raised the same box, and a
+number with no unit compiled; a rule added by script with such a scope raised the box at the
+add already (A113 found the add silent for an unknown keyword, not for this syntax error).
+Fix: `map_error_line` names a position at no code of the run file (a blank or comment line,
+past the line's end, or past the file) `where` "Altium's query compiler, on a rule scope of
+the board, not this script", with no line; `run_altium_script` then reports `error` "query
+compiler error", Altium's text in `altium_message`, and a diagnosis to fix the scope, not
+the script, the board perhaps open. No tool description changed. Test before
+(`test_live_query_compiler_dialog`, new: a copy of an example board given a rule whose saved
+scope is made `(HoleSize > <n>mm)` in the file, a fresh `<n>` each run, a script that only
+opens it, Altium read by Win32, a probe and a script on the board): failed, `run-time
+error`, ") expected at Line:2, Char:56. Continue execution?", `where` "sandbox template",
+line 2. After: 1/1; offline 1009/1009 (`test_sandbox` one new case, the template case moved
+to a code line). Decided 2026-12-06 by the run, not the owner: a position at no code of the
+run file is the query compiler's and `error` says so, a position on a code line of the
+template stays "sandbox template", because only a query's position can fall where no Pascal
+is, and "run-time error" with the script's diagnosis sent the caller to their script. Fixed
+in `3930e82`, released in `build-20261206-133918`.
+
+Held 2026-12-06: build 0.8.0-20261206-133918, findings 2026-12-06 (the entry of that build),
+point 2: (f) held, done: on a copy of an example board given a hole-size rule whose saved
+scope was made `(HoleSize > <n>mm)` in the file, a script that only opened it gave `error`
+"query compiler error", `altium_message` ") expected at Line:2, Char:56. Continue
+execution?", `location.where` "Altium's query compiler, on a rule scope of the board, not
+this script", recovered at the first attempt. On two copies of a small 2-layer board given
+the same kind of scope the open raised no box at all (Altium did not compile that scope at
+load there; a script read the bad scope on the board). `dialogs_dismissed` read 0 while the
+box was answered: A137. `run_drc` meeting the same box: A138. (a) to (e) stay Open.
+
+Decided 2026-12-26 by the owner (the opening answer of the run on messages and focus), for (a)
+to (d): a message with choices is left open until it is answered, as for the other tools, and
+the call names it; a call made meanwhile is refused; `answer_altium_message` gives the script's
+result. Known cost: a script that got through because its message was closed by itself now
+stops there. Not taken: closed by itself and reported as failed. (e): a probe first, whether an
+Altium that answers, with no dialog and a step log that stands still for 10 s, tells a dead
+script from a running one; if not, (e) stays Open.
+
+(a) to (d) DONE 2026-12-26 (Run 2026-12-26, messages and focus). Cause: the
+tool had a watch of its own, older than A24's: any dialog up 6 s after the launch got
+`WM_CLOSE`, whatever its buttons; no message was looked for before the launch, nor at the
+timeout, which went straight to the debugger's Stop and its probes; and the run ended with the
+call, so nothing could read its result after. Fix: the part of the tool after the launch is
+now a run kept apart from the call (`_ScriptRun` in `main.py`). (a) A message with choices up
+for the watch's grace ends the call, left open, named with its picture and buttons, `success`
+false, "The script waits on it". (b) An open message before the launch is met by
+`not_run_behind_messages` (A33): choices, refused; a lone OK, closed, and the call asked for
+again. (c) At the timeout an open message is named, and nothing is stopped. (d) The bridge
+keeps the run as the call that waits: `answer_altium_message` gives as `reply` what
+`run_altium_script` would have given (its result, its script error, or Altium's error box
+answered and recovered from), names the next message, or reads the result later when the
+message was answered in Altium; the next script or bridge command drops it. A lone OK, a script
+error box, a compile error and the query compiler's box are answered as before, also after the
+answer. Descriptions: `run_altium_script` 40 characters longer, `answer_altium_message` 37.
+
+Seen on the way: the loop guard's time ran on while the script waited, so a loop after a
+message answered late was cut short ("answer 7 loops 0" for 3). The tool now leaves a file
+when it leaves a message open, on which `SandboxTick` starts its time again, once per message.
+
+Tests before (`test_live_script_message`, new; Altium read by Win32): with Yes and No, "the
+message was closed; the call took 7 s", `success` true, "answer 2"; with `timeout_seconds=4`,
+closed after 59 s, "no result after 4 s", four recoveries; a run behind a message already open
+launched, and after 60 s "Altium never started the script", the message closed. After: 12/12
+there; `test_live_windows` 11/11, `test_live_script_wedge` 1/1, the query compiler's test and
+the late reply of `run_drc` 1/1 each; offline 1158/1158 (12 new).
+
+Decided 2026-12-26 by the run, not the owner:
+- a message with a lone OK still open at the timeout is left open and named too, the run kept,
+  because it is why there is no result, and closing it then would let the script go on with
+  nobody reading it. Not when the script never started: the box is then Altium's refusal;
+- the open messages are looked for after the leftover script error box is handled, because that
+  box has choices and would be refused, not recovered from;
+- the loop guard's time starts again after a message, because the wait for an answer is not a
+  loop's, and a loop cut short gives a wrong result and saves nothing;
+- the waiting script is not said to change the design: the server cannot tell.
+
+(a) to (d) fixed in `7d2c9c3`.
+
+(e) DONE 2026-12-26 (Run 2026-12-26, messages and focus), probed first. What stops the
+script is not the mode (A100 (i)) but the value, `Pad.SolderMaskExpansion := ...` on a pad
+not yet added. The box is a `TMessageForm` "Error" with
+a lone OK, its text only in the picture; the watch closed it after 6 s, and from then to the
+timeout, every second, Altium answered, showed no dialog, and the step log stood still: 43.7 s
+with `timeout_seconds=40`, "no result after 40 s", recovered at the first attempt.
+
+The same signals on scripts that lived on after a box: a `for` loop, a `Sleep`, and 16 s loops of
+PCB:Zoom, of a polygon's `Rebuild` and of opening and closing a board all read as not answering
+5 s after the box and until their end, so the rule does not end them. A loop with
+`Application.ProcessMessages` read exactly as the dead script for 20 s and then gave its result:
+the three signals alone do not tell it. No sign from outside did either: a new script starts at
+once in both (nested in the live one), and a script's own `ShowError` raises the same box.
+
+Decided 2026-12-26 by the run, not the owner: the rule is kept, and not used on a script whose
+text holds `ProcessMessages` (it goes to its timeout as before), nor while a modal dialog of any
+class is up (a script that waits on PCB:Zoom's own box looks dead otherwise), because those are
+the cases found where a running script leaves Altium free. Not probed: a long Altium command that
+answers messages itself for 10 s after a box; it would be stopped as a dead script.
+
+Fix: `_ScriptRun.wait` ends the run as dead after 10 s of that (`DEAD_AFTER`, `_altium_is_free`),
+also after `answer_altium_message`; the result is `error` "script stopped", with the last step,
+Altium recovered and the undo groups left open closed, as for a script error (the undo
+groups by the same code, not tried with one open). With Altium's main window minimised the call
+still goes to its timeout, by the code. No description changed.
+
+Test before (`DeadScriptTest` in `test_live_script_message`, new: the violation on a copy of an
+example board, `timeout_seconds=60`): "the call took 64 s", "no result after 60 s". After: 3/3,
+that call 20 s; a `for` loop and a loop with `ProcessMessages` after a box both gave their result,
+and a script waiting on PCB:Zoom's own box was not taken as dead (it was, with the modal dialog
+check left out). The module's other classes 12/12, `test_live_script_wedge` 1/1; offline 1161/1161
+(3 new). Fixed in the commit that moves it here.

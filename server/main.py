@@ -2319,6 +2319,9 @@ class _ScriptRun:
 
     # Seconds a dialog with nothing to choose stays up before it is closed
     CLOSE_AFTER = 6
+    # Seconds a script may log nothing after its box was answered, Altium
+    # standing free of it, before it is taken as dead (A32 (e))
+    DEAD_AFTER = 10
 
     def __init__(self, sb: sandbox.Sandbox, files: sandbox.RunFiles, built: sandbox.BuiltScript,
                  report: dict, snap_dir: Optional[Path], guard_seconds: int, timeout: float):
@@ -2329,11 +2332,16 @@ class _ScriptRun:
         self.dismissed: Dict[int, sandbox.Dialog] = {}
         self.snapshots: Dict[int, Optional[str]] = {}
         self.error_dialog: Optional[sandbox.Dialog] = None
+        self.answered = False   # a box that held the script was closed or left to be answered
+        self.died = False
+        # Altium answers while such a script runs, as it does once one is dead
+        self.pumps = "processmessages" in built.text.lower()
 
     @property
     def over(self) -> bool:
-        """The script gave its result, or Altium's error box stopped it."""
-        return self.error_dialog is not None or self.files.result.exists()
+        """The script gave its result, or Altium's error box or an access
+        violation stopped it."""
+        return self.error_dialog is not None or self.died or self.files.result.exists()
 
     def ended(self, waited_on: Optional[int]) -> bool:
         """Whether the run, left waiting on the message waited_on, is over
@@ -2371,21 +2379,27 @@ class _ScriptRun:
         A message with choices is left once it was up for the watch's grace;
         the other dialogs are closed. At the timeout any message still open
         is the reason there is no result, one with a lone OK too, unless the
-        script never started: then it is Altium's refusal of the launch."""
+        script never started: then it is Altium's refusal of the launch.
+
+        An access violation in Altium stops the script with a lone OK box and
+        no result (A32 (e)). A running script holds Altium's window thread,
+        so once a box was answered, DEAD_AFTER seconds of a free Altium and a
+        still step log mean it is dead."""
         start = last = time.monotonic()
-        step = None
+        step = free = None
         watch = altium_messages.Watch()
         while (not self.over and time.monotonic() - last < timeout
                and time.monotonic() - start < max(RESPONSE_TIMEOUT_MAX, timeout)):
             await asyncio.sleep(0.5)
             now = time.monotonic()
-            if progress:
-                try:
-                    mark = self.files.log.stat().st_mtime
-                except OSError:
-                    mark = None
-                if mark != step:
-                    step, last = mark, now
+            try:
+                mark = self.files.log.stat().st_mtime
+            except OSError:
+                mark = None
+            if mark != step:
+                step, free = mark, None
+                if progress:
+                    last = now
             dialogs = sandbox.altium_dialogs()
             for d in dialogs:
                 # A syntax error stops the script before 'sandbox start' is
@@ -2406,6 +2420,14 @@ class _ScriptRun:
                     self._snapshot(d)
                     sandbox.answer_dialog(d)
                     self.dismissed[d.hwnd] = d
+                    self.answered = True
+            if (not self.answered or self.pumps or step is None or dialogs or choices
+                    or not await asyncio.to_thread(_altium_is_free)):
+                free = None
+            elif free is None:
+                free = now
+            elif now - free >= self.DEAD_AFTER:
+                self.died = not self.files.result.exists()
         if self.over:
             return None
         still = self._messages()
@@ -2416,6 +2438,7 @@ class _ScriptRun:
         logger.warning(f"Leaving an Altium message a script waits on open: {m.describe()}")
         m.picture = await asyncio.to_thread(_message_picture, m)
         self.files.hold()
+        self.answered = True    # by the time wait goes on
         return m
 
     def left_open(self, m: altium_messages.Message) -> dict:
@@ -2501,7 +2524,7 @@ class _ScriptRun:
                     "steps": steps, "executor_wedged": False, **report}
             return {"success": True, "result": result_text, "steps": steps, **report}
 
-        if error_dialog is not None:
+        if error_dialog is not None or self.died:
             # The dialog came from our run, so the stuck script is ours
             _mark_script_stuck("run_altium_script")
             recovery = await asyncio.to_thread(_recover_wedged, sb)
@@ -2515,6 +2538,20 @@ class _ScriptRun:
                 closed = await asyncio.to_thread(sb.close_leftover_undo, files)
                 if closed:
                     report["undo_groups_closed"] = closed
+            if self.died:
+                return {
+                    "success": False,
+                    "error": "script stopped",
+                    "altium_message": "The text of the last box Altium showed cannot be read from outside "
+                                      "Altium: open its picture.",
+                    "last_step_reached": steps[-1] if steps else None,
+                    "diagnosis": f"The script ended with no result: once its last box was answered, Altium "
+                                 f"stood free for {self.DEAD_AFTER} s with no step logged. The statement after "
+                                 "'last_step_reached' most likely failed inside Altium (an access violation, "
+                                 "for one); nothing after it ran.",
+                    "steps": steps,
+                    "executor_wedged": not recovery["recovered"],
+                    "recovery": recovery, **report}
             started = bool(steps)
             location = sandbox.map_error_line(built, error_dialog.text)
             query = (location or {}).get("where") == sandbox.QUERY_COMPILER
@@ -8084,6 +8121,27 @@ def _wedge_view() -> Optional[dict]:
         return None
 
 
+def _modal_dialog() -> Optional[dict]:
+    """The modal dialog of Altium's a script waits on (A112), or None."""
+    hwnd, _ = _altium_main_window()
+    if not hwnd:
+        return None
+    pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+    return screenshot_target.blocking_dialog(_altium_window_list(hwnd, pid), _is_resident_form)
+
+
+def _altium_is_free() -> bool:
+    """Altium answers window messages and no modal dialog holds it, so no
+    script is running in it, unless one has it answer them (ProcessMessages).
+    False when its windows cannot be read."""
+    try:
+        return (not sandbox.altium_hung()
+                and _run_dpi_aware(lambda: _altium_main_window()[0] is not None and _modal_dialog() is None))
+    except Exception as e:
+        logger.warning(f"could not read Altium's windows: {e}")
+        return False
+
+
 def _recover_wedged(sb) -> dict:
     """sb.recover(); when that fails, close the modal dialog of Altium's the
     script waits on, as dismiss_dialog does, once, and try once more (A112).
@@ -8094,11 +8152,7 @@ def _recover_wedged(sb) -> dict:
         return recovery
 
     def close_one():
-        hwnd, _ = _altium_main_window()
-        if not hwnd:
-            return None
-        pid = win32process.GetWindowThreadProcessId(hwnd)[1]
-        target = screenshot_target.blocking_dialog(_altium_window_list(hwnd, pid), _is_resident_form)
+        target = _modal_dialog()
         if target is None:
             return None
         return {"class": target["class"], "title": target["title"], "closed": _close_dialog(target["hwnd"])}

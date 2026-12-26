@@ -13,6 +13,10 @@ With Altium Designer open, from server/:
 Altium is read through Win32 and a probe run, never from the tool's own
 result. The second class opens a copy of an Altium example board (skipped when
 it is not there) whose saved rule scope does not compile, closed unsaved.
+
+The last class stops a script by an access violation in Altium's scripting
+system (a mask expansion set on a pad not yet on a board), which leaves Altium
+usable but costs it about 80 MB each time, so it does so once a test.
 """
 import asyncio
 import json
@@ -22,7 +26,9 @@ import time
 import unittest
 from pathlib import Path
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, tool
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, open_board,
+                               tool)
+from tests.test_live_drc import WIFI
 from tests.test_live_query_compiler_dialog import BOARD, bad_scope_board, cancel_compiler_boxes
 from tests.test_live_windows import message_windows
 
@@ -270,6 +276,70 @@ class ErrorBoxAfterAnswerTest(_ScriptMessageCase):
         self.assertIn(") expected", reply["altium_message"], said)
         self.assertTrue(reply["recovery"]["recovered"], said)
         self.check_free()
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class DeadScriptTest(_ScriptMessageCase):
+    """A script an access violation in Altium stopped (A32 (e)): its box, a
+    lone OK, is closed, and no result ever comes. The call ends within
+    seconds of it, and never ends a script that lives on after its box."""
+
+    # The pad is made and never added to the board
+    CRASH = ("var\n    P : IPCB_Pad;\nbegin\n"
+             "P := PCBServer.PCBObjectFactory(ePadObject, eNoDimension, eCreate_Default);\n"
+             "P.X := MilsToCoord(1000); P.Y := MilsToCoord(1000);\n"
+             "P.TopXSize := MilsToCoord(40); P.TopYSize := MilsToCoord(40);\n"
+             "P.HoleSize := 0; P.Layer := eTopLayer;\n"
+             "SandboxLog('before the violation');\n"
+             "P.SolderMaskExpansion := MilsToCoord(20);\n"
+             "SandboxLog('after the violation');\nResultText := 'not reached';\nend;")
+    BOX = "SandboxLog('before');\nShowMessage('altium-mcp A32 (e) live test');\nSandboxLog('after');\n"
+
+    @classmethod
+    def setUpClass(cls):
+        if not WIFI.is_file():
+            raise unittest.SkipTest(f"{WIFI} not found")
+        super().setUpClass()
+        cls.dir = Path(tempfile.mkdtemp(prefix="a32e_"))
+        cls.addClassCleanup(shutil.rmtree, cls.dir, ignore_errors=True)
+        cls.addClassCleanup(close_all_under, cls.dir.name)
+        board = cls.dir / "a32e_board.PcbDoc"
+        shutil.copy2(WIFI, board)
+        open_board(str(board))
+
+    def check_dead(self, out):
+        dump = json.dumps(out, indent=1)
+        self.assertEqual((out["success"], out["error"], out["last_step_reached"]),
+                         (False, "script stopped", "before the violation"), dump)
+        self.assertTrue(out["recovery"]["recovered"], dump)
+        self.assertFalse(out["executor_wedged"], dump)
+
+    def test_the_call_ends_soon_after_the_box(self):
+        out, took = self.run_script(self.CRASH, 60)
+        self.assertLess(took, 35, f"the call took {took:.0f} s: {json.dumps(out, indent=1)}")
+        self.check_dead(out)
+        self.assertEqual((out["dialogs_dismissed"], len(out["dialog_snapshots"])), (1, 1), out)
+        self.check_free()
+
+    def test_a_script_that_lives_on_after_its_box_is_not_ended(self):
+        # Each holds or pumps Altium for more than DEAD_AFTER, no step logged
+        for what, body in (("a for loop", "for I1 := 1 to 45000000 do I2 := I1 mod 7;\n"),
+                           ("pumping", "for I1 := 1 to 160 do begin Application.ProcessMessages; Sleep(100); end;\n")):
+            with self.subTest(what):
+                start = time.monotonic()
+                out, _ = self.run_script(self.BOX + body + "ResultText := 'lived on';")
+                self.assertEqual((out["success"], out.get("result"), out["dialogs_dismissed"]),
+                                 (True, "lived on", 1), out)
+                self.assertGreater(time.monotonic() - start, 6 + main._ScriptRun.DEAD_AFTER, "too short to tell")
+
+    def test_a_dialog_of_altiums_the_script_waits_on_is_not_a_dead_script(self):
+        # PCB:Zoom's own box, of a class the watch does not close: the run
+        # goes to its timeout, where the box is closed (A112)
+        out, took = self.run_script(self.BOX + "ResetParameters;\nRunProcess('PCB:Zoom');\n"
+                                    "ResultText := 'zoomed';", 25)
+        self.assertNotEqual(out.get("error"), "script stopped", out)
+        self.assertEqual(out["last_step_reached"], "after", out)
+        self.assertGreater(took, 25, out)
 
 
 if __name__ == "__main__":

@@ -616,8 +616,9 @@ class _FakeAltium:
     once the one before is gone, and after the last the script's result is
     written (or not, with result=None)."""
 
-    def __init__(self, *boxes, result="done", steps="sandbox start\nbefore"):
+    def __init__(self, *boxes, result="done", steps="sandbox start\nbefore", free=True):
         self.boxes, self.result, self.steps = list(boxes), result, steps
+        self.free = free  # answers its windows' messages, with no modal dialog up
         self.files, self.launched, self.answers = None, 0, []
 
     def launch(self, _sandbox, files):
@@ -652,6 +653,9 @@ class _FakeAltium:
 
     def is_window(self, hwnd):
         return any(m.hwnd == hwnd for m in self.up())
+
+    def is_free(self):
+        return self.free
 
 
 class ScriptMessageTest(unittest.TestCase):
@@ -696,6 +700,8 @@ class ScriptMessageTest(unittest.TestCase):
                 patch(main, "_recover_wedged", recover), \
                 patch(main, "_message_picture", lambda m: f"{m.hwnd}.png"), \
                 patch(main._ScriptRun, "CLOSE_AFTER", 0), \
+                patch(main._ScriptRun, "DEAD_AFTER", 1, create=True), \
+                patch(main, "_altium_is_free", altium.is_free, create=True), \
                 patch(main.altium_messages, "find", altium.find), \
                 patch(main.altium_messages, "press", altium.press), \
                 patch(main.altium_messages, "_is_window", altium.is_window), \
@@ -706,8 +712,8 @@ class ScriptMessageTest(unittest.TestCase):
                 patch(sandbox.Sandbox, "launch", lambda sb, files: altium.launch(sb, files)):
             return json.loads(asyncio.run(coro()))
 
-    def run_script(self, altium, timeout=30):
-        return self.call(altium, lambda: self.main.run_altium_script(None, "I1 := 1;", timeout, snapshot=[]))
+    def run_script(self, altium, timeout=30, script="I1 := 1;"):
+        return self.call(altium, lambda: self.main.run_altium_script(None, script, timeout, snapshot=[]))
 
     def answer(self, altium, button="", wait=5):
         return self.call(altium, lambda: self.main.answer_altium_message(None, button, "", wait))
@@ -781,7 +787,7 @@ class ScriptMessageTest(unittest.TestCase):
                 self.assertEqual(len(altium.answers), 2)
 
     def test_no_result_yet_is_read_later(self):
-        altium = _FakeAltium(self.box(1), result=None)
+        altium = _FakeAltium(self.box(1), result=None, free=False)  # still running
         self.run_script(altium)
         said = self.answer(altium, "Yes", 1)
         self.assertEqual(said["outcome"], "no_reply_yet", said)
@@ -795,6 +801,40 @@ class ScriptMessageTest(unittest.TestCase):
         altium.gone("by hand")
         self.assertTrue(self.run_script(_FakeAltium())["success"])
         self.assertNotIn("reply", self.answer(altium))
+
+    CRASH = ("Error", ["OK"], "TMessageForm")
+
+    def test_a_script_dead_after_its_box_ends_the_call(self):
+        # A32 (e): an access violation's box, closed, and then nothing
+        altium = _FakeAltium(self.box(1, *self.CRASH), result=None)
+        start = time.monotonic()
+        out = self.run_script(altium, 8)
+        self.assertLess(time.monotonic() - start, 6, out)
+        self.assertEqual((out["success"], out["error"], out["last_step_reached"]),
+                         (False, "script stopped", "before"), out)
+        self.assertIn("picture", out["altium_message"])
+        self.assertEqual(out["dialog_snapshots"], ["1.png"], out)
+        self.assertEqual((out["dialogs_dismissed"], out["executor_wedged"], self.recovered), (1, False, [1]), out)
+
+    def test_a_script_dead_after_an_answer_is_told_by_the_answer(self):
+        altium = _FakeAltium(self.box(1), result=None)
+        self.run_script(altium)
+        said = self.answer(altium, "Yes", 8)
+        self.assertEqual((said["outcome"], (said.get("reply") or {}).get("error")),
+                         ("replied", "script stopped"), said)
+        self.assertEqual(self.recovered, [1])
+
+    def test_a_script_that_may_be_running_is_not_taken_as_dead(self):
+        # Altium held by it or by a dialog; no box closed; and a script that
+        # has Altium answer its messages, which looks as a dead one does
+        for why, boxes, free, script in (
+                ("held", [self.box(1, *self.CRASH)], False, "I1 := 1;"),
+                ("no box", [], True, "I1 := 1;"),
+                ("pumps", [self.box(1, *self.CRASH)], True,
+                 "for I1 := 1 to 9 do application.processmessages;")):
+            with self.subTest(why):
+                out = self.run_script(_FakeAltium(*boxes, result=None, free=free), 3, script)
+                self.assertEqual(out["error"], "no result after 3 s", out)
 
     def test_met_before_the_script_started_is_said(self):
         out = self.run_script(_FakeAltium(self.box(1), steps=""))

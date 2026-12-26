@@ -17,7 +17,8 @@ Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
 result lost to a command that never ran), and A170, new (`build_schematic` leaves a `.SchLib` it
-opened marked modified), all three taken into the run; point 10's lesson on the front document
+opened marked modified), all three taken into the run and closed the same day
+(`build-20261226-234745`); point 10's lesson on the front document
 into the usage prose below.
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
@@ -167,9 +168,10 @@ tests found, three releases; its section, its report the last step's lines, move
 it left: A164 for the next run, since held and closed, and the parts of A95, A105, A107 and A143 still open. A159 closed
 after it, on the owner's word: no measuring across layers.
 
-The second run of 2026-12-26 is planned (its section below, before the open items): A164, A33,
-A32, A106, A81 and A61, results that mislead and an Altium that hangs or does not answer; fixes
-to the tools there are, no new tool. Phase 2 is `backlog:run`'s.
+The second run of 2026-12-26, on messages and focus, is done (2026-12-26): A164, A33, A32, A106,
+A81 and A61, and the three its scenario test found (A168 to A170), two releases; its section, its
+report the last step's lines, moved to `closed_items.md`. What it left: A171, new, and a line in
+A31.
 
 The run of 2026-12-25 is done (2026-12-26): seven items and the four its scenario test found, two
 releases; its section, its report the last step's lines, moved to `closed_items.md`. What it left:
@@ -250,203 +252,6 @@ A10 to A16 come from a review of the tools against a whole design flow (schemati
 missing library parts, ERC; a board with its rules and layer stack; placement; routing,
 DRC; fabrication outputs for an assembly service), not from a session's entry: what the
 flow needs that no tool does (2026-11-12). They are features, not faults.
-
-## Run 2026-12-26, messages and focus
-
-Six items in one group: results that mislead, and an Altium that hangs or does not answer
-(A164, A33, A32 (a) to (e), A106, A81, A61). Phase 2 unattended after the opening answer,
-across as many sessions as it needs, from the first step not ticked below. `upstream/main` has
-no commit `ad25` lacks (fetched 2026-12-26), so no update is in it. Not the run of the same date
-in `closed_items.md`, which is done.
-
-### How it runs
-
-- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
-  run's: the option that keeps the server's checks honest and its results true, the smaller
-  change when two are equal, written into its item as "Decided <date> by the run, not the
-  owner: ..., because ..." and listed in the report.
-- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The
-  listing is measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from
-  `server/` in the venv).
-- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that
-  finds no way, stays Open with what was tried written into it, its partial code in a stash
-  named for it (`git stash push -m "run messages-and-focus <code>" -- <files>`), and the run
-  goes on. A permission prompt or a dialog nobody answers is the one thing it cannot pass: it
-  writes where it stood below and stops, the steps that need no Altium going on first.
-- **One subagent per checklist line**, the main session thin; serial, one at a time in the
-  main tree on `ad25`, never beside a live test or a scenario test. Models: Sonnet for A164
-  and for A106 with A81; the default model for the rest and for the check's sort. The tests
-  and the release are the main session's own.
-- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
-  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-26.md`, read with this run's
-  section and the new session's scratchpad in place of the old ones it names. A figure here
-  that disagrees with the code or Altium: the code and Altium win, and it says so.
-- **Altium's restart** is the main session's (`restart_altium.ps1` in the same folder, which
-  hashes the projects' files before and compares them after): when it hangs, when X2 is over
-  2.5 GB, or when the host is under about 450 MB free. Before it, `modflag.py` there lists the
-  modified documents: one that no test made is the owner's, and there is no restart then. The
-  save dialog is answered Save None only when all it lists are the tests' documents.
-- **The group**: the offline tests in full (`.github/workflows/tests.yml`), then the live
-  modules, one class per call in the foreground: `test_live_drc`, `test_live_windows`,
-  `test_live_script_wedge`, `test_live_query_compiler_dialog`, `test_live_resident`,
-  `test_live_build_focus`, `test_live_edit_nothing_applied`, `test_live_open_schlib`,
-  `test_live_schematic_data_message`, and the new ones; the release by `CLAUDE.md`, *Release
-  and run*, steps 1 to 5, registered in every project that registers it; then the check. At
-  most two rounds of these.
-- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
-  the release. No pull request in this run.
-
-### The check
-
-As in the runs of 2026-12-25 and 2026-12-26 (`closed_items.md`, *The check*): a headless
-session in the test project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free,
-Altium is restarted first, as above; still under it, the check starts anyway, written on its
-line. Altium is started from `C:\Program Files\Altium\AD25\X2.EXE` and left to finish loading.
-The launcher is `%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after
-`check_20261226-185127.ps1` there (its flags, its `-Resume`, its `EXIT <code>` line) with a new
-session id, started detached by `Start-Process`, for which a permission rule stands. The last
-check took 11 minutes.
-
-**The sentence**: `Uji skenario release <v>-<stamp> (A164, A33, A32, A106, A81, A61), menurut
-reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
-get_project_info, get_board_summary). A164: run_drc dengan rules yang menyebut jenis rule yang
-aktif tapi tidak dicek batch DRC board itu (hole size di salinan board contoh yang file-nya
-tidak mencantumkan jenis itu), lalu jenis yang dicek dan bersih, lalu tanpa rules. A33: pesan
-OK saja sudah terbuka (dari skrip) sebelum get_board_summary; apa yang disebut, apakah kotaknya
-hilang, dan apakah call kedua jalan. A32: run_altium_script dengan MessageDlg Yes/No: (a) apakah
-pesannya dibiarkan terbuka dan disebut, (b) call lain selama pesan itu terbuka, (c)
-timeout_seconds pendek, (d) answer_altium_message lalu hasil skripnya; juga ShowMessage OK saja,
-dan (e) skrip yang mati karena access violation, berapa lama call-nya. A106: get_server_status
-waktu Altium sibuk dan waktu bebas. A81: list_open_documents, dan teks penolakan batas memori
-kalau tercapai (jangan sengaja menghabiskan memori). A61: edit_schematic place_component dari
-.SchLib yang sudah terbuka dan yang belum, move_component, build_schematic waktu dokumen project
-lain di depan, dan get_schematic_data dengan satu sheet tertutup; dokumen yang di depan, seleksi,
-dan daftar dokumen terbuka sebelum dan sesudah.` followed by the closing part of
-`check_20261226-185127.ps1`'s sentence, from `Mesin ini dua monitor` to its end.
-
-What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held`
-line, an item with parts left staying Open with the line; **a fix not holding**, back under
-`## Open`, fixed and checked again while a round is left; **a new point, small and in these
-files**, a new item, its own test its proof; **a new point needing the owner**, a new Open item
-for the owner.
-
-### Items
-
-**Group 1**, in this order:
-
-- **A164** (Sonnet). On a finished check with `rules`, a name whose rules are enabled on the
-  board but have no line in Altium's report is named as not checked by this DRC, and
-  `matching_count` is null when nothing else was asked for or found. Without `rules` the
-  result stays as it is: many enabled rules (routing via style, priorities) are of kinds a DRC
-  never reports. The report's lines decide, not the file's kind numbers. Test to start from: a
-  copy of the Mini PC WiFi example, whose Hole Size rule is enabled (read from the file
-  2026-12-26) and whose batch set stops at kind 21, the rule given a limit the board fails; if
-  its report does hold a hole size line, another kind of its enabled rules (the mask sliver).
-  Files: `drc.py`, `main.py`.
-- **A33** (default model). Before a command is sent, an open message with a lone OK or Close is
-  pressed, the topmost box first (the busy "Information" box lies over the first), each with
-  its picture; the command is not run, and the error names what was closed and says to call
-  again. A message with choices is refused as now. Test to start from: an OK message left open
-  by a script, then `get_board_summary`. Files: `main.py`, `altium_messages.py`.
-- **A32 (a) to (d)** (default model). `run_altium_script` follows A24's rule. (a) A message
-  with choices that has been up for the watch's grace is left open, and the call ends at once
-  naming it, its picture and buttons, `success` false, saying the script waits on it. (b) A
-  call made while one is open is not launched, refused as the bridge refuses. (c) At the
-  timeout an open message is looked for before anything is stopped, and named; the debugger is
-  not stopped then. (d) The run is kept as the call that waits, so `answer_altium_message`
-  names it and gives the script's own result or error. A lone OK is closed and counted as now;
-  a script-error box and "Select Item To Run" stay as now. The server's own scripts
-  (`run_quick`) are not changed. Test to start from: a script's `MessageDlg` with Yes and No,
-  answered Yes, its result read back; the same with `timeout_seconds=4`; a second call while
-  it is open. Files: `main.py`, `altium_messages.py`, `sandbox.py`.
-- **A32 (e)** (default model), a probe first: with the script of A100 (i) (a mask expansion
-  mode set on a pad not yet added), whether "Altium answers, shows no dialog, and the step log
-  has not grown for 10 s after a box was answered" tells a dead script from one still running
-  (a long `for`, a long Altium call, both of which hold Altium's window thread). It does: the
-  call ends then, as a script that stopped, and recovers as for a script error. It does not:
-  (e) stays Open, what was tried written into it. Files: `main.py`, `sandbox.py`.
-- **A106 and A81** (Sonnet). A106: `ALTIUM_HUNG_ERROR` names a start-up as one cause (it can
-  take two minutes; call again), and `get_server_status` gives `altium_responding`: true,
-  false, or null when Altium is not running, by the same reading the calls use
-  (`sandbox.altium_hung`). A81: `list_open_documents` runs over the memory limit, and the
-  memory refusal says that it lists what is unsaved; the window handle limit refuses every
-  call as now. Test to start from: offline, the limits and the hung reading faked; live,
-  `list_open_documents` with the share limit lowered in the test, and `altium_responding` read
-  while a script of the test's holds Altium. Files: `main.py`.
-- **A61** (default model). `edit_schematic` and `build_schematic` show again at their end the
-  document that was in front when the call began, while it is still open, also where the call
-  failed; what the call moved is not left selected. `get_schematic_data` closes again, unsaved,
-  the sheets it opened itself and only those, one marked modified by the opening too, and shows
-  the front document again. Every other call that opens a sheet by the same code
-  (`schematic_utils.pas`) is read for the same fault, fixed if it is the same line.
-  `search_library_symbol` is not changed: showing the symbol is its purpose. Test to start
-  from: `edit_schematic` placing from a `.SchLib` already open, and `build_schematic` with
-  another project's board in front, the front document read by script before and after. Files:
-  `schematic_utils.pas`, `main.py`.
-
-**Added by the check** (2026-12-26): A168 (a name in `rules` whose rules are all disabled), A169
-(a waiting script's result lost to a command that never ran) and A170 (a `.SchLib` that
-`build_schematic` opened left marked modified), small and in these files. Decided 2026-12-26 by
-the run, not the owner: they go out in the second round without a check, their own tests the
-proof.
-
-**Out of this run**: every other open item; the pull requests open upstream (#133 to #136).
-
-### Lessons
-
-- The *Lessons* of the runs of 2026-12-01, 2026-12-25 and 2026-12-26 (`closed_items.md`) hold:
-  read what a tool did from Altium or the saved file, not from its result; a costly setup once
-  per class; every document a test made closed unsaved; two monitors, Altium's dialogs on the
-  laptop's screen; the next live test only when no `unittest` process is left; the modified
-  flags read after every step; the host's free memory and the count of
-  `CefSharp.BrowserSubprocess` read before each live call; an offline try-out that fakes
-  `execute_command` alone still reaches Altium through `run_altium_script`.
-
-- A test that leaves a message open on purpose closes it in its own teardown, by Win32 and not
-  by the tool it tests: left open, it holds Altium for every test after it.
-
-### Opening answer
-
-The owner, 2026-12-26, on the written plan, which held six questions with a recommendation for
-each: "Start the plan", the plan not changed. So each recommendation is taken, the grants as
-the plan words them:
-
-- A32: a message with choices is left open until it is answered, as for the other tools. Known
-  cost: a script that got through because its message was closed by itself now stops there. Not
-  taken: closed by itself, the call reported as failed.
-- A33: the OK-only box is closed, named, and the call asked for again. Not taken: refused with
-  the box left open.
-- A61: the sheets `get_schematic_data` opened are closed again. Known cost: a repeated read can
-  be slower. Not taken: left open and named in the result.
-- Grants, "sama seperti run sebelumnya": "Commit per langkah, push `ad25`, folder release dan
-  venv, daftar ulang di semua project yang memakai `altium-mcp`, tag `build-*`, halaman release
-  di fork, uji headless (boleh di-stop dan di-resume), commit entry ujinya, dan restart Altium
-  kecuali ada dokumen lo yang belum disimpan. Save None hanya untuk dokumen buatan tes. Tidak
-  ada PR, tidak ada timer." One subagent per step.
-- The changes left uncommitted (A159's closing, this run's choice) in a commit of their own
-  before the plan.
-- Phase 2 in a new session.
-
-### Where the run stands
-
-- [x] Phase 1: the opening question asked and answered
-- [x] A164: committed `69a615e` (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
-- [x] A33: committed `326ed2a` (started 2026-12-26 19:55; 190k tokens, 8 min, 36 calls)
-- [x] A32 (a) to (d): committed `7d2c9c3` (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
-- [x] A32 (e): the probe held, committed `6c2e991` (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
-- [x] A106 and A81: committed `64b8386` (started 2026-12-26 20:51; 141k tokens, 6 min, 26 calls)
-- [x] A61: committed `ac32cb6` (started 2026-12-26 20:58; 218k tokens, 18 min, 46 calls, Altium restarted once)
-- [x] Group 1: tests and release (build: 20261226-220559, commit `900a337`; started 2026-12-26 21:22, 46 min;
-  offline 1167/1167, live 95 of 97, `ForegroundTest` failing the same on the last release's code; Altium
-  restarted three times, once after live legs of the main session's ran beside each other)
-- [x] Group 1: check (session id: 0ed914bd-a50d-4a2b-866f-7471deecd7d9; started 2026-12-26 22:10, 1.7 GB free, pid 18592;
-  launcher and output `%LOCALAPPDATA%\altium-mcp\checks\check_20261226-220559.ps1`, `.out.txt`),
-  its outcome sorted (`cd363bb`; 128k tokens, 2 min); ended by itself in 8 min, 117 turns: six held, three new points
-- [x] A168: committed `2b3848c` (started 2026-12-26 22:20; 161k tokens, 18 min, 44 calls; A171 filed)
-- [x] A169: committed `57954a4` (started 2026-12-26 22:39; 217k tokens, 24 min, 45 calls, Altium restarted after)
-- [x] A170: committed `858cf8b` (started 2026-12-26 23:05; 164k tokens, 14 min, 30 calls)
-- [ ] Group 1 again (2): tests and release (build: ; started 2026-12-26 23:19), no check: their own tests are the proof
-- [ ] The report
 
 ## Open
 
@@ -832,6 +637,13 @@ and 3): the resident bridge's start kept Altium's main window in front about 1.5
 Checked 2026-12-05 after the update (R1), code: not met. The merge kept `ad25`'s
 `ForegroundGuard` (A84); upstream's guard (`foreground_guard.py`, not started on the fork)
 also does nothing when no window was in front at the start.
+
+Met again 2026-12-26 (the run of that date on messages and focus): `ForegroundTest` failed in
+each of its runs by the run's main session, Altium in front for 1.6 s and up to 2.8 s during a
+bridge read and 0.16 to 0.23 s during a script (limit 50 ms), the same on the commit before the
+run's first fix, whose server code is the release before. It passed 2 of 2 earlier the same day,
+and the resident's own case (`ResidentForegroundTest`) passed at the end. The cause was not
+looked for.
 
 ### A34 - Small points left by the resident bridge and the message tool - OPEN 2026-11-15
 
@@ -2547,149 +2359,3 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
-
-### A168 - `run_drc` gives 0 for a name in `rules` whose rules are all disabled - BUILT 2026-12-26, proof: its own tests, in the next build
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
-point 1, left by A164 (closed), which speaks of enabled rules only. With both hole size rules of
-the board disabled, `rules` ["Hole Size"] on a finished check gave `matching_count` 0, no
-`rules_not_checked`, no note, and `report.rules` []. Reported success. Cost: a kind that nothing
-checked is read as passed, though the board may fail it.
-
-Decided 2026-12-26 by the run, not the owner: taken into this run; such a name is named as not
-checked, its rules being disabled, and the count is null when nothing else was asked for or
-found, because the caller asked for it by name and reads 0 as a pass. This replaces A164's
-choice not to name it.
-
-Built 2026-12-26. Cause: the saved flag of a rule's checkbox is `IPCB_Rule.DRCEnabled` (the
-file's `ENABLED`), while the check's script read `Enabled`, True on a disabled rule too; such a
-rule was told only by "(Disabled)" in its descriptor, and `drc.not_checked` left a name with no
-other rule unnamed. A finished report holds a disabled clearance rule's line, with
-"(Disabled)" and 0, and none for a disabled hole size rule.
-
-Fix: `drc.all_disabled`: a name whose rules on the board are all disabled is in
-`rules_not_checked`, the note saying so apart from the rules this DRC does not check;
-`matching_count` is null when nothing else was asked for or found. A disabled rule's own name
-beside an enabled rule of its kind is named too. A misspelt name stays in `rules_unknown`, and
-without `rules` nothing changes. The check's script reads `DRCEnabled`. The tool's description
-says the new case, at the same length.
-
-Decided 2026-12-26 by the run, not the owner: a stopped check names such a rule in
-`rules_not_checked` too and not in `rules_not_reached`, because it did not read as clean there
-but the note asked to run again with the limit's rule fixed, which would not check it.
-
-Test: `test_live_drc.py`, `test_a_disabled_rule_is_not_given_as_clean`. Before:
-`(None, 0) != (['Hole Size'], None)`. After: it passes, with 8 other tests of `LiveDrcTest` on
-`rules` and the lists (9 of 9); one new test in `test_drc.py` and one older case changed (a
-disabled name among unchecked ones now gives null); the offline tests 1168 in 62 modules, none
-failed. Fixed in the commit that moves it here.
-
-Seen while building, by reading and by a probe, not fixed here: `get_pcb_rules` and other
-places in `pcb_utils.pas` and `silk_autoplacer.pas` also read `Rule.Enabled`, so they take a
-disabled rule for an enabled one, and `Rule.Enabled := False` on the temporary query rule does
-not set the checkbox. Setting `Enabled` False by script left a clearance rule checked and did
-not survive a save.
-
-### A169 - A waiting script's result is lost to a next command that Altium never started - BUILT 2026-12-26, proof: its own tests, in the next build
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
-point 5, beside A32 (d) (closed). A script's message was answered in Altium, not by the tool,
-and the script then held Altium for 30 s. `list_open_documents`, sent in the first second of the
-hold, came back after 22 s with "Altium did not start the command (not executed)". When the
-script had ended, `answer_altium_message` said only "No Altium message is open": neither the
-script's result nor a word that there had been one. By the code the waiting run is dropped when
-the next request is written, before it is known whether Altium takes it. Cost: the script ran to
-its end and its result or error is read by no one, so the user does not know what it did, and
-running it again may do it twice.
-
-Decided 2026-12-26 by the run, not the owner: taken into this run; the waiting run is dropped
-only once another command has started in Altium, because a command that did not run put nothing
-in its place.
-
-Built 2026-12-26. Cause: the kept call was dropped as the next request was written (a bridge
-command) or its script launched (`run_altium_script`), before either had started. Of the same
-class, found by reading, in the offline tests on the old code and in the live run:
-- a kept bridge command's reply already in was deleted with the leftovers of the next request,
-  and one that came in while the next command waited to start was taken for that command's start;
-- the next script took the kept script's next message or error box for its own ("query compiler
-  error");
-- a script told "Altium never started the script" did run, unwatched, once the kept one ended:
-  Altium had queued its launch;
-- a request left on disk by a failed launch or a cancelled call could be run later.
-
-Fix (`main.py`): the kept call is dropped once `request.json` was taken, or the next script
-logged its start. The kept reply is read before the response file is cleared, and a reply to
-another request is no start. "Not executed" is said only once `request.json` was taken back; one
-already gone has started. A script that never started has its run file emptied, so its queued
-launch does nothing, and the result says so. A box that comes up before the new script started,
-while the kept call is unfinished, is left to that call and the new one is refused. A compile
-error drops nothing, as nothing ran. With no message open, `answer_altium_message` names the kept
-call: still running, or stopped without a reply. No tool description changed.
-
-Decided 2026-12-26 by the run, not the owner:
-- a script launch Altium did not take within the timeout is taken back, not left queued, because
-  "never started" was untrue once it ran, and a second try would then do its work twice;
-- a cancelled call's request is taken back too, when Altium has not taken it, for the same reason;
-- a script left waiting on a message clears the mark of an earlier stuck script, because it
-  proves Altium free of it, and the recovery of a next call would stop the waiting script.
-
-A script that stopped with no result and no box left is still listed as "still running, or it
-stopped without one": from the listing the two are not told apart.
-
-Test: `KeptResultTest` in `test_live_script_message.py`, new, two tests: a script holds Altium
-after its message was answered by Win32; `list_open_documents`, then a second script, come back
-as not started. Before: both `(None, None) != ('run_altium_script', 'answer 2')`, "No Altium
-message is open." After: 2/2, and the second script never ran. `ScriptMessageTest` 7/7,
-`LoneOkTest` and `ErrorBoxAfterAnswerTest` 5/5, `test_live_windows.AnswerTest` 4/4, the launch
-path of `test_live_resident` 1/1, `test_live_script_wedge` 1/1. Offline 1178/1178 in 62 modules
-(10 new, in `test_altium_messages` and `test_sandbox`). `DeadScriptTest` was not run again. Fixed
-in the commit that moves it here.
-
-### A170 - `build_schematic` leaves a `.SchLib` it opened itself marked modified, unchanged, and does not say so - BUILT 2026-12-26, proof: its own tests, in the next build
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-220559`),
-point 9. A131's fault (closed), fixed in `edit_schematic` only: Altium marks a `.SchLib` modified
-as it opens it when a copy of that library is already open. The library was closed before the
-call; after a build that placed from it, and after one that found no such symbol in it, it was
-open and marked modified, its file unchanged. The result does not mention it. Cost: a user who
-closes Altium is asked to save a library nobody edited.
-
-Decided 2026-12-26 by the run, not the owner: taken into this run; the library `build_schematic`
-opened itself is treated as `edit_schematic` treats one since A131, because it is the same fault:
-a `.SchLib` not open when the call starts is closed unsaved at its end, also where the build
-fails, and one open before keeps its state. This replaces A61's "the `.SchLib` files it opened
-stay open".
-
-Built 2026-12-26. Cause: as in A131; `build_schematic` opens each `.SchLib` it places from by
-`OpenLibraryDocument` and closed none.
-
-Fix: A131's code moved out of `EditSchematic` into two helpers in `other_utils.pas`,
-`NoteClosedLibrary` (a library not open, noted before the call opens any) and
-`CloseNotedLibraries` (each of them closed unsaved), used by `edit_schematic` as before and by
-`BuildCircuit` (`schematic_utils.pas`), new around `BuildCircuitFromSpec`, which closes them in a
-`finally`. The sheet made stays open, and the document in front is shown again after it (A61).
-No tool description changed.
-
-The other calls that open a `.SchLib` by that helper, read:
-- `get_symbol_primitives` had the same fault, by the same line, and only reads: fixed the same way
-  (`ExecuteGetSymbolPrimitives`, `Altium_API.pas`);
-- `edit_schematic` (`place_component`, `replace_component`) closes its own since A131;
-- `create_symbols_batch` edits the library, which stays open and modified for the user to review;
-- `search_library_symbol` shows the symbol: left as it is (the owner, A61).
-
-Decided 2026-12-26 by the run, not the owner: after `get_symbol_primitives` closed a library it
-opened, the document in front before is shown again, because Altium would pick another one as the
-library closes; a library already open is still left in front by the read, because later calls
-without `library_path` work on it. Known cost: a library the read opened itself is no longer in
-front for such a call, and each read by path of a closed library opens it again.
-
-Test: five new tests in `test_live_place_library_state.py`, a copy of the library held open.
-Before, 4 of 5 failed, "True is not None : the library the call opened is left open, marked
-modified: True": after a build that placed from it, after one that found no such symbol, beside a
-library open with an unsaved change, and after `get_symbol_primitives`. The fifth, that read of a
-library open with an unsaved change, passed before too. After: the module 9/9, among them the
-library open before with an unsaved description, still open, modified and holding it, its file
-unchanged. `LiveBuildFrontTest` 3/3 and one test of `LiveEditFrontTest`, `test_live_build_focus`
-5/5, `test_live_replace_component` 2 of its 4 run, 2/2, the symbol tests of
-`test_live_library_reads` 5/5. Offline 1178/1178 in 62 modules. Not tried: a build stopped by a
-script error, which the `finally` covers. Fixed in the commit that moves it here.

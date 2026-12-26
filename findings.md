@@ -4248,3 +4248,68 @@ Not covered: a check finished through `answer_altium_message`; the old release's
 `get_unrouted_connections` on these boards, whose sizes before are A105's record.
 
 Sorted into A165 (2), new; A166 (3), new; A167 (4, 9), new; A164 (8), a line; usage in open_items.md's intro (14). Held: A105 (1, 2, 3, 4, 5), in part; A39 (6); A43 (7); A160 (8); A163 (9); A161 (10); A107 (11), in part; A162 (12); A159 (13), in part. Not filed (6): a material name outside the code page, already said in the reply.
+
+**2026-12-26: scenario test of the release that names unchecked rules (A164) and leaves a script's message open (A32), with the front document kept (A61)**
+
+Release `0.8.1-20261226-220559`. An example board with 86 vias and an enabled hole size rule its
+batch DRC does not check, a small 2-layer board with its sheet, a second small project, and a new
+project of two sheets; unrelated projects open, none marked modified before or after.
+
+1. A164, held. A hole size rule every via fails (max 5 mil, read by script: 86 of 86 vias
+   larger) was added. `rules` ["Hole Size"]: `matching_count` null, `rules_not_checked` with its
+   note. The rule's own name beside "Short-Circuit": 0 for the checked one, the other named as not
+   checked. "Short-Circuit" alone: 0, nothing named, its line in the report. Without `rules`: as
+   before, six lines, nothing said of the others. The kept report has no hole size line.
+   **A kind whose rules are all disabled still reads as clean**: with both hole size rules
+   disabled, `rules` ["Hole Size"] gave `matching_count` 0, no `rules_not_checked`, no note, and
+   `report.rules` []. Decided so while A164 was built (it speaks of enabled rules only), but the
+   caller asked for that kind by name and gets the answer of a pass. Reported success.
+2. A33, held. An OK-only message left open by a script (`timeout_seconds` 4), then
+   `get_board_summary`: not run, about 1 s, the message named with its picture as closed with its
+   only button, "Call it again"; the box gone (read by Win32), the second call answered. Two OK
+   messages one after the other: both closed and named in the one refusal, and the script's own
+   result was still read by `answer_altium_message`.
+3. A32 (a) to (d), held. A Yes/No message: the call ended after about 3 s of its 60, the message
+   left open and named, `success` false, `last_step_reached` right. While it was open a bridge
+   command and a second script were refused at once, naming it. Answered Yes: `outcome` "replied",
+   the script's result with 6. With `timeout_seconds` 2 the same, nothing stopped; a caption it
+   does not have was refused naming its buttons; answered No, the script's second message came
+   back as "another_message", and after that one the script's own error (a call on nil) as the
+   reply, not wedged. A lone `ShowMessage` was closed and counted as before.
+4. A32 (e), held. A script killed by an access violation (a mask expansion set on a pad not yet
+   added): 21 s of its 90, "script stopped", the last step named, recovered at the first attempt,
+   the next script ran.
+5. **A waiting script's result is lost to a command that never ran** (A32 (d)). The message was
+   answered in Altium, not by the tool, and the script then held Altium for 30 s.
+   `list_open_documents`, sent in the first second of the hold, came back after 22 s with "Altium
+   did not start the command (not executed)"; when the script had ended,
+   `answer_altium_message` said only "No Altium message is open", without the script's result or a
+   word that there had been one. By the code the waiting run is dropped when a request is written,
+   before it is known whether Altium takes it. That the next command drops it is by design; here
+   nothing ran in its place.
+6. A106, held. `altium_responding` true when free, still true in the first second of the hold,
+   false 23 s into it, true again after. `run_altium_script` during the hold was refused at once,
+   the start-up named first. The limit already noted (Windows calls a window hung after 5 s) is
+   what let point 5's command through and cost its 22 s.
+7. A81, held as far as met: `list_open_documents` marked the one edited board modified and in
+   front. The memory limit was not reached (about 1.3 GB) and not forced; the refusal's text was
+   read in the code only.
+8. A61, held. With another project's board in front, read by script before and after: the front
+   document and the focused project were the same after `edit_schematic` placing from a `.SchLib`
+   already open, from one that was closed (closed again after), and a call that failed; after
+   `build_schematic` into a project and as a free sheet, and one failing with a library in front.
+   `move_component` on one of two selected parts: only the moved one lost its selection.
+   `get_schematic_data` with one of two sheets closed gave both sheets' parts and closed it again;
+   a sheet open with unsaved changes stayed open, modified.
+9. **`build_schematic` leaves a `.SchLib` it opened itself open and marked modified, unsaid**:
+   A131's fault, fixed in `edit_schematic` only. The library was closed before the call and was a
+   copy of one already open (A131's cause); after a build that placed from it, and after one that
+   found no such symbol, it was open and modified, its file unchanged. The result does not mention
+   it. That it stays open was decided with A61; the modified flag was not part of that. A user who
+   closes Altium would be asked to save a library nobody edited.
+10. For the next session: a script that closed eleven documents and then showed the home page
+    read it as in front, but the next call found another open document there; showing it again
+    in a script of its own held. Read the front document in a call after the one that closes.
+
+Not covered: the busy box lying over a message (A33); a real start-up and
+`altium_responding` null (A106); the memory refusal itself (A81).

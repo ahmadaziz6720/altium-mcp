@@ -507,14 +507,17 @@ project, so the run leaves it.
 - [x] A39 and A43: committed e0b611d; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
 - [x] A160 and A163: committed e2913fc; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
 - [x] A159 (the description), A161, A107 (the property's case) and A162: committed 08e4334; 192k tokens, 6 min, 33 calls (Sonnet); offline only, its live tests with the group's; the helper a commit before it
-- [ ] Group 2: tests and release (build: ), started 2026-12-26 18:12;
+- [x] Group 2: tests and release (build: `0.8.1-20261226-185127`, commit a1a174e):
   offline 1129/1129; live 69/69, one leg per call (`test_live_drc` 25, `test_live_replace_wires`
   14, `test_live_unrouted` 11, `test_live_region_kind`, `test_live_replace_component` and
   `test_live_set_layer_stackup` 4 each, `test_live_layout` 3, `test_live_layer_stackup` 2,
   `test_live_new_board` and `test_live_outjob_writer` 1 each), no document marked modified by the legs after the restart;
   the listing 231,177 to 230,889 characters; `test_live_new_board`'s setUp repaired first
-  (be9ec8d; 92k tokens, 3 min, 19 calls, Sonnet), failing on the old helper
-- [ ] Group 2: check (session id: ), its outcome sorted
+  (be9ec8d; 92k tokens, 3 min, 19 calls, Sonnet), failing on the old helper;
+  registered in both projects, tag and release page made
+- [ ] Group 2: check (session id: d47773de-870f-4fc9-a32e-fc8bd633d3bc, launcher
+  `check_20261226-185127.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
+  Altium restarted before it, 1,616 MB free; A159 and A163 added to its sentence
 - [ ] The report
 
 ## Open
@@ -1966,7 +1969,7 @@ Built 2026-12-26, the property's case. Cause: `get_component_property_values` lo
 up as written. Fix: a part's property is taken by that name, else by the same name in another
 case. Test before (`tests.test_bridge_json`, the bridge faked): "Footprint" answered
 `{'read': ..., 'board_properties': [...]}` `!= [{'designator': 'R1', 'value': '0603'}]`.
-After: it passes; offline 1,129 OK. Proof: the scenario test of group 2's build.
+After: it passes; offline 1,129 OK. Proof: the scenario test of `build-20261226-185127`.
 
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
@@ -2202,7 +2205,7 @@ tool's registered function the plain one). After: 5 OK; offline 1098 OK (319, 30
 listing 231,177 characters before and after. Read from Altium through `call_tool`, equal in
 content, before and after in characters: `get_project_info` 396 and 330, `get_board_summary`
 3,706 and 2,323, `get_all_nets` 799 and 594, `get_pcb_layers` 3,749 and 2,589. Proof: the
-scenario test of group 2's build.
+scenario test of `build-20261226-185127`.
 Decided 2026-12-26 by the run, not the owner: the blanks are cut from the text itself rather
 than the JSON parsed and written again, because every key, number and escape then stays as
 written; and the JSON text of a mixed reply is made compact too, its pictures untouched,
@@ -2229,7 +2232,7 @@ placed where they are, 8,712 and 88; 893 connections of 229 nets with `max_conne
 3,316 and 1,322; a 78-pin part (the examples' nearest to a hundred tried), 12,457 and 6,080,
 its five fields each the same on all 78 pins and about half of the reply. Descriptions:
 `place_components` 2,120 to 2,076 characters, `get_component_pins` 938 to 754,
-`get_unrouted_connections` 1,796 to 1,793. Proof: the scenario test of group 2's build.
+`get_unrouted_connections` 1,796 to 1,793. Proof: the scenario test of `build-20261226-185127`.
 Decided 2026-12-26 by the run, not the owner: the pad fields are lifted only when alike on
 every pin and only for these five, because a name, net or position read off a pin must stay on
 it; and a locked part is named only when the call did not ask to lock it, because that is the
@@ -2251,7 +2254,7 @@ characters". After: offline 1111 OK (601, 510); live `LiveDrcTest` 8, `LiveDrcPr
 `test_live_query_compiler_dialog` 2 OK, the counts read from the board by script. Sizes through
 `call_tool`, before and after in characters, on a copy of Altium's WiFi example: 99 violations
 of one rule, 42,884 and 2,560; 24 of two rules, 12,298 and 4,292. Description: 3,940 to 3,939
-characters. Proof: the scenario test of group 2's build.
+characters. Proof: the scenario test of `build-20261226-185127`.
 Decided 2026-12-26 by the run, not the owner: the three are those furthest past the rule's
 limit, the worst first (objects that touch before any distance, one Altium gives no numbers for
 last, Altium's order between equals), because the values are read for every violation anyway and
@@ -2480,7 +2483,7 @@ names `check_silkscreen` for designators only; "true minimum distances between a
 primitives" is gone (16 characters shorter, 1,351 to 1,335). Test before
 (`tests.test_tool_docs`): `AssertionError: 'between any primitives' unexpectedly found in
 'Verify component placement: ...`. After: it passes; offline 1,129 OK. No script changed, so
-no live case; proof: the scenario test of group 2's build.
+no live case; proof: the scenario test of `build-20261226-185127`.
 
 ### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - OPEN 2026-12-26
 
@@ -2804,7 +2807,7 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
-### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - BUILT 2026-12-26, proof: the scenario test of group 2's build
+### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
 
 Every
 `write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
@@ -2860,7 +2863,7 @@ the preset: `write_outjob` 5686 to 3737 characters (an edit 4883 to 2934),
 match, ran with the group's tests: 1/1 and 4/4. Fixed in the commit that moves it
 here.
 
-### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - BUILT 2026-12-26, proof: the scenario test of group 2's build
+### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
 
 With 20 matches
 and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
@@ -2883,7 +2886,7 @@ table of exactly `max_rows` matches and one with one more among them. A reply of
 of 20, on a synthetic table, 3365 to 3134 characters. It needs no Altium. Fixed in the
 commit that moves it here.
 
-### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - BUILT 2026-12-26, proof: the scenario test of group 2's build
+### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
 
 Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
 points 5 and 4 (its small one), near A95 and A86.
@@ -2939,7 +2942,7 @@ read the rules of the board in front, and there was none after a check that kept
 reads them by the board's path now, and passed with the group's tests, 1/1. Neither was run
 on the old code in Altium. Fixed in the commit that moves it here.
 
-### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - BUILT 2026-12-26, proof: the scenario test of group 2's build
+### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
 
 Seen in the run of 2026-12-26 while A105 (c) was tested. Altium writes a violation close to its
 limit as "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which `drc.measurement` does not read:
@@ -2959,7 +2962,7 @@ Test before (offline, old code): "(None, None, None) != (11.98, 12.0, '<')". Aft
 2026-12-26: `test_live_drc.LiveDrcTest`, its `test_a_violation_in_both_units_has_its_numbers`,
 1/1 (12 s); not run on the old code in Altium. Fixed in the commit that moves it here.
 
-### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - BUILT 2026-12-26, proof: the scenario test of group 2's build
+### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
 
 Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
 point 3, small, left by A125 (closed).
@@ -2987,7 +2990,7 @@ Live, with the group's tests: `tests.test_live_region_kind` 4/4, its
 `test_query_objects_names_a_differential_pair` among them, for (a). Fixed in the
 commit that moves it here.
 
-### A162 - `place_components` keeps a part's rotation when asked for a negative one - BUILT 2026-12-26, proof: the scenario test of group 2's build
+### A162 - `place_components` keeps a part's rotation when asked for a negative one - BUILT 2026-12-26, proof: the scenario test of `build-20261226-185127`
 
 Seen in the run of 2026-12-26 while A105 (a) was tested, on `ad25` after
 `build-20261226-124120`: a part asked for `rotation` -90 kept the rotation it had. The script

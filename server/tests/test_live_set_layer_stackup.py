@@ -271,6 +271,41 @@ end;""")
         self.same_stack(layers, again["layers"], "after a save and reopen")
         self.assertEqual(again["layers"], now["layers"])
 
+    @unittest.skipUnless(SL1.exists(), f"Altium's example board is not at {SL1}")
+    def test_dry_run_and_call_count_the_same_values(self):
+        """A140: each new layer's place named, and listed = changed + already_set."""
+        # The same layers with no value given: what Altium itself gives them,
+        # read back, to say which listed values it holds already
+        bare_board = self.copy_of(SL1, "bare.PcbDoc")
+        kinds = ["Dielectric", "Copper", "Dielectric", "Copper", "Dielectric", "Copper",
+                 "Dielectric", "Copper", "Dielectric"]
+        out = tool(main.set_pcb_layer_stackup(None, layers=[{"material_type": k} for k in kinds],
+                                              board_path=bare_board))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(out["changed"], 0, out)
+        bare = stack()["layers"]
+
+        board = self.copy_of(SL1, "count.PcbDoc")
+        bottom = [l["layer_name"] for l in stack()["layers"] if l.get("layer_id") == "Bottom Layer"][0]
+        dry = tool(main.set_pcb_layer_stackup(None, preset="4_layer_1.6mm_7628", dry_run=True, board_path=board))
+        self.assertTrue(dry.get("success"), dry)
+        self.assertEqual([a["above"] for a in dry["would_add"]], ["new layer 2", bottom], dry)
+
+        coppers = [i for i, l in enumerate(bare) if l["material_type"] == "Copper"]
+        listed = [(bare[c["entry"] - 1].get(c["key"]), c["to"]) for c in dry["would_change"]]
+        for n, added in enumerate(dry["would_add"], 1):
+            at = coppers[n]
+            listed.append((bare[at].get("copper_thickness_mils"), added["copper_thickness_mils"]))
+            listed += [(bare[at + 1].get(k), v) for k, v in added["dielectric"].items()]
+        same = sum(1 for held, asked in listed if held == asked)
+
+        out = tool(main.set_pcb_layer_stackup(None, preset="4_layer_1.6mm_7628", board_path=board))
+        self.assertTrue(out.get("success"), out)
+        self.same_stack(out["requested"], stack()["layers"], "read back")
+        self.assertEqual(len(listed), out["changed"] + out.get("already_set", 0), out)
+        self.assertEqual(out.get("already_set", 0), same, listed)
+        print(f"A140: listed {len(listed)}, changed {out['changed']}, already_set {same}", flush=True)
+
     def test_a_bad_list_is_refused_before_altium(self):
         out = tool(main.set_pcb_layer_stackup(None, layers=[
             {"material_type": "Copper", "copper_thickness_mils": 1.4},

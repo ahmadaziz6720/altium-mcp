@@ -9921,7 +9921,8 @@ async def set_pcb_layer_stackup(ctx: Context, layers: list = None, preset: str =
 
     Returns:
         str: JSON with board, requested (the stack asked for), added and
-             removed (copper layers), changed (values written), board_modified,
+             removed (copper layers), changed (values written), already_set
+             (values a dry run lists that were already so), board_modified,
              differences and stack: "as requested" (with total_thickness_mils)
              when Altium's read back is as asked, else that read, success
              false. With dry_run: would_add, would_remove, would_change.
@@ -9984,7 +9985,7 @@ async def set_pcb_layer_stackup(ctx: Context, layers: list = None, preset: str =
     if dry_run:
         return json.dumps({
             "success": True, "dry_run": True, "board": file_name,
-            "would_add": layer_stack.added_layers(the_plan),
+            "would_add": layer_stack.added_layers(the_plan, before["layers"]),
             "would_remove": removed,
             "would_change": layer_stack.value_changes(the_plan, before["layers"]),
             "requested": requested}, indent=2)
@@ -10014,6 +10015,11 @@ async def set_pcb_layer_stackup(ctx: Context, layers: list = None, preset: str =
             result["total_thickness_mils"] = after["total_thickness_mils"]
     else:
         result["stack"] = after
+    # Listed by a dry run, not written: already so. Not said where that may not
+    # hold: a failed set, or a removal (which dielectric Altium keeps is its own)
+    already = layer_stack.listed_values(the_plan, before["layers"]) - result["changed"]
+    if already > 0 and result["success"] and not removed:
+        result["already_set"] = already
     return json.dumps(result, indent=2)
 
 

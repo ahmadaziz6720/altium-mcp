@@ -439,6 +439,62 @@ class ToolTest(unittest.TestCase):
                          {"dielectric_type": "Core", "dielectric_material": "FR-4",
                           "dielectric_height_mils": 43.1102, "dielectric_constant": 4.6})
 
+    def test_dry_run_names_the_layer_below_each_new_one(self):
+        # A140: both new layers said above "Bottom Layer"
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_2}}
+        checked = {"success": True, "result": "F|b\n"}
+        out, _ = self.run_tool([read, checked], preset="4_layer_1.6mm_7628", dry_run=True)
+        self.assertEqual([a["above"] for a in out["would_add"]], ["new layer 2", "Bottom Layer"])
+        layers = [dict(l) for l in READ_4]
+        layers[3:3] = [{"material_type": "Copper", "layer_name": "New A"}, diel("x"),
+                       {"material_type": "Copper"}, diel("y")]
+        layers[7]["layer_name"] = "Renamed"
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_4}}
+        out, _ = self.run_tool([read, checked], layers=layers, dry_run=True)
+        self.assertEqual([a["above"] for a in out["would_add"]], ["new layer 2", "Renamed"])
+        layers[5]["layer_name"] = "New B"
+        del layers[7]["layer_name"]
+        out, _ = self.run_tool([read, checked], layers=layers, dry_run=True)
+        self.assertEqual([a["above"] for a in out["would_add"]], ["New B", "In1"])
+
+    def set_2_to_4(self, written, extra="", read_back=True):
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_2}}
+        layers = ls.preset("4_layer_1.6mm_7628")[0]
+        plan, _ = ls.plan(parsed(layers), board(READ_2))
+        after = [dict(e, copper_type="Signal") if e["material_type"] == "Copper" else dict(e)
+                 for e in plan["final"]]
+        if not read_back:
+            after = READ_2
+        done = {"success": True, "result": f"S|2\nK|{written}\nM|1\n{extra}F|b\n"}
+        out, _ = self.run_tool([read, done, {"success": True, "result": {"layers": after}}], layers=layers)
+        return out
+
+    def test_already_set_is_the_listed_less_the_written(self):
+        # A140: the dry run listed 16 values, the call said 15 changed
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_2}}
+        dry, _ = self.run_tool([read, {"success": True, "result": "F|b\n"}],
+                               preset="4_layer_1.6mm_7628", dry_run=True)
+        listed = len(dry["would_change"]) + sum(1 + len(a["dielectric"]) for a in dry["would_add"])
+        out = self.set_2_to_4(listed - 1)
+        self.assertTrue(out["success"], out)
+        self.assertEqual(out["already_set"], 1)
+        self.assertNotIn("already_set", self.set_2_to_4(listed))        # left out at 0
+
+    def test_already_set_is_not_said_of_a_failed_set(self):
+        self.assertNotIn("already_set", self.set_2_to_4(3, extra="X|one value refused\n"))
+        self.assertNotIn("already_set", self.set_2_to_4(3, read_back=False))
+
+    def test_already_set_is_not_said_when_a_layer_is_removed(self):
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_4}}
+        layers = ls.preset("2_layer_1.6mm")[0]
+        plan, _ = ls.plan(parsed(layers), board(READ_4))
+        after = [dict(e, copper_type="Signal") if e["material_type"] == "Copper" else dict(e)
+                 for e in plan["final"]]
+        done = {"success": True, "result": "S|2\nK|1\nM|1\nF|b\n"}
+        out, _ = self.run_tool([read, done, {"success": True, "result": {"layers": after}}], layers=layers)
+        self.assertTrue(out["success"], out)
+        self.assertNotIn("already_set", out)
+
     def test_records(self):
         self.assertEqual(main._stack_records("U|Mid Layer 1|In1|3|\nK|2\n\nF|C:\\x|y.PcbDoc"),
                          {"U": [["Mid Layer 1", "In1", "3", ""]], "K": [["2"]], "F": [["C:\\x", "y.PcbDoc"]]})

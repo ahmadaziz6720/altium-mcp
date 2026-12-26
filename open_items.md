@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A140, A141, A143, A144, A172.**
+**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A141, A143, A144, A172.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -449,9 +449,9 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A44 and A134: committed (started 2026-12-27 00:20; 181k tokens, 21 min, 57 calls; c025ea9)
-- [x] A171: committed (started 2026-12-27 00:42; 222k tokens, 33 min, 60 calls)
-- [x] A145: committed (started 2026-12-27 01:16; Sonnet, 123k tokens, 9 min, 33 calls)
-- [ ] A140: committed
+- [x] A171: committed (started 2026-12-27 00:42; 222k tokens, 33 min, 60 calls; 293202a)
+- [x] A145: committed (started 2026-12-27 01:16; Sonnet, 123k tokens, 9 min, 33 calls; 3e2b10b)
+- [x] A140: committed (started 2026-12-27 01:24; Sonnet, 113k tokens, 5 min, 19 calls)
 - [ ] A143 (b): committed
 - [ ] A31: committed
 - [ ] A141: probed, committed
@@ -2112,27 +2112,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - OPEN 2026-12-06
-
-Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
-`0.8.0-20261206-133918`), point 7, minors on A37's fix, which held. The 4-layer preset's
-dry run on a 2-layer stack listed 16 values (`would_change` the two outer coppers and the
-existing dielectric's four; `would_add` two layers, each with its copper thickness and a
-dielectric's values); the real call counted `changed` 15, `differences` []: which listed
-value was not written is not said (perhaps a new layer's value already at Altium's
-default). Both `would_add` entries say `above` "Bottom Layer", so their order is only the
-list's.
-
-Proposed: local; the dry run marks a listed value the call will find already set (or the
-call counts it), and `above` names each new layer's own place. Not decided; out of the run
-of 2026-12-01, for the owner.
-
-Decided 2026-12-27 in the plan, not the owner: `above` names the
-layer that comes right below in the final stack, a new one too, and the real call says how many
-of the listed values were already set (`already_set`), because the dry run cannot know Altium's
-values for a layer that does not exist yet. In Python alone. Named by the owner for the run of
-2026-12-27.
-
 ### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-06 ("a footprint copied between two project libraries",
@@ -2706,4 +2685,43 @@ Test: live `test_live_snapshot_paths` (new): a script changes and saves a sheet'
 `AssertionError: Lists differ: [] != ['...\\Sheet.SchDoc']`, no snapshot. After: 1 of 1. Offline:
 4 new tests in `test_sandbox` (173 OK), one of them a script over 300 kB read in under 3 s; all
 1192 in 63 modules OK. Fixed in the commit that moves it here.
+
+### A140 - `set_pcb_layer_stackup`'s dry run lists 16 values where the call counts 15, and both new layers say `above` the same layer - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+
+Sorted out of the entry of 2026-12-06 (sixth, the scenario test of build
+`0.8.0-20261206-133918`), point 7, minors on A37's fix, which held. The 4-layer preset's
+dry run on a 2-layer stack listed 16 values (`would_change` the two outer coppers and the
+existing dielectric's four; `would_add` two layers, each with its copper thickness and a
+dielectric's values); the real call counted `changed` 15, `differences` []: which listed
+value was not written is not said (perhaps a new layer's value already at Altium's
+default). Both `would_add` entries say `above` "Bottom Layer", so their order is only the
+list's.
+
+Proposed: local; the dry run marks a listed value the call will find already set (or the
+call counts it), and `above` names each new layer's own place. Not decided; out of the run
+of 2026-12-01, for the owner.
+
+Decided 2026-12-27 in the plan, not the owner: `above` names the
+layer that comes right below in the final stack, a new one too, and the real call says how many
+of the listed values were already set (`already_set`), because the dry run cannot know Altium's
+values for a layer that does not exist yet. In Python alone. Named by the owner for the run of
+2026-12-27.
+
+Cause: `layer_stack.plan` anchors every new layer above the next *kept* copper below it, which
+is what Altium's insert needs, and the dry run showed that anchor. The listed and written counts
+differ because a dry run cannot read a layer that does not exist yet.
+
+Fixed in the commit that moves it here, in Python alone. The dry run's `above` names the next
+copper below in the final stack (`new layer 2`, then the bottom layer's name, for the 4-layer
+preset on 2 layers); the spec sent to Altium keeps its anchor. The real call gives `already_set`,
+the values a dry run lists less `changed`, left out at 0.
+
+Decided 2026-12-27 by the run, not the owner: `already_set` is left out of a call that fails (a
+value refused, `differences`, no read back) and of one that removes a layer, because listed less
+written may not be true there (which dielectric Altium keeps on a removal is its own).
+
+Test before (`test_dry_run_and_call_count_the_same_values`, live): "Lists differ:
+['Bottom Layer', 'Bottom Layer'] != ['new layer 2', 'Bottom Layer']". After: passes, 16 listed,
+15 `changed`, `already_set` 1, the same as counted against the same layers added with no value
+and read back. The module's other 4 live tests and the offline tests (1196 in 63 modules) pass.
 

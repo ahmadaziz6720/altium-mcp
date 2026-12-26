@@ -448,16 +448,41 @@ def value_changes(the_plan, board_layers):
     return out
 
 
-def added_layers(the_plan):
-    """For a dry run, per layer added: its name, type and where it goes, the
-    copper's values and those of the dielectric below it, as listed."""
+def _above(the_plan, board_layers, index):
+    """The next copper below copper number index of the final stack: a kept
+    layer by its name, a new one by its name or as the n-th new layer."""
+    below = [e for e in the_plan["final"] if e["material_type"] == "Copper"][index + 1]
+    if below.get("layer_name"):
+        return below["layer_name"]
+    if below.get("new"):
+        return f"new layer {[a['index'] for a in the_plan['add']].index(index + 1) + 1}"
+    key = layer_id_key(below["layer_id"])
+    return next((l["layer_name"] for l in board_layers
+                 if l.get("layer_name") and layer_id_key(l.get("layer_id", "")) == key), below["layer_id"])
+
+
+def added_layers(the_plan, board_layers):
+    """For a dry run, per layer added: its name, type and the layer it comes
+    right above in the final stack, the copper's values and those of the
+    dielectric below it, as listed."""
     final = the_plan["final"]
     coppers = [i for i, e in enumerate(final) if e["material_type"] == "Copper"]
     out = []
     for a in the_plan["add"]:
         i = coppers[a["index"]]
-        item = {"copper_type": a["copper_type"], "layer_name": a["layer_name"], "above": a["above"]}
+        item = {"copper_type": a["copper_type"], "layer_name": a["layer_name"],
+                "above": _above(the_plan, board_layers, a["index"])}
         item.update({k: final[i][k] for k in COMPARED if k in final[i] and k not in item})
         item["dielectric"] = {k: final[i + 1][k] for k in COMPARED if k in final[i + 1]}
         out.append(item)
     return out
+
+
+def listed_values(the_plan, board_layers):
+    """How many values a dry run lists: would_change's entries, and each added
+    layer's name (when given), copper values and dielectric values."""
+    count = len(value_changes(the_plan, board_layers))
+    for a in added_layers(the_plan, board_layers):
+        count += len(a["dielectric"]) + sum(1 for k in COMPARED
+                                            if k != "copper_type" and a.get(k) is not None)
+    return count

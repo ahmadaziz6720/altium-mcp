@@ -1,4 +1,5 @@
 from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp.utilities.types import Image as MCPImage
 from mcp.types import ToolAnnotations
 import json
@@ -22,6 +23,8 @@ import win32con
 import win32api
 import win32process
 from PIL import Image
+from pydantic import create_model, model_validator
+import difflib
 import glob
 import io
 import re
@@ -250,7 +253,40 @@ def _tool(read_only: bool = False):
     default mcp would infer an output schema from "-> str" and send every
     result twice, once more as structuredContent.
     """
-    return mcp.tool(annotations=READ_ONLY if read_only else None, structured_output=False)
+    register = mcp.tool(annotations=READ_ONLY if read_only else None, structured_output=False)
+
+    def decorate(fn):
+        register(fn)
+        _refuse_unknown_arguments(mcp._tool_manager.get_tool(fn.__name__))
+        return fn
+
+    return decorate
+
+
+def _refuse_unknown_arguments(tool):
+    """Make a call naming an argument the tool does not have fail (A86).
+
+    mcp's argument model drops such a name without a word, so a misspelt
+    argument read as success. The listed schema is left as it is.
+    """
+    model = tool.fn_metadata.arg_model
+    names = [field.alias or name for name, field in model.model_fields.items()]
+
+    def known(cls, data):
+        unknown = [name for name in data if name not in names]
+        if unknown:
+            said = []
+            for name in unknown:
+                near = difflib.get_close_matches(name, names, 1)
+                said.append(f"{name} (did you mean {near[0]}?)" if near else name)
+            takes = f"its arguments are {', '.join(names)}" if names else "it takes no arguments"
+            # Not a ValueError: pydantic would wrap it in its own report
+            raise ToolError(f"unknown argument {', '.join(said)}: {takes}. Nothing was run.")
+        return data
+
+    tool.fn_metadata.arg_model = create_model(
+        model.__name__, __base__=model,
+        __validators__={"known": model_validator(mode="before")(classmethod(known))})
 
 class AltiumConfig:
     def __init__(self):

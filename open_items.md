@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -430,8 +430,8 @@ The run keeps no timer.
 - [x] A121 and A125: committed 104fe93; 174k tokens, 17 min, 41 calls (Sonnet), a short second round for the other kinds in it
 - [x] A95 (the rules not reached) and A105 (e): committed c288fb2; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
 - [x] A107 (the property values), A79 and A80: committed 2b4d8dd; 125k tokens, 9 min, 34 calls (Sonnet)
-- [x] A133 and A143 (a): committed; 182k tokens, 15 min, 51 calls (default model); `test_live_screenshot_fit` 0/2 on the old code too, as since the update
-- [ ] A86: committed
+- [x] A133 and A143 (a): committed 154c5b2; 182k tokens, 15 min, 51 calls (default model); `test_live_screenshot_fit` 0/2 on the old code too, as since the update
+- [x] A86: committed; 99k tokens, 3 min, 17 calls (Sonnet)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] A105 (i): committed
@@ -1043,19 +1043,6 @@ a modal dialog; `list_open_documents` failed "Altium did not start the command",
 question cannot see it, and "Don't Save" cannot be pressed through the server. Workaround:
 `dismiss_dialog` (its close box, Cancel), then the sheet's flag cleared by script and the
 window closed again. Near A29.
-
-### A86 - Every tool drops an argument it does not have, without a word - OPEN 2026-11-23
-
-From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
-a tool does not have is dropped silently (the mcp package's argument model), so a misspelt
-argument reads as success; A58's test before got its false success so. Only `spec_file`
-refuses a name it does not know.
-
-Proposed: upstream, the code is upstream's; an unknown argument refused, if the package
-allows it without a new argument. Not decided.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): an unknown argument refused,
-on `ad25` first.
 
 ### A85 - Small points of `build_schematic` seen by A45 and A46 - OPEN 2026-11-23
 
@@ -2875,3 +2862,38 @@ Not tried: a preview raised by the mouse. Fixed in the commit that moves it here
 Decided 2026-12-26 by the run, not the owner: a window at alpha 0 no longer refuses a
 capture, because it draws nothing; and when the windows over Altium cannot be listed in five
 tries the capture fails saying so, because a list cut short would pass a covered one.
+
+### A86 - Every tool drops an argument it does not have, without a word - BUILT 2026-12-26, proof: the scenario test of group 1's build
+
+From Run 2026-11-22, what A58 (`closed_items.md`) lists as seen and left: an inline argument
+a tool does not have is dropped silently (the mcp package's argument model), so a misspelt
+argument reads as success; A58's test before got its false success so. Only `spec_file`
+refuses a name it does not know.
+
+Proposed: upstream, the code is upstream's; an unknown argument refused, if the package
+allows it without a new argument. Not decided.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): an unknown argument refused,
+on `ad25` first.
+
+Cause: the argument model the mcp package (1.30.0) builds for a tool ignores a name it does
+not have.
+
+Fix (`server/main.py`): `_tool` puts on each tool's argument model a check of the names
+given, once for every tool. A name the tool does not have fails the call before the tool
+runs, the message naming it (with a near match where there is one) and the tool's own
+arguments, or that it takes none. The listed schema is unchanged: 100 tools, 231,177
+characters before and after. A client's `_meta` is in the request's params, beside the
+arguments, and passes.
+
+Test (`server/tests/test_unknown_argument.py`, offline, every registered tool through the
+server's `call_tool`). Before: 102 failures, among them "the tool ran without the argument"
+for `rotaton` on `set_component_position`, run with `rotation` -1. After: 7 tests OK;
+offline 574 + 519 OK. One read through `call_tool` against the running Altium:
+`get_server_status` and `get_project_info` answer as before, a misspelt name is refused.
+
+Decided 2026-12-26 by the run, not the owner: no name is let through, a field of a client's
+own inside `arguments` (or `ctx`) included, because the package keeps `_meta` outside them
+and a name let through would be a silent drop again.
+
+Fixed in the commit that moves it here.

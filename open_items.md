@@ -458,10 +458,12 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A143 (b): committed (started 2026-12-27 01:30; Altium restarted at 2.5 GB, no file changed; Sonnet, 128k and, resumed, 147k tokens, 13 min, 53 calls; 655732c)
 - [x] A31: committed (started 2026-12-27 01:45; 208k tokens, 31 min, 53 calls; 3587dac)
 - [x] A141: probed, committed (started 2026-12-27 02:17; not reproduced in six tries, no hang; 168k tokens, 9 min, 35 calls; 9a9a633)
-- [ ] Group 1: tests and release (started 2026-12-27 02:25; build: 20261227-030900;
+- [x] Group 1: tests and release (started 2026-12-27 02:25, 46 min; build: 20261227-030900, commit `0951a28`;
   offline 1210 of 1210 in 63 modules; live 121 of 122, 1 skipped, as a window was in front both
   times: a call that starts with no window in front; Altium restarted twice, no file changed)
-- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] Group 1: check (session id: 6eafc46d-3e8e-4c50-86ff-db9d17dae616; started 2026-12-27 03:11,
+  1.47 GB free after a restart of Altium, pid 14580; launcher and output `check_20261227-030900.ps1`
+  and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
 - [ ] The report
 
 ## Open

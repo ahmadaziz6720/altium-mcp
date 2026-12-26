@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146, A158.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A51, A52, A54, A59 to A65, A67, A69, A72, A73, A76, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A130, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -2163,18 +2163,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A158 - The fixes of `route_path` (A122, A154, A155) are not offered upstream - OPEN 2026-12-26
-
-Left by the run of 2026-12-25. `route_path` is upstream's tool, and A154's fault is there too:
-every route it places or takes off can split the net's other tracks, unsaid, because
-`GeoRoute` calls `Board.AnalyzeNet`. A122 (a via with no ring placed) and A155 (the refusal's
-wording and the modified flag, on A122's code) go with it. Boards already routed by
-`route_path` on a build before `build-20261226-013137` may hold such split tracks: the copper seen is the same
-net's, its shape was not compared.
-
-Proposed: upstream, one PR from a branch on `upstream/main` with `3e7aa03` and the
-`route_path` part of `4a0e25e`. The branch and the PR are the owner's word.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: the upstream PR for the version part, not sent yet
@@ -2431,3 +2419,24 @@ Checked 2026-12-26 by the scenario test of build 0.8.1-20261226-004526 (findings
 point 8): held. Two mirrored parts in a dry run: the four wire lists null, the `note` says
 why; the real run then removed the stub of each. It waits for its upstream PR.
 
+### A158 - The fixes of `route_path` (A122, A154, A155) are not offered upstream - BUILT 2026-12-26, proof: upstream PR #133
+
+Left by the run of 2026-12-25. `route_path` is upstream's tool, and A154's fault is there too:
+every route it places or takes off can split the net's other tracks, unsaid, because
+`GeoRoute` calls `Board.AnalyzeNet`. A122 (a via with no ring placed) and A155 (the refusal's
+wording and the modified flag, on A122's code) go with it. Boards already routed by
+`route_path` on a build before `build-20261226-013137` may hold such split tracks: the copper seen is the same
+net's, its shape was not compared.
+
+Proposed: upstream, one PR from a branch on `upstream/main` with `3e7aa03` and the
+`route_path` part of `4a0e25e`. The branch and the PR are the owner's word.
+
+Decided 2026-12-26 by the owner: sent, as proposed. PR #133, opened by the owner from
+`fix-route-path-net-tracks` (`25540a8` on upstream 0.8.1): `GeoRoute` as on `ad25`, the
+refusal in `main.py` and its offline test; the live tests are not in it, as upstream has none.
+On that branch: offline 571 OK; live, run beside it from `ad25`, `LiveRouteViaHoleTest` 3 OK
+and `LiveRouteTakenOffTest` 5 OK. On upstream without the fix, three of the eight run, all
+failed: a route taken off changed the net's copper from 375 objects to 459, a placed one
+changed four of its tracks, and a via with hole = diameter from the rule was placed.
+Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
+`pcb_layout.pas`, already gone on `ad25`.

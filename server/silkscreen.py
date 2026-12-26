@@ -31,6 +31,8 @@ RECT, SEG, CIRCLE, POLY = 0, 1, 2, 3
 # Pad shape codes (TShape)
 _ROUND_SHAPES = (1, 4)            # eRounded, eCircleShape
 
+# The RULE lines of the export, by check_silkscreen's name for the rule
+SILK_RULES = {"S2S": "silk_to_silk", "S2M": "silk_to_mask", "EDGE": "board_edge"}
 READABLE_ROTATIONS = {"T": (0, 90), "B": (0, 270)}
 
 
@@ -316,6 +318,7 @@ class Board:
 
     def __init__(self, text):
         self.file = ""        # the board's file path
+        self.silk_rules_on = set()    # of SILK_RULES, those with an enabled rule
         self.s2s = 0.0
         self.s2m = 0.0
         self.edge = None      # Board Outline Clearance for text (outline, cutout)
@@ -344,6 +347,8 @@ class Board:
             if tag == "B":
                 self.file = f[1]
             elif tag == "RULE":
+                if f[1] in SILK_RULES and _f(f[2]) >= 0:
+                    self.silk_rules_on.add(f[1])
                 if f[1] == "S2S":
                     self.s2s = max(0.0, _f(f[2]))
                 elif f[1] == "S2M":

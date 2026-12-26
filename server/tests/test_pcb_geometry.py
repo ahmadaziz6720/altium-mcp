@@ -114,6 +114,11 @@ class ViolationTest(unittest.TestCase):
         self.assertEqual((out["note"], out["search_margin"]), ("No violations.", 21.0))
         out = geo.check_reply(dict(base, objects_checked=1, objects_found=1, not_found=["via|1|2"]), "mil")
         self.assertIn("not found", out["note"])
+        # A kind with no enabled rule was not checked: not clean (A171)
+        out = geo.check_reply(dict(base, objects_checked=2, objects_found=2, kinds_not_checked=["clearance"]), "mil")
+        self.assertEqual(out["kinds_not_checked"], ["clearance"])
+        self.assertNotIn("No violations.", out["note"])
+        self.assertIn("no enabled rule", out["note"])
         flagged = dict(base, objects_checked=1, objects_found=1, violations=[
             {"rule": "Clearance", "kind": "clearance", "a": RECORDS[3], "b": RECORDS[8], "distance": 0,
              "gap": 50000, "descriptor": "d", "same_net_pour": True}])

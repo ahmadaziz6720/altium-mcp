@@ -107,10 +107,10 @@ def rule_note(kind: str, result: dict) -> str:
         return "" if result.get("enabled", True) else "The rule is disabled, so the DRC does not test it."
     a, b = result.get("object_a") or {}, result.get("object_b") or {}
     if kind not in UNARY_RULE_KINDS and a.get("net") and a.get("net") == b.get("net"):
-        return (f"No {kind} rule applies to this pair. Both are on net {a['net']}: a rule whose net "
+        return (f"No enabled {kind} rule applies to this pair. Both are on net {a['net']}: a rule whose net "
                 f"scope is Different Nets Only (the default for clearance) does not apply between "
                 f"objects of the same net.")
-    return f"No {kind} rule applies to " + ("this object." if kind in UNARY_RULE_KINDS else "this pair.")
+    return f"No enabled {kind} rule applies to " + ("this object." if kind in UNARY_RULE_KINDS else "this pair.")
 
 
 # A function call's argument list (not And/Or/Not before a bracket)

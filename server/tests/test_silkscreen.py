@@ -165,6 +165,13 @@ class OptionTests(unittest.TestCase):
         problems = ss.evaluate(b, {"R1": ((15, 960, 50, 1040), 90)})["R1"]
         self.assertTrue(any("board edge" in p for p in problems), problems)
 
+    def test_silk_rules_on(self):
+        # The export gives -1 when no rule of a silk kind is enabled, and no
+        # EDGE line when no Board Outline Clearance is (A171)
+        self.assertEqual(ss.Board(board_text()).silk_rules_on, {"S2S", "S2M"})
+        b = ss.Board(board_text("RULE|EDGE|0|0").replace("RULE|S2S|3", "RULE|S2S|-1"))
+        self.assertEqual((b.silk_rules_on, b.s2s), ({"S2M", "EDGE"}, 0.0))
+
     def test_boxed_in_part_reports_blockers(self):
         lines = resistor("R1", 1000, 1000)
         for y in (955, 1045):

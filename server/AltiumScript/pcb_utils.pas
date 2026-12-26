@@ -2775,7 +2775,7 @@ begin
         AddJSONProperty(Props, 'scope2', Rule.Scope2Expression);
         AddJSONInteger(Props, 'priority', Rule.Priority);
         AddJSONInteger(Props, 'other_rules_of_kind', OtherRulesOfKind(Board, Rule));
-        AddJSONBoolean(Props, 'enabled', Rule.Enabled);
+        AddJSONBoolean(Props, 'enabled', Rule.DRCEnabled);
         AddJSONBoolean(Props, 'replaced', Existing <> nil);
         AddJSONProperty(Props, 'read_back', ReadBack);
         AddJSONProperty(Props, 'comment', Rule.Comment);
@@ -2823,7 +2823,8 @@ begin
             try
                 // Add rule descriptor
                 AddJSONProperty(RuleProps, 'name', Rule.Name);
-                AddJSONBoolean(RuleProps, 'enabled', Rule.Enabled);
+                // The rules editor's checkbox: Enabled is True on a rule switched off too
+                AddJSONBoolean(RuleProps, 'enabled', Rule.DRCEnabled);
                 AddJSONInteger(RuleProps, 'priority', Rule.Priority);
                 AddJSONProperty(RuleProps, 'descriptor', Rule.Descriptor);
                 AddJSONProperty(RuleProps, 'rule_kind', Rule.GetState_ShortDescriptorString);
@@ -4661,7 +4662,7 @@ begin
         Prim := Iterator.FirstPCBObject;
         while (Prim <> nil) do
         begin
-            if Prim.Enabled then
+            if Prim.DRCEnabled then
             begin
                 if (Prim.RuleKind = eRule_SilkToSilkClearance) then
                 begin
@@ -7146,7 +7147,7 @@ begin
             AddJSONProperty(Props, 'rule', Rule.Name);
             AddJSONProperty(Props, 'descriptor', Rule.Descriptor);
             AddJSONInteger(Props, 'priority', Rule.Priority);
-            AddJSONBoolean(Props, 'enabled', Rule.Enabled);
+            AddJSONBoolean(Props, 'enabled', Rule.DRCEnabled);
             AddJSONProperty(Props, 'scope1', Rule.Scope1Expression);
             if not Unary then AddJSONProperty(Props, 'scope2', Rule.Scope2Expression);
             if Kind = eRule_Clearance then
@@ -9075,12 +9076,44 @@ begin
     Rule := It.FirstPCBObject;
     while Rule <> nil do
     begin
-        if Rule.Enabled and ((Rule.RuleKind = eRule_Clearance) or (Rule.RuleKind = eRule_HoleToHoleClearance)) then
+        if Rule.DRCEnabled and ((Rule.RuleKind = eRule_Clearance) or (Rule.RuleKind = eRule_HoleToHoleClearance)) then
             if Rule.Gap > Gap then Gap := Rule.Gap;
         Rule := It.NextPCBObject;
     end;
     Board.BoardIterator_Destroy(It);
     Result := 2 * Gap + MilsToCoord(10);
+end;
+
+// The kinds the check below tests that have no rule switched on, in Names:
+// Altium finds no rule for any object then, so nothing of the kind is tested
+procedure GeoKindsNotChecked(Board: IPCB_Board; Names: TStringList);
+var
+    It      : IPCB_BoardIterator;
+    Rule    : IPCB_Rule;
+    KindsOn : String;
+    k, Kind : Integer;
+begin
+    KindsOn := '|';
+    It := Board.BoardIterator_Create;
+    It.AddFilter_ObjectSet(MkSet(eRuleObject));
+    It.AddFilter_LayerSet(AllLayers);
+    It.AddFilter_Method(eProcessAll);
+    Rule := It.FirstPCBObject;
+    while Rule <> nil do
+    begin
+        if Rule.DRCEnabled then KindsOn := KindsOn + IntToStr(Rule.RuleKind) + '|';
+        Rule := It.NextPCBObject;
+    end;
+    Board.BoardIterator_Destroy(It);
+    for k := 0 to 4 do
+    begin
+        if k = 0 then Kind := eRule_Clearance
+        else if k = 1 then Kind := eRule_ShortCircuit
+        else if k = 2 then Kind := eRule_HoleToHoleClearance
+        else if k = 3 then Kind := eRule_MaxMinWidth
+        else Kind := eRule_MaxMinHoleSize;
+        if Pos('|' + IntToStr(Kind) + '|', KindsOn) = 0 then Names.Add('"' + GeoRuleKindName(Kind) + '"');
+    end;
 end;
 
 // Copper: a via, a Multi Layer pad, or an object on a signal layer or
@@ -9177,7 +9210,7 @@ begin
                 if Kind >= 0 then
                 begin
                     Rule := Board.FindDominantRuleForObject(A, Kind);
-                    if (Rule <> nil) and Rule.Enabled then
+                    if (Rule <> nil) and Rule.DRCEnabled then
                         if Rule.ActualCheck(A, nil) <> nil then GeoAddViolation(Board, Items, Rule, A, nil, Hard);
                 end;
             end;
@@ -9209,7 +9242,7 @@ begin
                             if (Kind <> eRule_HoleToHoleClearance) or (GeoHasHole(A) and GeoHasHole(B)) then
                             begin
                                 Rule := Board.FindDominantRuleForObjectPair(A, B, Kind);
-                                if (Rule <> nil) and Rule.Enabled then
+                                if (Rule <> nil) and Rule.DRCEnabled then
                                     if Rule.ActualCheck(A, B) <> nil then GeoAddViolation(Board, Items, Rule, A, B, Hard);
                             end;
                         end;
@@ -9231,7 +9264,7 @@ end;
 function GeoCheck(Board: IPCB_Board; Refs: String; HasBox: Boolean; X1, Y1, X2, Y2, Limit, Margin: Integer): String;
 var
     Objects : TInterfaceList;
-    Items, Props, Missing, RefList : TStringList;
+    Items, Props, Missing, RefList, KindsOff : TStringList;
     Prim : IPCB_Primitive;
     It   : IPCB_SpatialIterator;
     Ref  : String;
@@ -9242,6 +9275,7 @@ begin
     Props := TStringList.Create;
     Missing := TStringList.Create;
     RefList := TStringList.Create;
+    KindsOff := TStringList.Create;
     try
         RefList.Text := StringReplace(Refs, '~', #13#10, REPLACEALL);
         for i := 0 to RefList.Count - 1 do
@@ -9280,6 +9314,7 @@ begin
         begin
             if Margin < 0 then Margin := GeoLargestGap(Board) + MilsToCoord(1);
             GeoCheckObjects(Board, Objects, Items, Margin, Pairs, Hard);
+            GeoKindsNotChecked(Board, KindsOff);
         end;
         AddJSONProperty(Props, 'board_path', Board.FileName);
         AddJSONInteger(Props, 'origin_x', Board.XOrigin);
@@ -9289,6 +9324,7 @@ begin
         AddJSONInteger(Props, 'pairs_checked', Pairs);
         AddJSONInteger(Props, 'search_margin', Margin);
         Props.Add(BuildJSONArray(Missing, 'not_found'));
+        Props.Add(BuildJSONArray(KindsOff, 'kinds_not_checked'));
         Props.Add(BuildJSONArray(Items, 'violations'));
         Result := BuildJSONObject(Props);
     finally
@@ -9297,6 +9333,7 @@ begin
         Props.Free;
         Missing.Free;
         RefList.Free;
+        KindsOff.Free;
     end;
 end;
 
@@ -9368,7 +9405,7 @@ function GeoRoute(Board: IPCB_Board; NetName, Tracks, Vias, Layers: String; Widt
                   Check, Undo: Boolean): String;
 var
     Net    : IPCB_Net;
-    TrackList, ViaList, LayerList, Items, Made, Props : TStringList;
+    TrackList, ViaList, LayerList, Items, Made, Props, KindsOff : TStringList;
     Created : TInterfaceList;
     Track  : IPCB_Track;
     Via    : IPCB_Via;
@@ -9392,6 +9429,7 @@ begin
     Items := TStringList.Create;
     Made := TStringList.Create;
     Props := TStringList.Create;
+    KindsOff := TStringList.Create;
     Created := TInterfaceList.Create;
     try
         TrackList.Text := StringReplace(Tracks, '~', #13#10, REPLACEALL);
@@ -9524,7 +9562,10 @@ begin
                 end;
             end;
             if Check and (BadVia = '') then
+            begin
                 GeoCheckObjects(Board, Created, Items, GeoLargestGap(Board) + MilsToCoord(1), Pairs, Hard);
+                GeoKindsNotChecked(Board, KindsOff);
+            end;
             for i := 0 to Created.Count - 1 do
                 Made.Add('"' + JSONEscapeString(GeoRecord(Created.Items[i])) + '"');
             // Taken off inside the same undo step it was added in
@@ -9562,6 +9603,7 @@ begin
             AddJSONBoolean(Props, 'removed_again', Removed);
             AddJSONInteger(Props, 'pairs_checked', Pairs);
             Props.Add(BuildJSONArray(Made, 'created'));
+            Props.Add(BuildJSONArray(KindsOff, 'kinds_not_checked'));
             Props.Add(BuildJSONArray(Items, 'violations'));
             Result := BuildJSONObject(Props);
         end;
@@ -9572,6 +9614,7 @@ begin
         Items.Free;
         Made.Free;
         Props.Free;
+        KindsOff.Free;
         Created.Free;
     end;
 end;

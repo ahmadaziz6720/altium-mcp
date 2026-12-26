@@ -130,9 +130,9 @@ class RuleKindTest(unittest.TestCase):
         same = {"rule": "", "object_a": {"net": "GND"}, "object_b": {"net": "GND"}}
         self.assertIn("Different Nets Only", rule_note("clearance", same))
         other = {"rule": "", "object_a": {"net": "GND"}, "object_b": {"net": "VCC"}}
-        self.assertEqual(rule_note("clearance", other), "No clearance rule applies to this pair.")
+        self.assertEqual(rule_note("clearance", other), "No enabled clearance rule applies to this pair.")
         self.assertEqual(rule_note("width", {"rule": "", "object_a": {"net": "GND"}}),
-                         "No width rule applies to this object.")
+                         "No enabled width rule applies to this object.")
 
 
 class FakeUser32:

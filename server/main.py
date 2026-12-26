@@ -6058,6 +6058,9 @@ async def check_silkscreen(ctx: Context, designators: list = None, preview: bool
     summary["hidden_count"] = len(hidden)
     if designators and hidden:
         summary["hidden"] = hidden
+    unchecked = [name for tag, name in silkscreen.SILK_RULES.items() if tag not in board.silk_rules_on]
+    if unchecked:       # the board has no enabled rule of these
+        summary["drc_not_checked"] = unchecked
     if blocks:
         summary["label_blocks"] = blocks
     if drc.get("missing_designators"):
@@ -7709,6 +7712,8 @@ async def route_path(ctx: Context, net: str, start, waypoints: list, layer: str 
         reply["pour_violations"] = pour
         reply["pour_note"] = ("Against pour copper as last poured; repour_polygons, then "
                               "check_objects_drc on the new copper.")
+    if result.get("kinds_not_checked"):     # the board has no enabled rule of these
+        reply["kinds_not_checked"] = result["kinds_not_checked"]
     if result.get("removed_again"):
         # Nothing was added: no refs to copper that is not there, only the plan
         reply.update({"success": False, "removed_again": True, "tracks": [], "vias": [], "plan": plan,

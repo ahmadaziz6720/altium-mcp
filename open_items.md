@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A140, A141, A143 to A145, A171.**
+**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A140, A141, A143 to A145, A172.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -448,8 +448,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] A44 and A134: committed (started 2026-12-27 00:20; 181k tokens, 21 min, 57 calls)
-- [ ] A171: committed
+- [x] A44 and A134: committed (started 2026-12-27 00:20; 181k tokens, 21 min, 57 calls; c025ea9)
+- [x] A171: committed (started 2026-12-27 00:42; 222k tokens, 33 min, 60 calls)
 - [ ] A145: committed
 - [ ] A140: committed
 - [ ] A143 (b): committed
@@ -2230,28 +2230,16 @@ Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a
 joined from literals, or from a variable given one literal value, is resolved and its document
 copied; one still not seen is named in the result. No new argument. Not taken: the note alone.
 
-### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - OPEN 2026-12-26
+### A172 - `query_objects` by a net's tracks also gave an overlay arc with no net, with every rule switched off - OPEN 2026-12-27
 
-Found in the run of 2026-12-26 on messages and focus while A168 was built, by reading and by a
-probe on a copy of an example board: a rule's checkbox in Altium is `IPCB_Rule.DRCEnabled` (the
-file's `ENABLED`), while `Enabled` is True on a disabled rule too. A168 changed the one script
-`run_drc` reads its rules by. Still on `Enabled`, by the code: the rule lists in `pcb_utils.pas`
-(three places that give `enabled`), its clearance and hole-to-hole reads (three), and the board
-outline clearance in `silk_autoplacer.pas`. `Rule.Enabled := False` on the temporary query rule
-does not untick it either; set so by script, a clearance rule stayed checked and the setting did
-not survive a save. Cost: a rule the user switched off is listed as on, and its limit is used.
+Seen in the run of 2026-12-27 while A171 was built, on a copy of an example board whose rules
+were all unticked: `query_objects` with `IsTrack And InNet('<net>')` also returned an arc on
+Bottom Overlay that has no net. `which_rule` had matched one object for the same expression with
+the rules on. Not looked into: whether it needs the rules off, or comes with that board either
+way, is not known.
 
-Proposed: local; those reads take `DRCEnabled`, first a live test with a disabled rule of each
-kind. Not decided: out of the run that found it, because it reaches tools outside its group.
-
-Decided 2026-12-27 in the plan, not the owner: every place that
-reads `Enabled` to list a rule or use its limit takes `DRCEnabled`, one more among them that the
-text above does not name (the largest silk clearances the silkscreen tools read,
-`pcb_utils.pas`), because a rule switched off is then neither listed as on nor used. The
-temporary query rule is left as it is, because it is on the board only while a call runs. Where
-the dominant rule of an object is a disabled one, the check does not pass the object as clean,
-because the rule below it may be the one the DRC applies: probed first. Named by the owner for
-the run of 2026-12-27.
+Proposed: local; the same expression on the same board with the rules on and off, against what
+the PCB filter in Altium selects. Not decided.
 
 ## Waiting
 
@@ -2640,3 +2628,58 @@ sheet it was given), code this does not touch, and it passed when run again. Off
 `test_folder_cleanup` (new, 9 tests, one with a file held open: the removal that fails is said)
 and all 1187 in 63 modules OK. The 41 folders there before are not deleted; the plan leaves
 them to the owner. Fixed in the commit that moves it here.
+
+### A171 - `get_pcb_rules` and other scripts give a disabled rule as enabled - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+
+Found in the run of 2026-12-26 on messages and focus while A168 was built, by reading and by a
+probe on a copy of an example board: a rule's checkbox in Altium is `IPCB_Rule.DRCEnabled` (the
+file's `ENABLED`), while `Enabled` is True on a disabled rule too. A168 changed the one script
+`run_drc` reads its rules by. Still on `Enabled`, by the code: the rule lists in `pcb_utils.pas`
+(three places that give `enabled`), its clearance and hole-to-hole reads (three), and the board
+outline clearance in `silk_autoplacer.pas`. `Rule.Enabled := False` on the temporary query rule
+does not untick it either; set so by script, a clearance rule stayed checked and the setting did
+not survive a save. Cost: a rule the user switched off is listed as on, and its limit is used.
+
+Proposed: local; those reads take `DRCEnabled`, first a live test with a disabled rule of each
+kind. Not decided: out of the run that found it, because it reaches tools outside its group.
+
+Decided 2026-12-27 in the plan, not the owner: every place that
+reads `Enabled` to list a rule or use its limit takes `DRCEnabled`, one more among them that the
+text above does not name (the largest silk clearances the silkscreen tools read,
+`pcb_utils.pas`), because a rule switched off is then neither listed as on nor used. The
+temporary query rule is left as it is, because it is on the board only while a call runs. Where
+the dominant rule of an object is a disabled one, the check does not pass the object as clean,
+because the rule below it may be the one the DRC applies: probed first. Named by the owner for
+the run of 2026-12-27.
+
+Probed 2026-12-27, two rules of a kind, the upper one switched off by `DRCEnabled`: for all six
+kinds tried (clearance, width, hole size, hole to hole, silk to silk, silk to solder mask)
+`FindDominantRuleForObject` and `FindDominantRuleForObjectPair` give the lower rule, which is
+on. Altium's DRC on the same board applied the lower rule too: 11 violations by it, of every
+kind but silk to silk (that pair was reported by neither rule), and none by the upper. With
+every rule of a kind off they give no rule. `Enabled` read True on every rule, so it is not
+used. The object check thus never skipped an object for a disabled dominant rule; it did say "No
+violations." where a kind had no rule on.
+
+Cause: the scripts read `Enabled`. Fix: `DRCEnabled` at the eight places: the three that give
+`enabled` (`create_pcb_rule`, `get_pcb_rules`, `which_rule`), the silkscreen tools' largest
+clearances, the reach of the object check, its two tests of the dominant rule, and the auto
+placer's distance to the board edge. The search of the scripts found no other place. The
+temporary query rule is as it was.
+
+Decided 2026-12-27 by the run, not the owner: `check_objects_drc` and `route_path` name in
+`kinds_not_checked` each kind that has no enabled rule on the board, and the note is then not
+"No violations."; `check_silkscreen` does so in `drc_not_checked`, because nothing of the kind is
+tested then and an empty list reads as clean (as A168 for `run_drc`). The keys are there only in
+that case. `which_rule` says "No enabled ... rule applies". No tool's description changed.
+
+Test: live `test_live_disabled_rules` (new, 6 tests), a copy of the WiFi example with a rule of
+seven kinds switched off, read back by script. Before, 5 of 6 failed: seven rules listed as on;
+`(300.0, 310.0, 3000.0)` for the silkscreen limits, the disabled rules'; `1211.0 != 31` for the
+search margin; no label placed by the auto placer; `None != ['clearance']` with every clearance
+rule off. The sixth, the lower rule applied, passed before too. (The scopes of that run's rules were
+All; one net since, as Altium's online check took 50 s a rule.) After: 6 of 6. Beside it, 25
+others of the tools touched: `test_live_pcb_rules` and `test_live_create_pcb_rule` 12,
+`test_live_silk_vias` 5, `LiveRouteTakenOffTest` 5, `LiveRouteViaHoleTest` 3, all OK.
+Offline: one new test in `test_silkscreen`, cases in `test_pcb_geometry` and `test_pcb_query`;
+all 1188 in 63 modules OK. Fixed in the commit that moves it here.

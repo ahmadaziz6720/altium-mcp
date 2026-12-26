@@ -1410,7 +1410,7 @@ begin
   Rule := Iterator.FirstPCBObject;
   while Rule <> nil do
   begin
-    if Rule.Enabled and (Rule.RuleKind = eRule_BoardOutlineClearance) then
+    if Rule.DRCEnabled and (Rule.RuleKind = eRule_BoardOutlineClearance) then
       if Rule.GetClearance(eObjectClearanceID_Text, eObjectClearanceID_OutlineEdge) > APS_EdgeGap then
         APS_EdgeGap := Rule.GetClearance(eObjectClearanceID_Text, eObjectClearanceID_OutlineEdge);
     Rule := Iterator.NextPCBObject;

@@ -388,13 +388,17 @@ def check_reply(result: dict, unit: str) -> dict:
         reply["truncated"] = f"{result['objects_found']} objects in the box; checked {checked}"
     if result.get("not_found"):
         reply["not_found"] = result["not_found"]
+    unchecked = result.get("kinds_not_checked")
+    if unchecked:
+        reply["kinds_not_checked"] = unchecked
     if not checked:
         reply["success"] = False
         reply["note"] = ("Nothing was checked: no ref was found (a ref goes stale when its object moves; "
                          "take fresh ones from objects_in_area) and no copper lies in the box.")
     elif not violations and not pour:
-        reply["note"] = "No violations." + (" Some refs were not found and not checked." if result.get("not_found")
-                                            else "")
+        reply["note"] = (("No violations of the kinds checked; the board has no enabled rule of kinds_not_checked."
+                          if unchecked else "No violations.") +
+                         (" Some refs were not found and not checked." if result.get("not_found") else ""))
     if any(v.get("same_net_pour") for v in violations + pour):
         reply["same_net_pour_note"] = ("same_net_pour: one side is pour copper of the other's net. The pour's "
                                        "copper has no net of its own, so Altium may judge the pair as two nets; "

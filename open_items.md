@@ -517,6 +517,7 @@ project, so the run leaves it.
   registered in both projects, tag and release page made
 - [ ] Group 2: check (session id: d47773de-870f-4fc9-a32e-fc8bd633d3bc, launcher
   `check_20261226-185127.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
+  started 2026-12-26 18:53, pid 21328, output `check_20261226-185127.out.txt` there;
   Altium restarted before it, 1,616 MB free; A159 and A163 added to its sentence
 - [ ] The report
 

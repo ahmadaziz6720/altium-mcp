@@ -6725,6 +6725,49 @@ Held 2026-12-26: its own tests with the build's code, `test_drc` offline and `Li
 cuts the list, and the mils Altium wrote taken.
 The scenario test was not run on this build.
 
+### A159 - `check_placement` measures no distance between two layers, and its description says it does - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+point 1, the half of it that A97 (closed) does not cover. `Board.PrimPrimDistance` gives
+99999 mil for a silkscreen track against a copper object, so only pairs on one layer (and a
+through-hole pad with copper) count. One part's silkscreen crossing another part's copper (0
+mil by geometry) was in `box_overlaps` at 25.39 mil, another at 4.75 mil at 31.66, neither a
+violation at the 6 mil asked. The description says "true minimum distances between any
+primitives (pads, silk, etc.)". Reported success. Older than A97's fix, which did not change
+the distances.
+
+Proposed: local; the description says what is measured. Whether to measure across layers is
+the owner's.
+
+Decided 2026-12-26 by the run, not the owner: in part, taken into group 2, by the run's rule
+"a new point, small and in these files, a new item": the description says what is measured
+(objects on one layer, and a through-hole pad with copper) and names `check_silkscreen` for
+silkscreen over another part's copper; it is no longer than now. Measuring across layers is
+left for the owner, because it changes what counts as a violation. The item stays Open for
+that after the text is done.
+
+Read at the sort: `check_silkscreen` tests the designators only, not a part's own silkscreen
+lines (its description; A102). So the text names it for designators, not for every silkscreen
+over copper.
+
+Built 2026-12-26, the description's part; measuring across layers stays open, so A159 does.
+Fix: `check_placement`'s description says it measures only between objects on one layer, and
+a through-hole pad with copper, that silkscreen over another part's copper is not found, and
+names `check_silkscreen` for designators only; "true minimum distances between any
+primitives" is gone (16 characters shorter, 1,351 to 1,335). Test before
+(`tests.test_tool_docs`): `AssertionError: 'between any primitives' unexpectedly found in
+'Verify component placement: ...`. After: it passes; offline 1,129 OK. No script changed, so
+no live case; proof: the scenario test of `build-20261226-185127`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+13): the description's part only; the item stays open for measuring across layers, the
+owner's. The text says what is measured. The same 9 violations and 24 `box_overlaps` as
+before; a silkscreen line over another part's copper is still in `box_overlaps` at 25.39 mil,
+as the text now says.
+
+Decided 2026-12-26 by the owner: `check_placement` does not measure across layers. The
+description says what is measured, which was the fault.
+
 ## Not items
 
 ## Run 2026-11-14

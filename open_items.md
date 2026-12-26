@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A164.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A164.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -158,8 +158,12 @@ silently.
 The run of 2026-12-26 is done (2026-12-26): twenty points in two groups and what their scenario
 tests found, three releases; its section, its report the last step's lines, moved to
 `closed_items.md`. Closed at its plan: A51 and A76 as usage, A130 decided against; A11 parked. What
-it left: the measuring across layers (A159) and A164 for the owner, and the parts of A95, A105,
-A107 and A143 still open.
+it left: A164 for the next run, and the parts of A95, A105, A107 and A143 still open. A159 closed
+after it, on the owner's word: no measuring across layers.
+
+The next run, chosen by the owner 2026-12-26, not planned yet (`backlog:plan`): A164, A32, A33,
+A106, A81 and A61, results that mislead and an Altium that hangs or does not answer; fixes to the
+tools there are, no new tool.
 
 The run of 2026-12-25 is done (2026-12-26): seven items and the four its scenario test found, two
 releases; its section, its report the last step's lines, moved to `closed_items.md`. What it left:
@@ -2192,46 +2196,6 @@ known.
 
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
-
-### A159 - `check_placement` measures no distance between two layers, and its description says it does - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
-point 1, the half of it that A97 (closed) does not cover. `Board.PrimPrimDistance` gives
-99999 mil for a silkscreen track against a copper object, so only pairs on one layer (and a
-through-hole pad with copper) count. One part's silkscreen crossing another part's copper (0
-mil by geometry) was in `box_overlaps` at 25.39 mil, another at 4.75 mil at 31.66, neither a
-violation at the 6 mil asked. The description says "true minimum distances between any
-primitives (pads, silk, etc.)". Reported success. Older than A97's fix, which did not change
-the distances.
-
-Proposed: local; the description says what is measured. Whether to measure across layers is
-the owner's.
-
-Decided 2026-12-26 by the run, not the owner: in part, taken into group 2, by the run's rule
-"a new point, small and in these files, a new item": the description says what is measured
-(objects on one layer, and a through-hole pad with copper) and names `check_silkscreen` for
-silkscreen over another part's copper; it is no longer than now. Measuring across layers is
-left for the owner, because it changes what counts as a violation. The item stays Open for
-that after the text is done.
-
-Read at the sort: `check_silkscreen` tests the designators only, not a part's own silkscreen
-lines (its description; A102). So the text names it for designators, not for every silkscreen
-over copper.
-
-Built 2026-12-26, the description's part; measuring across layers stays open, so A159 does.
-Fix: `check_placement`'s description says it measures only between objects on one layer, and
-a through-hole pad with copper, that silkscreen over another part's copper is not found, and
-names `check_silkscreen` for designators only; "true minimum distances between any
-primitives" is gone (16 characters shorter, 1,351 to 1,335). Test before
-(`tests.test_tool_docs`): `AssertionError: 'between any primitives' unexpectedly found in
-'Verify component placement: ...`. After: it passes; offline 1,129 OK. No script changed, so
-no live case; proof: the scenario test of `build-20261226-185127`.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
-13): the description's part only; the item stays open for measuring across layers, the
-owner's. The text says what is measured. The same 9 violations and 24 `box_overlaps` as
-before; a silkscreen line over another part's copper is still in `box_overlaps` at 25.39 mil,
-as the text now says.
 
 ### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - OPEN 2026-12-26
 

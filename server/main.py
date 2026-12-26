@@ -8064,7 +8064,8 @@ async def get_screenshot(ctx: Context, target: str = None, view_type: str = None
                              Nothing is switched or opened.
         "document"           the editing area of the active document only.
         "document:<name>"    the editing area of that document: a file name
-                             ("PD_Mon.SchDoc") or a full path. It must already
+                             ("PD_Mon.SchDoc") or a full path; a sheet is fitted
+                             whole. It must already
                              be open unless open_if_closed is true. The document
                              that was active before is brought back afterwards,
                              and one opened for the capture is closed again
@@ -8572,6 +8573,8 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
             info["zoomed_component_count"] = focus["zoomed_component_count"]
         if "zoomed_board" in focus:
             info["zoomed_board"] = focus["zoomed_board"]
+        if "fitted_sheet" in focus:
+            info["fitted_sheet"] = focus["fitted_sheet"]
         if info["switched_document"]:
             restore_path = before
         if info["opened_document"]:

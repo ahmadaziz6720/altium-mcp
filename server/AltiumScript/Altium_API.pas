@@ -255,6 +255,8 @@ end;
 // and put things back afterwards. Never opens a closed document unless the
 // request says open_if_closed, and only closes (close_path) a document that
 // has no unsaved changes. With no path it only reports what has focus.
+// fit_sheet, sent for a capture, fits the named sheet whole when it is the
+// document in front (A143); not when a call only brings a document back.
 function ExecuteFocusDocument(RequestData: TStringList): String;
 var
     i            : Integer;
@@ -270,6 +272,7 @@ var
     Closed       : Boolean;
     Zoomed       : Integer;
     ZoomBoard    : Boolean;
+    FitSheet     : Boolean;
     Props        : TStringList;
 begin
     Result := '';
@@ -277,6 +280,7 @@ begin
     ClosePath := '';
     OpenIfClosed := False;
     ZoomBoard := False;
+    FitSheet := False;
     Opened := False;
     Closed := False;
     Zoomed := 0;
@@ -293,6 +297,8 @@ begin
                 OpenIfClosed := LowerCase(Trim(JSONLineValue(RequestData[i]))) = 'true'
             else if (Pos('"zoom_board"', RequestData[i]) > 0) then
                 ZoomBoard := LowerCase(Trim(JSONLineValue(RequestData[i]))) = 'true'
+            else if (Pos('"fit_sheet"', RequestData[i]) > 0) then
+                FitSheet := LowerCase(Trim(JSONLineValue(RequestData[i]))) = 'true'
             else if (Pos('"designators"', RequestData[i]) > 0) then
                 i := ReadJSONStringArray(RequestData, i, Designators);
         end;
@@ -369,6 +375,17 @@ begin
                 AddJSONBoolean(Props, 'zoomed_board', ZoomToBoard(0))
             else
                 AddJSONBoolean(Props, 'zoomed_board', False);
+        end;
+
+        // A sheet is captured whole, as for a 'sch' view (A60): only when the
+        // named one really is in front. Not a library (kind SCHLIB).
+        if FitSheet and (Name <> '') and (Client.CurrentView <> nil) and
+           (Client.CurrentView.OwnerDocument <> nil) and
+           (UpperCase(Client.CurrentView.OwnerDocument.Kind) = 'SCH') and
+           (UpperCase(Client.CurrentView.OwnerDocument.FileName) = UpperCase(Paths)) then
+        begin
+            Client.SendMessage('SCH:Zoom', 'Action=Document', 255, Client.CurrentView);
+            AddJSONBoolean(Props, 'fitted_sheet', True);
         end;
 
         AddJSONBoolean(Props, 'success', True);

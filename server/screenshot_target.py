@@ -253,8 +253,12 @@ def focus_params(t: Target, zoom_to, open_if_closed: bool) -> Dict:
     """The focus_document request for a document target. The path goes the way
     Altium writes it: as written, an open document may not be recognised, and
     open_if_closed would then open a second copy of it. zoom_to is a list of
-    designators, or "board" for the whole board outline."""
+    designators, or "board" for the whole board outline. A named sheet is
+    fitted whole (fit_sheet); the request that brings a document back after the
+    capture is not made here, so its view stays."""
     params = {"path": long_path(t.name), "open_if_closed": "true" if open_if_closed else "false"}
+    if t.name:
+        params["fit_sheet"] = "true"
     if zoom_to == "board":
         params["zoom_board"] = "true"
     elif zoom_to:

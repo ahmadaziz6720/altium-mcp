@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A141, A143, A144, A172.**
+**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A141, A144, A172.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -451,8 +451,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A44 and A134: committed (started 2026-12-27 00:20; 181k tokens, 21 min, 57 calls; c025ea9)
 - [x] A171: committed (started 2026-12-27 00:42; 222k tokens, 33 min, 60 calls; 293202a)
 - [x] A145: committed (started 2026-12-27 01:16; Sonnet, 123k tokens, 9 min, 33 calls; 3e2b10b)
-- [x] A140: committed (started 2026-12-27 01:24; Sonnet, 113k tokens, 5 min, 19 calls)
-- [ ] A143 (b): committed
+- [x] A140: committed (started 2026-12-27 01:24; Sonnet, 113k tokens, 5 min, 19 calls; 4244521)
+- [x] A143 (b): committed (started 2026-12-27 01:30; Altium restarted at 2.5 GB, no file changed; Sonnet, 128k and, resumed, 147k tokens, 13 min, 53 calls)
 - [ ] A31: committed
 - [ ] A141: probed, committed
 - [ ] Group 1: tests and release (build: )
@@ -2139,48 +2139,6 @@ Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a
 to bring the freeze back (at most six tries, or two hangs), and either way the usage as proposed:
 a project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first.
 
-### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-06 ("a second project's sheets edited", point 2;
-"audit follow-up on a four-sheet schematic", point 1; "net class directives by blanket",
-point 2), build `0.8.0-20261206-133918`.
-(a) `get_screenshot(target="document:<full path of a closed sheet>", open_if_closed=true)`
-failed with "No Altium window found", `restored_document` and `closed_again: true` in the
-same result, while Altium answered every other call that minute (`get_server_status`'s
-resident bridge alive, `edit_schematic`, `run_altium_script`). In another session Altium was
-minimized: the `document:` target gave the same "No Altium window found", which reads as
-Altium not running, where `view_type` `sch` said "Altium window is too small to capture
-(199x34); is it minimized?". Whether the first session's Altium was minimized is not said.
-Both worked around by `render_sheet`. Not reported as success.
-(b) a `document:` capture of a sheet whose view was panned to an empty area came back blank
-grey; after `Sch:Zoom Action=Document` by script the next showed the sheet. Whether this
-target goes through A60 (a)'s fit is not read here.
-
-Proposed by the entries: (a) the `document:` target gives the minimized message. Not
-decided; (b) not proposed.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): (a) as proposed. (b) is not
-in that run.
-
-(a) built 2026-12-26, proof: the scenario test of `build-20261226-124120`. The window search leaves a
-minimized window out, so every caller said there was none. `get_screenshot` with a `target`,
-`get_altium_windows` and `dismiss_dialog` now answer "Altium is minimized: restore its window,
-and try again" when a main window of Altium's is there minimized, and "No Altium window found"
-only when none is. Test before (`tests/test_live_screenshot_covered.py`): `'minimized' not
-found in 'No Altium window found'` for all three; after, it passes. In the commit that adds
-this. (b) stays open.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
-11): (a) only; the item stays open for (b), not covered. `document:` (an open board and a
-closed sheet), `current`, `get_altium_windows` and `dismiss_dialog` say "Altium is
-minimized"; a read of the board still answers. `view_type` keeps its own sentence ("too small
-to capture ...").
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): (b) a sheet
-captured by `document:<name>` is always fitted whole, as `view_type` `sch` does; `document` and
-`current` stay as they are, so a view zoomed by hand can still be captured. Known cost: the
-sheet's zoom in Altium changes too. Not taken: fitted only when the capture is blank.
-
 ### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
@@ -2725,3 +2683,61 @@ Test before (`test_dry_run_and_call_count_the_same_values`, live): "Lists differ
 15 `changed`, `already_set` 1, the same as counted against the same layers added with no value
 and read back. The module's other 4 live tests and the offline tests (1196 in 63 modules) pass.
 
+### A143 - `get_screenshot` with a `document:` target says no Altium window was found while Altium runs, and leaves a sheet unfitted - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+
+Sorted out of the entries of 2026-12-06 ("a second project's sheets edited", point 2;
+"audit follow-up on a four-sheet schematic", point 1; "net class directives by blanket",
+point 2), build `0.8.0-20261206-133918`.
+(a) `get_screenshot(target="document:<full path of a closed sheet>", open_if_closed=true)`
+failed with "No Altium window found", `restored_document` and `closed_again: true` in the
+same result, while Altium answered every other call that minute (`get_server_status`'s
+resident bridge alive, `edit_schematic`, `run_altium_script`). In another session Altium was
+minimized: the `document:` target gave the same "No Altium window found", which reads as
+Altium not running, where `view_type` `sch` said "Altium window is too small to capture
+(199x34); is it minimized?". Whether the first session's Altium was minimized is not said.
+Both worked around by `render_sheet`. Not reported as success.
+(b) a `document:` capture of a sheet whose view was panned to an empty area came back blank
+grey; after `Sch:Zoom Action=Document` by script the next showed the sheet. Whether this
+target goes through A60 (a)'s fit is not read here.
+
+Proposed by the entries: (a) the `document:` target gives the minimized message. Not
+decided; (b) not proposed.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): (a) as proposed. (b) is not
+in that run.
+
+(a) built 2026-12-26, proof: the scenario test of `build-20261226-124120`. The window search leaves a
+minimized window out, so every caller said there was none. `get_screenshot` with a `target`,
+`get_altium_windows` and `dismiss_dialog` now answer "Altium is minimized: restore its window,
+and try again" when a main window of Altium's is there minimized, and "No Altium window found"
+only when none is. Test before (`tests/test_live_screenshot_covered.py`): `'minimized' not
+found in 'No Altium window found'` for all three; after, it passes. In the commit that adds
+this. (b) stays open.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
+11): (a) only; the item stays open for (b), not covered. `document:` (an open board and a
+closed sheet), `current`, `get_altium_windows` and `dismiss_dialog` say "Altium is
+minimized"; a read of the board still answers. `view_type` keeps its own sentence ("too small
+to capture ...").
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): (b) a sheet
+captured by `document:<name>` is always fitted whole, as `view_type` `sch` does; `document` and
+`current` stay as they are, so a view zoomed by hand can still be captured. Known cost: the
+sheet's zoom in Altium changes too. Not taken: fitted only when the capture is blank.
+
+(a) held (above); (b) is what waits. (b) cause: `focus_document`, which a `document:<name>`
+capture goes through, only showed the document (`Client.ShowDocument`); the whole-sheet fit of A60
+was in the `view_type` path alone. Fix: a capture that names a document sends `fit_sheet` with its
+request (`screenshot_target.focus_params`), and `focus_document` then sends `SCH:Zoom
+Action=Document` when that sheet is the one in front, not a library or a board, and answers
+`fitted_sheet`; the request that only brings the earlier document back does not send it. The
+description's line for `document:<name>` gained "a sheet is fitted whole" (25 characters). Test
+before (`tests/test_live_screenshot_fit.py`, `LiveScreenshotDocumentFitTest`, a copy of an example
+project): for a sheet panned off, `no closed sheet border in the capture: the sheet is cut`. A sheet
+opened for the capture already showed whole on the old code, where only `fitted_sheet` was missing;
+the test that the board's view and the sheet brought back are untouched passed before and after.
+After: that class 3 of 3, `LiveScreenshotFitTest` 2 of 2, `test_live_screenshot_view_document` 2 of
+2, `test_live_screenshot_covered` 4 of 4, offline 1196 tests in 63 modules, 0 failed. The test's
+border finder was made to read a sheet whose top line Altium's Active Bar lies over and whose inner
+bottom line the title block takes over: without it `LiveScreenshotFitTest`, code untouched, failed
+2 of 2 on a whole sheet in this window layout. Fixed in the commit that moves it here.

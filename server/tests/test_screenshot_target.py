@@ -168,14 +168,17 @@ class PickTest(unittest.TestCase):
     def test_focus_params(self):
         t = st.parse_target("document:C:/Boards/Main/PCB1.PcbDoc")
         self.assertEqual(st.focus_params(t, None, False),
-                         {"path": r"C:\Boards\Main\PCB1.PcbDoc", "open_if_closed": "false"})
+                         {"path": r"C:\Boards\Main\PCB1.PcbDoc", "open_if_closed": "false",
+                          "fit_sheet": "true"})
         t = st.parse_target("document:PD_Mon.SchDoc")
         self.assertEqual(st.focus_params(t, ("C46",), True),
-                         {"path": "PD_Mon.SchDoc", "open_if_closed": "true", "designators": ["C46"]})
+                         {"path": "PD_Mon.SchDoc", "open_if_closed": "true", "designators": ["C46"],
+                          "fit_sheet": "true"})
         self.assertEqual(st.focus_params(st.parse_target("document"), ["C46"], False)["path"], "")
         board = st.focus_params(st.parse_target("document"), "board", False)
         self.assertEqual(board["zoom_board"], "true")
         self.assertNotIn("designators", board)
+        self.assertNotIn("fit_sheet", board)   # no document named: its view stays
 
     def test_view_document(self):
         self.assertEqual(st.view_document("[24] PD_Mon.SchDoc"), "PD_Mon.SchDoc")

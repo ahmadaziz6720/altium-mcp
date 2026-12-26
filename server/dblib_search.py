@@ -252,8 +252,7 @@ def search(dblib: Path, term: str = "", part_number: str = "", table: str = "", 
         raise DbLibError("the DbLib names no tables")
     key = part_key(tables)
     conn = connection_string(text, dblib.parent)
-    result = {"success": True, "dblib": str(dblib), "part_number_field": key,
-              "tables": [dict(t) for t in tables]}
+    result = {"success": True, "dblib": str(dblib), "part_number_field": key}
     names = [t["name"] for t in tables]
     if table and table not in names:
         raise DbLibError(f"the DbLib has no table '{table}'; it has {', '.join(names)}")
@@ -281,23 +280,29 @@ def search(dblib: Path, term: str = "", part_number: str = "", table: str = "", 
 
     if term:
         targets = [table] if table else (enabled + others if all_tables else enabled or others)
-        matches, searched, skipped = [], [], []
+        matches, searched, skipped, more = [], [], [], []
         for t in targets:
             cols = columns_of(conn, t)
-            sql = search_sql(t, cols, key, term, max_rows)
+            # one row past max_rows tells whether there is more (A43)
+            sql = search_sql(t, cols, key, term, max_rows + 1)
             if not sql:
                 skipped.append(t)
                 continue
             searched.append(t)
-            _, rows = run_select(conn, sql, limit=max_rows)
+            _, rows = run_select(conn, sql, limit=max_rows + 1)
+            if len(rows) > max_rows:
+                more.append(t)
             roles = field_roles(text, t)
-            for row in rows:
+            for row in rows[:max_rows]:
                 matches.append(dict(table=t, **summary(row, key, roles)))
-        result.update(term=term, searched_tables=searched, match_count=len(matches), matches=matches)
+        result.update(term=term, searched_tables=searched, max_rows=max_rows, match_count=len(matches),
+                      matches=matches)
         if skipped:
             result["tables_without_searchable_columns"] = skipped
-        if any(len([m for m in matches if m["table"] == t]) >= max_rows for t in searched):
-            result["note"] = f"a table reached max_rows ({max_rows}): narrow the term or raise max_rows"
+        if more:
+            result["note"] = (f"more than max_rows ({max_rows}) matches in {', '.join(more)}: "
+                              "narrow the term or raise max_rows")
         return result
 
+    result["tables"] = [dict(t) for t in tables]
     return result

@@ -90,9 +90,9 @@ class LiveOutJobWriterTest(unittest.TestCase):
         self.assertEqual((g["units"], g["decimals"], g["origin"], g["zeroes"]),
                          ("Metric", "4", "Absolute", "SuppressLeadingZeroes"), g)
         self.assertTrue(g["plot_board_profile"], g)
-        plotted = {l["name"] for l in g["plotted_layers"]}
+        plotted = set(g["plotted_layers"])     # names, a run as a range (A39)
         for name in ("Top Layer", "Bottom Layer", "Top Overlay", "Bottom Overlay", "Top Solder", "Bottom Solder",
-                     "Top Paste", "Bottom Paste", "Mid Layer 1", "Mid Layer 30", "Internal Plane 16"):
+                     "Top Paste", "Bottom Paste", "Mid Layer 1 to 30", "Internal Plane 1 to 16"):
             self.assertIn(name, plotted)
         self.assertFalse(any(n.startswith("Mechanical") or n == "Keep-Out Layer" for n in plotted),
                          "one outline only: the board profile")

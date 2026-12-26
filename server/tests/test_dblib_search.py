@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -154,6 +155,36 @@ class SearchArgumentsTest(unittest.TestCase):
             dblib.search(lib)
 
 
+class MaxRowsTest(unittest.TestCase):
+    """A43, the database replaced: a table of so many matches."""
+
+    def search(self, matches, **kw):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        lib = tmp / "Parts.DbLib"
+        lib.write_text(DBLIB.format(conn="Provider=X"))
+        rows = [{"Part Number": f"CAP-{i:04}", "Description": "Capacitor"} for i in range(matches)]
+
+        def select(conn, sql, limit=200, timeout=120):
+            top = int(sql.split()[2])
+            return list(rows[0]), rows[:min(top, limit)]
+
+        with mock.patch.object(dblib, "columns_of", lambda c, t: list(rows[0])), \
+                mock.patch.object(dblib, "run_select", select):
+            return dblib.search(lib, term="Cap", table="parts#csv", **kw)
+
+    def test_exactly_max_rows_is_not_more(self):
+        out = self.search(20)
+        self.assertEqual((out["match_count"], out["max_rows"]), (20, 20))
+        self.assertNotIn("note", out)
+        self.assertNotIn("tables", out)
+
+    def test_one_more_says_so(self):
+        out = self.search(21)
+        self.assertEqual((out["match_count"], out["max_rows"], len(out["matches"])), (20, 20, 20))
+        self.assertIn("more than max_rows (20)", out["note"])
+
+
 @unittest.skipUnless(ace_installed(), "needs the Access database engine (Microsoft.ACE.OLEDB.12.0)")
 class SearchDatabaseTest(unittest.TestCase):
     """A DbLib on CSV files: parts#csv enabled, raw#csv not."""
@@ -191,7 +222,8 @@ class SearchDatabaseTest(unittest.TestCase):
         out = dblib.search(self.lib, term="Capacitor", max_rows=1)
         self.assertEqual(out["match_count"], 1)
         self.assertIn("max_rows", out["note"])
-        self.assertNotIn("note", dblib.search(self.lib, term="Capacitor", max_rows=5))
+        self.assertNotIn("note", dblib.search(self.lib, term="Capacitor", max_rows=2))   # exactly 2 (A43)
+        self.assertNotIn("tables", out)
 
     def test_part_number(self):
         out = dblib.search(self.lib, part_number="CAP-0002")

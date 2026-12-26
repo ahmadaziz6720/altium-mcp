@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A163.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A163.**
 Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
 `build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
 rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
@@ -488,8 +488,8 @@ The run keeps no timer.
   entry committed 6c6fdd9, sort 133k tokens, 2 min
 - [x] A105 (i): committed 1f45b2e; 99k tokens, 3 min, 20 calls (Sonnet)
 - [x] A105 (a), (b) and (f): committed 6f260f1; 156k tokens, 9 min, 33 calls (Sonnet)
-- [x] A105 (c): committed; 151k tokens, 14 min, 39 calls (default model)
-- [ ] A39 and A43: committed
+- [x] A105 (c): committed e4f16a5; 151k tokens, 14 min, 39 calls (default model)
+- [x] A39 and A43: committed; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
 - [ ] A160 and A163: committed
 - [ ] A159 (the description), A161, A107 (the property's case) and A162: committed
 - [ ] Group 2: tests and release (build: )
@@ -2236,36 +2236,6 @@ on the others), so the description now says "unless the board sets another"; and
 close to its limit is written "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which
 `drc.measurement` does not read, so it has no `actual_mils` and counts as one with no numbers.
 
-### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
-
-Every
-`write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
-Gerber's 55 plotted layers one by one (the preset plots every copper layer), an edit of two
-settings the same 10k; `set_pcb_layer_stackup` returns `requested` and `stack` both, 3 to 5k
-for a 2- or 4-layer board. Local: a summary (plotted layers as "every copper layer" plus the
-others by name; the stack only where it differs from what was asked) with the full read
-behind a flag. (2026-11-15, second entry, 7.) For the next run.
-
-Met again 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`: `write_outjob` changing
-only the BOM columns returned about 3.4k characters a file, three files (findings 2026-11-25
-(second), point 4); a new fab OutJob about 10k, most of it the Gerber's 55 plotted layer IDs
-for a board of four copper layers (2026-11-30, "fabrication outputs (Gerber", point 3);
-`set_pcb_layer_stackup` 9k for two calls on a 4-layer preset (2026-11-30, "two fabrication
-panels", point 7).
-
-Met again 2026-12-05 (findings 2026-12-05, point 9), the scenario test of build
-`0.8.0-20261205-114339`: `write_outjob` with a preset still returns about 10.8k characters,
-the plotted-layer list of every possible copper layer.
-
-Met again 2026-12-06 (findings 2026-12-06, the scenario test of build
-`0.8.0-20261206-041220`, point 9), in a tool this item did not name: `get_outjob_settings` on
-the JLCPCB preset's OutJob returns 8.8k characters, most of them the Gerber's 55 plotted
-layers (30 mid layers and 16 planes on a 2-layer board); two reads to check one output's
-`connected_containers` cost 17.5k.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): layer runs written as ranges,
-nothing lost, and `stack` only where it differs from what was asked; no flag.
-
 ### A83 - `get_project_components` returns too much - OPEN 2026-11-23
 
 From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
@@ -2283,16 +2253,6 @@ run, one sheet, all), about 2.5k tokens each, changed in two or three strings.
 
 Proposed by the entries: a `script_path` with `defines` to substitute. Not decided; a new
 argument, by the owner's token rule.
-
-### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - OPEN 2026-11-15
-
-With 20 matches
-and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
-every reply repeats the `tables` list (about 0.3k characters), and a search of 20 matches is
-8k. Local: fetch one row more to tell; the tables list once, or only when asked. (2026-11-15,
-third entry, 7.) For the next run.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as the item says.
 
 ### A73 - The tool listing weighs about 41k tokens - OPEN 2026-11-22
 
@@ -2852,3 +2812,82 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - BUILT 2026-12-26, proof: the scenario test of group 2's build
+
+Every
+`write_outjob` returns the whole read of the file, about 10k characters, 7k of them the
+Gerber's 55 plotted layers one by one (the preset plots every copper layer), an edit of two
+settings the same 10k; `set_pcb_layer_stackup` returns `requested` and `stack` both, 3 to 5k
+for a 2- or 4-layer board. Local: a summary (plotted layers as "every copper layer" plus the
+others by name; the stack only where it differs from what was asked) with the full read
+behind a flag. (2026-11-15, second entry, 7.) For the next run.
+
+Met again 2026-11-25 to 2026-11-30, build `0.7.0-20261115-172812`: `write_outjob` changing
+only the BOM columns returned about 3.4k characters a file, three files (findings 2026-11-25
+(second), point 4); a new fab OutJob about 10k, most of it the Gerber's 55 plotted layer IDs
+for a board of four copper layers (2026-11-30, "fabrication outputs (Gerber", point 3);
+`set_pcb_layer_stackup` 9k for two calls on a 4-layer preset (2026-11-30, "two fabrication
+panels", point 7).
+
+Met again 2026-12-05 (findings 2026-12-05, point 9), the scenario test of build
+`0.8.0-20261205-114339`: `write_outjob` with a preset still returns about 10.8k characters,
+the plotted-layer list of every possible copper layer.
+
+Met again 2026-12-06 (findings 2026-12-06, the scenario test of build
+`0.8.0-20261206-041220`, point 9), in a tool this item did not name: `get_outjob_settings` on
+the JLCPCB preset's OutJob returns 8.8k characters, most of them the Gerber's 55 plotted
+layers (30 mid layers and 16 planes on a 2-layer board); two reads to check one output's
+`connected_containers` cost 17.5k.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): layer runs written as ranges,
+nothing lost, and `stack` only where it differs from what was asked; no flag.
+
+Cause: each Gerber layer of the parsed file went into the reply as `{id, name}`, and the
+preset plots every copper layer; `set_pcb_layer_stackup` always put the whole read back
+beside `requested`.
+
+Fix: `get_outjob_settings` and `write_outjob`'s `settings` give `plotted_layers` and
+`add_to_all_plots` as names, three or more in a row as "Mid Layer 1 to 30"
+(`outjob_parser.layer_ranges`; `parse_outjob` itself is unchanged), and `write_outjob`'s
+`layers` takes such a range. `set_pcb_layer_stackup` gives `stack` as "as requested" where
+the set succeeded and the read back shows no difference, and the read back otherwise.
+
+Decided 2026-12-26 by the run, not the owner: the layer IDs are left out, a run of two stays
+two names, and a kind's numbers stand together where its first one was, because the names
+give the IDs and a plot set has no order. "As requested" is judged on the values asked for,
+keeps `total_thickness_mils` beside it, and a set done only in part gives the read back,
+because a value that was not asked for is the board's own and `get_pcb_layer_stackup`
+reads it.
+
+Test before (offline, old code): "'Mid Layer 1 to 30' not found in [{'id': 16777217,
+'name': 'Top Layer'}, ..." and, for the stack, "{'board_name': 'b.PcbDoc', 'layers': [...]}
+!= 'as requested'". After: offline 1115/1115 in two parts. Replies through `call_tool`, on
+the preset: `write_outjob` 5686 to 3737 characters (an edit 4883 to 2934),
+`get_outjob_settings` 4588 to 2639, a 4-layer set 2911 to 1431. The live modules
+`test_live_outjob_writer` and `test_live_set_layer_stackup`, their asserts changed to
+match, are still to be run (no Altium in this step). Fixed in the commit that moves it
+here.
+
+### A43 - `search_dblib` warns of `max_rows` at exactly `max_rows` matches - BUILT 2026-12-26, proof: the scenario test of group 2's build
+
+With 20 matches
+and the default `max_rows` 20 it says a table reached max_rows (20) though there is no 21st;
+every reply repeats the `tables` list (about 0.3k characters), and a search of 20 matches is
+8k. Local: fetch one row more to tell; the tables list once, or only when asked. (2026-11-15,
+third entry, 7.) For the next run.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as the item says.
+
+Cause: the query took `TOP max_rows` and the note was given at `max_rows` rows, and `tables`
+was put into every reply.
+
+Fix: the query reads one row more, the reply holds `max_rows` rows at most and gives
+`max_rows`, the note ("more than max_rows (20) matches in <table>") comes only when that
+row was there, and `tables` is in the reply only with neither `term` nor `part_number`.
+
+Test before (offline, old code): "KeyError: 'max_rows'", and at exactly 2 matches "'note'
+unexpectedly found in {'success': True, ...". After: offline 1115/1115 in two parts, a
+table of exactly `max_rows` matches and one with one more among them. A reply of 20 matches
+of 20, on a synthetic table, 3365 to 3134 characters. It needs no Altium. Fixed in the
+commit that moves it here.

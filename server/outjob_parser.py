@@ -48,6 +48,46 @@ def layer_name(layer_id: int) -> str:
     return f"Unknown layer 0x{layer_id:08X}"
 
 
+def layer_ranges(names: list) -> list:
+    """Layer names with each run of three or more numbered ones as one
+    "Mid Layer 1 to 30" (A39); a kind's numbers stand together, in order,
+    where its first one was. outjob_writer.layer_ids takes these back."""
+    out, numbers = [], {}
+    for name in names:
+        m = re.fullmatch(r"(Mid Layer|Internal Plane|Mechanical) (\d+)", name)
+        if not m:
+            out.append(name)
+            continue
+        if m.group(1) not in numbers:
+            numbers[m.group(1)] = set()
+            out.append((m.group(1),))
+        numbers[m.group(1)].add(int(m.group(2)))
+    result = []
+    for item in out:
+        if isinstance(item, str):
+            result.append(item)
+            continue
+        kind, run = item[0], []
+        for n in sorted(numbers[kind]) + [None]:
+            if run and n != run[-1] + 1:
+                result += ([f"{kind} {run[0]} to {run[-1]}"] if len(run) > 2
+                           else [f"{kind} {i}" for i in run])
+                run = []
+            run.append(n)
+    return result
+
+
+def compact_layers(parsed: dict) -> dict:
+    """parse_outjob's result as a tool replies with it: each Gerber layer
+    list as names, runs as ranges (the IDs follow from the names)."""
+    for output in parsed["outputs"]:
+        gerber = output.get("gerber")
+        if gerber:
+            for key in ("plotted_layers", "add_to_all_plots"):
+                gerber[key] = layer_ranges([l["name"] for l in gerber[key]])
+    return parsed
+
+
 def parse_pipe_record(text: str) -> dict:
     """Parse 'Key=Value|Key=Value' strings. Repeated keys keep the last value."""
     record = {}

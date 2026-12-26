@@ -53,7 +53,7 @@ import altium_messages
 import pin_map
 import resident
 import spec_args
-from outjob_parser import parse_outjob
+from outjob_parser import compact_layers, parse_outjob
 
 # Set MCP_DIR to the directory of the current Python file
 MCP_DIR = Path(__file__).parent
@@ -9508,10 +9508,9 @@ async def set_pcb_layer_stackup(ctx: Context, layers: list = None, preset: str =
     Returns:
         str: JSON with board, requested (the stack asked for), added and
              removed (copper layers), changed (values written), board_modified,
-             stack (the stack read back from Altium, as get_pcb_layer_stackup
-             gives it) and differences (where the read differs from what was
-             asked; success is false then). With dry_run: would_add,
-             would_remove, would_change.
+             differences and stack: "as requested" (with total_thickness_mils)
+             when Altium's read back is as asked, else that read, success
+             false. With dry_run: would_add, would_remove, would_change.
     """
     import layer_stack
 
@@ -9590,11 +9589,17 @@ async def set_pcb_layer_stackup(ctx: Context, layers: list = None, preset: str =
     result["added"] = [{"layer_id": got.get("layer_id"), "layer_name": got.get("layer_name"),
                         "copper_type": got.get("copper_type")}
                        for want, got in zip(cu_final, cu_after) if want.get("new")]
-    result["stack"] = after
     result["differences"] = layer_stack.compare(requested, after["layers"])
     if result["differences"]:
         result["success"] = False
         result.setdefault("error", "Altium's stack read back differs from the one asked for")
+    # the read back only where it says more than requested does (A39)
+    if result["success"]:
+        result["stack"] = "as requested"
+        if "total_thickness_mils" in after:
+            result["total_thickness_mils"] = after["total_thickness_mils"]
+    else:
+        result["stack"] = after
     return json.dumps(result, indent=2)
 
 
@@ -9650,8 +9655,8 @@ async def get_outjob_settings(ctx: Context, outjob_path: str, include_raw_settin
       (connected_containers non-empty), as Altium reads it: by the line
       OutputEnabledN_OutputMediumM, and by "enabled" (OutputEnabledN) only
       where the file has no such line.
-    - Gerber layers are decoded from Altium V7 layer IDs; unknown IDs are
-      reported as "Unknown layer 0x...".
+    - Gerber layers are names, 3 or more in a row as "Mid Layer 1 to 30";
+      unknown: "Unknown layer 0x...".
 
     Args:
         outjob_path (str): Full path to the .OutJob file
@@ -9668,7 +9673,7 @@ async def get_outjob_settings(ctx: Context, outjob_path: str, include_raw_settin
              place and print outputs, or sections by name for a BOM)
     """
     try:
-        data = parse_outjob(outjob_path, include_raw=include_raw_settings)
+        data = compact_layers(parse_outjob(outjob_path, include_raw=include_raw_settings))
     except FileNotFoundError:
         return json.dumps({"error": f"OutJob not found: {outjob_path}"})
     except Exception as e:
@@ -9713,8 +9718,8 @@ async def write_outjob(ctx: Context, outjob_path: str, preset: str = "", gerber:
         gerber (dict): units ("mm" or "inch"), format (mm "4:2"/"4:3"/"4:4",
             inch "2:3"/"2:4"/"2:5"; a change of units needs its format),
             zeroes ("suppress_leading", "suppress_trailing", "keep"), origin
-            ("absolute", "relative"), layers (names as get_outjob_settings
-            gives them, "copper" for every copper layer), board_profile
+            ("absolute", "relative"), layers (names or ranges as
+            get_outjob_settings gives, "copper" for all copper), board_profile
             (true plots the board's shape as an outline file).
         nc_drill (dict): units, format, zeroes, origin as for gerber;
             separate_plated (true: plated and non-plated holes apart).
@@ -9806,7 +9811,7 @@ async def write_outjob(ctx: Context, outjob_path: str, preset: str = "", gerber:
     if info:
         result["preset"] = {"name": preset, "service": info.get("service"),
                             "sources": {k: f"{v['url']} (read {v['read']})" for k, v in info["sources"].items()}}
-    result["settings"] = parsed
+    result["settings"] = compact_layers(parsed)
     return json.dumps(result, indent=2, ensure_ascii=False)
 
 
@@ -10137,13 +10142,14 @@ async def search_dblib(ctx: Context, dblib_path: str = "", term: str = "", part_
         With neither term nor part_number, the DbLib's tables are listed.
 
     Returns:
-        str: JSON with success, dblib, part_number_field, tables [{name,
-             enabled, key}], and for term: searched_tables, match_count,
-             matches [{table, part_number, description, comment, value,
-             manufacturer, manufacturer_part_number, library_ref,
-             library_path, footprint_ref, footprint_path}] (the fields the
-             row has, by column name), a note when a table reached max_rows;
-             for part_number: part {table, fields} or null with a note.
+        str: JSON with success, dblib, part_number_field; for term:
+             searched_tables, max_rows, match_count, matches [{table,
+             part_number, description, comment, value, manufacturer,
+             manufacturer_part_number, library_ref, library_path,
+             footprint_ref, footprint_path}] (what the row has), a note
+             if a table has more rows; for part_number: part
+             {table, fields} or null, noted; neither: tables
+             [{name, enabled, key}].
     """
     import dblib_search
 

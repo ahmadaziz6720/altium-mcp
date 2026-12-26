@@ -116,13 +116,20 @@ def layer_id(name: str) -> int:
 
 
 def layer_ids(names) -> List[int]:
-    """The IDs of a layer list, 'copper' standing for every copper layer;
-    each once, in order."""
+    """The IDs of a layer list, 'copper' standing for every copper layer and
+    "Mid Layer 1 to 30" for that run; each once, in order."""
     if isinstance(names, str) or not isinstance(names, (list, tuple)) or not names:
         raise OutJobError("gerber layers: a non-empty list of layer names")
     out = []
     for name in names:
         expanded = COPPER if str(name).strip().lower() == "copper" else [name]
+        run = re.fullmatch(r"\s*(mid layer|internal plane|mechanical)\s*(\d+)\s+to\s+(\d+)\s*", str(name), re.I)
+        if run:
+            first, last = int(run.group(2)), int(run.group(3))
+            if first > last:
+                raise OutJobError(f"layer range '{name}': its first number is above its last")
+            layer_id(f"{run.group(1)} {last}")     # refused before a huge range is made
+            expanded = [f"{run.group(1)} {n}" for n in range(first, last + 1)]
         for n in expanded:
             i = layer_id(n)
             if i not in out:

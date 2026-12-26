@@ -315,13 +315,42 @@ class ToolTest(unittest.TestCase):
         self.assertTrue(out["success"], out)
         self.assertFalse(out["created"])
         g = {o["type"]: o for o in out["settings"]["outputs"]}["Gerber"]["gerber"]
-        self.assertEqual([l["name"] for l in g["plotted_layers"]], ["Top Layer", "Bottom Layer"])
+        self.assertEqual(g["plotted_layers"], ["Top Layer", "Bottom Layer"])
         self.assertEqual(g["units"], "Metric", "kept from the preset")
         self.assertEqual(out["output_folder"], "other")
         out = self.call(preset="fab_jlcpcb", overwrite=True, pick_place={"units": "mil"})
         self.assertTrue(out["success"], out)
         p = {o["type"]: o for o in out["settings"]["outputs"]}["Pick Place"]["pick_place"]
         self.assertEqual(p["Units"], "Imperial", "a group given with a preset goes over the preset's")
+
+    def test_layer_runs_are_ranges_and_nothing_is_lost(self):
+        # A39: the preset plots every copper layer, 55 names one by one
+        out = self.call(preset="fab_jlcpcb")
+        in_file = {l["id"] for o in parse_outjob(self.path)["outputs"] if o["type"] == "Gerber"
+                   for l in o["gerber"]["plotted_layers"]}
+        read = json.loads(asyncio.run(self.main.get_outjob_settings(None, self.path)))
+        for settings in (out["settings"], read):
+            g = {o["type"]: o for o in settings["outputs"]}["Gerber"]["gerber"]
+            plotted = g["plotted_layers"]
+            self.assertIn("Mid Layer 1 to 30", plotted)
+            self.assertIn("Internal Plane 1 to 16", plotted)
+            self.assertLess(len(json.dumps(plotted)), 250, plotted)
+            # what the reply gives names exactly the file's layers, and is taken back
+            self.assertEqual(set(ow.layer_ids(plotted)), in_file)
+        # a gap shows as one, and the ranges given back are what is written
+        layers = ["Top Layer", "Mid Layer 1 to 5", "Mid Layer 7 to 9", "Mid Layer 11", "Mid Layer 12",
+                  "Bottom Layer"]
+        out = self.call(gerber={"layers": layers})
+        self.assertTrue(out["success"], out)
+        g = {o["type"]: o for o in out["settings"]["outputs"]}["Gerber"]["gerber"]
+        self.assertEqual(g["plotted_layers"], layers)
+        ids = [l["id"] for o in parse_outjob(self.path)["outputs"] if o["type"] == "Gerber"
+               for l in o["gerber"]["plotted_layers"]]
+        self.assertEqual([layer_name(i) for i in ids],
+                         ["Top Layer"] + [f"Mid Layer {n}" for n in (1, 2, 3, 4, 5, 7, 8, 9, 11, 12)]
+                         + ["Bottom Layer"])
+        for bad in ("Mid Layer 5 to 1", "Mid Layer 1 to 31", "Top Layer 1 to 2"):
+            self.assertFalse(self.call(gerber={"layers": [bad]})["success"], bad)
 
     def test_refusals(self):
         self.assertIn("needs a preset", self.call(gerber={"units": "mm", "format": "4:4"})["error"])

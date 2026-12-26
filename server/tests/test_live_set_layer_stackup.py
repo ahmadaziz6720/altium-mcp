@@ -138,6 +138,7 @@ class LiveSetLayerStackupTest(unittest.TestCase):
         self.assertTrue(out["board_modified"], out)
         self.assertEqual(len(out["added"]), 2, out)
         self.assertEqual(out["removed"], [], out)
+        self.assertEqual(out["stack"], "as requested", out)
         wanted = out["requested"]
         self.assertEqual([l["material_type"] for l in wanted],
                          ["Dielectric", "Copper", "Dielectric", "Copper", "Dielectric", "Copper",

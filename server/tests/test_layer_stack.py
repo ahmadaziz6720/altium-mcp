@@ -387,7 +387,7 @@ class ToolTest(unittest.TestCase):
         self.assertTrue(out["success"], out)
         self.assertEqual((out["changed"], out["board_modified"], out["added"], out["removed"], out["differences"]),
                          (1, True, [], [], []))
-        self.assertEqual(out["stack"]["layers"], after)
+        self.assertEqual(out["stack"], "as requested")   # A39: not the same stack twice
         self.assertIs(calls[1][1]["dry_run"], False)
 
     def test_a_read_back_that_differs_is_a_failure(self):
@@ -398,6 +398,14 @@ class ToolTest(unittest.TestCase):
         out, _ = self.run_tool([read, done, read], layers=layers)
         self.assertFalse(out["success"])
         self.assertEqual(out["differences"][0]["key"], "dielectric_constant")
+        self.assertEqual(out["stack"]["layers"], READ_2)
+
+    def test_a_set_done_in_part_gives_the_stack_read(self):
+        read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_2}}
+        done = {"success": True, "result": "S|0\nK|1\nM|1\nX|one value refused\nF|b\n"}
+        out, _ = self.run_tool([read, done, read], layers=[dict(l) for l in READ_2])
+        self.assertFalse(out["success"])
+        self.assertEqual(out["stack"]["layers"], READ_2)
 
     def test_dry_run_reports_and_reads_no_more(self):
         read = {"success": True, "result": {"board_name": "b.PcbDoc", "layers": READ_2}}

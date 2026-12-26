@@ -1150,6 +1150,102 @@ class SnapshotTest(unittest.TestCase):
                       f"S1 := '{q}';\nS2 := '{d}\\missing.SchDoc';\nS3 := 'Rel.SchDoc';")
             self.assertEqual(sandbox.doc_paths(script), [str(a), str(b)])
 
+    def _docs(self, d, *names):
+        for n in names:
+            (Path(d) / n).write_text("x")
+        return [str(Path(d) / n) for n in names]
+
+    def test_doc_paths_joined_from_parts(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            a, b, c, e = self._docs(d, "A.SchDoc", "B.PcbDoc", "C.SchLib", "it's.OutJob")
+            f = d + "\\"
+            for script, want in (
+                    (f"P := '{f}';\nObj1 := OpenSchDoc(P + 'A.SchDoc');", [a]),
+                    (f"var P, q : String;\nbegin p := '{d}' + '\\';\nSaveDoc(P + 'B' + '.PcbDoc') end;", [b]),
+                    (f"SaveDoc('{f}' + 'C.SchLib');", [c]),
+                    (f"P := '{f}';\nQ := P + 'it''s.OutJob';", [e]),
+                    (f"P := {{ not '{d}' }} '{f}'; // it's\nSaveDoc(P (* + 'x' *) + 'A.SchDoc');", [a]),
+                    # a brace and // inside a literal are not comments
+                    (f"S1 := '{{'; S2 := '//'; SaveDoc('{f}' + 'A.SchDoc');", [a]),
+                    # a full path in a comment is copied, as before
+                    (f"{{'{a}'}}", [a]),
+                    # the loop only uses the variable
+                    (f"P := '{f}';\nfor I1 := 0 to 1 do begin SaveDoc(P + 'A.SchDoc'); end;", [a]),
+                    # set after the loops have ended
+                    (f"for I1 := 0 to 1 do if B1 = 1 then begin end else B2 := 1;\n"
+                     f"while B1 = 1 do repeat B1 := 0; until True;\n"
+                     f"P := '{f}';\nSaveDoc(P + 'A.SchDoc');", [a])):
+                with self.subTest(script=script):
+                    self.assertEqual(sandbox.doc_paths(script), want)
+                    self.assertEqual(sandbox.unresolved_doc_names(script), [])
+
+    def test_doc_paths_not_guessed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self._docs(d, "A.SchDoc")
+            f = d + "\\"
+            use = "\nSaveDoc(P + 'A.SchDoc');"
+            for script in (
+                    f"P := 'C:\\other\\';\nP := '{f}';" + use,
+                    f"P := '{f}';\np := p;" + use,
+                    f"for I1 := 0 to 1 do\nbegin\n  P := '{f}';\nend;" + use,
+                    f"for I1 := 0 to 1 do P := '{f}';" + use,
+                    f"while B1 = 0 do begin B1 := 1; P := '{f}'; end;" + use,
+                    f"repeat P := '{f}'; until True;" + use,
+                    f"with Obj1 do P := '{f}';" + use,
+                    f"P := '{f}'; P[1] := 'D';" + use,
+                    f"P := '{f}'; Delete(P, 1, 2);" + use,
+                    f"procedure M(var S : String); begin S := ''; end;\nP := '{f}'; M(P);" + use,
+                    f"procedure M(P : String);\nbegin SaveDoc(P + 'A.SchDoc'); end;\nP := '{f}';",
+                    f"var P : String;\nprocedure M; var P : String; begin end;\nP := '{f}';" + use,
+                    "P := ParamStr(1);" + use,
+                    f"P := '{f}'#13;" + use,
+                    f"P := Chr(67) + '{f[1:]}';" + use,
+                    f"P := '{f}';\nSaveDoc(P + IntToStr(1) + 'A.SchDoc');",
+                    f"P := '{f}';\nSaveDoc(GetDir + P + 'A.SchDoc');",
+                    f"P := '{f}';\nSaveDoc(Obj1.P + 'A.SchDoc');",
+                    f"P := '{d}';\nSaveDoc(P + #92 + 'A.SchDoc');",
+                    f"const P = '{f}';" + use,
+                    "SaveDoc(S1 + 'A.SchDoc');"):
+                with self.subTest(script=script):
+                    self.assertEqual(sandbox.doc_paths(script), [])
+                    self.assertEqual(sandbox.unresolved_doc_names(script), ["A.SchDoc"])
+
+    def test_unresolved_names(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            a, = self._docs(d, "A.SchDoc")
+            # named beside a document that is copied, each once
+            script = (f"SaveDoc('{a}');\nSaveDoc(S1 + 'B.SchDoc');\nSaveDoc(S1 + 'b.schdoc');\n"
+                      "Obj1 := OpenSchDoc('Rel.SchLib');\nSaveDoc(S1 + '.PcbDoc');")
+            self.assertEqual(sandbox.unresolved_doc_names(script), ["B.SchDoc", "Rel.SchLib", ".PcbDoc"])
+            # compared or only logged: not a document the run is said to change
+            quiet = ("if S1 = 'A.SchLib' then ;\nif 'B.SchLib' <> S1 then ;\nI1 := Pos('.PcbDoc', S1);\n"
+                     "B1 := SameText(S1, '.SchDoc');\nSandboxLog('saved ' + 'x.SchDoc');\n"
+                     "ResultText := 'no x.SchDoc'; // 'y.SchDoc'\n{ 'z.SchDoc' }")
+            self.assertEqual(sandbox.unresolved_doc_names(quiet), [])
+            # a full path that does not exist yet is read: nothing to copy, nothing to say
+            self.assertEqual(sandbox.unresolved_doc_names(f"P := '{d}\\'; SaveDoc(P + 'new.SchDoc');"), [])
+
+    def test_doc_paths_time_on_a_long_script(self):
+        import tempfile
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            a, = self._docs(d, "A.SchDoc")
+            script = (f"P := '{d}\\';\n"
+                      + "S1 := S1 + 'it''s' + #13#10 + '{' + P + '''' + '.x'; // it's\n" * 3000
+                      + "S2 := " + "'a' + " * 20000 + "'b';\n"
+                      + "".join(f"V{i} := 'x';\n" for i in range(3000))
+                      + "for I1 := 0 to 1 do " * 3000 + "B1 := 1;\n"
+                      + "f(" * 5000 + "1" + ")" * 5000 + ";\n"
+                      + "SaveDoc(P + 'A.SchDoc');\n" + "(* " * 5000 + "'")
+            self.assertGreater(len(script), 300_000)
+            start = time.monotonic()
+            self.assertEqual(sandbox.doc_paths(script), [a])
+            sandbox.unresolved_doc_names(script)
+            self.assertLess(time.monotonic() - start, 3)
+
     def test_take_snapshot_and_doc_states(self):
         import json
         import tempfile

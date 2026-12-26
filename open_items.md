@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A140, A141, A143 to A145, A172.**
+**Open: A11, A15, A31, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A140, A141, A143, A144, A172.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -450,7 +450,7 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] Phase 1: the opening question asked and answered
 - [x] A44 and A134: committed (started 2026-12-27 00:20; 181k tokens, 21 min, 57 calls; c025ea9)
 - [x] A171: committed (started 2026-12-27 00:42; 222k tokens, 33 min, 60 calls)
-- [ ] A145: committed
+- [x] A145: committed (started 2026-12-27 01:16; Sonnet, 123k tokens, 9 min, 33 calls)
 - [ ] A140: committed
 - [ ] A143 (b): committed
 - [ ] A31: committed
@@ -2212,24 +2212,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A145 - `run_altium_script`'s automatic snapshot misses a document whose path the script builds from parts - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 3), build
-`0.8.0-20261206-133918`. A script building every path from one prefix
-(`P := 'C:\...\'; OpenSchDoc(P + 'x.SchDoc')`) got no snapshot, the note saying "the script
-names no document by its full path". Two sheets changed with no rollback. Passing
-`snapshot=[...]` works.
-
-Proposed by the entry: usage; the note (`nothing_snapshotted_note`) says a path built from
-parts is not seen either. Not decided.
-
-Met again 2026-12-25 (findings 2026-12-25, point 8), build `0.8.1-20261225-115647`: a run that
-saved a library under a path joined from two strings took no snapshot, the same note.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a path
-joined from literals, or from a variable given one literal value, is resolved and its document
-copied; one still not seen is named in the result. No new argument. Not taken: the note alone.
-
 ### A172 - `query_objects` by a net's tracks also gave an overlay arc with no net, with every rule switched off - OPEN 2026-12-27
 
 Seen in the run of 2026-12-27 while A171 was built, on a copy of an example board whose rules
@@ -2683,3 +2665,45 @@ others of the tools touched: `test_live_pcb_rules` and `test_live_create_pcb_rul
 `test_live_silk_vias` 5, `LiveRouteTakenOffTest` 5, `LiveRouteViaHoleTest` 3, all OK.
 Offline: one new test in `test_silkscreen`, cases in `test_pcb_geometry` and `test_pcb_query`;
 all 1188 in 63 modules OK. Fixed in the commit that moves it here.
+
+### A145 - `run_altium_script`'s automatic snapshot misses a document whose path the script builds from parts - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+
+Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 3), build
+`0.8.0-20261206-133918`. A script building every path from one prefix
+(`P := 'C:\...\'; OpenSchDoc(P + 'x.SchDoc')`) got no snapshot, the note saying "the script
+names no document by its full path". Two sheets changed with no rollback. Passing
+`snapshot=[...]` works.
+
+Proposed by the entry: usage; the note (`nothing_snapshotted_note`) says a path built from
+parts is not seen either. Not decided.
+
+Met again 2026-12-25 (findings 2026-12-25, point 8), build `0.8.1-20261225-115647`: a run that
+saved a library under a path joined from two strings took no snapshot, the same note.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a path
+joined from literals, or from a variable given one literal value, is resolved and its document
+copied; one still not seen is named in the result. No new argument. Not taken: the note alone.
+
+Decided 2026-12-27 by the run, not the owner: a variable also stays unresolved when its name is
+declared twice (a local or a parameter shadows it), when it is a routine or a parameter, when it
+is given bare to `Delete`, `Insert`, `SetLength`, `Str`, `Val`, `Read`, `ReadLn`, `InputQuery`
+or a routine of the script with a `var` or `out` parameter, or when one of its characters is
+assigned, because a copy of the wrong file reads as a rollback that exists. A `with` counts as a
+loop here. A name only compared or shown (`=`, `<>`, `Pos`, `SameText`, `SandboxLog`,
+`ShowMessage`, `ResultText :=`) is not listed as not snapshotted, because no document is changed
+by it. A full path in a comment is still copied, as before. `snapshot=[...]` or `[]` lists no
+names, because the caller chose.
+
+Cause: `doc_paths` matched only one literal holding a whole path. Fix: `sandbox.py` reads the
+script's tokens once and resolves a whole `+` expression of literals and of variables set once,
+outside every loop, to literals; `unresolved_doc_names` gives the other names ending in a
+document's extension, shown in the result's `snapshot.not_snapshotted`, also when other
+documents were copied; the note for no document says a path built from parts may not be seen.
+The tool's description grew 133 characters.
+
+Test: live `test_live_snapshot_paths` (new): a script changes and saves a sheet's copy through
+`P + 'Sheet.SchDoc'`, then the rollback, the file's hash before and after. Before:
+`AssertionError: Lists differ: [] != ['...\\Sheet.SchDoc']`, no snapshot. After: 1 of 1. Offline:
+4 new tests in `test_sandbox` (173 OK), one of them a script over 300 kB read in under 3 s; all
+1192 in 63 modules OK. Fixed in the commit that moves it here.
+

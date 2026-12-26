@@ -66,7 +66,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from altium_files import read_altium_text
 
@@ -984,19 +984,209 @@ def map_error_line(built: BuiltScript, message: str) -> Optional[dict]:
 # each when a rollback opens it again (a project is opened as a project)
 DOC_KINDS = {".schdoc": "SCH", ".pcbdoc": "PCB", ".schlib": "SCHLIB", ".pcblib": "PCBLIB",
              ".outjob": "OUTPUTJOB", ".prjpcb": "PROJECT"}
-_DOC_PATH_RE = re.compile(r"'((?:[^']|'')+\.(?:" + "|".join(e[1:] for e in DOC_KINDS) + r"))'", re.IGNORECASE)
+_DOC_END_RE = re.compile(r"\.(?:" + "|".join(e[1:] for e in DOC_KINDS) + r")$", re.IGNORECASE)
+# One token of a script: a comment, a string literal, a character constant,
+# a number, a word or a sign. A literal does not cross a line's end
+_PATH_TOKEN_RE = re.compile(r"(?P<comment>\{[^}]*\}?|\(\*(?:.*?\*\)|.*)|//[^\n]*)"
+                            r"|(?P<str>'(?:[^'\n]|'')*')"
+                            r"|(?P<char>\#\$?[0-9A-Fa-f]*)"
+                            r"|(?P<word>[^\W\d]\w*)"
+                            r"|(?P<sign>:=|<>|<=|>=|\$?\d\w*|\S)", re.DOTALL)
+# What stands before and after a whole expression
+_BEFORE_EXPR = {"", ":=", "(", ",", "[", "="}
+_AFTER_EXPR = {"", ";", ")", ",", "]", "=", "<>", "end", "else", "then", "do", "of", "until"}
+# Calls that may write to a variable given to them
+_VAR_PARAM_CALLS = {"delete", "insert", "setlength", "str", "val", "read", "readln", "inputquery"}
+# Calls that only compare or show their text: a document's name there is no
+# document the script changes
+_TEXT_ONLY_CALLS = {"sandboxlog", "showmessage", "pos", "ansipos", "sametext", "comparetext",
+                    "ansicomparetext", "ansisametext"}
+
+
+def _path_tokens(code: str) -> List[Tuple[str, str]]:
+    """(kind, text) of each token of `code`, comments left out; a literal's
+    text is its value."""
+    return [(m.lastgroup, m.group()[1:-1].replace("''", "'") if m.lastgroup == "str" else m.group())
+            for m in _PATH_TOKEN_RE.finditer(code) if m.lastgroup != "comment"]
+
+
+def _constant_variables(tokens: List[Tuple[str, str]], low: List[str]) -> Dict[str, str]:
+    """The variables given one value in the whole script, by a literal or a
+    join of literals, outside every loop: {lower-case name: value}. A name
+    declared twice, a routine or its parameter, or one a call may write to is
+    none of them."""
+    count = len(tokens)
+
+    def at(i):
+        return low[i] if 0 <= i < count else ""
+
+    def word(i):
+        return 0 <= i < count and tokens[i][0] == "word"
+
+    writers = set(_VAR_PARAM_CALLS)
+    ruled_out, declared, assigned, values = set(), {}, {}, {}
+    blocks = []             # "block", "loop" (or with) and "repeat", innermost last
+    loops = 0               # how many of them are not a "block"
+    routine = None          # the routine whose header is being read
+    depth = 0
+
+    def pop():
+        nonlocal loops
+        if blocks and blocks.pop() != "block":
+            loops -= 1
+
+    def end_of_statement():
+        while blocks and blocks[-1] == "loop":
+            pop()
+
+    for i, t in enumerate(low):
+        if t in ("procedure", "function") and word(i + 1):
+            routine, depth = at(i + 1), 0
+            ruled_out.add(routine)
+        elif routine is not None:
+            if t == "(":
+                depth += 1
+            elif t == ")":
+                depth -= 1
+                if depth <= 0:
+                    routine = None
+            elif depth and word(i):
+                ruled_out.add(t)
+                if t in ("var", "out"):
+                    writers.add(routine)
+            elif not depth and t == ";":
+                routine = None
+        if t in ("begin", "case", "try", "record", "asm"):
+            blocks.append("block")
+        elif t in ("for", "while", "with", "repeat"):
+            blocks.append("repeat" if t == "repeat" else "loop")
+            loops += 1
+        elif t == "end":
+            end_of_statement()
+            while blocks and blocks[-1] != "block":
+                pop()
+            pop()
+            if at(i + 1) != "else":
+                end_of_statement()
+        elif t == "until":
+            while blocks and blocks[-1] != "repeat":
+                pop()
+            pop()
+        elif t == ";":
+            end_of_statement()
+        elif t == ":":
+            j = i - 1
+            while word(j):
+                declared[low[j]] = declared.get(low[j], 0) + 1
+                if at(j - 1) != ",":
+                    break
+                j -= 2
+        elif t == ":=":
+            if word(i - 1) and at(i - 2) != ".":
+                name = low[i - 1]
+                assigned[name] = assigned.get(name, 0) + 1
+                j, parts = i + 1, []
+                while j < count and tokens[j][0] == "str":
+                    parts.append(tokens[j][1])
+                    j += 1
+                    if at(j) != "+":
+                        break
+                    j += 1
+                if parts and at(j - 1) != "+" and at(j) in _AFTER_EXPR and not loops:
+                    values[name] = "".join(parts)
+            elif at(i - 1) == "]":          # one character of a string
+                j, level = i - 1, 0
+                while j >= 0:
+                    level += (low[j] == "]") - (low[j] == "[")
+                    if not level:
+                        break
+                    j -= 1
+                if word(j - 1):
+                    ruled_out.add(low[j - 1])
+
+    calls = []
+    for i, t in enumerate(low):
+        if t in ("(", "["):
+            calls.append(at(i - 1))
+        elif t in (")", "]"):
+            if calls:
+                calls.pop()
+        elif calls and calls[-1] in writers and word(i) and at(i - 1) in ("(", ",") and at(i + 1) in (",", ")"):
+            ruled_out.add(t)
+    return {n: v for n, v in values.items()
+            if assigned[n] == 1 and declared.get(n, 0) <= 1 and n not in ruled_out}
+
+
+def _read_doc_names(script: str) -> Tuple[List[str], List[str]]:
+    """(full paths of documents named by the script's text, document names in
+    its code that are no full path and were not resolved to one). A path is
+    a string literal, or a join (+) of literals and of variables of
+    _constant_variables that is a whole expression."""
+    tokens = _path_tokens(script)
+    low = [text.lower() if kind != "str" else "'" for kind, text in tokens]
+    values = _constant_variables(tokens, low)
+    count = len(tokens)
+
+    def at(i):
+        return low[i] if 0 <= i < count else ""
+
+    def value(i):
+        kind, text = tokens[i]
+        return text if kind == "str" else values.get(low[i]) if kind == "word" else None
+
+    paths, names, resolved = [], [], set()
+    # A path in a comment is copied too: a copy too many costs nothing
+    for m in _PATH_TOKEN_RE.finditer(script):
+        if m.lastgroup == "comment":
+            paths += [(m.start(), text) for kind, text in _path_tokens(m.group()[1:]) if kind == "str"]
+    offsets = [m.start() for m in _PATH_TOKEN_RE.finditer(script) if m.lastgroup != "comment"]
+    calls, i = [], 0
+    while i < count:
+        kind, text = tokens[i]
+        if low[i] in ("(", "["):
+            calls.append(at(i - 1))
+        elif low[i] in (")", "]") and calls:
+            calls.pop()
+        if kind != "str" and not (kind == "word" and at(i + 1) == "+"):
+            i += 1
+            continue
+        # The chain of terms joined by + from here
+        end = i + 1
+        while at(end) == "+" and end + 1 < count and tokens[end + 1][0] in ("str", "word", "char"):
+            end += 2
+        terms = range(i, end, 2)
+        parts = [value(j) for j in terms]
+        if at(i - 1) in _BEFORE_EXPR and at(end) in _AFTER_EXPR and None not in parts:
+            joined = "".join(parts)
+            if os.path.isabs(joined):
+                paths.append((offsets[i], joined))
+                resolved.update(terms)
+        quiet = (at(i - 1) in ("=", "<>") or at(end) in ("=", "<>")
+                 or (at(i - 1) == ":=" and at(i - 2) == "resulttext")
+                 or (calls and calls[-1] in _TEXT_ONLY_CALLS))
+        for j in terms:
+            kind, text = tokens[j]
+            if kind != "str":
+                continue
+            if os.path.isabs(text):
+                paths.append((offsets[j], text))
+            elif j not in resolved and not quiet and _DOC_END_RE.search(text):
+                names.append(text)
+        i = end
+    found = unique_paths([path for _, path in sorted(paths, key=lambda p: p[0]) if _DOC_END_RE.search(path)])
+    return found, unique_paths(names)
 
 
 def doc_paths(script: str) -> List[str]:
-    """Absolute paths of existing Altium documents named in the script's
-    string literals, in order, without repeats."""
-    found, seen = [], set()
-    for m in _DOC_PATH_RE.finditer(script):
-        path = m.group(1).replace("''", "'")
-        if os.path.isabs(path) and os.path.isfile(path) and path.lower() not in seen:
-            seen.add(path.lower())
-            found.append(path)
-    return found
+    """Absolute paths of existing Altium documents the script names (see
+    _read_doc_names), in order, without repeats."""
+    return [path for path in _read_doc_names(script)[0] if os.path.isfile(path)]
+
+
+def unresolved_doc_names(script: str) -> List[str]:
+    """Document names in the script that could not be read as a full path, so
+    that no snapshot holds them."""
+    return _read_doc_names(script)[1]
 
 
 def file_sha256(path) -> str:
@@ -1021,10 +1211,18 @@ def unique_paths(paths: List[str], normalise=lambda p: p) -> List[str]:
 def nothing_snapshotted_note(paths_given: bool) -> str:
     """What a run's result says when it copied no document."""
     why = ("snapshot=[] was passed." if paths_given else
-           "the script names no document by its full path (a script working on GetCurrentPCBBoard "
-           "or the focused document names none). Pass snapshot=[paths] to copy documents before "
-           "a run.")
+           "no document's full path was read from the script (a path built from parts may not be "
+           "seen; a script working on GetCurrentPCBBoard or the focused document names none). "
+           "Pass snapshot=[paths] to copy documents before a run.")
     return "Nothing was snapshotted, so rollback_altium_script cannot undo this run: " + why
+
+
+def not_snapshotted_note(names: List[str]) -> str:
+    """What a run's result says of the document names no path was read from."""
+    more = f" and {len(names) - 10} more" if len(names) > 10 else ""
+    shown = ", ".join(f"'{n}'" for n in names[:10]) + more
+    return (f"Not snapshotted, as no full path was read for: {shown}. If the script changes one, "
+            "it may have no rollback: pass snapshot=[paths].")
 
 
 def take_snapshot(directory: Path, paths: List[str]) -> List[dict]:

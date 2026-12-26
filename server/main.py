@@ -2829,8 +2829,9 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
       too for ParseMM, which returns internal units).
     - Snapshots: before the run, the Altium documents the script names in
       its strings (full paths to .SchDoc, .PcbDoc, .SchLib, .PcbLib, .OutJob,
-      .PrjPcb) are copied aside; pass snapshot=[paths] to choose them, or []
-      for none. A script working on GetCurrentPCBBoard or the focused
+      .PrjPcb, as one literal or joined with + from literals and variables
+      set once to literals) are copied aside; pass snapshot=[paths] to choose
+      them, or [] for none. "not_snapshotted" names those it could not read. A script working on GetCurrentPCBBoard or the focused
       document names no path, so nothing is copied unless snapshot is given;
       the result's "snapshot" then says so. Otherwise it gives the run_id
       for rollback_altium_script, which closes them in Altium without saving
@@ -3010,6 +3011,9 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
                                   "rollback": f"rollback_altium_script(run_id='{files.run_id}')"}
         else:
             report["snapshot"] = {"files": [], "note": sandbox.nothing_snapshotted_note(snapshot is not None)}
+        unread = sandbox.unresolved_doc_names(script) if snapshot is None else []
+        if unread:
+            report["snapshot"]["not_snapshotted"] = sandbox.not_snapshotted_note(unread)
         built = sb.write(files, script, guard_seconds, snap_paths)
     except Exception as e:
         return json.dumps({"success": False, "error": f"could not write the run file: {e}"})

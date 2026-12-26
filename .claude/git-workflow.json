@@ -2,7 +2,8 @@
   "repo": "altium-mcp",
   "default_branch": "main",
   "branches": [
-    "ad25"
+    "ad25",
+    "fix-route-path-net-tracks"
   ],
   "identity": "Ahmad Aziz",
   "meaningful_extra": [

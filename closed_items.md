@@ -5984,6 +5984,31 @@ Held 2026-12-26: `test_a_report_made_just_before_the_call_is_not_its_own` in `Li
 (6/6), with `LiveDrcProjectTest` 8/8 and `LiveDrcRepourTest` 4/4, on the build's code.
 The scenario test was not run on this build.
 
+### A7 - `get_pcb_rules` repeats each rule's scope - CLOSED 2026-12-26
+
+9.3k characters for 38 rules, the scope
+given in `descriptor` and again in `filter1`/`filter2`. Local: one of the two, and upstream
+PR. (2026-11-12, 6.)
+Fixed in `c011483`: `descriptor` is given as `constraint`, the scope cut from its end
+(kept whole when it does not end in the filters), and `filter2` is left out of a unary
+rule (`IPCB_Rule.IsUnary`; AD25 reports the Fanout rules binary). Offline tests in
+`test_pcb_rules.py`; live test `tests/test_live_pcb_rules.py` (a new board's default
+rules): 1/1 pass in AD25, fails on the old script. Released in `build-20261112-120520`.
+Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the scope once,
+`filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
+9 %): what is left is mostly the key names and indentation repeated on every rule.
+Waits for the upstream PR.
+
+Checked 2026-12-26 on upstream 0.8.1, by a read of the code only: the scope is still given in
+`descriptor` and in `filter1`/`filter2`. `ad25`'s fix renames `descriptor` to `constraint`,
+which changes upstream's format for about 9 %, so what its PR holds is to be asked of the
+owner before the branch is made. After A1.
+
+Closed 2026-12-26: the fix ran and held (the scenario test above). Decided by the owner the
+same day: not sent upstream, it stays on `ad25`. It saves about 9 % and changes the reply's
+format there: `descriptor` becomes `constraint`, and upstream's `test_altium_script.py` asserts
+`descriptor` in each rule. A merge of upstream keeps `ad25`'s `constraint`.
+
 ## Not items
 
 ## Run 2026-11-14

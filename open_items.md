@@ -2245,26 +2245,6 @@ the upper copper layer. Offline 571 OK; live, run beside it, 4 of 4 (new board, 
 rigid-flex, two in a row), and on upstream without the fix the last one fails. Sent
 2026-12-26 as upstream PR #135, opened by the owner.
 
-### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
-
-9.3k characters for 38 rules, the scope
-given in `descriptor` and again in `filter1`/`filter2`. Local: one of the two, and upstream
-PR. (2026-11-12, 6.)
-Fixed in `c011483`: `descriptor` is given as `constraint`, the scope cut from its end
-(kept whole when it does not end in the filters), and `filter2` is left out of a unary
-rule (`IPCB_Rule.IsUnary`; AD25 reports the Fanout rules binary). Offline tests in
-`test_pcb_rules.py`; live test `tests/test_live_pcb_rules.py` (a new board's default
-rules): 1/1 pass in AD25, fails on the old script. Released in `build-20261112-120520`.
-Scenario test of that build held (2026-11-12, third entry, 2): 38 rules, the scope once,
-`filter2` only on binary rules. The reply went from 9.3k to 8.5k characters only (about
-9 %): what is left is mostly the key names and indentation repeated on every rule.
-Waits for the upstream PR.
-
-Checked 2026-12-26 on upstream 0.8.1, by a read of the code only: the scope is still given in
-`descriptor` and in `filter1`/`filter2`. `ad25`'s fix renames `descriptor` to `constraint`,
-which changes upstream's format for about 9 %, so what its PR holds is to be asked of the
-owner before the branch is made. After A1.
-
 ### A148 - `replace_component` calls a net open where the new pin lands on the old wire's far end, and leaves the stub - BUILT 2026-12-25, proof: upstream PR #134
 
 Sorted out of the entry of 2026-12-25 (the scenario test of build

@@ -5,7 +5,8 @@
     "ad25",
     "fix-route-path-net-tracks",
     "fix-replace-component-wires",
-    "fix-layer-stackup-dielectrics"
+    "fix-layer-stackup-dielectrics",
+    "fix-server-status-version"
   ],
   "identity": "Ahmad Aziz",
   "meaningful_extra": [

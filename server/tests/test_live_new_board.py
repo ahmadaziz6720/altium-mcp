@@ -33,6 +33,10 @@ class LiveNewBoardTest(unittest.TestCase):
         self.assertTrue(tool(main.create_project(None, str(self.project))).get("success"))
         out = tool(main.add_project_document(None, str(self.project), str(sheet), create=True))
         self.assertTrue(out.get("success"), out)
+        # The sheet add_project_document made is in front already, shown while it
+        # was a free document: showing it again leaves Free Documents focused.
+        # Closed (it is saved) and opened again, it focuses its project
+        close_all_under(str(sheet))
         script(f"Obj1 := Client.OpenDocument('SCH', '{sheet}');\n"
                "Client.ShowDocument(Obj1);\nResultText := 'shown';")
         focused = script("ResultText := GetWorkspace.DM_FocusedProject.DM_ProjectFullPath;").strip()

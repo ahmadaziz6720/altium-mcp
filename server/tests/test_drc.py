@@ -742,6 +742,39 @@ class RunDrcReplyTest(unittest.TestCase):
                 self.assertNotIn("rules_not_reached", out)
                 self.assertNotIn("board_rules", out)
 
+    def test_a_finished_check_names_a_rule_it_did_not_check(self):
+        # A164: the sliver, silk, fanout and clearance-to-via rules are
+        # enabled and have no line in REPORT
+        self.board_rules, self.found = self.BOARD_RULES, []
+        for rules, unchecked, count in (
+                (["Silk"], ["Silk"], None),
+                (["silk to silk", "Fanout Control"], ["silk to silk", "Fanout Control"], None),
+                (["GapVia"], ["GapVia"], None),         # its kind has a line, the rule none
+                (["Clearance"], None, 0),               # a kind with a checked rule
+                (["Fat", "Silk"], ["Silk"], 0),         # a checked, clean one too
+                (["Clearence", "Silk"], ["Silk"], None),
+                (["GapOff"], None, 0)):                 # disabled
+            with self.subTest(rules=rules):
+                out = self.run_plain(rules=rules)
+                self.assertEqual(out.get("rules_not_checked"), unchecked, out)
+                self.assertEqual("rules_not_checked_note" in out, unchecked is not None)
+                self.assertEqual(out["matching_count"], count, out)
+        self.assertNotIn("rules_not_checked", self.run_plain())
+        # a stopped check says rules_not_reached instead (A95)
+        out = self.run_stopped(["Silk"])
+        self.assertEqual((out.get("rules_not_checked"), out.get("rules_not_reached")), (None, ["Silk"]), out)
+
+    def test_what_was_found_of_an_unchecked_rule_is_counted(self):
+        self.board_rules = self.BOARD_RULES
+        out = self.run_plain(rules=["Sliver"])
+        self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (["Sliver"], 1), out)
+
+    def test_a_late_reply_names_an_unchecked_rule_too(self):
+        self.board_rules, self.left, self.found = self.BOARD_RULES, self.OTHER, []
+        asyncio.run(main.run_drc(None, board_path=str(self.board), rules=["Silk"]))
+        out = self.answer("Yes", up=[self.OTHER])["reply"]
+        self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (["Silk"], None), out)
+
     def test_a_stopped_check_does_not_call_an_unknown_name_not_reached(self):
         self.board_rules = self.BOARD_RULES
         for rules, unknown, missed, count in (

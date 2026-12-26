@@ -8861,7 +8861,8 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = None
     the per-rule counts and confirms it independently; it is left out when
     the check did not run. When Altium stopped at its violation limit, a
     null count, "rules_not_reached" and "rules_not_in_report" are unknown,
-    not clean. "rules_unknown" match no board rule. With "rules" it lists
+    not clean. "rules_unknown" match no board rule; "rules_not_checked"
+    are enabled but not checked by this DRC. With "rules" it lists
     only those (by kind; "rules_omitted" counts others), its totals the
     whole check's.
 
@@ -9038,6 +9039,15 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
             + (" of theirs: matching_count is the other names' only" if len(unknown) < len(rules) else "")
             + ". get_pcb_rules lists the board's rules.")
         if len(unknown) == len(rules):
+            out["matching_count"] = None
+    unchecked = drc.not_checked(parsed, [r for r in rules if r not in unknown], board_rules)
+    if unchecked:
+        out["rules_not_checked"] = unchecked
+        out["rules_not_checked_note"] = (
+            "These enabled rules have no line in the report of this finished check: this DRC did not check "
+            "them, so their result is unknown, not clean. Which kinds it checks is set in Altium's Design "
+            "Rule Checker dialog; some kinds it cannot check.")
+        if all(r in unknown or r in unchecked for r in rules) and not out.get("matching_count"):
             out["matching_count"] = None
     if check.cut:
         worst = drc.worst_by_rule(fetched_violations)

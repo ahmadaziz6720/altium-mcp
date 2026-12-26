@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A164.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146.**
 Sorted 2026-12-26, the third entry of 2026-12-26 (the scenario test of
 `build-20261226-185127`): A39, A43 and A160 to A163 held and closed; A105 (i), (a), (c) and (f)
 held and (b) in part, A107 (the property's case) and A159 (the description) held, the three
@@ -414,7 +414,7 @@ the plan words them:
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A164: committed
+- [x] A164: committed (started 2026-12-26 19:44; 138k tokens, 11 min, 33 calls)
 - [ ] A33: committed
 - [ ] A32 (a) to (d): committed
 - [ ] A32 (e): the probe, then committed or left Open
@@ -2405,27 +2405,6 @@ known.
 Proposed by the sort: local; the lint's test given a script of that shape once one is at
 hand. Not decided.
 
-### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - OPEN 2026-12-26
-
-Found in the run of 2026-12-26 while A160 was built, by reading, not yet in a run: one of
-Altium's example boards has an enabled Hole Size rule, no kept report of it (all of stopped
-checks) has a line for that kind, and its batch set (`RULESETTOCHECK` in the file) seems to lack
-it. With `rules` naming the kind, a finished check would give `matching_count` 0 and no line in
-the report, with nothing said. Cost: an unchecked rule is read as passed.
-
-Proposed: local; on a finished check, a name whose rules are enabled but have no line in the
-report gets a null count and is named as not checked by this DRC. First a live test: a hole
-size rule the board fails.
-
-Seen 2026-12-26 (findings 2026-12-26, the scenario test of build `0.8.1-20261226-185127`,
-point 8): two more kinds: a board's enabled silkscreen and mask sliver rules have no line in a
-finished check's report. The entry does not say that `rules` was given them.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of that date on messages and
-focus): taken, only with `rules` given. On a finished check a name whose rules are enabled but
-have no line in the report is named as not checked, with a null count; without `rules` the
-result stays as it is, because many enabled rules are of kinds no DRC reports.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2735,3 +2714,49 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - BUILT 2026-12-26, proof: the scenario test of its build
+
+Found in the run of 2026-12-26 while A160 was built, by reading, not yet in a run: one of
+Altium's example boards has an enabled Hole Size rule, no kept report of it (all of stopped
+checks) has a line for that kind, and its batch set (`RULESETTOCHECK` in the file) seems to lack
+it. With `rules` naming the kind, a finished check would give `matching_count` 0 and no line in
+the report, with nothing said. Cost: an unchecked rule is read as passed.
+
+Proposed: local; on a finished check, a name whose rules are enabled but have no line in the
+report gets a null count and is named as not checked by this DRC. First a live test: a hole
+size rule the board fails.
+
+Seen 2026-12-26 (findings 2026-12-26, the scenario test of build `0.8.1-20261226-185127`,
+point 8): two more kinds: a board's enabled silkscreen and mask sliver rules have no line in a
+finished check's report. The entry does not say that `rules` was given them.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of that date on messages and
+focus): taken, only with `rules` given. On a finished check a name whose rules are enabled but
+have no line in the report is named as not checked, with a null count; without `rules` the
+result stays as it is, because many enabled rules are of kinds no DRC reports.
+
+Reproduced 2026-12-26, live, on a copy of the Mini PC WiFi example with a hole size rule of
+max 5 mil added: the finished check gave 8 violations of other rules, no hole size line, and
+for that rule `matching_count` 0 with nothing said.
+
+Cause: `run_drc` compared a name in `rules` with the report only when the check had stopped
+(A95, A160); a finished one's 0 was taken as the result.
+
+Fix: `drc.not_checked`: on a finished check, a name whose enabled rules of the board all have
+no line in the report (the matching of A160's `not_in_report`, without the file's kind
+numbers) is in `rules_not_checked`, with a note; `matching_count` is null when every name is
+unchecked or unknown and nothing matched. A stopped check and a call without `rules` are as
+before. The tool's description names the new key.
+
+Decided 2026-12-26 by the run, not the owner: a violation found under an unchecked name is
+still counted and listed, the name named all the same, because it is on the board and the
+report's lines decide what was checked. A kind with at least one enabled rule that has a line
+is not named, and neither is a name whose rules are all disabled, because the item speaks of
+enabled rules with no line.
+
+Test: `test_live_drc.py`,
+`test_a_rule_the_batch_drc_does_not_check_is_not_given_as_clean`. Before:
+`(None, 0) != (['LiveHole'], None)`. After: it passes; `LiveDrcTest` 13/13,
+`LiveDrcProjectTest` 8/8, `LiveDrcRepourTest` 4/4; three new tests in `test_drc.py`; the
+offline tests 1140 in 61 modules, none failed. Fixed in the commit that moves it here.

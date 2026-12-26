@@ -279,6 +279,41 @@ class LiveDrcTest(unittest.TestCase):
         self.assertIn("LiveViaGap", absent, "the clearance rules should not be reached")
         self.assertEqual(sorted(out.get("rules_not_in_report", [])), absent, out)
 
+    def test_a_rule_the_batch_drc_does_not_check_is_not_given_as_clean(self):
+        # A164: the board's batch set has no hole size rules (kind 27), so a
+        # finished check gave matching_count 0 for a rule the board fails
+        rule = tool(main.create_pcb_rule(None, "hole_size", "LiveHole", {"min_mils": 1, "max_mils": 5},
+                                         "All", board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+
+        def check(**kw):
+            out = tool(main.run_drc(None, board_path=self.board, **kw))
+            self.assertTrue(out["ran"], out)
+            self.assertNotIn("complete", out)
+            return out
+
+        out = check(rules=["LiveHole"], keep_report=True)
+        # What Altium wrote: a finished check, with no hole size line
+        report = drc.parse_report(Path(out["report"]["path"]).read_text(errors="replace"))
+        kinds = {drc.rule_key(drc._kind(r["rule"])) for r in report["rules"]}
+        self.assertFalse(report["stopped"], report)
+        self.assertNotIn("holesize", kinds, report)
+        self.assertIn("shortcircuit", kinds, report)
+        self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (["LiveHole"], None), out)
+        # by its kind too
+        out = check(rules=["Hole Size"])
+        self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (["Hole Size"], None), out)
+        # a checked and clean kind stays 0
+        out = check(rules=["Short-Circuit"])
+        self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (None, 0), out)
+        out = check(rules=["LiveHole", "Short-Circuit"])
+        self.assertEqual((out.get("rules_not_checked"), out["matching_count"]), (["LiveHole"], 0), out)
+        out = check(rules=["LiveHole", "LiveViaGap", "Clearence"])
+        self.assertEqual((out.get("rules_not_checked"), out.get("rules_unknown")),
+                         (["LiveHole"], ["Clearence"]), out)
+        self.assertGreater(out["matching_count"], 0, out)
+        self.assertNotIn("rules_not_checked", check())
+
     def test_a_violation_in_both_units_has_its_numbers(self):
         # A163: "(0.3043mm (11.9808mil) < 0.3048mm (12mil))" was not read
         rule = tool(main.create_pcb_rule(None, "clearance", "LivePadGap", {"gap_mils": 12}, "IsPad", "IsVia",

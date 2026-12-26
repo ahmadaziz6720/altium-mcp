@@ -561,7 +561,7 @@ def no_such_rule(names, board_rules, report: dict, violations=()) -> List[str]:
         return []
     known = {rule_key(_kind(r["rule"])) for r in report.get("rules", [])}
     for r in board_rules:
-        known |= {rule_key(r["name"]), rule_key(r["kind_name"]), rule_key(_kind(r["descriptor"]))}
+        known |= _rule_names(r)
     known.discard("")
     return [n for n in names if rule_key(n) not in known and not any(matches(v, [n]) for v in violations)]
 
@@ -602,18 +602,47 @@ def not_in_report(report: dict, board_rules, kinds: Optional[Set[int]]) -> Tuple
     enabled rules has none missing."""
     if not report.get("stopped") or not board_rules:
         return [], True
+    lines, on, absent = _without_line(report, board_rules)
+    known = kinds is not None and all(r["kind"] in kinds for r, text in on if text in lines)
+    return [r["name"] for r in absent if not known or r["kind"] in kinds], known
+
+
+def _without_line(report: dict, board_rules) -> Tuple[List[str], list, List[dict]]:
+    """The report's lines of enabled rules, the board's enabled rules as
+    (rule, descriptor), and those of them the report has no line for."""
     lines = [" ".join(r["rule"].split()) for r in report.get("rules", []) if DISABLED not in r["rule"]]
     on = [(r, " ".join(r["descriptor"].split())) for r in board_rules
           if r["enabled"] and DISABLED not in r["descriptor"]]
     lines_of = Counter(rule_key(_kind(line)) for line in lines)
     rules_of = Counter(rule_key(_kind(text)) for _, text in on)
-    known = kinds is not None and all(r["kind"] in kinds for r, text in on if text in lines)
-    missing = []
+    absent = []
     for r, text in on:
         key = rule_key(_kind(text))
-        if text not in lines and lines_of[key] < rules_of[key] and (not known or r["kind"] in kinds):
-            missing.append(r["name"])
-    return missing, known
+        if text not in lines and lines_of[key] < rules_of[key]:
+            absent.append(r)
+    return lines, on, absent
+
+
+def not_checked(report: Optional[dict], names, board_rules) -> List[str]:
+    """Of the names asked for, those whose enabled rules of the board all have
+    no line in a finished check's report: this DRC did not check them, so 0
+    violations of theirs is not a result (A164). Nothing is said without a
+    report, or of a stopped one (not_reached)."""
+    if report is None or report.get("stopped") or not board_rules:
+        return []
+    _, on, absent = _without_line(report, board_rules)
+    out = []
+    for name in names:
+        mine = [r for r, _ in on if rule_key(name) in _rule_names(r)]
+        if mine and all(r in absent for r in mine):
+            out.append(name)
+    return out
+
+
+def _rule_names(rule: dict) -> Set[str]:
+    """The keys a board's rule is asked for by: its own name, and its kind as
+    Altium or the rules filter spells it."""
+    return {rule_key(rule["name"]), rule_key(rule["kind_name"]), rule_key(_kind(rule["descriptor"]))} - {""}
 
 
 def unknown_counts(report: dict) -> dict:

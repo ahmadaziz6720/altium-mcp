@@ -2178,7 +2178,7 @@ Scenario test of that build held (2026-11-12, 1): `version` 0.7.0, `build` equal
 release folder's `BUILD.txt`, `script_path` in the same folder. Waits for the upstream PR
 for the version part.
 
-### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: the upstream PR, not sent yet
+### A2 - `get_pcb_layer_stackup` reports success with the dielectrics missing - BUILT 2026-11-12, proof: upstream PR #135
 
 On a 2-layer
 board with a 60 mil FR-4 core and a 0.4 mil solder mask on each side it returns
@@ -2217,6 +2217,23 @@ read of the code only, upstream 0.8.1 still takes each dielectric from
 `LayerObject.Dielectric` (its #113), so the PR changes that fix and names the case it misses:
 `test_new_board`, the copper layers only. To do first: run that live test on upstream 0.8.1,
 and the 16-layer example on the merged code, not run since 2026-12-01.
+
+Checked 2026-12-26, live in AD25 on upstream 0.8.1: that case is no fault. The new board
+reads 16.2 mil with its 12.6 mil dielectric and both masks, the 16-layer example 79.84 mil,
+the rigid-flex example 32.15 mil: `test_new_board` fails there on the reply's format only
+(a dielectric is given on the copper above it, the masks apart). What upstream does miss: two
+dielectrics in a row between two coppers. `LayerObject.Dielectric` gives them as one, a 62 mil
+core and a 7 mil prepreg as a 69 mil `Core`, "Composite dielectric", with the prepreg's
+constant; the total is right. `ad25`'s read lists both. No example board has such a stack: it
+was made in the file's stack records of a copy of the 2-layer example. On `ad25`'s merged
+code `test_live_layer_stackup` passes 2 of 2, the 16-layer example among them.
+
+Decided 2026-12-26 by the owner: the PR keeps upstream's format and adds a list of the
+dielectrics where there are several, not `ad25`'s format. On `fix-layer-stackup-dielectrics`
+(`a376b5f` on upstream 0.8.1, pushed to the fork): `StackupPliesJSON`, `dielectric_plies` on
+the upper copper layer. Offline 571 OK; live, run beside it, 4 of 4 (new board, 16 layers,
+rigid-flex, two in a row), and on upstream without the fix the last one fails. Sent
+2026-12-26 as upstream PR #135, opened by the owner.
 
 ### A7 - `get_pcb_rules` repeats each rule's scope - BUILT 2026-11-12, proof: the upstream PR, not sent yet
 

@@ -141,8 +141,13 @@ end;
 
 ## A62 - a project opened by path (in part: not an option changed)
 
-Use this, not `Client.OpenDocument('PrjPcb', ...)`, which left a project out of the
-workspace. Result: the project's path as Altium has it.
+A project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first;
+a script then only reads it (`DM_DocumentFlattened` of the project found in the workspace),
+with no open and no compile of its own. A script that did both froze Altium once until it was
+ended; the cause is not known (A141).
+
+Where a script must open one itself, use this, not `Client.OpenDocument('PrjPcb', ...)`, which
+left a project out of the workspace. Result: the project's path as Altium has it.
 
 Not covered: changing an option. Sessions saved and closed the project first, edited the
 `.PrjPcb` (Altium writes LF only: add no CR), then opened it again by

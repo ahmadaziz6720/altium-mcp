@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A141, A144, A172.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172.**
 Sorted 2026-12-26, the fourth entry of 2026-12-26 (the scenario test of
 `build-20261226-220559`): A164, A33, A32, A106, A81 and A61 held and closed; A168, new (a name in
 `run_drc`'s `rules` whose rules are all disabled reads as clean), A169, new (a waiting script's
@@ -205,7 +205,10 @@ Altium's 16-layer example board is opened once per run at most: three opens fill
 memory (findings 2026-11-12, second entry, 3 to 5).
 After `run_drc` the focused document is its report: a script takes the board by
 `PCBServer.GetPCBBoardByPath`, not `GetCurrentPCBBoard` (findings 2026-11-14, 1).
-A script that opens a project does so with `GetWorkspace.DM_OpenProject(<path>, True)`
+A project not yet open is opened and compiled by `get_erc_violations(project_path=...)`
+first, and a script then only reads it (its `DM_DocumentFlattened`): a script that opened and
+compiled one froze Altium once, cause unknown (A141). A script that must open a project itself
+does so with `GetWorkspace.DM_OpenProject(<path>, True)`
 before its board: `Client.OpenDocument('PrjPcb', <path>)` put the board under Free
 Documents. The DRC report is open under a `file:///` name, and
 `Client.GetDocumentByPath` on its path returns nil (findings 2026-11-14, second entry, 5).
@@ -453,8 +456,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A145: committed (started 2026-12-27 01:16; Sonnet, 123k tokens, 9 min, 33 calls; 3e2b10b)
 - [x] A140: committed (started 2026-12-27 01:24; Sonnet, 113k tokens, 5 min, 19 calls; 4244521)
 - [x] A143 (b): committed (started 2026-12-27 01:30; Altium restarted at 2.5 GB, no file changed; Sonnet, 128k and, resumed, 147k tokens, 13 min, 53 calls; 655732c)
-- [x] A31: committed (started 2026-12-27 01:45; 208k tokens, 31 min, 53 calls)
-- [ ] A141: probed, committed
+- [x] A31: committed (started 2026-12-27 01:45; 208k tokens, 31 min, 53 calls; 3587dac)
+- [x] A141: probed, committed (started 2026-12-27 02:17; not reproduced in six tries, no hang; 168k tokens, 9 min, 35 calls)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
@@ -2075,33 +2078,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-06 ("a footprint copied between two project libraries",
-point 1), build `0.8.0-20261206-133918`. A script `GetWorkspace.DM_OpenProject(<path>, True)` then
-`DM_Compile`, for a project not yet open in the workspace, a few seconds after
-`edit_schematic` had saved two of its sheets and a library of it had been saved by
-`SaveDoc`, gave after 120 s "no result after 120 s: the script is still running and Altium
-is not responding", last step `sandbox start` (the hang before the first `SandboxLog`, in
-the open), `executor_wedged` true. Altium stayed Not Responding, CPU flat (0.14 s in 5 s),
-over 5 minutes; `get_altium_windows` listed only the resident script form, no modal dialog;
-`get_screenshot` (`current` and `dialog`) "Screenshot operation timed out". Only ending
-X2.EXE freed it. After the restart `get_erc_violations(project_path)` opened and compiled
-the same project at once, and a script reading the workspace project's
-`DM_DocumentFlattened` (no open, no compile) ran in seconds. Not reported as success.
-Whether the open or the compile hung is not known. A112 (closed, its fix in this build)
-names what Altium shows; here Altium showed nothing, so there was nothing to name or close.
-The intro's line on a script that opens a project names exactly `DM_OpenProject(<path>,
-True)`.
-
-Proposed by the entry: usage; the line says a project is opened and compiled by
-`get_erc_violations(project_path=...)` first, and a script only reads the flattened
-document. Not decided: met once, its cause unknown.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a bounded try
-to bring the freeze back (at most six tries, or two hangs), and either way the usage as proposed:
-a project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first.
-
 ### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
@@ -2778,4 +2754,57 @@ them with no event for 2.3 s.
 Also `MessageOpenBeforeTest` 2 of 2, `MessageTest` 3 of 3, `AnswerTest` 4 of 4, `ResidentTest` 4 of
 4, `test_live_screenshot_covered` 4 of 4, `test_live_script_message` 17 of 17, `LiveDrcRepourTest` 4
 of 4; offline (`test_foreground` rewritten, 25) 1210 tests in 63 modules, 0 failed. Fixed in the
+commit that moves it here.
+
+### A141 - `run_altium_script` froze Altium opening and compiling a project not yet open - BUILT 2026-12-27, proof: the scenario test of the build that carries it
+
+Sorted out of the entry of 2026-12-06 ("a footprint copied between two project libraries",
+point 1), build `0.8.0-20261206-133918`. A script `GetWorkspace.DM_OpenProject(<path>, True)` then
+`DM_Compile`, for a project not yet open in the workspace, a few seconds after
+`edit_schematic` had saved two of its sheets and a library of it had been saved by
+`SaveDoc`, gave after 120 s "no result after 120 s: the script is still running and Altium
+is not responding", last step `sandbox start` (the hang before the first `SandboxLog`, in
+the open), `executor_wedged` true. Altium stayed Not Responding, CPU flat (0.14 s in 5 s),
+over 5 minutes; `get_altium_windows` listed only the resident script form, no modal dialog;
+`get_screenshot` (`current` and `dialog`) "Screenshot operation timed out". Only ending
+X2.EXE freed it. After the restart `get_erc_violations(project_path)` opened and compiled
+the same project at once, and a script reading the workspace project's
+`DM_DocumentFlattened` (no open, no compile) ran in seconds. Not reported as success.
+Whether the open or the compile hung is not known. A112 (closed, its fix in this build)
+names what Altium shows; here Altium showed nothing, so there was nothing to name or close.
+The intro's line on a script that opens a project names exactly `DM_OpenProject(<path>,
+True)`.
+
+Proposed by the entry: usage; the line says a project is opened and compiled by
+`get_erc_violations(project_path=...)` first, and a script only reads the flattened
+document. Not decided: met once, its cause unknown.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27): a bounded try
+to bring the freeze back (at most six tries, or two hangs), and either way the usage as proposed:
+a project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first.
+
+Probed 2026-12-27 (Run 2026-12-27), not reproduced in six tries, none of them a hang; the cause
+is still unknown, and nothing in the server was changed. Each try took a fresh copy of an Altium
+example project not open in Altium, with three other projects open: two sheets saved by
+`edit_schematic`, a library by `SaveDoc`, and the script at once after the last save. With the
+steps before the script and the server it ran on:
+
+1. SpiritLevel-SL1, the `.PcbLib` saved; `DM_OpenProject` alone: 2.1 s.
+2. The same, `SandboxLog`, then `DM_Compile` and `DM_DocumentFlattened`: 2.6 s, both steps logged.
+3. On build `0.8.0-20261206-133918`, the one that froze, and nearer the entry: a part placed from
+   the project's `.SchLib` with a parameter, a footprint made by `create_footprints_batch` before
+   the `SaveDoc`, open and compile with no `SandboxLog` between: 2.1 s.
+4. As 3, the copy in a git repository of its own, its files changed since the commit: 2.1 s.
+5. As 2, in a git repository, the `.SchLib` saved first and the sheets last: 2.6 s.
+6. As 4, on Bluetooth Sentinel (more sheets, device sheets among them): 3.1 s.
+
+Every script gave the flattened document's parts (1 did not compile), and `get_erc_violations`
+compiled each project after it. Not tried: a fresh Altium, a project open earlier in the session
+and closed, a larger project, somebody working in Altium meanwhile.
+
+Written, the usage only: the recipe A62 in `docs/recipes.md` and the intro's line here say that a
+project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first, and
+that a script then only reads it. This keeps a session away from the freeze; it does not fix it.
+If it comes back, the item is open again: a `SandboxLog` between the open and the compile then
+says which of the two hung. `test_recipes` passes; no tool or description changed. Written in the
 commit that moves it here.

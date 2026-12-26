@@ -6630,6 +6630,101 @@ Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026
 12): -90, -180, -270, -360, -45, -450 and -0.5 read back modulo 360 by script; -1 and none
 keep the rotation. `set_component_position` with -90 answers 270.
 
+### A165 - `place_components` does not say that a designator was given twice - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+point 2, left by A105 (a). With one designator in two entries of a call, the part ends at the
+second position, `placed_count` counts it twice and `not_as_asked` is [], since each entry is
+read back before the next one moves the part. Reported success.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because the first entry is lost without a word:
+such a designator is named in the reply, the last entry's values are the ones that hold and
+are compared, and `placed_count` counts the part once. The call is not refused, and there is
+no new argument.
+
+Built 2026-12-26: cause, the script moves a part once for each entry and reads it back each
+time, and `_placement_reply` compared and counted every one. Fix (`main.py`): a designator in
+more than one entry, in any case, is named in `given_twice` ("the last entry holds", the
+description says); its part is counted once in `placed_count` and only the last entry's values
+are compared; a lock any of its entries asked for counts as asked. Before: offline
+`test_small_replies`, two tests ("None != ['r1']", "2 != 1"), and live
+`test_live_layout`, "None != ['Y1'] : {... 'placed_count': 2, 'missing_designators': [],
+'not_as_asked': []}". After: both OK, `test_live_layout` 4 OK, offline 1137 OK (456, 406,
+275). Description: 2,076 to 2,068 characters. Fixed in
+`e04a1b2`, released in `build-20261226-192029`.
+
+Held 2026-12-26: its own tests with the build's code, `test_small_replies` offline and `test_live_layout` 4/4: a designator given twice is
+named in `given_twice` and counted once.
+The scenario test was not run on this build.
+
+### A166 - `get_component_pins` keeps a field on every pin when a few pads differ - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+point 3, what is left of A105 (b). `every_pin` gives a field only when all of a part's pins
+have it alike. A quad flat pack of 208 pins with two fiducial pads in its footprint:
+`every_pin` holds `layer` alone, and width, height and shape, the same on 208 of 210 pads,
+stay on all of them: 30,455 characters, where most pads' values in `every_pin` and the two
+others keeping theirs would give 19,431 (computed).
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because a pad or two undoes the saving:
+`every_pin` holds the value most pins have, and a pin that differs keeps its own field. This
+replaces the run's choice in A105 (b), "only when alike on every pin". The reply or the
+description makes clear that a pin's own field wins, or the result would mislead. No new
+argument.
+
+Built 2026-12-26: cause, `_pins_once` lifted a field only when every pin had it alike. Fix
+(`main.py`): `every_pin` holds the value more than half of a part's pins have, a pin that
+differs keeps its own field, and the description says "a pin's own field wins". A field some
+pin lacks stays on the pins. Before: offline `test_small_replies`,
+`test_the_value_most_pins_have_is_given_once` ("every_pin" held `rotation` and `layer` alone).
+After: OK, offline 1137 OK; no live case, the reply being made from the script's answer alone.
+Description: 754 to 753 characters. Fixed in
+`e04a1b2`, released in `build-20261226-192029`.
+Decided 2026-12-26 by the run, not the owner: "most pins" is more than half, because a value
+a quarter of the pins have (a quad package's rotations) would read as the part's usual one;
+and a field one pin lacks is not lifted, because that pin would seem to have it.
+
+Held 2026-12-26: its own tests with the build's code, `test_small_replies` offline: the value most pins have is in `every_pin`, a pin that
+differs keeps its own. No live case, the reply being made from the script's answer alone.
+The scenario test was not run on this build.
+
+### A167 - `run_drc` with `max_violations` does not say what its list leaves out, and works out mils from rounded millimetres - CLOSED 2026-12-26
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-185127`),
+points 4 and 9 (the small one of each), left by A105 (c) and A163 (closed).
+(a) With `max_violations` given alone, a cut list comes with neither `found_by_rule` nor a
+note: five listed of 209, of two rules, the other three rules with violations seen only in the
+report's counts.
+(b) For a violation written in both units, `limit_mils` and `actual_mils` are worked out from
+the rounded millimetres though the exact mils stand beside them: "0.2504mm (9.86mil)" gives
+9.858.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 by the run's rule "a new
+point, small and in these files, a new item", because rules with violations go unnamed. (a)
+Whenever the list leaves violations out, the reply gives each rule's count and says that the
+list is cut. (b) The mils written by Altium are used when both units are there.
+
+Built 2026-12-26: cause, (a) each rule was counted only for the list run_drc cuts itself,
+and with `max_violations` the script listed no more than that, so there was nothing to count;
+(b) `drc.measurement` skipped the value in brackets. Fix (`drc.py`, `main.py`): the script
+lists up to 5,000 violations whatever `max_violations` is (more, if it asks for more), the
+list is cut here, and whenever it leaves violations out `found_by_rule` counts each rule's
+and `list_note` says the list is cut; with a filter the counts are of the matching ones. Past
+the 5,000, or where Altium stopped at its limit, the note says the counts are not a rule's
+total. The same in a check finished through `answer_altium_message`. The mils written are
+taken, in either place. Before: offline `test_drc`, 4 tests ("None != {'Gap': 40, 'Fat': 30,
+'Open': 2}", "(11.98, 12.0, '<') != (11.981, 12.0, '<')", "(9.858, ...) != (9.86, ...)"); live
+`test_live_drc`, "None != {'LiveFat': 16, 'LiveViaGap': 8}" and "11.98 != 11.9808 within
+0.0006". After: offline 1137 OK; live `LiveDrcTest` 12 OK (two calls). Description:
+`run_drc`'s the same length, 3,937 characters. Fixed in
+`e04a1b2`, released in `build-20261226-192029`.
+
+Held 2026-12-26: its own tests with the build's code, `test_drc` offline and `LiveDrcTest` 12/12: each rule counted when `max_violations`
+cuts the list, and the mils Altium wrote taken.
+The scenario test was not run on this build.
+
 ## Not items
 
 ## Run 2026-11-14
@@ -8775,4 +8870,351 @@ No other plugin's hook asked a question at this session's start; the run keeps n
     project yang berubah.
   - Tidak dijalankan: kasus `route_path` di `test_live_other_documents_unmodified` sesudah A154
     (dilewati selama dokumen lain terbuka), dan cek singkat di sesi baru untuk build kedua.
+  - Pertanyaan hook yang tidak ditanyakan: tidak ada.
+
+## Run 2026-12-26
+
+Twenty points in two groups: first the results that are wrong or mislead (A97, A121, A125,
+A95 in part, A105 (e), A107 in part, A79, A80, A133, A143 (a), A86), then the replies that
+return more than a caller reads (A105 (a), (b), (c), (f), (i), A39, A43). Phase 2 unattended
+after the opening answer, across as many sessions as it needs, from the first step not ticked
+below. `upstream/main` has no commit `ad25` lacks (fetched 2026-12-26), so no update is in it.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the
+  run's: the option that keeps the server's checks honest and its results true, the smaller
+  change when two are equal, written into its item as "Decided <date> by the run, not the
+  owner: ..., because ..." and listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument; a
+  result made smaller by default, not behind a flag. The listing is measured before and
+  after each group (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the
+  venv).
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that
+  finds no way, stays Open with what was tried written into it, its partial code in a stash
+  named for it (`git stash push -m "run 2026-12-26 <code>" -- <files>`), and the run goes
+  on. A permission prompt or a dialog nobody answers is the one thing it cannot pass: it
+  writes where it stood below and stops, the steps that need no Altium going on first.
+- **One subagent per checklist line**, the main session thin; serial, one at a time in the
+  main tree on `ad25`, never beside a live test or a scenario test. Models: the default model
+  for A97, for A133 with A143, for A105 (c) and for each check's sort; Sonnet for the rest.
+  The tests and the releases are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-25.md`, read with this run's
+  date and section and the new session's scratchpad in place of the old ones it names.
+  A figure here that disagrees with the code or Altium: the code and Altium win, and it
+  says so.
+- **Altium's restart** is the main session's (`restart_altium.ps1` in the same folder,
+  which hashes the projects' files before and compares them after): when it hangs, when X2
+  is over 2.5 GB, or when the host is under about 450 MB free. Before it, `modflag.py`
+  there lists the modified documents: one that no test made is the owner's, and there is no
+  restart then. The save dialog is answered Save None only when all it lists are the tests'
+  documents.
+- **Per group**: the offline tests in full (`.github/workflows/tests.yml`), then the group's
+  live modules, one class per call in the foreground, with any new module; the release by
+  `CLAUDE.md`, *Release and run*, steps 1 to 5, registered in every project that registers
+  it; then the check. At most two rounds of these per group. Group 2 starts once group 1's
+  check is sorted.
+  - Group 1 live: `test_live_drc`, `test_live_designator_visibility`,
+    `test_live_symbol_footprint`, `test_live_build_focus`, `test_live_screenshot_fit`,
+    `test_live_screenshot_view_document`, `test_live_layout`.
+  - Group 2 live: `test_live_drc`, `test_live_layout`, `test_live_unrouted`,
+    `test_live_outjob_writer`, `test_live_set_layer_stackup`, `test_live_replace_component`,
+    `test_live_region_kind` (A161, added after group 1's check).
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at
+  the release. No pull request in this run.
+
+### The check
+
+As in the run of 2026-12-25 (`closed_items.md`, its *The check*): a headless session in the
+test project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free, Altium is
+restarted first, as above; still under it, the check starts anyway, written on its line.
+Altium is started from `C:\Program Files\Altium\AD25\X2.EXE` and left to finish loading. The
+launcher is `%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after
+`check_20261226-004526.ps1` there (its flags, its `-Resume`, its `EXIT <code>` line) with a new
+session id, started detached by `Start-Process`, for which a permission rule stands. The last
+check took 11 minutes.
+
+**Group 1's sentence**: `Uji skenario release <v>-<stamp> (A97, A121, A125, A95, A105 (e),
+A107, A79, A80, A133, A143, A86), menurut reports/uji-skenario.md. Tanpa nanya apa-apa. Cek
+singkat dulu (get_server_status, get_project_info, get_board_summary). A97: check_placement di
+board yang part-nya rapat: pasangan yang kotaknya tumpang tindih tapi jaraknya cukup, pasangan
+yang benar-benar kurang jarak, layer dan jenis objek yang disebut, lalu tanpa designator dan
+tanpa seleksi; bandingkan jaraknya dengan ukuran sendiri lewat skrip. A121: render_pcb dan
+objects_in_area di board yang punya region bukan tembaga seukuran outline di Multi Layer. A125:
+query_objects di board yang punya differential pair. A95: run_drc dengan rules satu rule
+clearance di board yang belum di-route sampai batas 500 kena; apakah hasilnya bilang rule itu
+belum dicek. A105 (e): auto_place_silkscreen dengan unhide_all false di board yang sebagian
+designator-nya tersembunyi; jumlah yang ditempatkan. A107: get_component_property_values untuk
+properti yang ada dan yang tidak ada. A79: create_schematic_symbol dengan nama footprint yang
+huruf besar kecilnya beda dari library; nama di library tersimpan. A80: build_schematic ke
+project yang sedang fokus dan ke project lain. A133: get_screenshot document waktu jendela atau
+preview taskbar program lain menutupi area; jangan tampilkan atau simpan isi jendela itu. A143:
+get_screenshot document waktu Altium di-minimize. A86: argumen salah ketik di beberapa tool,
+juga panggilan yang benar dengan daftar dan angka sebagai teks.` followed by the closing part of
+the 2026-12-25 launcher's sentence, from `Mesin ini dua monitor` to its end.
+
+**Group 2's sentence**: `Uji skenario release <v>-<stamp> (A105, A39, A43), menurut
+reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
+get_project_info, get_board_summary). Untuk tiap tool: ukuran balasan dalam karakter di release
+sebelumnya (dari record item atau temuan) dan di release ini, dan apakah ada yang hilang yang
+dibutuhkan pembaca. A105 (i): balasan beberapa tool tetap JSON yang sah dan isinya sama. A105
+(a): place_components dengan puluhan part, dengan designator yang tidak ada, dan dengan part
+yang posisi akhirnya beda dari permintaan. A105 (b): get_component_pins untuk part seratus pin.
+A105 (c): run_drc di board dengan banyak violation, tanpa filter, dengan rules, dan dengan
+max_violations diisi; jumlah per rule cocok dengan report Altium. A105 (f):
+get_unrouted_connections dengan max_connections 5. A39: write_outjob dengan preset,
+get_outjob_settings, dan set_pcb_layer_stackup yang sama persis dan yang tidak sama dengan
+permintaan. A43: search_dblib dengan hasil tepat max_rows dan lebih dari itu.` and the same
+closing part.
+
+Group 2's sentence also names A159, A160, A161 and A107 (added 2026-12-26, from group 1's
+check), with this text before the closing part: `A160: run_drc dengan rules yang salah ketik
+di samping yang benar, di cek yang selesai dan yang berhenti di batas 500; lalu tanpa rules
+di board yang berhenti di batas. A161: query_objects All dan differential pair, namanya.
+A107: get_component_property_values dengan huruf besar kecil yang beda. A162:
+place_components dengan rotasi negatif.`
+
+What a check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line,
+an item with parts left staying Open with the line; **a fix not holding**, back under
+`## Open`, fixed and checked again while a round is left; **a new point, small and in these
+files**, a new item, its own test its proof; **a new point needing the owner**, a new Open
+item for the owner.
+
+### Items
+
+**Group 1, results that are wrong or mislead**
+
+- **A97** (default model). In `CheckPlacement` (`pcb_utils.pas`) a violation is a pair whose
+  measured distance is under the clearance, whether the boxes overlap or not. A pair whose
+  boxes overlap with enough distance is not dropped, since a part inside another's outline can
+  be a real collision: it goes, with its distance, into a short list of its own beside the
+  violations, not counted in `violation_count`. Each violation names the layer and kind of the
+  two nearest primitives, which `ComponentMinDistance` already finds. No designators and
+  nothing selected checks the whole board, where it now answers an error; first measured on
+  Altium's larger example board against the 120 s reply limit, and where it does not fit, the
+  error stays and says to name the parts. Test to start from: a copy board with one pair boxed
+  over each other at more than the clearance and one pair under it, the distances measured by
+  a script. Files: `pcb_utils.pas`, `main.py`.
+- **A121 with A125** (Sonnet). The area record (`GeoObjectRecord`'s region line,
+  `pcb_utils.pas`) carries the region's `Kind`; `objects_in_area` names it only when it is not
+  copper, and `render_pcb` leaves such a region out of the picture and of `drawn`.
+  `QueryKindName` names a differential pair, and the 3D body that A118 met as "object 12".
+  Test to start from: a copy board given a region of kind 3 the size of its outline, the
+  picture's colours counted with and without it. Files: `pcb_utils.pas`, `pcb_geometry.py`,
+  `render.py`.
+- **A95 in part, with A105 (e)** (Sonnet). (1) `run_drc` with `rules`, its report `stopped`:
+  a rule asked for that has no line in the report is named as not reached, and its count not
+  given as a result. (2) `auto_place_silkscreen` with `unhide_all` false leaves hidden
+  designators out of `placed_count` and gives them as a count. Test to start from: offline, a
+  stopped report with no block for the rule asked for (`test_drc`); live, a board with some
+  designators hidden. Files: `drc.py`, `main.py`, `silk_autoplacer.pas`. A95 stays Open for
+  its other parts.
+- **A107 in part, with A79 and A80** (Sonnet). (1) `get_component_property_values`, when no
+  part has the property, answers that it read the board and which properties the board's parts
+  have, not `[]`. (2) `symbol_footprint.py`'s `locate` gives back the name as the library
+  spells it, and both fills write it. (3) No `detached_from` when it is the target project.
+  Test to start from: offline for (1) and (2), a library holding the name in another case;
+  live for (3), `test_live_build_focus`. Files: `main.py`, `symbol_footprint.py`,
+  `pcblib_file.py`. A107 stays Open for `get_schematic_data`.
+- **A133 with A143 (a)** (default model). The guard is there already
+  (`screenshot_target.covering`, before and after the copy) and was in the build that let the
+  picture through, so a probe first: whether a taskbar preview is missing from
+  `_windows_above`'s walk (`GetWindow` upwards from Altium's frame) or came between the two
+  looks, with a window of the test's own first. Found: the capture is refused as for any other
+  window. Not found: A133 stays Open, what was tried written into it. A minimized Altium is
+  named so by the `document:` target, `get_altium_windows` and `dismiss_dialog`, not "No Altium
+  window found". No picture of another program's window is kept. Files: `main.py`,
+  `screenshot_target.py`. A143 stays Open for (b).
+- **A86** (Sonnet). Set in `_tool` (`main.py`), once for every tool: the argument model
+  refuses a name it does not have, the message naming it and the tool's own arguments. Tried
+  2026-12-26 on a toy server with the pinned `mcp` 1.30.0: `extra` "forbid" with
+  `model_rebuild(force=True)` refuses, takes a right call as before, and leaves the tool's
+  schema unchanged. Test to start from: offline, a misspelt argument to a registered tool, and
+  the listing's size before and after.
+
+**Group 2, replies smaller by default**
+
+- **A105 (i)** (Sonnet). `_tool` registers a wrapper that sends a JSON text reply without
+  indentation; the 118 `indent=2` stay as they are, so an upstream merge stays easy, and a
+  call from one tool's function to another is not wrapped. A reply that is not JSON, and the
+  picture in a mixed reply, go through untouched. Test to start from: offline, a tool's reply
+  through `call_tool`, equal in content and smaller. File: `main.py`.
+- **A105 (a), (b), (f)** (Sonnet), after (i). (a) `place_components` gives the count, the
+  designators missing, and only the parts whose place, rotation or side differs from what was
+  asked. (f) `get_unrouted_connections` gives the ten nets with most connections and how many
+  nets there are. (b) `get_component_pins` measured again after (i) on a part of about a
+  hundred pins, and changed only where fields repeat on every pin; the figures written into
+  the item either way. Files: `main.py`, `pcb_utils.pas` if (b) needs it.
+- **A105 (c)** (default model). `run_drc` without a filter lists at most three violations a
+  rule, `listed_by_rule` and the report giving the counts; with `rules`, `nets`, `area`, or
+  `max_violations` given, the list is as now. `max_violations`' default becomes "not given",
+  no new argument, and the description's lines on it follow, no longer than now. Test to start
+  from: offline, a reply of many violations of two rules. Files: `drc.py`, `main.py`.
+- **A39 with A43** (Sonnet). A run of plotted layers is written as a range (Mid Layer 1 to 30),
+  nothing lost, in `write_outjob` and `get_outjob_settings`; `set_pcb_layer_stackup` gives
+  `stack` only where it differs from `requested`. `search_dblib` reads one row more than
+  `max_rows`, gives `max_rows`, and says more exist only when that row was there; `tables`
+  stays out of a search's reply. Test to start from: offline, the preset's reply size and a
+  table with exactly `max_rows` matches. Files: `outjob_parser.py`, `outjob_writer.py`,
+  `dblib_search.py`, `main.py`.
+- **A160 with A163** (default model), after A105 (c), which changes the same code; A160 from
+  group 1's check, A163 (a value in both units) seen in A105 (c)'s step. (a) A name in `rules` that matches no rule on the board, by kind or by name, is
+  named in the reply as such, finished check or stopped, not in `rules_not_reached`, and its
+  count is not given as a result. (b) A stopped check without `rules` names the board's
+  enabled rules that have no line in the report, or gives their count if that is long. Files:
+  `drc.py`, `main.py`.
+- **A159 (the description) with A161 and A107 (the property's case)** (Sonnet), from group
+  1's check. `check_placement`'s description says what is measured (objects on one layer, and
+  a through-hole pad with copper) and names `check_silkscreen`, for designators only (A159's
+  last paragraph); no longer than now. `query_objects` gives a differential pair's name, and
+  "object 0" is probed, then named or left out of `by_kind`, whichever is true.
+  `get_component_property_values` matches the property's name without regard to case. Files:
+  `main.py`, `pcb_utils.pas`. A159 stays Open for measuring across layers, A107 for
+  `get_schematic_data`.
+  **A162** goes with them, found by the step of A105 (a): a negative rotation taken modulo 360.
+  First of all the live tests' `new_board()` (`tests/live_altium.py`), a commit of its own: the
+  board is taken out of the project it landed in and that project's modified flag put back as
+  found (*Lessons*), tried with a project of the test's own in focus.
+- **A165, A166 and A167** (Sonnet), from group 2's check; test first, no new argument.
+  A165: `place_components` names a designator given twice, compares the last entry's values
+  and counts the part once; the call is not refused. A166: `get_component_pins`' `every_pin`
+  holds the value most pins have, a pin that differs keeps its own field, and the reply or the
+  description says that a pin's own field wins. A167: `run_drc` gives each rule's count and
+  says the list is cut whenever it leaves violations out, and takes the mils Altium wrote where
+  both units are there. Test to start from: offline, a designator in two entries, a part with
+  two pads of another size, a list cut by `max_violations` alone, and a violation in both
+  units. Files: `main.py`, `drc.py`.
+
+**Out of this run**: every other open item, among them those that stall or confuse a session
+(A31 to A34, A61, A81, A106), which the plan offered as a third group and did not recommend.
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01 and 2026-12-25 (`closed_items.md`) hold: read what a
+  tool did from Altium or the saved file, not from its result; a costly setup once per class;
+  every document a test made closed unsaved; two monitors, Altium's dialogs on the laptop's
+  screen; the next live test only when no `unittest` process is left.
+
+- A live test's `new_board()` puts its board into whatever project has the focus, and closing the
+  board leaves the entry there: one of the owner's projects open in Altium was left marked
+  modified, with two test boards in its list, nothing on disk changed (seen 2026-12-26 13:13,
+  after the step of A105 (a)). It is left as it is, Altium not restarted while it is marked, and
+  the helper is fixed in the step of A159. Until then no test that calls it runs. The modified
+  flags are read after every step, not only before a restart.
+
+- Altium's own process is not all it holds: 69 `CefSharp.BrowserSubprocess` of its children held
+  4 GB after an hour of live tests, X2 itself 2.3 GB, so the host ran out (449 MB free) while X2
+  was under its limit. Only a restart gives it back. The host's free memory is read before each
+  live call, with the count of those children.
+
+- An offline try-out that fakes `execute_command` alone still reaches Altium: `run_altium_script`
+  starts it by itself. Four helper calls ran that way in the step of A159, which was to call
+  nothing. A check of a live test's code without Altium loads the module, never calls it.
+
+### Opening answer
+
+The owner, 2026-12-26, on the written plan, which held five questions with a recommendation for
+each: "Start the plan", the plan not changed. So each recommendation is taken:
+
+- Scope: groups 1 and 2. Not taken: group 1 alone, or a third group (A33, A32 (c) and (d),
+  A106, A81, A61).
+- Grants, "sama seperti run 2026-12-25, untuk semua grup": "commit per langkah, push `ad25`,
+  folder release dan venv, daftar ulang di semua project yang memakai `altium-mcp`, tag
+  `build-*`, halaman release di fork, uji skenario headless (boleh di-stop dan di-resume),
+  commit entry ujinya, restart Altium kalau hang atau memori kurang, kecuali ada dokumen lo
+  yang belum disimpan. Save None hanya untuk dokumen buatan tes." One subagent per step. No
+  pull request.
+- A97 and A105 (c) change their results' default shape: both.
+- Closed with no code: A51, A76, A130. A11 parked until upstream's PR #97 is settled.
+- Phase 2 in a new session.
+
+The run keeps no timer.
+
+### Where the run stands
+
+Not blocked. The stops of 2026-12-26 14:00 and 18:17 were one: Altium was over its memory limit
+and a project of the owner's was marked modified. The owner saved that project and closed Altium
+(18:33). It was started again and the live classes left were run. For the report: the saved
+project still lists one of the two test boards, a file that is not on disk. It is the owner's
+project, so the run leaves it.
+
+- [x] Phase 1: the opening question asked and answered
+- [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
+- [x] A121 and A125: committed 104fe93; 174k tokens, 17 min, 41 calls (Sonnet), a short second round for the other kinds in it
+- [x] A95 (the rules not reached) and A105 (e): committed c288fb2; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
+- [x] A107 (the property values), A79 and A80: committed 2b4d8dd; 125k tokens, 9 min, 34 calls (Sonnet)
+- [x] A133 and A143 (a): committed 154c5b2; 182k tokens, 15 min, 51 calls (default model); `test_live_screenshot_fit` 0/2 on the old code too, as since the update
+- [x] A86: committed ff708e4; 99k tokens, 3 min, 17 calls (Sonnet)
+- [x] Group 1: tests and release (build: `0.8.1-20261226-124120`, commit 50a33d0):
+  offline 1093/1093 in three parts; live 63/63, one class per call (`test_live_drc` 21,
+  `test_live_symbol_footprint` 11, `test_live_build_focus` 5, `test_live_check_placement` 5,
+  `test_live_silk_vias` 5, `test_live_region_kind` 4, `test_live_screenshot_covered` 4,
+  `test_live_designator_visibility`, `test_live_layout`, `test_live_screenshot_view_document` and
+  `test_live_query_compiler_dialog` 2 each), and `test_live_screenshot_fit` 0/2 as since the
+  update; the listing 230,739 to 231,177 characters;
+  registered in both projects, tag and release page made
+- [x] Group 1: check (session id: 2f2eaf7e-458e-4e70-9e24-7f8b33fdc23e, launcher
+  `check_20261226-124120.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
+  one run, no resume, 12 min, 136 turns, 1,209 MB free after a restart; held all eleven (A95,
+  A105, A107 and A143 in the parts built); new A159 to A161 and a part of A107, into group 2;
+  entry committed 6c6fdd9, sort 133k tokens, 2 min
+- [x] A105 (i): committed 1f45b2e; 99k tokens, 3 min, 20 calls (Sonnet)
+- [x] A105 (a), (b) and (f): committed 6f260f1; 156k tokens, 9 min, 33 calls (Sonnet)
+- [x] A105 (c): committed e4f16a5; 151k tokens, 14 min, 39 calls (default model)
+- [x] A39 and A43: committed e0b611d; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
+- [x] A160 and A163: committed e2913fc; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
+- [x] A159 (the description), A161, A107 (the property's case) and A162: committed 08e4334; 192k tokens, 6 min, 33 calls (Sonnet); offline only, its live tests with the group's; the helper a commit before it
+- [x] Group 2: tests and release (build: `0.8.1-20261226-185127`, commit a1a174e):
+  offline 1129/1129; live 69/69, one leg per call (`test_live_drc` 25, `test_live_replace_wires`
+  14, `test_live_unrouted` 11, `test_live_region_kind`, `test_live_replace_component` and
+  `test_live_set_layer_stackup` 4 each, `test_live_layout` 3, `test_live_layer_stackup` 2,
+  `test_live_new_board` and `test_live_outjob_writer` 1 each), no document marked modified by the legs after the restart;
+  the listing 231,177 to 230,889 characters; `test_live_new_board`'s setUp repaired first
+  (be9ec8d; 92k tokens, 3 min, 19 calls, Sonnet), failing on the old helper;
+  registered in both projects, tag and release page made
+- [x] Group 2: check (session id: d47773de-870f-4fc9-a32e-fc8bd633d3bc, launcher
+  `check_20261226-185127.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
+  started 2026-12-26 18:53, pid 21328, output `check_20261226-185127.out.txt` there;
+  Altium restarted before it, 1,616 MB free; A159 and A163 added to its sentence;
+  one run, no resume, 11 min, 107 turns, 1,616 MB free after a restart; held A39, A43, A160 to
+  A163, A105 (i), (a), (c) and (f), A107 (the property's case) and A159 (the description),
+  A105 (b) in part; new A165 to A167, into group 2; entry committed c6d9f08, sort 133k tokens, 3 min
+- [x] A165, A166 and A167: committed e04a1b2; 151k tokens, 10 min, 34 calls (Sonnet); offline 1137/1137, live 16/16; their own tests the proof, the check not run again, released in the second round
+- [x] Group 2 again (2): tests and release (build: `0.8.1-20261226-192029`, commit 76e2fd3); the round the plan leaves, as in the run of
+  2026-12-25: offline 1137/1137, live 16/16 on the changed code (`LiveDrcTest` 12,
+  `test_live_layout` 4); the listing 230,880 characters; registered in both
+  projects, tag and release page made; their own tests the proof, the check not run again
+- [x] The report
+  - Run 2026-12-26 selesai hari itu juga, tiga sesi fase 2 (dua kali berhenti karena Altium
+    kehabisan memori dan tidak boleh di-restart): dua puluh poin plus temuan ujinya, tiga
+    release, dua uji skenario.
+  - Closed, lolos uji skenario: A97, A121, A125, A79, A80, A133, A86 (grup 1); A39, A43, A160,
+    A161, A162, A163 (grup 2). Closed dengan tesnya sendiri, ada di `build-20261226-192029`:
+    A165, A166, A167. Closed di plan, tanpa kode: A51, A76, A130.
+  - Tetap Open, bagian yang dikerjakan lolos: A95 (rule yang tidak sempat dicek), A105 ((a),
+    (b), (c), (e), (f), (i); sisa (d), (g), (h)), A107 (nilai properti dan huruf besar
+    kecilnya), A143 (a), A159 (deskripsinya).
+  - Waiting dari run ini: tidak ada.
+  - Baru, untuk owner: A159, apakah `check_placement` perlu mengukur antar-layer, karena itu
+    mengubah apa yang dihitung pelanggaran; A164, `run_drc` memberi 0 untuk jenis rule yang
+    tidak dicek batch DRC, belum dites.
+  - Untuk owner: satu project milik owner menyimpan satu board tes di daftarnya (file-nya tidak
+    ada di disk), dari helper tes yang sudah diperbaiki (`5414b65`). Run tidak mengubahnya.
+  - Keputusan run (baris "Decided ... by the run" di itemnya): A95 angka 0 di cek yang
+    berhenti berarti tidak diketahui; A105 (e) jumlah saja, nama hanya untuk designator yang
+    ditanya; A105 (c) tiga terburuk per rule, plus `found_by_rule`; A39 ID layer dihilangkan,
+    `stack` "as requested" kalau sama; A160 jenis rule batch DRC dibaca dari file board; A161
+    "object 0" dihitung sebagai "no object kind", apa isinya belum diketahui; A162 rotasi
+    negatif dihitung modulo 360; A166 "most pins" berarti lebih dari separuh; A159 sampai A163,
+    bagian baru A107, dan A165 sampai A167 masuk grup 2.
+  - Model sesuai plan. Langkah tambahan: A160 dengan A163, A159 dengan A161, A107 dan A162,
+    A165 sampai A167, dan release putaran kedua grup 2 tanpa uji skenario ulang.
+  - Release: `0.8.1-20261226-124120` (uji: semua lolos, temuan A159 sampai A161 dan bagian baru
+    A107), `0.8.1-20261226-185127` (uji: semua lolos, A105 (b) sebagian, temuan A165 sampai
+    A167), `0.8.1-20261226-192029`. Listing tool 230,739 menjadi 230,880 karakter.
+  - Tes yang gagal: `test_live_screenshot_fit` 0/2 di grup 1, juga di kode sebelum run ini.
+  - Biaya: ada di baris tiap langkah; subagent item 99k sampai 225k token, sort 133k dan 133k,
+    uji skenario 12 dan 11 menit.
+  - Tidak dijalankan: cek singkat di sesi baru untuk build terakhir.
   - Pertanyaan hook yang tidak ditanyakan: tidak ada.

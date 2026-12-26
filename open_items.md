@@ -419,8 +419,8 @@ the plan words them:
 - [x] A32 (a) to (d): committed `7d2c9c3` (started 2026-12-26 20:04; 241k tokens, 19 min, 50 calls)
 - [x] A32 (e): the probe held, committed `6c2e991` (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
 - [x] A106 and A81: committed `64b8386` (started 2026-12-26 20:51; 141k tokens, 6 min, 26 calls)
-- [x] A61: committed (started 2026-12-26 20:58; 218k tokens, 18 min, 46 calls, Altium restarted once)
-- [ ] Group 1: tests and release (build: )
+- [x] A61: committed `ac32cb6` (started 2026-12-26 20:58; 218k tokens, 18 min, 46 calls, Altium restarted once)
+- [ ] Group 1: tests and release (build: ; started 2026-12-26 21:22)
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 

@@ -420,8 +420,12 @@ the plan words them:
 - [x] A32 (e): the probe held, committed `6c2e991` (started 2026-12-26 20:23; 204k tokens, 27 min, 52 calls, Altium restarted once)
 - [x] A106 and A81: committed `64b8386` (started 2026-12-26 20:51; 141k tokens, 6 min, 26 calls)
 - [x] A61: committed `ac32cb6` (started 2026-12-26 20:58; 218k tokens, 18 min, 46 calls, Altium restarted once)
-- [ ] Group 1: tests and release (build: ; started 2026-12-26 21:22)
-- [ ] Group 1: check (session id: ), its outcome sorted
+- [x] Group 1: tests and release (build: 20261226-220559, commit `900a337`; started 2026-12-26 21:22, 46 min;
+  offline 1167/1167, live 95 of 97, `ForegroundTest` failing the same on the last release's code; Altium
+  restarted three times, once after live legs of the main session's ran beside each other)
+- [ ] Group 1: check (session id: 0ed914bd-a50d-4a2b-866f-7471deecd7d9; started 2026-12-26 22:08, 1.7 GB free;
+  launcher and output `%LOCALAPPDATA%\altium-mcp\checks\check_20261226-220559.ps1`, `.out.txt`),
+  its outcome sorted
 - [ ] The report
 
 ## Open
@@ -2554,7 +2558,8 @@ Test: `test_live_drc.py`,
 `test_a_rule_the_batch_drc_does_not_check_is_not_given_as_clean`. Before:
 `(None, 0) != (['LiveHole'], None)`. After: it passes; `LiveDrcTest` 13/13,
 `LiveDrcProjectTest` 8/8, `LiveDrcRepourTest` 4/4; three new tests in `test_drc.py`; the
-offline tests 1140 in 61 modules, none failed. Fixed in the commit that moves it here.
+offline tests 1140 in 61 modules, none failed. Fixed in `69a615e`,
+released in `build-20261226-220559`.
 
 ### A33 - An OK-only message open before a bridge call is neither pressed nor named - BUILT 2026-12-26, proof: the scenario test of its build
 
@@ -2604,7 +2609,7 @@ busy box over it. Before (the lone message; the other was not run on the old cod
 not start the command (not executed) ...`. After: 2/2, no box left, the second call giving the
 board's summary; `MessageTest` 3/3, `AnswerTest` 4/4, `ForegroundTest` 2/2, `ResidentTest` 4/4;
 six new tests in `test_altium_messages.py`; the offline tests 1146 in 61 modules, none failed.
-Fixed in the commit that moves it here.
+Fixed in `326ed2a`, released in `build-20261226-220559`.
 
 ### A32 - `run_altium_script` answers Altium's messages its own way - BUILT 2026-12-26, proof: the scenario test of its build
 
@@ -2771,7 +2776,7 @@ example board, `timeout_seconds=60`): "the call took 64 s", "no result after 60 
 that call 20 s; a `for` loop and a loop with `ProcessMessages` after a box both gave their result,
 and a script waiting on PCB:Zoom's own box was not taken as dead (it was, with the modal dialog
 check left out). The module's other classes 12/12, `test_live_script_wedge` 1/1; offline 1161/1161
-(3 new). Fixed in the commit that moves it here.
+(3 new). Fixed in `7d2c9c3`, (e) in `6c2e991`, released in `build-20261226-220559`.
 
 ### A106 - While Altium starts, calls answer "not responding" and `get_server_status` cannot tell - BUILT 2026-12-26, proof: the scenario test of its build
 
@@ -2801,8 +2806,8 @@ Test before (`StatusWhileHeldTest` in `test_live_altium_busy`, new: a script's `
 holds Altium): "KeyError: 'altium_responding'". After: 1/1, `false` in under 3 s while held,
 `true` after; offline 1167/1167 (6 new, `test_altium_busy`). Not tried live: a real start-up
 and `null`. Windows calls a window hung only after 5 s without its messages, so in the first
-seconds of a hold `altium_responding` is still `true`, as the calls read it too. Fixed in the
-commit that moves it here.
+seconds of a hold `altium_responding` is still `true`, as the calls read it too. Fixed
+in `64b8386`, released in `build-20261226-220559`.
 
 ### A81 - The memory guard refuses a read of the unsaved flags, so a restart cannot be checked first - BUILT 2026-12-26, proof: the scenario test of its build
 
@@ -2850,7 +2855,8 @@ listed with the unsaved flag a script had set, both ways round; offline 1167/116
 
 Seen on the way: the flag is Altium's `IServerDocument.Modified`, the one `get_project_info`
 reads. A parameter added to a project by script (`DM_AddParameter`) left it `False`, so a
-change Altium itself does not flag is not listed. Fixed in the commit that moves it here.
+change Altium itself does not flag is not listed. Fixed
+in `64b8386`, released in `build-20261226-220559`.
 
 ### A61 - `edit_schematic` leaves Altium's focus or selection changed - BUILT 2026-12-26, proof: the scenario test of its build
 
@@ -2923,4 +2929,5 @@ script, and no handles in a screenshot), it only kept a selection already there.
 changed, through both reads; `test_live_schematic_data_message` 4/4 (it expected the sheet
 left open; now closed); offline 1167/1167; `test_live_build_focus` 5/5,
 `test_live_edit_nothing_applied` and `test_live_place_library_state` 8/8. Not tried: a sheet
-that Altium marks modified as it opens it. Fixed in the commit that moves it here.
+that Altium marks modified as it opens it. Fixed in `ac32cb6`,
+released in `build-20261226-220559`.

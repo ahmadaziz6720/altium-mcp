@@ -441,7 +441,8 @@ The run keeps no timer.
   update; the listing 230,739 to 231,177 characters;
   registered in both projects, tag and release page made
 - [ ] Group 1: check (session id: 2f2eaf7e-458e-4e70-9e24-7f8b33fdc23e, launcher
-  `check_20261226-124120.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  `check_20261226-124120.ps1` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted;
+  started 2026-12-26 12:43, pid 16524, 1,209 MB free after a restart
 - [ ] A105 (i): committed
 - [ ] A105 (a), (b) and (f): committed
 - [ ] A105 (c): committed

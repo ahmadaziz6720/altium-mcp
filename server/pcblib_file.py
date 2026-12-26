@@ -95,7 +95,7 @@ def _parse_bodies(data):
     return bodies
 
 
-def _read_bodies(root, footprints):
+def _read_bodies(root, footprints, spelled=None):
     wanted = {name.upper() for name in footprints}
     found = {}
     names = [e[0] for e in root.EnumElements() if e[1] == _STORAGE]
@@ -110,19 +110,22 @@ def _read_bodies(root, footprints):
             m = _PATTERN.search(_read_stream(storage, "Parameters"))
         except pythoncom.com_error:
             continue
-        pattern = m.group(1).decode("latin-1").upper() if m else ""
+        written = m.group(1).decode("latin-1") if m else ""
+        pattern = written.upper()
         if pattern in wanted and pattern not in found:
+            if spelled is not None:
+                spelled.append(written)
             found[pattern] = _parse_bodies(_read_stream(storage, "Data"))
     return found
 
 
-def _read_footprints(path, footprints):
+def _read_footprints(path, footprints, spelled=None):
     """_read_bodies on the saved file; raises when it cannot be read."""
     temp = None
     root = None
     try:
         root, temp = _open_root(path)
-        return _read_bodies(root, footprints)
+        return _read_bodies(root, footprints, spelled)
     finally:
         root = None
         if temp:
@@ -154,10 +157,12 @@ def holds_footprint(path, name):
 
 
 def held_footprints(path, names):
-    """The names (upper case) of names that the saved file holds; None when
-    the file cannot be read."""
+    """The names of names (any case) that the saved file holds, as it spells
+    them; None when the file cannot be read."""
+    spelled = []
     try:
-        return set(_read_footprints(path, names))
+        _read_footprints(path, names, spelled)
+        return set(spelled)
     except (pythoncom.com_error, OSError):
         return None
 

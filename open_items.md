@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A79 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -428,8 +428,8 @@ The run keeps no timer.
 - [x] Phase 1: the opening question asked and answered
 - [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
 - [x] A121 and A125: committed 104fe93; 174k tokens, 17 min, 41 calls (Sonnet), a short second round for the other kinds in it
-- [x] A95 (the rules not reached) and A105 (e): committed; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
-- [ ] A107 (the property values), A79 and A80: committed
+- [x] A95 (the rules not reached) and A105 (e): committed c288fb2; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
+- [x] A107 (the property values), A79 and A80: committed; 125k tokens, 9 min, 34 calls (Sonnet)
 - [ ] A133 and A143 (a): committed
 - [ ] A86: committed
 - [ ] Group 1: tests and release (build: )
@@ -688,40 +688,6 @@ wires, pins, parts and other text, but not a port's graphic against another's te
 Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
 others, the library symbol named as the fix), and each power port's box (symbol and shown
 name) against the other ports and part bodies. Not decided.
-
-### A79 - A footprint linked by name keeps the case it was typed in, not the library's - OPEN 2026-11-23
-
-Sorted out of the group 3 entry of 2026-11-23, point 3, the scenario test of build
-`0.7.0-20261123-140004`, the point that held A66. `create_schematic_symbol` given a footprint
-name in lower case that the project's saved `.PcbLib` holds in another case linked it to
-that library and made it current, as A66 promises, but stored the model name as typed, not
-as the library has it; the saved library holds the same, and the compile lists the part's
-footprint in that case. Reported success, `problems` []. Whether a board update resolves
-the footprint in the other case was not tried.
-
-Proposed: local; the lookup that fills the library (A66's, `server/symbol_footprint.py`)
-writes the name as the library holds it too. Not decided.
-
-Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as proposed.
-
-### A80 - `build_schematic` into the focused project names that project in `detached_from` - OPEN 2026-11-23
-
-Sorted out of the group 3 entry of 2026-11-23, point 9, the scenario test of build
-`0.7.0-20261123-140004`. `build_schematic(project_path=P, sheet_path=...)` while P itself is
-the focused project returns `detached_from: P`, the project the sheet was added to, as if
-the sheet had been taken out of another one. The sheet is in P and in its saved project
-file; only the field is wrong. Reported success. Bears on A26 (closed, held in group 2's
-scenario test), whose fix gives `detached_from`: the case of a target that is itself the
-focused project.
-
-Proposed: local; no `detached_from` when the project the sheet would be detached from is
-the target. Not decided.
-
-Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as proposed.
 
 ### A82 - `check_schematic` does not report a part that lacks its body lock flag - OPEN 2026-11-23
 
@@ -1903,6 +1869,15 @@ Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): i
 `get_component_property_values` says that it read the board and which properties it has. The
 rest, `get_schematic_data`'s, is not in that run.
 
+Built 2026-12-26, the property values' part; `get_schematic_data`'s stays open. Cause:
+`get_component_property_values` listed only the parts that had the property, so a property
+no part has gave `[]`, with nothing to say that the board was read and not the sheets. Fix:
+in that case it answers `read` (the PCB board's parts, not the schematic sheets), the
+`property`, `values` [] and `board_properties`; its description says it reads the board (125
+characters longer). A property some part has is answered as before. Test before
+(`tests.test_bridge_json`, the bridge faked): `AssertionError: [] == []`. After: it passes;
+offline 1,085 OK. Proof: the scenario test of group 1's build.
+
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 7), build
@@ -2806,3 +2781,63 @@ before the added names, which are DelphiScript only). Fixed in the commit that m
 Decided 2026-12-26 by the run, not the owner: the classes and the other unnamed kinds are
 named in this step too, because "object 15" is the same slip as "object 18" and a number
 says nothing to the reader.
+
+### A79 - A footprint linked by name keeps the case it was typed in, not the library's - BUILT 2026-12-26, proof: the scenario test of group 1's build
+
+Sorted out of the group 3 entry of 2026-11-23, point 3, the scenario test of build
+`0.7.0-20261123-140004`, the point that held A66. `create_schematic_symbol` given a footprint
+name in lower case that the project's saved `.PcbLib` holds in another case linked it to
+that library and made it current, as A66 promises, but stored the model name as typed, not
+as the library has it; the saved library holds the same, and the compile lists the part's
+footprint in that case. Reported success, `problems` []. Whether a board update resolves
+the footprint in the other case was not tried.
+
+Proposed: local; the lookup that fills the library (A66's, `server/symbol_footprint.py`)
+writes the name as the library holds it too. Not decided.
+
+Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as proposed.
+
+Cause: the lookup compared names without regard to case and gave back only the library, so
+both fills kept the name as typed. Fix: `pcblib_file.held_footprints` gives the names as the
+saved library spells them, `symbol_footprint.locate` gives each with its library, and
+`fill_records` and `fill_spec` write that name. A record that names its library is not looked
+up and is written as given.
+
+Test before (`tests.test_symbol_footprint`, a saved library holding the name in another
+case): `Lists differ: ['osc_big|...Spelled.PcbLib|'] != ['Osc_Big|...Spelled.PcbLib|']`.
+After: it passes for `create_schematic_symbol` and the batch; offline 1,085 OK;
+`tests/test_live_symbol_footprint.py` 11 of 11. Fixed in the commit that moves it here.
+
+### A80 - `build_schematic` into the focused project names that project in `detached_from` - BUILT 2026-12-26, proof: the scenario test of group 1's build
+
+Sorted out of the group 3 entry of 2026-11-23, point 9, the scenario test of build
+`0.7.0-20261123-140004`. `build_schematic(project_path=P, sheet_path=...)` while P itself is
+the focused project returns `detached_from: P`, the project the sheet was added to, as if
+the sheet had been taken out of another one. The sheet is in P and in its saved project
+file; only the field is wrong. Reported success. Bears on A26 (closed, held in group 2's
+scenario test), whose fix gives `detached_from`: the case of a target that is itself the
+focused project.
+
+Proposed: local; no `detached_from` when the project the sheet would be detached from is
+the target. Not decided.
+
+Decided 2026-11-23 by the run, not the owner: left out of the run, because it came from group 3's scenario test and the run ends with that group.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): as proposed.
+
+Cause: the build script names the focused project it took the new sheet out of, and
+`build_schematic` passed that on after adding the sheet to that same project. Fix: in
+`main.py`, `detached_from` is left out when it is the target project and the sheet was saved
+into it.
+
+Test before (`tests/test_live_build_focus.py`, `test_into_the_focused_project_itself`):
+`AssertionError: 'detached_from' unexpectedly found in {'success': True, 'detached_from':
+'...Other.PrjPcb', ...`, `Other.PrjPcb` being the target, with the sheet listed in it and in
+its saved file. After: the module 5 of 5; offline 1,085 OK. Fixed in the commit that moves it
+here.
+
+Decided 2026-12-26 by the run, not the owner: `detached_from` stays when the sheet was not
+saved into the target (a part missing, the add refused), because the sheet then is out of
+that project and the field is true.

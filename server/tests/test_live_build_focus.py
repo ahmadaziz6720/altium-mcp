@@ -142,6 +142,15 @@ class LiveBuildFocusTest(unittest.TestCase):
         self.assertEqual(out["detached_from"].lower(), str(self.other).lower())
         self.assertNotIn("detached_from", out["project"])
 
+    def test_into_the_focused_project_itself(self):
+        saved = self.tmp / "Own.SchDoc"
+        out, _ = self.build(project_path=str(self.other), sheet_path=str(saved))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(documents(self.other), sorted(self.listed_before + [str(saved).lower()]))
+        self.assertIn(saved.name.encode(), self.other.read_bytes(), "the saved project file lacks the sheet")
+        self.assertNotIn("detached_from", out)
+        self.assertNotIn("detached_from", out["project"])
+
     def test_a_failure_leaves_the_sheet_out_of_the_focused_project(self):
         for args in ({}, {"project_path": str(self.target), "sheet_path": str(self.tmp / "Failed.SchDoc")}):
             out, sheet = self.build(symbol="NO_SUCH_SYMBOL", **args)

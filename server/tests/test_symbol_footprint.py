@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import main  # noqa: E402
 import symbol_footprint as sf  # noqa: E402
 from altium_files import long_path, read_altium_text  # noqa: E402
+from tests.test_pcblib_file import write_library  # noqa: E402
 
 PINS = ["1|A|eElectricPassive|eRotate180|0|0", "2|B|eElectricPassive|eRotate0|600|0"]
 
@@ -118,9 +119,9 @@ class LookupTest(unittest.TestCase):
                          [r"C:\p\A.PcbLib", r"C:\i\C.PCBLIB"])
 
     def test_locate_takes_the_first_library_and_skips_unreadable(self):
-        held = {"L1": None, "L2": {"X"}, "L3": {"X", "Y"}}
+        held = {"L1": None, "L2": {"x"}, "L3": {"X", "Y"}}
         self.assertEqual(sf.locate(["x", "y", "z"], ["L1", "L2", "L3"], lambda p, n: held[p]),
-                         {"X": "L2", "Y": "L3"})
+                         {"X": ("L2", "x"), "Y": ("L3", "Y")})
 
     def test_fill_records_keeps_given_libraries(self):
         records, problems = sf.fill_records([("A", "", "1"), ("B", "lib", "")], ["L"],
@@ -189,7 +190,7 @@ class ToolChecksTest(unittest.TestCase):
             out, calls = run(main.create_schematic_symbol(None, "S", "d", PINS, footprints=["a", "B|", "C||0"]),
                              {"get_installed_libraries": libs, "create_schematic_symbol": reply})
         self.assertEqual(calls[0][1], {"library_path": ""})
-        self.assertEqual(calls[1][1]["footprints"], [f"a|{project}|", f"B|{installed}|", "C||0"])
+        self.assertEqual(calls[1][1]["footprints"], [f"A|{project}|", f"B|{installed}|", "C||0"])
         self.assertEqual(out["problems"], [sf.not_found_problem("S", "C")], out)
 
     def test_a_footprint_with_its_library_asks_altium_nothing_more(self):
@@ -247,6 +248,24 @@ class ToolChecksTest(unittest.TestCase):
         self.assertEqual(sent[2], f"FOOTPRINT|A|{self.lib}|1")
         self.assertEqual(sent[4], "FOOTPRINT|Z||")
         self.assertEqual(out["problems"], ["old", sf.not_found_problem("S2", "Z")], out)
+
+    def test_a_footprint_in_another_case_is_written_as_the_library_spells_it(self):
+        # A79: a real saved library, read by both fills
+        lib = os.path.join(self.dir.name, "Spelled.PcbLib")
+        write_library(lib, {"Osc_Big": ("Osc_Big", b"")})
+        libs = {"success": True, "result": {"installed": [lib], "project_libraries": []}}
+        reply = {"success": True, "result": {"success": True, "component_name": "S", "problems": []}}
+        out, calls = run(main.create_schematic_symbol(None, "S", "d", PINS, footprints=["osc_big"]),
+                         {"get_installed_libraries": libs, "create_schematic_symbol": reply})
+        self.assertEqual(calls[1][1]["footprints"], [f"Osc_Big|{lib}|"])
+        self.assertEqual(out["problems"], [], out)
+        spec = os.path.join(self.dir.name, "spec.txt")
+        with open(spec, "w") as f:
+            f.write("SYMBOL|S1|d|1\nFOOTPRINT|OSC_BIG||1\n")
+        reply = {"success": True, "result": {"created": 1, "edited": 0, "failed": [], "problems": []}}
+        out, calls = run(main.create_symbols_batch(None, spec),
+                         {"get_installed_libraries": libs, "create_symbols_batch": reply})
+        self.assertEqual(calls[1][1]["spec"].split("\n")[1], f"FOOTPRINT|Osc_Big|{lib}|1")
 
 
 if __name__ == "__main__":

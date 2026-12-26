@@ -119,10 +119,11 @@ def not_found_problem(symbol, model):
 
 
 def locate(models, libraries, held):
-    """{model (upper case): library} for each model name the libraries hold,
-    the first library in order that holds it. held(path, names) gives the
-    upper-case names of names the saved file holds (None or an empty set
-    when it holds none or cannot be read)."""
+    """{model (upper case): (library, name as the library spells it)} for
+    each model name the libraries hold, the first library in order that holds
+    it. held(path, names) gives the names of names (any case) that the saved
+    file holds, as it spells them (None or an empty set when it holds none or
+    cannot be read)."""
     found = {}
     wanted = {m.upper() for m in models}
     for path in libraries:
@@ -130,14 +131,15 @@ def locate(models, libraries, held):
         if not left:
             break
         for name in held(path, left) or ():
-            found.setdefault(name.upper(), path)
+            found.setdefault(name.upper(), (path, name))
     return found
 
 
 def fill_records(records, libraries, held, symbol=""):
     """create_schematic_symbol's records (model, library, current) with each
-    name-only model given the library that holds it, and a problem line for
-    each one no library holds: (records, [problem])."""
+    name-only model given the library that holds it and the name as that
+    library spells it (A79), and a problem line for each one no library holds:
+    (records, [problem])."""
     names = [m for m, lib, _ in records if not lib]
     if not names:
         return list(records), []
@@ -145,7 +147,7 @@ def fill_records(records, libraries, held, symbol=""):
     out, problems = [], []
     for model, lib, current in records:
         if not lib:
-            lib = found.get(model.upper(), "")
+            lib, model = found.get(model.upper(), ("", model))
             if not lib:
                 problems.append(not_found_problem(symbol, model))
         out.append((model, lib, current))
@@ -176,8 +178,8 @@ def spec_library(text):
 
 def fill_spec(text, libraries, held):
     """A normalised spec with each name-only FOOTPRINT line given the library
-    that holds it, and a problem line for each one no library holds:
-    (text, [problem])."""
+    that holds it and the name as that library spells it, and a problem line
+    for each one no library holds: (text, [problem])."""
     names = name_only_models(text)
     if not names:
         return text, []
@@ -195,9 +197,9 @@ def fill_spec(text, libraries, held):
             if fields[2].strip():
                 continue
             model = fields[1].strip()
-            lib = found.get(model.upper(), "")
+            lib, spelled = found.get(model.upper(), ("", model))
             if lib:
-                fields[2] = lib
+                fields[1], fields[2] = spelled, lib
                 lines[i] = "|".join(fields)
             else:
                 problems.append(not_found_problem(symbol, model))

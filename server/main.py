@@ -1308,13 +1308,15 @@ async def get_all_component_property_names(ctx: Context) -> str:
 @_tool(read_only=True)
 async def get_component_property_values(ctx: Context, property_name: str) -> str:
     """
-    Get values of a specific property for all components
+    Get values of a specific property for all components of the PCB board
+    (not of the schematic sheets)
     
     Args:
         property_name (str): The name of the property to get values for
     
     Returns:
-        str: JSON array with objects containing designator and property value
+        str: JSON array with objects containing designator and property value;
+             when no part has the property, JSON naming the properties they have
     """
     logger.info(f"Getting values for property: {property_name}")
     
@@ -1355,6 +1357,14 @@ async def get_component_property_values(ctx: Context, property_name: str) -> str
                 })
         
         logger.info(f"Found {len(property_values)} components with property '{property_name}'")
+        if not property_values:
+            # A bare [] reads as "no part carries it", the sheets' included (A107)
+            return json.dumps({
+                "read": "the PCB board's parts, not the schematic sheets; none has this property",
+                "property": property_name,
+                "values": [],
+                "board_properties": sorted({key for c in components_list for key in c}),
+            }, indent=2)
         return json.dumps(property_values, indent=2)
     except Exception as e:
         logger.error(f"Error processing component data: {e}")
@@ -3274,6 +3284,10 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
                 result["detached_from"] = detached
             if added.get("success"):
                 built_sheet = result["sheet"] = sheet_path
+                # Taken out of the target and added to it again: not detached (A80)
+                import project_setup
+                if project_setup.same_path(result.get("detached_from") or "", project_path):
+                    result.pop("detached_from", None)
             else:
                 result["success"] = False
                 result["error"] = f"The sheet was built but not saved into the project: {added.get('error')}"

@@ -86,5 +86,26 @@ class BridgeJsonTest(unittest.TestCase):
         self.assertIn("unexpected", run({"success": True, "result": [1, 2]})[1])
 
 
+class PropertyValuesTest(unittest.TestCase):
+    PARTS = [{"designator": "R1", "footprint": "0603", "layer": "TopLayer"}]
+
+    def values(self, name):
+        async def fake(command, params, timeout=None):
+            return {"success": True, "result": self.PARTS}
+        with mock.patch.object(main.altium_bridge, "execute_command", fake):
+            return json.loads(asyncio.run(main.get_component_property_values(None, name)))
+
+    def test_a_property_the_parts_have(self):
+        self.assertEqual(self.values("footprint"), [{"designator": "R1", "value": "0603"}])
+
+    def test_a_property_no_part_has_says_what_was_read(self):
+        # A107: not [], which reads as "no part carries it" of the sheets too
+        out = self.values("LCSC")
+        self.assertNotEqual(out, [])
+        self.assertIn("PCB board", out["read"])
+        self.assertEqual((out["property"], out["values"]), ("LCSC", []))
+        self.assertEqual(out["board_properties"], ["designator", "footprint", "layer"])
+
+
 if __name__ == "__main__":
     unittest.main()

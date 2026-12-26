@@ -2909,6 +2909,43 @@ begin
     end;
 end;
 
+// The board's rules for run_drc: by which names a rule is known, whether it
+// is enabled, its kind's number and the text the check's report gives it
+function BoardRulesJSON(Board: IPCB_Board): String;
+var
+    Iterator     : IPCB_BoardIterator;
+    Rule         : IPCB_Rule;
+    Items, Props : TStringList;
+begin
+    Items := TStringList.Create;
+    try
+        Iterator := Board.BoardIterator_Create;
+        Iterator.AddFilter_ObjectSet(MkSet(eRuleObject));
+        Iterator.AddFilter_LayerSet(AllLayers);
+        Iterator.AddFilter_Method(eProcessAll);
+        Rule := Iterator.FirstPCBObject;
+        while Rule <> nil do
+        begin
+            Props := TStringList.Create;
+            try
+                AddJSONProperty(Props, 'name', Rule.Name);
+                AddJSONBoolean(Props, 'enabled', Rule.Enabled);
+                AddJSONInteger(Props, 'kind', Rule.RuleKind);
+                AddJSONProperty(Props, 'kind_name', Rule.GetState_ShortDescriptorString);
+                AddJSONProperty(Props, 'descriptor', Rule.Descriptor);
+                Items.Add(BuildJSONObject(Props, 1));
+            finally
+                Props.Free;
+            end;
+            Rule := Iterator.NextPCBObject;
+        end;
+        Board.BoardIterator_Destroy(Iterator);
+        Result := BuildJSONArray(Items, 'board_rules');
+    finally
+        Items.Free;
+    end;
+end;
+
 // Run the design rule check on the focused board and list the violations it
 // leaves on the board. PCB:DesignRuleCheck opens the modal Design Rule
 // Checker dialog and returns once it closes; run_drc presses its Run button
@@ -3015,6 +3052,9 @@ begin
         end;
         AddJSONInteger(ResultProps, 'violation_count', Count);
         ResultProps.Add(BuildJSONArray(Items, 'violations'));
+        // Of the board just checked; without them the result says nothing of
+        // a rule it does not know
+        try ResultProps.Add(BoardRulesJSON(Board)); except end;
         Result := BuildJSONObject(ResultProps);
     finally
         Items.Free;

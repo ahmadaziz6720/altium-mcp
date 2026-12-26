@@ -14,7 +14,10 @@ Altium answers the Run press with a "Design Rule Check" message (Run DRC,
 Cancel, Repour Polygons and Run DRC); the check presses Run DRC, leaves the
 pours as they are and says the message was met. A139: that message taken for
 one run_drc does not know, so left open: once answer_altium_message has
-answered it, the reply is the tool's own.
+answered it, the reply is the tool's own. A160: a name in "rules" that is
+no rule of the board is named as such, and a stopped check names the enabled
+rules its report has no line for. A163: a violation whose values Altium
+writes in both units has them as numbers.
 
 See tests/live_altium.py for how to run it. It works on copies of the small
 WiFi board of the "Mini PC" example Altium installs (skipped when it is not
@@ -105,6 +108,39 @@ Names.Free;
 end;"""
 
 
+# The rules of the board at a path, each "name~kind~enabled~descriptor^"; not
+# of the board in front: after a check that keeps its report that is none
+RULES = """var
+  Board : IPCB_Board;
+  Iter  : IPCB_BoardIterator;
+  R     : IPCB_Rule;
+begin
+Board := PCBServer.GetPCBBoardByPath('%s');
+Iter := Board.BoardIterator_Create;
+Iter.AddFilter_ObjectSet(MkSet(eRuleObject));
+Iter.AddFilter_LayerSet(AllLayers);
+Iter.AddFilter_Method(eProcessAll);
+R := Iter.FirstPCBObject;
+while R <> nil do
+begin
+  ResultText := ResultText + R.Name + '~' + IntToStr(R.RuleKind) + '~' + BoolToStr(R.Enabled, True) + '~' +
+                R.Descriptor + '^';
+  R := Iter.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(Iter);
+end;"""
+# The kinds the WiFi board's batch DRC checks (RULESETTOCHECK in its file)
+WIFI_BATCH = {0, 1, 2, 3, 4, 5, 6, 15, 16, 18, 19, 21}
+
+
+def batch_rules(board):
+    """The descriptor of each enabled rule of the WiFi copy at board that its
+    batch DRC checks, by the rule's name, read by script."""
+    rules = [r.strip("\r\n").split("~", 3) for r in script(RULES % board).split("^") if r.strip()]
+    return {name: " ".join(text.split()) for name, kind, enabled, text in rules
+            if enabled == "True" and int(kind) in WIFI_BATCH}
+
+
 def report_documents(folder):
     """The reports' documents Altium has open under folder, read by script
     (a report is open under a file:/// name)."""
@@ -185,6 +221,76 @@ class LiveDrcTest(unittest.TestCase):
                           and r["violations"]], [], report)
         self.assertIsNone(out["matching_count"], f"0 reads as clean: {out}")
         self.assertEqual(out["rules_not_reached"], ["Clearance"], out)
+
+    def fill_the_limit(self):
+        """A width rule whose violations stop the check before the clearance
+        rules."""
+        rule = tool(main.create_pcb_rule(None, "width", "LiveFat",
+                                         {"min_mils": 100, "max_mils": 200, "preferred_mils": 150},
+                                         "All", board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+
+    def test_a_name_that_matches_no_rule_is_named(self):
+        # A160 (a): matching_count 0 for a misspelt kind on a finished check,
+        # and rules_not_reached naming it on a stopped one
+        def check(rules):
+            out = tool(main.run_drc(None, board_path=self.board, rules=rules))
+            self.assertTrue(out["ran"], out)
+            self.assertNotIn("board_rules", out)
+            return out
+
+        out = check(["Clearence"])
+        self.assertEqual((out.get("rules_unknown"), out["matching_count"]), (["Clearence"], None), out)
+        self.assertNotIn("complete", out)
+        out = check(["Clearence", "LiveViaGap"])
+        self.assertEqual(out.get("rules_unknown"), ["Clearence"], out)
+        self.assertGreater(out["matching_count"], 0, out)
+        # every rule by its name, and by its kind as Altium's descriptor and
+        # get_pcb_rules spell it, is a rule of the board
+        rules = tool(main.get_pcb_rules(None))
+        names = [n for r in rules for n in (r["name"], r["rule_kind"], drc._kind(r["constraint"]))]
+        self.assertGreater(len(names), 60, "the board's rules")
+        self.assertNotIn("rules_unknown", check(names))
+        self.fill_the_limit()
+        out = check(["Clearence", "Clearance"])
+        self.assertIs(out.get("complete"), False, out)
+        self.assertEqual((out.get("rules_unknown"), out.get("rules_not_reached"), out["matching_count"]),
+                         (["Clearence"], ["Clearance"], None), out)
+
+    def test_a_stopped_check_names_the_rules_without_a_line(self):
+        # A160 (b): the clearance rules, with no line in the stopped report,
+        # were not named
+        def check():
+            out = tool(main.run_drc(None, board_path=self.board, keep_report=True))
+            self.assertTrue(out["ran"], out)
+            report = drc.parse_report(Path(out["report"]["path"]).read_text(errors="replace"))
+            return out, {" ".join(r["rule"].split()) for r in report["rules"]}, report["stopped"]
+
+        out, lines, stopped = check()
+        self.assertFalse(stopped, out)
+        # What the fix rests on: a finished report has one line a rule of the
+        # board's batch set, the rule's Descriptor
+        self.assertEqual(lines, set(batch_rules(self.board).values()))
+        self.assertNotIn("rules_not_in_report", out)
+        self.fill_the_limit()
+        out, lines, stopped = check()
+        self.assertTrue(stopped, out)
+        absent = sorted(name for name, text in batch_rules(self.board).items() if text not in lines)
+        self.assertIn("LiveViaGap", absent, "the clearance rules should not be reached")
+        self.assertEqual(sorted(out.get("rules_not_in_report", [])), absent, out)
+
+    def test_a_violation_in_both_units_has_its_numbers(self):
+        # A163: "(0.3043mm (11.9808mil) < 0.3048mm (12mil))" was not read
+        rule = tool(main.create_pcb_rule(None, "clearance", "LivePadGap", {"gap_mils": 12}, "IsPad", "IsVia",
+                                         board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+        out = tool(main.run_drc(None, board_path=self.board, rules=["LivePadGap"]))
+        self.assertTrue(out["ran"], out)
+        both = [v for v in out["violations"] if "mil) <" in v["description"]]
+        self.assertTrue(both, f"Altium wrote none in both units: {[v['description'] for v in out['violations']]}")
+        for v in both:
+            self.assertEqual((v.get("limit_mils"), v.get("comparison")), (12.0, "<"), v)
+            self.assertAlmostEqual(v["actual_mils"], float(v["description"].split("mm (")[1].split("mil")[0]), 2)
 
     def test_without_a_filter_three_violations_a_rule_are_listed(self):
         # A105 (c): 76k characters for 100 violations. The width rule's 16

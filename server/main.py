@@ -8821,10 +8821,10 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = None
     the dialog closed. "report" (when Altium wrote one in this call) gives
     the per-rule counts and confirms it independently; it is left out when
     the check did not run. When Altium stopped at its violation limit, a
-    rule's null count and "rules_not_reached" are unknown results, not
-    clean ones. With "rules" it lists only those rules (by kind,
-    as the report names them; "rules_omitted" counts the others), its
-    totals still the whole check's.
+    null count, "rules_not_reached" and "rules_not_in_report" are unknown,
+    not clean. "rules_unknown" match no board rule. With "rules" it lists
+    only those (by kind; "rules_omitted" counts others), its totals the
+    whole check's.
 
     Args:
         board_path (str): Full path of the .PcbDoc to check. It is opened if
@@ -8967,7 +8967,15 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
                 "as they are, not repoured, so a pour may be out of date. repour_polygons, then "
                 "run_drc again, checks the board as it will be made.")
     out.update(check.boxes.warning())
-    out.update({k: v for k, v in result.items() if k != "success"})
+    out.update({k: v for k, v in result.items() if k not in ("success", "board_rules")})
+    # A check that did not run wrote no report: one found is another run's,
+    # and its counts would read as a result
+    parsed = None
+    if report is not None and ran:
+        try:
+            parsed = drc.parse_report(read_altium_text(report))
+        except OSError:
+            pass
     # By how much each violation fails, as numbers; then the filters
     for v in out.get("violations", []):
         v.update(drc.measurement(v.get("description", "")))
@@ -8981,6 +8989,16 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
         if out.get("violation_count", 0) > len(fetched):
             out["filter_note"] = (f"The filters looked at the first {len(fetched)} of "
                                   f"{out['violation_count']} violations; matching_count may be low.")
+    board_rules = result.get("board_rules")
+    unknown = drc.no_such_rule(rules, board_rules, parsed or {}, fetched_violations)
+    if unknown:
+        out["rules_unknown"] = unknown
+        out["rules_unknown_note"] = (
+            "The board has no rule of this name or kind, so this is not a clean result"
+            + (" of theirs: matching_count is the other names' only" if len(unknown) < len(rules) else "")
+            + ". get_pcb_rules lists the board's rules.")
+        if len(unknown) == len(rules):
+            out["matching_count"] = None
     found = {}
     if check.cut:
         listed, found = drc.worst_by_rule(fetched_violations)
@@ -9000,26 +9018,30 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
         if out.get("violation_count", 0) > len(fetched_violations):
             out["list_note"] += (f" Only the first {len(fetched_violations)} of {out['violation_count']} "
                                  "were looked at and counted by rule.")
-    # A check that did not run wrote no report: one found is another run's,
-    # and its counts would read as a result. Either way the folder is left
-    # as the call found it (remove_report keeps what was there before).
-    if report is not None and ran:
-        try:
-            parsed = drc.parse_report(read_altium_text(report))
-        except OSError:
-            pass
-        else:
-            out["report"] = {"path": str(report),
-                             **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations))}
-            missed = drc.not_reached(parsed, rules, fetched_violations)
-            if missed:
-                out["rules_not_reached"] = missed
-                out["rules_not_reached_note"] = (
-                    "Altium stopped at its violation limit and shows no violation of these rules, "
-                    "which it may never have checked: their result is unknown, not clean. Check them "
-                    "again with the rule that fills the limit fixed or turned off.")
-                if not out.get("matching_count"):
-                    out["matching_count"] = None
+    if parsed is not None:
+        out["report"] = {"path": str(report),
+                         **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations))}
+        missed = drc.not_reached(parsed, [r for r in rules if r not in unknown], fetched_violations)
+        if missed:
+            out["rules_not_reached"] = missed
+            out["rules_not_reached_note"] = (
+                "Altium stopped at its violation limit and shows no violation of these rules, "
+                "which it may never have checked: their result is unknown, not clean. Check them "
+                "again with the rule that fills the limit fixed or turned off.")
+            if not out.get("matching_count"):
+                out["matching_count"] = None
+        if parsed["stopped"] and not rules and board_rules:
+            missing, known = drc.not_in_report(parsed, board_rules, drc.batch_kinds(checked_board))
+            if missing:
+                named = known and len(missing) <= drc.NAME_NOT_IN_REPORT
+                out["rules_not_in_report"] = missing if named else len(missing)
+                out["rules_not_in_report_note"] = (
+                    ("These" if named else "This many") + " enabled rules have no line in Altium's report, "
+                    "stopped at its violation limit: their result is unknown, not clean."
+                    + ("" if known else " Some may be of a kind this DRC does not check: which kinds it checks "
+                                        "could not be read from the board's file."))
+    # Either way the folder is left as the call found it (remove_report keeps
+    # what was there before).
     # Altium writes the page even where it could not write the report (an
     # earlier one read-only): that page goes too (A157)
     written = report

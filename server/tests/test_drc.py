@@ -39,6 +39,24 @@ Time Elapsed        : 00:00:00
 """
 
 
+def board_rule(name, kind, kind_name, descriptor, enabled=True):
+    """A rule as the run_drc command reads it from the board."""
+    return {"name": name, "enabled": enabled, "kind": kind, "kind_name": kind_name, "descriptor": descriptor}
+
+
+def board_file(path, kinds):
+    """A board file holding only its DRC options, the kinds of rule its batch
+    DRC checks as Altium writes them."""
+    import pythoncom
+    from win32com import storagecon as sc
+    mode = sc.STGM_READWRITE | sc.STGM_SHARE_EXCLUSIVE | sc.STGM_CREATE
+    root = pythoncom.StgCreateDocfile(str(path), mode, 0)
+    options = root.CreateStorage("Design Rule Checker Options6", mode, 0, 0)
+    stream = options.CreateStream("Data", mode, 0, 0)
+    stream.Write(b"\x00\x01\x00\x00|RECORD=DesignRuleCheckerOptions|MAXVIOLATIONCOUNT=30|RULESETTOCHECK="
+                 + kinds.encode() + b"|ONLINERULESETTOCHECK=0,1,2,27,39|REPORTDEADCOPPER=TRUE\x00")
+
+
 class ReportTest(unittest.TestCase):
     def test_parse_report(self):
         r = drc.parse_report(REPORT)
@@ -572,7 +590,10 @@ class RunDrcReplyTest(unittest.TestCase):
     def reply(self, rid="ab"):
         return {"success": True, "request_id": rid, "result": {
             "success": True, "board": str(self.board), "violation_count": self.count or len(self.found),
-            "violations": [dict(v) for v in self.found[:self.asked]]}}
+            "violations": [dict(v) for v in self.found[:self.asked]],
+            **({} if self.board_rules is None else {"board_rules": self.board_rules})}}
+
+    board_rules = None      # as the script reads them from the board; None: not read
 
     # What is on the board; count: more than that; asked: how many the script was asked to list
     count = asked = None
@@ -650,6 +671,98 @@ class RunDrcReplyTest(unittest.TestCase):
             self.report.with_suffix(".html").write_text("page")
         self.write_report = write
         return json.loads(asyncio.run(main.run_drc(None, board_path=str(self.board), rules=rules)))
+
+    # The rules of the board REPORT is of: the stopped check never came to
+    # the clearance to vias, nor to the net and the silk rules
+    BOARD_RULES = [board_rule(*r) for r in (
+        ("Gap", 0, "Clearance Constraint", "Clearance Constraint (Gap=0.15mm) (All),(All)"),
+        ("GapVia", 0, "Clearance Constraint", "Clearance Constraint (Gap=0.3mm) (IsVia),(All)"),
+        ("GapOff", 0, "Clearance Constraint", "Clearance Constraint (Gap=0.9mm) (IsPad),(All)", False),
+        ("Fat", 2, "Width Constraint", "Width Constraint (Min=0.15mm) (Max=3mm) (Preferred=0.15mm) (All)"),
+        ("Holes", 52, "Hole To Hole Clearance Constraint",
+         "Hole To Hole Clearance (Gap=0.2mm) (IsMicroVia and ((StartLayer = 'Top Layer') and "
+         "(StopLayer = 'Inner 1'))),(All)"),
+        ("HoleSize", 27, "Hole Size Constraint", "Hole Size Constraint (Min=0.1mm) (Max=2mm) (All)"),
+        ("Sliver", 53, "Minimum Solder Mask Sliver Constraint", "Minimum Solder Mask Sliver (Gap=0.2mm) (All),(All)"),
+        ("Open", 16, "Un-Routed Net Constraint", "Un-Routed Net Constraint ( (All) )"),
+        ("Silk", 54, "Silk To Silk Clearance Constraint", "Silk to Silk (Clearance=0.254mm) (All),(All)"),
+        ("Fanout", 39, "Fanout Control", "Fanout Control (Style - Auto) (All)"))]
+
+    def test_a_name_that_matches_no_rule_is_named(self):
+        # A160 (a): a misspelt kind read as clean, or as a rule not reached
+        self.board_rules = self.BOARD_RULES
+        for rules, unknown, count in ((["Clearence"], ["Clearence"], None),
+                                      (["Clearence", "Hole Size"], ["Clearence"], 1),
+                                      (["Clearence", "Fat"], ["Clearence"], 0),
+                                      (["Hole Size"], None, 1),
+                                      # a kind as the report, the rules list or the filter spells it, a rule's name
+                                      (["silk to silk", "SilkToSilkClearance", "un-routed net", "GAPVIA", "GapOff"],
+                                       None, 0)):
+            with self.subTest(rules=rules):
+                out = self.run_plain(rules=rules)
+                self.assertEqual(out.get("rules_unknown"), unknown, out)
+                self.assertEqual("rules_unknown_note" in out, unknown is not None)
+                self.assertEqual(out["matching_count"], count, out)
+                self.assertNotIn("rules_not_reached", out)
+                self.assertNotIn("board_rules", out)
+
+    def test_a_stopped_check_does_not_call_an_unknown_name_not_reached(self):
+        self.board_rules = self.BOARD_RULES
+        for rules, unknown, missed, count in (
+                (["Clearence"], ["Clearence"], None, None),
+                (["Clearence", "Un-Routed Net"], ["Clearence"], ["Un-Routed Net"], None),
+                (["Clearence", "Sliver"], ["Clearence"], None, 1),
+                (["Clearence", "Clearance"], ["Clearence"], None, 0)):
+            with self.subTest(rules=rules):
+                out = self.run_stopped(rules)
+                self.assertEqual((out.get("rules_unknown"), out.get("rules_not_reached")), (unknown, missed), out)
+                self.assertEqual(out["matching_count"], count, out)
+
+    def test_no_name_is_called_unknown_when_the_rules_were_not_read(self):
+        for self.board_rules in (None, []):
+            self.assertNotIn("rules_unknown", self.start())
+            for rules in (["Clearence"], None):
+                out = self.run_stopped(rules)
+                self.assertNotIn("rules_unknown", out)
+                self.assertNotIn("rules_not_in_report", out)
+
+    def test_a_late_reply_names_an_unknown_rule_too(self):
+        self.board_rules, self.left = self.BOARD_RULES, self.OTHER
+        asyncio.run(main.run_drc(None, board_path=str(self.board), rules=["Clearence"]))
+        out = self.answer("Yes", up=[self.OTHER])["reply"]
+        self.assertEqual((out.get("rules_unknown"), out["matching_count"]), (["Clearence"], None), out)
+
+    def test_a_stopped_check_names_the_rules_without_a_line(self):
+        # A160 (b): the hole size and fanout rules are not in the board's
+        # batch set, GapOff is disabled
+        self.board_rules = self.BOARD_RULES
+        board_file(self.board, "0,2,16,52,53,54")
+        out = self.run_stopped(None)
+        self.assertEqual(out.get("rules_not_in_report"), ["GapVia", "Sliver", "Open", "Silk"], out)
+        self.assertIn("unknown, not clean", out["rules_not_in_report_note"])
+        self.assertNotIn("board_rules", out)
+        # with rules, rules_not_reached says it of those asked for
+        self.assertNotIn("rules_not_in_report", self.run_stopped(["Clearance"]))
+        # a long list is a count
+        self.board_rules = self.BOARD_RULES + [
+            board_rule(f"G{i}", 0, "Clearance Constraint", f"Clearance Constraint (Gap={i}mm) (All),(All)")
+            for i in range(1, 20)]
+        self.assertEqual(self.run_stopped(None)["rules_not_in_report"], 23)
+
+    def test_a_finished_check_names_no_rule_without_a_line(self):
+        self.board_rules = self.BOARD_RULES
+        board_file(self.board, "0,2,16,52,53,54")
+        self.assertNotIn("rules_not_in_report", self.run_plain())
+
+    def test_a_batch_set_not_known_gives_a_count_that_says_so(self):
+        self.board_rules = self.BOARD_RULES
+        for kinds in (None, "0,16"):    # not read; not the one checked with (a width rule has a line)
+            with self.subTest(kinds=kinds):
+                if kinds:
+                    board_file(self.board, kinds)
+                out = self.run_stopped(None)
+                self.assertEqual(out.get("rules_not_in_report"), 6, out)
+                self.assertIn("does not check", out["rules_not_in_report_note"])
 
     def test_stopped_report_gives_no_count_for_a_rule_not_reached(self):
         # A95: Altium stops at its limit; a rule it never reached has no
@@ -820,6 +933,31 @@ class ViolationTest(unittest.TestCase):
         self.assertEqual(drc.measurement("Un-Routed Net Constraint: Net GND Between Pad"),
                          {"kind": "Un-Routed Net Constraint"})
 
+    def test_measurement_with_both_units(self):
+        # A163: Altium writes a value close to its limit in both units
+        for text, want in (
+                ("Clearance Constraint: (0.3043mm (11.9808mil) < 0.3048mm (12mil)) Between Pad", (11.98, 12.0, "<")),
+                ("Clearance Constraint: (11.9808mil (0.3043mm) < 12mil (0.3048mm)) Between Pad", (11.981, 12.0, "<")),
+                ("Clearance Constraint: (0.3043mm (11.9808mil) < 12mil) Between Pad", (11.98, 12.0, "<")),
+                ("Hole Size Constraint: (2.0004mm (78.756mil) > 2mm) Via", (78.756, 78.74, ">")),
+                ("Width Constraint: Track (9mm,44.2mm) on SIG Actual Width = 0.3043mm (11.9808mil), "
+                 "Target Width = 0.3048mm (12mil)", (11.98, 12.0, "<"))):
+            with self.subTest(text):
+                m = drc.measurement(text)
+                self.assertEqual((m.get("actual_mils"), m.get("limit_mils"), m.get("comparison")), want)
+        self.assertNotIn("actual_mils", drc.measurement("Clearance Constraint: (Collision < 0.3048mm (12mil))"))
+
+    def test_a_long_descriptor_is_read_in_time(self):
+        for part in ("(", "( ", "(0.3mm", "(0.3mm (", "(0.3mm (1mil) ", "(0.3mm (1mil) < ", "Actual ",
+                     "Actual Width = 0.3mm (", "Actual Width = 0.3mm (1mil), Target ", "1", " "):
+            for head in ("K: ", "K: (0.3mm", "K: Actual Width = 0.3mm"):
+                text = head + part * (100000 // len(part))
+                start = time.perf_counter()
+                drc.measurement(text)
+                took = time.perf_counter() - start
+                with self.subTest(head=head, part=part):
+                    self.assertLess(took, 0.5)
+
     def test_filters(self):
         v = {"rule": "Clearance_GND", "kind": "Clearance Constraint", "x_mils": 100, "y_mils": 100,
              "primitive1": {"net": "GND", "x_mils": 95, "y_mils": 100},
@@ -850,6 +988,8 @@ class ViolationTest(unittest.TestCase):
         self.assertTrue(drc.matches(net, rules=["Un-Routed Net"]))
         self.assertTrue(drc.matches(net, rules=["unroutednet constraint"]))
         self.assertFalse(drc.matches(net, rules=["Net"]))
+        # a name of letters outside a-z is a name too
+        self.assertTrue(drc.matches(viol("\u95f4\u8ddd", "Clearance Constraint: x"), rules=["\u95f4\u8ddd"]))
 
 
 if __name__ == "__main__":

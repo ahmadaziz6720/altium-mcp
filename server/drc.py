@@ -28,11 +28,15 @@ import ctypes
 import os
 import re
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
+import pythoncom
+
 import pcb_query
+from pcblib_file import _CHILD, _open_root, _read_stream
 from sandbox import _process_name, _window_text
 
 DIALOG_CLASS = "TDesignRuleCheckForm"
@@ -371,6 +375,8 @@ _RULE_RE = re.compile(r"^Processing Rule : (.*)$")
 _COUNT_RE = re.compile(r"^Rule Violations :\s*(\d+)")
 _TOTAL_RE = re.compile(r"^Violations Detected :\s*(\d+)")
 _WAIVED_RE = re.compile(r"^Waived Violations :\s*(\d+)")
+# In the line of a rule that is turned off
+DISABLED = "(Disabled)"
 # "ERROR : More than 500 violations detected, DRC was stopped"
 _ERROR_RE = re.compile(r"^ERROR\s*:\s*(.*)$")
 
@@ -378,15 +384,19 @@ _ERROR_RE = re.compile(r"^ERROR\s*:\s*(.*)$")
 # What a violation's descriptor says about by how much, as Altium writes it:
 #   "Clearance Constraint: (0.659mm < 1.27mm) Between Via ... And Via ..."
 #   "Width Constraint: Track ... Actual Width = 0.15mm, Target Width = 0.254mm"
-_NUM = r"(-?\d+(?:\.\d+)?)\s*(mm|mil|um)"
+# A value close to its limit is written in both units, of which the first is
+# read: "(0.3043mm (11.9808mil) < 0.3048mm (12mil))"
+_NUM = r"(-?\d+(?:\.\d+)?)\s*(mm|mil|um)(?:\s*\(\s*-?\d+(?:\.\d+)?\s*(?:mm|mil|um)\s*\))?"
 _PAIR = re.compile(r"\(\s*" + _NUM + r"\s*([<>]=?)\s*" + _NUM + r"\s*\)")
-_ACTUAL = re.compile(r"Actual [\w ]*?=\s*" + _NUM + r",\s*Target [\w ]*?=\s*" + _NUM)
+_ACTUAL = re.compile(r"Actual [\w ]{0,60}?=\s*" + _NUM + r",\s*Target [\w ]{0,60}?=\s*" + _NUM)
 _TO_MILS = {"mm": 1 / 0.0254, "mil": 1.0, "um": 0.001 / 0.0254}
 # How many violations run_drc fetches from Altium before it filters them or
 # picks each rule's worst
 FILTER_FETCH = 5000
 # How many it lists: with a filter, and of each rule without one
 LIST_FILTERED, LIST_PER_RULE = 200, 3
+# How many rules without a line in a stopped report are named, not counted
+NAME_NOT_IN_REPORT = 20
 
 
 def _kind(descriptor: str) -> str:
@@ -399,7 +409,7 @@ def rule_key(text: str) -> str:
     """A rule name or kind as compared by the rules filter: any case, without
     spaces, punctuation or a trailing "Constraint", so "Un-Routed Net",
     "UnRoutedNet" and "Un-Routed Net Constraint" are the same."""
-    key = re.sub(r"[^0-9a-z]", "", text.lower())
+    key = re.sub(r"[\W_]", "", text.lower())
     return key[:-len("constraint")] if key.endswith("constraint") else key
 
 
@@ -529,6 +539,70 @@ def not_reached(report: dict, rules, violations=()) -> List[str]:
     seen = {rule_key(_kind(r["rule"])) for r in report.get("rules", []) if r["violations"]}
     return [r for r in rules
             if rule_key(r) not in seen and not any(matches(v, [r]) for v in violations)]
+
+
+def no_such_rule(names, board_rules, report: dict, violations=()) -> List[str]:
+    """Of the names asked for, those that are no rule of the board: neither a
+    rule's own name nor a kind as Altium or the rules filter spells it.
+    board_rules: the board's rules as the check's script read them; none
+    read, nothing is said of any name (A160)."""
+    if not board_rules:
+        return []
+    known = {rule_key(_kind(r["rule"])) for r in report.get("rules", [])}
+    for r in board_rules:
+        known |= {rule_key(r["name"]), rule_key(r["kind_name"]), rule_key(_kind(r["descriptor"]))}
+    known.discard("")
+    return [n for n in names if rule_key(n) not in known and not any(matches(v, [n]) for v in violations)]
+
+
+def batch_kinds(board_path: str) -> Optional[Set[int]]:
+    """The kinds of rule the board's batch DRC checks (Altium's rule kind
+    numbers), as its file holds them: the Batch column of the Design Rule
+    Checker dialog. None when they cannot be read, as of a board never saved."""
+    root = options = temp = None
+    try:
+        with open(board_path, "rb") as f:
+            if f.read(4) != b"\xd0\xcf\x11\xe0":     # not a compound file
+                return None
+        root, temp = _open_root(board_path)
+        options = root.OpenStorage("Design Rule Checker Options6", None, _CHILD, None, 0)
+        m = re.search(rb"\|RULESETTOCHECK=([^|\x00]*)", _read_stream(options, "Data"))
+        return {int(k) for k in m.group(1).split(b",")} if m else None
+    except (pythoncom.com_error, OSError, ValueError):
+        return None
+    finally:
+        root = options = None
+        if temp:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+
+
+def not_in_report(report: dict, board_rules, kinds: Optional[Set[int]]) -> Tuple[List[str], bool]:
+    """The board's enabled rules a stopped report has no line for, of the
+    kinds its batch DRC checks, and whether those kinds are known: not when
+    `kinds` is None or lacks the kind of a rule that has a line (the dialog's
+    options changed since the board was saved). Rules of every kind are then
+    among them.
+
+    A line gives the rule as its Descriptor does, a disabled one's with
+    "(Disabled)" in it. Where the texts differ, a kind with as many lines as
+    enabled rules has none missing."""
+    if not report.get("stopped") or not board_rules:
+        return [], True
+    lines = [" ".join(r["rule"].split()) for r in report.get("rules", []) if DISABLED not in r["rule"]]
+    on = [(r, " ".join(r["descriptor"].split())) for r in board_rules
+          if r["enabled"] and DISABLED not in r["descriptor"]]
+    lines_of = Counter(rule_key(_kind(line)) for line in lines)
+    rules_of = Counter(rule_key(_kind(text)) for _, text in on)
+    known = kinds is not None and all(r["kind"] in kinds for r, text in on if text in lines)
+    missing = []
+    for r, text in on:
+        key = rule_key(_kind(text))
+        if text not in lines and lines_of[key] < rules_of[key] and (not known or r["kind"] in kinds):
+            missing.append(r["name"])
+    return missing, known
 
 
 def unknown_counts(report: dict) -> dict:

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159 to A163.**
+**Open: A11, A15, A31 to A34, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A81 to A83, A85, A87, A95, A98, A100 to A111, A117, A118, A134, A140, A141, A143 to A146, A159, A161, A162, A164.**
 Sorted 2026-12-26, the second entry of 2026-12-26 (the scenario test of
 `build-20261226-124120`): A97, A121, A125, A79, A80, A133 and A86 held and closed; A95 (the
 rules not reached), A105 (e), A107 (the property values) and A143 (a) held, the four open for
@@ -445,6 +445,11 @@ item for the owner.
   the helper is fixed in the step of A159. Until then no test that calls it runs. The modified
   flags are read after every step, not only before a restart.
 
+- Altium's own process is not all it holds: 69 `CefSharp.BrowserSubprocess` of its children held
+  4 GB after an hour of live tests, X2 itself 2.3 GB, so the host ran out (449 MB free) while X2
+  was under its limit. Only a restart gives it back. The host's free memory is read before each
+  live call, with the count of those children.
+
 ### Opening answer
 
 The owner, 2026-12-26, on the written plan, which held five questions with a recommendation for
@@ -489,8 +494,8 @@ The run keeps no timer.
 - [x] A105 (i): committed 1f45b2e; 99k tokens, 3 min, 20 calls (Sonnet)
 - [x] A105 (a), (b) and (f): committed 6f260f1; 156k tokens, 9 min, 33 calls (Sonnet)
 - [x] A105 (c): committed e4f16a5; 151k tokens, 14 min, 39 calls (default model)
-- [x] A39 and A43: committed; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
-- [ ] A160 and A163: committed
+- [x] A39 and A43: committed e0b611d; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
+- [x] A160 and A163: committed; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
 - [ ] A159 (the description), A161, A107 (the property's case) and A162: committed
 - [ ] Group 2: tests and release (build: )
 - [ ] Group 2: check (session id: ), its outcome sorted
@@ -2446,26 +2451,6 @@ Read at the sort: `check_silkscreen` tests the designators only, not a part's ow
 lines (its description; A102). So the text names it for designators, not for every silkscreen
 over copper.
 
-### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - OPEN 2026-12-26
-
-Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
-points 5 and 4 (its small one), near A95 and A86.
-(a) A misspelt kind beside a right one, on a check that finished: `matching_count` 0, the
-name nowhere in the reply, so it reads as clean. On a check stopped at Altium's limit, a name
-that does not exist is in `rules_not_reached`, as if it were a rule. Reported success.
-(b) A stopped check without `rules`: 24 rules have a null count, but the clearance and silk
-rules have no line in the report at all and are not named.
-
-Proposed: local; `run_drc` compares the names with the board's rules and says which match
-none.
-
-Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
-point, small and in these files, a new item", because an unknown is read as clean. (a) A name
-in `rules` that matches no rule on the board, by kind or by name, is named in the reply as
-such, finished check or stopped, and not listed in `rules_not_reached`; its count is not
-given as a result. (b) A stopped check without `rules` names the board's enabled rules that
-have no line in the report, or gives their count if that is long.
-
 ### A161 - `query_objects` lists a differential pair without its name, and counts an "object 0" under `All` - OPEN 2026-12-26
 
 Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
@@ -2493,15 +2478,17 @@ point, small and in these files, a new item": a negative rotation the caller giv
 modulo 360, in `place_components` and in any other tool with the same "not given" value,
 because -90 is an ordinary way to write 270.
 
-### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - OPEN 2026-12-26
+### A164 - `run_drc` gives 0 for a rule of a kind the board's batch DRC does not check - OPEN 2026-12-26
 
-Seen in the run of 2026-12-26 while A105 (c) was tested. Altium writes a violation close to its
-limit as "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which `drc.measurement` does not read:
-no `actual_mils`, `limit_mils` or `comparison`, and since A105 (c) such a violation is ranked
-as one with no numbers.
+Found in the run of 2026-12-26 while A160 was built, by reading, not yet in a run: one of
+Altium's example boards has an enabled Hole Size rule, no kept report of it (all of stopped
+checks) has a line for that kind, and its batch set (`RULESETTOCHECK` in the file) seems to lack
+it. With `rules` naming the kind, a finished check would give `matching_count` 0 and no line in
+the report, with nothing said. Cost: an unchecked rule is read as passed.
 
-Decided 2026-12-26 by the run, not the owner: taken into group 2 with A160, by the run's rule
-"a new point, small and in these files, a new item": both forms are read.
+Proposed: local; on a finished check, a name whose rules are enabled but have no line in the
+report gets a null count and is named as not checked by this DRC. First a live test: a hole
+size rule the board fails.
 
 ## Waiting
 
@@ -2891,3 +2878,79 @@ unexpectedly found in {'success': True, ...". After: offline 1115/1115 in two pa
 table of exactly `max_rows` matches and one with one more among them. A reply of 20 matches
 of 20, on a synthetic table, 3365 to 3134 characters. It needs no Altium. Fixed in the
 commit that moves it here.
+
+### A160 - `run_drc` does not say that a name in `rules` matches no rule of the board - BUILT 2026-12-26, proof: the scenario test of group 2's build
+
+Sorted out of the entry of 2026-12-26 (the scenario test of build `0.8.1-20261226-124120`),
+points 5 and 4 (its small one), near A95 and A86.
+(a) A misspelt kind beside a right one, on a check that finished: `matching_count` 0, the
+name nowhere in the reply, so it reads as clean. On a check stopped at Altium's limit, a name
+that does not exist is in `rules_not_reached`, as if it were a rule. Reported success.
+(b) A stopped check without `rules`: 24 rules have a null count, but the clearance and silk
+rules have no line in the report at all and are not named.
+
+Proposed: local; `run_drc` compares the names with the board's rules and says which match
+none.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2, by the run's rule "a new
+point, small and in these files, a new item", because an unknown is read as clean. (a) A name
+in `rules` that matches no rule on the board, by kind or by name, is named in the reply as
+such, finished check or stopped, and not listed in `rules_not_reached`; its count is not
+given as a result. (b) A stopped check without `rules` names the board's enabled rules that
+have no line in the report, or gives their count if that is long.
+
+Cause: the reply compared the names with nothing: a name was only looked for among the
+violations and the report's lines, and a stopped report was never held against the board's
+rules.
+
+Fix (`drc.py`, `main.py`, `pcb_utils.pas`): the check's own script gives the board's rules
+(name, enabled, kind, descriptor) in the same reply, after the check and from the board it
+checked, so there is no second call; they are not passed on in the result. (a) A name that is
+no rule's name and no kind, as the filter compares them, is in `rules_unknown`, with
+`rules_unknown_note`, and not in `rules_not_reached`; `matching_count` is null when no name
+matched a rule, else it counts the others'. Rules not read: nothing is said. (b) A stopped
+check without `rules` gives `rules_not_in_report`: the enabled rules, of the kinds the board's
+batch DRC checks, with no line in the report; their number past twenty.
+`answer_altium_message` gives the same for a late reply. A rule named in letters outside a-z
+is matched by the filter too, which took it as no name.
+
+Decided 2026-12-26 by the run, not the owner: the kinds the batch DRC checks are read from the
+board's file (`RULESETTOCHECK` in its `Design Rule Checker Options6`), because naming a rule
+the DRC never checks would mislead, no script property for them is proven here, and one that
+does not exist stops the script. Where they cannot be read, or a rule with a line is of a kind
+not among them (the options changed since the save), the reply gives the count of the rules of
+every kind without a line, and says so.
+
+Assumed, for the live test to check: a finished report has one line for each enabled rule of
+those kinds, equal to the rule's Descriptor (seen equal for clearance and width rules).
+
+Test before (offline, old code): "None != ['Clearence']" on a finished check, "(None,
+['Clearence']) != (['Clearence'], None)" on a stopped one, and no `rules_not_in_report`
+("None != 6"). After: offline 1124/1124 in two parts, seven new tests among them. Live,
+2026-12-26, `test_live_drc.LiveDrcTest`: `test_a_name_that_matches_no_rule_is_named` 1/1
+(22 s), a finished and a stopped check in it, so (a) held in Altium and the script runs.
+`test_a_stopped_check_names_the_rules_without_a_line`, of (b) and of what is assumed above,
+failed on its first run in its own script ("Undeclared identifier: BoardIterator_Create"): it
+read the rules of the board in front, and there was none after a check that kept its report. It
+reads them by the board's path now, and is still to be run, before the release. Neither was run
+on the old code in Altium. Fixed in the commit that moves it here.
+
+### A163 - `run_drc` gives no measured value for a violation whose values are written in both units - BUILT 2026-12-26, proof: the scenario test of group 2's build
+
+Seen in the run of 2026-12-26 while A105 (c) was tested. Altium writes a violation close to its
+limit as "(0.3043mm (11.9808mil) < 0.3048mm (12mil))", which `drc.measurement` does not read:
+no `actual_mils`, `limit_mils` or `comparison`, and since A105 (c) such a violation is ranked
+as one with no numbers.
+
+Decided 2026-12-26 by the run, not the owner: taken into group 2 with A160, by the run's rule
+"a new point, small and in these files, a new item": both forms are read.
+
+Fix (`drc.py`): both patterns, the pair in brackets and "Actual ... = ..., Target ... = ...",
+take a value with the other unit after it in brackets, and read the first one; the forms read
+before are read as before. The words between "Actual" or "Target" and "=" are at most 60
+characters: a long text of "Actual" took the old pattern 11 s, now under half a second.
+
+Test before (offline, old code): "(None, None, None) != (11.98, 12.0, '<')". After: offline
+1124/1124 in two parts, a timed test at 100,000 characters among them. Live,
+2026-12-26: `test_live_drc.LiveDrcTest`, its `test_a_violation_in_both_units_has_its_numbers`,
+1/1 (12 s); not run on the old code in Altium. Fixed in the commit that moves it here.

@@ -137,6 +137,23 @@ class LiveDrcTest(unittest.TestCase):
         self.assertTrue(out["success"], out)
         self.assertIn("report", out, "the report this check wrote is its result")
 
+    def test_a_rule_not_reached_before_the_limit_is_not_given_as_clean(self):
+        # A95: width violations fill Altium's limit first; the clearance
+        # rules, which have violations, gave matching_count 0
+        rule = tool(main.create_pcb_rule(None, "width", "LiveFat",
+                                         {"min_mils": 100, "max_mils": 200, "preferred_mils": 150},
+                                         "All", board_path=self.board))
+        self.assertTrue(rule.get("success"), rule)
+        out = tool(main.run_drc(None, board_path=self.board, rules=["Clearance"], keep_report=True))
+        self.assertTrue(out["ran"], out)
+        # What Altium wrote: stopped, with no clearance violation in it
+        report = drc.parse_report(Path(out["report"]["path"]).read_text(errors="replace"))
+        self.assertTrue(report["stopped"], report)
+        self.assertEqual([r for r in report["rules"] if drc.rule_key(drc._kind(r["rule"])) == "clearance"
+                          and r["violations"]], [], report)
+        self.assertIsNone(out["matching_count"], f"0 reads as clean: {out}")
+        self.assertEqual(out["rules_not_reached"], ["Clearance"], out)
+
     def test_report_lists_only_the_rules_asked_for(self):
         # A20: the filter used to narrow the violations and leave the
         # report's per-rule counts at all the board's rules

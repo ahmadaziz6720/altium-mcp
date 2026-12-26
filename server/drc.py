@@ -486,6 +486,27 @@ def narrow_report(report: dict, rules, violations=()) -> dict:
     return {**report, "rules": kept, "rules_omitted": len(report.get("rules", [])) - len(kept)}
 
 
+def not_reached(report: dict, rules, violations=()) -> List[str]:
+    """Of the rules asked for, those a stopped report does not show to have
+    been checked: no violation of theirs in the report or among the ones
+    given. Altium leaves a rule it never reached out of the report or lists
+    it with 0, and the report's order is not the check's, so neither says a
+    rule is clean (A95)."""
+    if not report.get("stopped"):
+        return []
+    seen = {rule_key(_kind(r["rule"])) for r in report.get("rules", []) if r["violations"]}
+    return [r for r in rules
+            if rule_key(r) not in seen and not any(matches(v, [r]) for v in violations)]
+
+
+def unknown_counts(report: dict) -> dict:
+    """A stopped report's 0 counts as None: unknown, not clean."""
+    if not report.get("stopped"):
+        return report
+    return {**report, "rules": [r if r["violations"] else {**r, "violations": None}
+                                for r in report.get("rules", [])]}
+
+
 REPORT_SUFFIXES = (".drc", ".html")
 # How long a report Altium still holds is tried again before it is left
 DELETE_WAIT = 6.0

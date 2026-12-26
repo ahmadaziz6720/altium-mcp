@@ -5415,7 +5415,8 @@ async def auto_place_silkscreen(ctx: Context, designators: list = None, selected
             BottomLeft, BottomRight.
         try_altered_rotation (bool): Also try the text turned 90 degrees.
         second_pass (bool): Run the wider "wiggle" search for failures.
-        unhide_all (bool): Show hidden designators first so they get placed.
+        unhide_all (bool): Show hidden designators first so they get placed;
+            without it they are not tried (hidden_count).
         auto_hide (list): Designator prefixes to hide instead of placing,
             e.g. ["TP", "MT", "FID"]; [] hides none.
         allow_under (list): Designators whose bodies silk may cover.
@@ -5513,7 +5514,8 @@ async def check_silkscreen(ctx: Context, designators: list = None, preview: bool
       own (e.g. left on top of its part by an auto-placer), off the board, or
       rotated to read upside down.
     needs_attention lists every designator with either kind of problem;
-    hidden lists designators whose display is turned off.
+    hidden_count counts designators whose display is turned off; "hidden"
+    names them when designators are given.
 
     Args:
         designators (list, optional): Designators to check. Omit for all.
@@ -5522,7 +5524,7 @@ async def check_silkscreen(ctx: Context, designators: list = None, preview: bool
 
     Returns:
         JSON with needs_attention, drc and quality (both grouped by
-        designator), hidden, plus optional view image(s).
+        designator), hidden_count, plus optional view image(s).
     """
     try:
         drc = await _check_silk_drc(designators)
@@ -5562,8 +5564,11 @@ async def check_silkscreen(ctx: Context, designators: list = None, preview: bool
         "drc_violation_count": drc.get("violation_count"),
         "drc": grouped,
         "quality": quality,
-        "hidden": sorted(d for d in scope if d in board.components and not board.components[d].visible),
     }
+    hidden = sorted(d for d in scope if d in board.components and not board.components[d].visible)
+    summary["hidden_count"] = len(hidden)
+    if designators and hidden:
+        summary["hidden"] = hidden
     if blocks:
         summary["label_blocks"] = blocks
     if drc.get("missing_designators"):
@@ -8605,7 +8610,9 @@ async def run_drc(ctx: Context, board_path: str = "", max_violations: int = 200,
     "ran" says whether the check really ran: the Run button was pressed and
     the dialog closed. "report" (when Altium wrote one in this call) gives
     the per-rule counts and confirms it independently; it is left out when
-    the check did not run. With "rules" it lists only those rules (by kind,
+    the check did not run. When Altium stopped at its violation limit, a
+    rule's null count and "rules_not_reached" are unknown results, not
+    clean ones. With "rules" it lists only those rules (by kind,
     as the report names them; "rules_omitted" counts the others), its
     totals still the whole check's.
 
@@ -8773,11 +8780,21 @@ async def _drc_result(check, response: dict, resumed: bool = False) -> dict:
     # as the call found it (remove_report keeps what was there before).
     if report is not None and ran:
         try:
-            out["report"] = {"path": str(report),
-                             **drc.narrow_report(drc.parse_report(read_altium_text(report)), rules,
-                                                 fetched_violations)}
+            parsed = drc.parse_report(read_altium_text(report))
         except OSError:
             pass
+        else:
+            out["report"] = {"path": str(report),
+                             **drc.unknown_counts(drc.narrow_report(parsed, rules, fetched_violations))}
+            missed = drc.not_reached(parsed, rules, fetched_violations)
+            if missed:
+                out["rules_not_reached"] = missed
+                out["rules_not_reached_note"] = (
+                    "Altium stopped at its violation limit and shows no violation of these rules, "
+                    "which it may never have checked: their result is unknown, not clean. Check them "
+                    "again with the rule that fills the limit fixed or turned off.")
+                if not out.get("matching_count"):
+                    out["matching_count"] = None
     # Altium writes the page even where it could not write the report (an
     # earlier one read-only): that page goes too (A157)
     written = report

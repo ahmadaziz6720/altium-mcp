@@ -578,6 +578,34 @@ class RunDrcReplyTest(unittest.TestCase):
         self.left = message
         return json.loads(asyncio.run(main.run_drc(None, board_path=str(self.board), rules=["Hole Size"], **kw)))
 
+    def run_stopped(self, rules):
+        """run_drc whose check wrote a report stopped at Altium's limit:
+        clearance 3, width 0, hole to hole 0, no line for other rules."""
+        head, rest = REPORT.split("\n\n", 1)
+        text = (head + "\n\nERROR : More than 2 violations detected, DRC was stopped\n\n"
+                + rest.replace("Rule Violations :1", "Rule Violations :0"))
+
+        def write():
+            self.report.write_text(text)
+            self.report.with_suffix(".html").write_text("page")
+        self.write_report = write
+        return json.loads(asyncio.run(main.run_drc(None, board_path=str(self.board), rules=rules)))
+
+    def test_stopped_report_gives_no_count_for_a_rule_not_reached(self):
+        # A95: Altium stops at its limit; a rule it never reached has no
+        # line, or a line with 0, and neither is a result
+        for rules, not_reached, count in (
+                (["Un-Routed Net"], ["Un-Routed Net"], None),       # no line at all
+                (["Hole To Hole Clearance"], ["Hole To Hole Clearance"], None),   # a line with 0
+                (["Sliver", "Un-Routed Net"], ["Un-Routed Net"], 1),    # one seen, one not
+                (["Clearance"], None, 0),                               # a line with violations
+                (["HoleSize"], None, 1)):                               # a rule's own name, seen
+            with self.subTest(rules=rules):
+                out = self.run_stopped(rules)
+                self.assertEqual(out.get("rules_not_reached"), not_reached, out)
+                self.assertEqual(out["matching_count"], count, out)
+                self.assertNotIn(0, [r["violations"] for r in out["report"]["rules"]], out)
+
     def answer(self, button="", check_ran=True, up=()):
         if check_ran:
             self.write_report()

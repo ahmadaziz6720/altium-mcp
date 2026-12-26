@@ -1310,7 +1310,7 @@ var
   Silkscreen: IPCB_Text;
   Cmp: IPCB_Component;
   Iterator: IPCB_BoardIterator;
-  Count, PlaceCnt, Pass1Cnt, RetryCnt, Pass2Cnt, i: Integer;
+  Count, PlaceCnt, Pass1Cnt, RetryCnt, Pass2Cnt, HiddenCnt, i: Integer;
   NotPlaced, StillFailed, Remaining: TObjectList;
   SortedComps: TStringList;
   FailedNames: TStringList;
@@ -1447,11 +1447,15 @@ begin
 
   Count := 0;
   PlaceCnt := 0;
+  HiddenCnt := 0;
   for i := 0 to SortedComps.Count - 1 do
   begin
     Cmp := SortedComps.Objects[i];
     Silkscreen := Cmp.Name;
-    if APS_PlaceSilkscreen(Silkscreen, OFFSET_CNT) then
+    // A hidden designator is not tried, so it is not counted as placed
+    if Silkscreen.IsHidden then
+      Inc(HiddenCnt)
+    else if APS_PlaceSilkscreen(Silkscreen, OFFSET_CNT) then
       Inc(PlaceCnt)
     else
       NotPlaced.Add(Silkscreen);
@@ -1518,7 +1522,9 @@ begin
   AddJSONInteger(Props, 'failed_count', FailedNames.Count);
   Props.Add('"failed": ' + APS_Quoted(FailedNames));
   AddJSONProperty(Props, 'failed_action', FailMode);
-  Props.Add('"auto_hidden": ' + APS_Quoted(APS_AutoHidden));
+  // Counts, not names: auto_hide's prefixes say which ones it hid
+  AddJSONInteger(Props, 'hidden_count', HiddenCnt);
+  AddJSONInteger(Props, 'auto_hidden_count', APS_AutoHidden.Count);
   AddJSONInteger(Props, 'outline_layer_found', APS_CmpOutlineLayerID);
   AddJSONNumber(Props, 'seconds', Round((Now() - StartTime) * 86400 * 10) / 10);
   AddJSONProperty(Props, 'board', APS_Board.FileName);

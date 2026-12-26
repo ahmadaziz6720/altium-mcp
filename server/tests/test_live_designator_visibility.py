@@ -103,5 +103,51 @@ class LiveDesignatorVisibilityTest(unittest.TestCase):
         self.assertAlmostEqual(y, self.before[3], delta=1)
 
 
+    def test_auto_place_leaves_hidden_designators_out_of_placed_count(self):
+        # A105 (e): a hidden designator was counted as placed without a try
+        names = [d for d in script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    C : IPCB_Component;
+    S : String;
+    N : Integer;
+Board := PCBServer.GetPCBBoardByPath('{self.board}');
+S := '';
+N := 0;
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eComponentObject));
+It.AddFilter_LayerSet(MkSet(eTopLayer, eBottomLayer));
+It.AddFilter_Method(eProcessAll);
+C := It.FirstPCBObject;
+while (C <> nil) and (N < 6) do
+begin
+    if C.NameOn and (C.Name.Text <> '{self.des}') then
+    begin
+        S := S + C.Name.Text + '|';
+        N := N + 1;
+    end;
+    C := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""").strip().split("|") if d]
+        self.assertEqual(len(names), 6, names)
+        hidden = names[:4]
+        out = tool(main.set_designator_positions(None, [{"designator": d, "visible": False} for d in hidden],
+                                                 verify=False))
+        self.assertEqual(set(out.get("designators", {})), set(hidden), out)
+        self.assertEqual([designator_state(self.board, d)[1] for d in names], [False] * 4 + [True] * 2)
+        out = tool(main.auto_place_silkscreen(None, designators=names, unhide_all=False, auto_hide=[],
+                                              use_saved_settings=False))
+        self.assertEqual([designator_state(self.board, d)[1] for d in hidden], [False] * 4)
+        self.assertEqual(out["placed_count"] + out["failed_count"], 2, out)
+        self.assertEqual(out["hidden_count"], 4, out)
+        self.assertNotIn("auto_hidden", out)
+        checked = tool(main.check_silkscreen(None))
+        self.assertGreaterEqual(checked["hidden_count"], 4, checked)
+        self.assertNotIn("hidden", checked, "every hidden designator named again")
+        asked = tool(main.check_silkscreen(None, designators=names))
+        self.assertEqual(asked["hidden"], sorted(hidden), asked)
+
+
 if __name__ == "__main__":
     unittest.main()

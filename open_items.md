@@ -427,8 +427,8 @@ The run keeps no timer.
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
-- [x] A121 and A125: committed; 166k tokens, 15 min, 36 calls (Sonnet), one short round more for the other kinds
-- [ ] A95 (the rules not reached) and A105 (e): committed
+- [x] A121 and A125: committed 104fe93; 174k tokens, 17 min, 41 calls (Sonnet), a short second round for the other kinds in it
+- [x] A95 (the rules not reached) and A105 (e): committed; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
 - [ ] A107 (the property values), A79 and A80: committed
 - [ ] A133 and A143 (a): committed
 - [ ] A86: committed
@@ -1187,6 +1187,23 @@ reached.
 
 Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): `run_drc` names a rule asked
 for that was not reached before Altium's limit. The rest of A95 is not in that run.
+
+Built 2026-12-26 (the rules not reached only; the item stays open for the rest). Cause:
+`run_drc` gave `matching_count` 0 and the report's counts as they were, and Altium's stopped
+report does not say which rules it checked: a rule it never reached is left out of it or listed
+with `Rule Violations :0` (probed on a copy of Altium's WiFi example, limit 30: 31 unrouted
+connections, a width rule filling the limit, `Un-Routed Net` listed with 0; in other runs the
+clearance rules had no line at all), and the report's order is not the check's. So the plan's
+"a rule with no line" was not enough. Fix (`drc.py`, `main.py`): in a stopped report, a rule
+asked for with no violation in the report or among those fetched is named in
+`rules_not_reached`, `matching_count` is null when nothing matched, and every 0 count in the
+report's rules is null. Before: offline `test_drc`, `rules_not_reached` None for three of five
+cases; live `test_live_drc`, "0 is not None : 0 reads as clean". After: offline 1082 tests OK
+in two parts; live `test_live_drc` (`LiveDrcTest` 7, `LiveDrcProjectTest` 8,
+`LiveDrcRepourTest` 4) OK. Proof: the scenario test of group 1's build.
+Decided 2026-12-26 by the run, not the owner: a 0 or missing line in a stopped report counts
+as not reached, with or without `rules` for the counts, because Altium writes 0 for rules it
+did not check. A rule checked and clean before the limit is named too, as unknown.
 
 ### A101 - No tool places or moves a free pad - OPEN 2026-12-01
 
@@ -2091,6 +2108,19 @@ indentation. Not decided; for the owner.
 
 Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): (a), (b), (c), (e), (f) and
 (i) taken, as its *Items* say; (d), (g) and (h) are not in that run.
+
+Built 2026-12-26, (e) only. Cause: `APS_PlaceSilkscreen` answers True for a hidden text, so
+the first pass counted it as placed; `auto_hidden` and `check_silkscreen`'s `hidden` named
+every hidden designator. Fix (`silk_autoplacer.pas`, `main.py`): a hidden designator is not
+tried and is counted in `hidden_count`; `auto_hidden` is `auto_hidden_count`;
+`check_silkscreen` gives `hidden_count`, and the names in `hidden` only when `designators` are
+given. Before: live `test_live_designator_visibility`, "6 != 2" (`placed_count` 6 with 4 of 6
+hidden). After: that module and `test_live_silk_vias`, 7 tests OK; offline 1082 OK. Proof: the
+scenario test of group 1's build.
+Decided 2026-12-26 by the run, not the owner: counts by default and names only for the
+designators asked about, because the whole board's names were the waste, `auto_hide`'s prefixes
+already say what a call hid, and `objects_in_area` with `include_hidden` lists the hidden ones.
+`hidden_count` includes the ones the same call auto-hid.
 
 ### A39 - `write_outjob` and `set_pcb_layer_stackup` return more than a check needs - OPEN 2026-11-15
 

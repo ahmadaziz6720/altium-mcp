@@ -475,24 +475,28 @@ The run keeps no timer.
 
 ### Where the run stands
 
-Blocked 2026-12-26 14:00, before "Group 2: tests and release": the host has about 400 MB free
-(Altium and its browser children hold over 6 GB), only a restart of Altium gives it back, and
-one of the owner's projects is marked modified (*Lessons*, `new_board()`), which the opening
-answer excepts from a restart. The owner closes that project without saving, or saves it with
-the two test boards taken off its list. Every item step is committed, none pushed since
-`806d438`. To go on:
+Blocked 2026-12-26 18:17, inside "Group 2: tests and release": Altium's X2 is at 2.7 GB, over
+the 2.5 GB at which it is restarted (*How it runs*), and it does not fall by itself. The restart
+is barred, as at the stop of 14:00: one of the owner's projects is still marked modified
+(*Lessons*, `new_board()`), which the opening answer excepts. The owner closes that project
+without saving, or saves it with the two test boards taken off its list. Every item step is
+committed, none pushed since `806d438`. To go on:
 
 1. `modflag.py` lists nothing (from `server/`, in the venv; in
    `%LOCALAPPDATA%\altium-mcp\checks`), then `restart_altium.ps1 -Tag r1226-3` there. The two
    documents with no path still open, a `PCB3` and a `Schlib1`, are the tests' own.
-2. First `tests.test_live_new_board`, alone: until it passes, no other test that calls
-   `new_board()` runs (`check_placement`, `layer_stackup`, `layout`, `pcb_rules`,
-   `region_kind`). `modflag.py` after it.
-3. `LiveDrcTest.test_a_stopped_check_names_the_rules_without_a_line` (its first run failed in
-   its own script, since corrected), then the rest of the plan's live list, with
-   `test_live_replace_wires` and `test_live_layer_stackup` added (their helper changed).
-   `test_live_drc` in two calls for `LiveDrcTest`, one for each other class.
-4. Offline in full, last seen 1,129 OK; then the release.
+2. The live classes left, one leg per call by `live_leg.ps1 -Name <log> -Tests <classes>` there
+   (it reads the memory before, refuses past the limits, and lists the modified documents
+   after): `test_live_drc` (`LiveDrcTest` in two calls, one for each other class),
+   `test_live_unrouted`, `test_live_set_layer_stackup`, `test_live_replace_component`,
+   `test_live_region_kind`, `test_live_replace_wires`, `test_live_layer_stackup`.
+3. The release; then the check. Offline need not run again unless the code changes.
+
+Done in this step: offline 1,129/1,129; the listing 230,889 characters (231,177 after group 1);
+live, `test_live_new_board` 1/1 after its setUp was repaired (be9ec8d; 92k tokens, 3 min, 19
+calls, Sonnet), failing on the old helper, so the tests that call `new_board()` may run;
+`LiveDrcTest.test_a_stopped_check_names_the_rules_without_a_line` 1/1, `test_live_layout` 3/3,
+`test_live_outjob_writer` 1/1 (it took X2 from 2,472 to 2,727 MB).
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A97: committed 344d67c; 176k tokens, 14 min, 42 calls (default model)
@@ -519,8 +523,8 @@ the two test boards taken off its list. Every item step is committed, none pushe
 - [x] A105 (c): committed e4f16a5; 151k tokens, 14 min, 39 calls (default model)
 - [x] A39 and A43: committed e0b611d; 160k tokens, 6 min, 32 calls (Sonnet); offline only, its two live modules with the group's
 - [x] A160 and A163: committed e2913fc; 225k tokens, 12 min, 39 calls, and a short second round (default model); live 2/3, the third's test corrected, rerun with the group's
-- [x] A159 (the description), A161, A107 (the property's case) and A162: committed; 192k tokens, 6 min, 33 calls (Sonnet); offline only, its live tests with the group's; the helper a commit before it
-- [ ] Group 2: tests and release (build: )
+- [x] A159 (the description), A161, A107 (the property's case) and A162: committed 08e4334; 192k tokens, 6 min, 33 calls (Sonnet); offline only, its live tests with the group's; the helper a commit before it
+- [ ] Group 2: tests and release (build: ), started 2026-12-26 18:12
 - [ ] Group 2: check (session id: ), its outcome sorted
 - [ ] The report
 

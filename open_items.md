@@ -431,8 +431,14 @@ The run keeps no timer.
 - [x] A95 (the rules not reached) and A105 (e): committed c288fb2; 158k tokens, 15 min, 35 calls (Sonnet); the plan's "a rule with no line" was not enough, a 0 is unknown too
 - [x] A107 (the property values), A79 and A80: committed 2b4d8dd; 125k tokens, 9 min, 34 calls (Sonnet)
 - [x] A133 and A143 (a): committed 154c5b2; 182k tokens, 15 min, 51 calls (default model); `test_live_screenshot_fit` 0/2 on the old code too, as since the update
-- [x] A86: committed; 99k tokens, 3 min, 17 calls (Sonnet)
-- [ ] Group 1: tests and release (build: )
+- [x] A86: committed ff708e4; 99k tokens, 3 min, 17 calls (Sonnet)
+- [ ] Group 1: tests and release (build: ): started 2026-12-26 12:24; logs: scratchpad 404792419320, g1/;
+  offline 1093/1093 in three parts; live 63/63, one class per call (`test_live_drc` 21,
+  `test_live_symbol_footprint` 11, `test_live_build_focus` 5, `test_live_check_placement` 5,
+  `test_live_silk_vias` 5, `test_live_region_kind` 4, `test_live_screenshot_covered` 4,
+  `test_live_designator_visibility`, `test_live_layout`, `test_live_screenshot_view_document` and
+  `test_live_query_compiler_dialog` 2 each), and `test_live_screenshot_fit` 0/2 as since the
+  update; the listing 230,739 to 231,177 characters
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] A105 (i): committed
 - [ ] A105 (a), (b) and (f): committed

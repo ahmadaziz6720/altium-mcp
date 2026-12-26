@@ -4124,3 +4124,54 @@ Not covered: A139's late reply in Altium; A153 on a part with many pins; a repla
 workspace.
 
 Sorted into A151 (7), checked; A152 (8), checked; A139 (3), checked, not covered; A154 (5), new; A155 (6), new; A156 (2), new; A157 (3), new; A105 (9), part (i). Held: A142 (1); A138 (2); A122 (4); A153 (9).
+
+**2026-12-26: scenario test of the release that lists only pairs under the clearance (A97), leaves non-copper regions out of the picture (A121), says which rule was not reached (A95) and refuses an argument a tool does not have (A86)**
+
+Release `0.8.1-20261226-124120`. A small 2-layer board, a larger example board of 115 parts,
+an example board with a differential pair, two small projects; unrelated projects open, none
+marked modified.
+
+1. A97, held for objects on one layer. Whole board, nothing named or selected: 9 violations and
+   24 `box_overlaps`. Distances computed apart from Altium, from the primitives' own geometry:
+   the same 9 pairs under 6 mil, none missed, and the 18 overlaps checked equal within 0.01.
+   `checked` was right for whole board, selection and designators.
+   **A distance between two layers is not measured, and nothing says so**:
+   `Board.PrimPrimDistance` gives 99999 mil for a silkscreen track against a copper object, so
+   only same-layer pairs (and a through-hole pad with copper) count. One part's silkscreen
+   crossing another part's copper (0 mil by geometry) was in `box_overlaps` at 25.39, another
+   at 4.75 mil at 31.66. The description says "true minimum distances between any primitives
+   (pads, silk, etc.)". As before this release: the distances did not change. Reported success.
+2. A121, held. The board that came out flat grey is drawn, and the region the size of the
+   outline is `region_kind` "board_cutout"; the pours' regions carry none.
+3. A125, held: "differential pair", "class", "3D body" in `by_kind`. Small: the pair is listed
+   without a `name`; the expression `All` still counts "object 0" (5 on the small board, 1460
+   on the larger one), which no `Is...` kind asked for gave back (what they are, not found).
+4. A95 (the rules not reached), held. An unrouted board stopped at 500 Un-Routed Net, one real
+   clearance violation on it: `rules=["Clearance"]` gave `matching_count` null and
+   `rules_not_reached`. Small: without `rules`, 24 rules have a null count, but the clearance
+   and silk rules have no line at all and are not named.
+5. **`run_drc` does not say that a name in `rules` matches no rule** (near A95 and A86). A
+   misspelt kind beside a right one, on a check that finished: `matching_count` 0, the name
+   nowhere in the reply, so it reads as clean. On the check stopped at the limit, a name that
+   does not exist is in `rules_not_reached`, as if it were a rule. Reported success.
+6. A105 (e), held: placed and hidden add up to the parts on two boards (27 and 1; 3 and 13),
+   and with `auto_hide` too (2 and 14, `auto_hidden_count` 1).
+7. A107 (the property values), held. Small: the name is matched by case: "Footprint" answers
+   "none has this property" beside a list holding "footprint".
+8. A79, held in the saved library, for `create_schematic_symbol` and the batch. With the
+   library named in the entry the name stays as typed, as A79 says.
+9. A80, held: no `detached_from` into the focused project; into another one it names the
+   focused one. The sheet was in the target's saved file only.
+10. A133, held. Refused with the test's own window over the area, and with a taskbar preview
+    raised by the mouse (not tried in A133), naming explorer.exe, twice, the preview on screen
+    by its window's region throughout; no picture file was written. A region beside the window
+    went through. For a repeat: the preview comes only when the pointer enters the button and
+    then rests.
+11. A143 (a), held: `document:` (an open board and a closed sheet), `current`,
+    `get_altium_windows` and `dismiss_dialog` say "Altium is minimized"; a read of the board
+    still answers. `view_type` keeps its own sentence ("too small to capture ...").
+12. A86, held: seven misspelt or foreign arguments on six tools refused, with the near match,
+    nothing run. Raw calls with lists, numbers and booleans as text, and one with `_meta`,
+    ran as before.
+
+Not covered: A143 (b); a preview on a second monitor.

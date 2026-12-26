@@ -4529,7 +4529,7 @@ async def check_orientation(ctx: Context, cmp_designators: list = None, min_impr
 @_tool(read_only=True)
 async def check_placement(ctx: Context, cmp_designators: list = None, clearance_mils: float = 6) -> str:
     """
-    Verify component placement: find overlaps and clearance violations.
+    Verify component placement: find the parts closer than a clearance.
 
     Checks each target component against every other component on the same
     side of the board. Bounding boxes (which include silkscreen) are used as
@@ -4541,18 +4541,18 @@ async def check_placement(ctx: Context, cmp_designators: list = None, clearance_
 
     Args:
         cmp_designators (list, optional): Components to check (e.g. ["U12", "R42"]).
-            Omit to check the components currently selected in Altium.
+            Omit to check the components selected in Altium, or the whole
+            board when none is.
         clearance_mils (float): Minimum allowed primitive-to-primitive distance
-            in mils (default 6). Pairs closer than this are reported.
+            in mils (default 6). Only a closer pair is a violation.
 
     Returns:
-        str: JSON object with checked_count, violation_count, and a violations
-             list. Each violation has a/b designators, type
-             ("bounding_box_overlap" = the parts' outlines intersect, or
-             "clearance" = distance below threshold), distance_mils (0 =
-             touching/overlapping copper or silk), overlap sizes when boxes
-             intersect, and the other part's x/y position. An empty violations
-             list means the placement is clean at the given clearance.
+        str: JSON object with checked (what was), violation_count, violations
+             and box_overlaps. A violation has a/b designators, distance_mils
+             (0 = touching/overlapping), a_object/b_object (the two nearest
+             objects, e.g. "track on Mechanical Layer 15" for a courtyard),
+             overlap sizes when boxes intersect, and b's x/y position.
+             box_overlaps: boxes intersect at enough distance, no violation.
     """
     logger.info(f"Checking placement (designators={cmp_designators}, clearance={clearance_mils})")
 

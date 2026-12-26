@@ -3770,23 +3770,40 @@ begin
     end;
 end;
 
+// Gap between two boxes in coords, 0 or less when they meet or overlap
+function BoxGap(L1, B1, R1, T1, L2, B2, R2, T2: Integer): Integer;
+begin
+    Result := Max(Max(L1, L2) - Min(R1, R2), Max(B1, B2) - Min(T1, T2));
+end;
+
 // Minimum primitive-to-primitive distance between two components in mils,
 // ignoring text primitives (designator/comment strings float over neighbors
-// and would poison the measurement). 0 = touching or overlapping.
-function ComponentMinDistance(Board: IPCB_Board; CompA, CompB: IPCB_Component): Double;
+// and would poison the measurement). 0 = touching or overlapping. BoxB is
+// CompB's box: a primitive of CompA farther from it than the distance found
+// so far cannot be nearer, and is not measured. NearA and NearB say what the
+// two nearest primitives are ('pad on Top Layer'), '' when nothing was
+// measured.
+function ComponentMinDistance(Board: IPCB_Board; CompA, CompB: IPCB_Component; BoxB: TCoordRect;
+                              var NearA: String; var NearB: String): Double;
 var
-    ItA, ItB : IPCB_GroupIterator;
-    PA, PB   : IPCB_Primitive;
-    D, MinD  : Integer;
+    ItA, ItB   : IPCB_GroupIterator;
+    PA, PB     : IPCB_Primitive;
+    MinA, MinB : IPCB_Primitive;
+    R          : TCoordRect;
+    D, MinD    : Integer;
 begin
     MinD := 2147483647;
+    MinA := nil;
+    MinB := nil;
 
     ItA := CompA.GroupIterator_Create;
     ItA.SetState_FilterAll;
     PA := ItA.FirstPCBObject;
     while (PA <> nil) do
     begin
-        if (PA.ObjectId <> eTextObject) then
+        R := PA.BoundingRectangle;
+        if (PA.ObjectId <> eTextObject) and
+           (BoxGap(R.Left, R.Bottom, R.Right, R.Top, BoxB.Left, BoxB.Bottom, BoxB.Right, BoxB.Top) < MinD) then
         begin
             ItB := CompB.GroupIterator_Create;
             ItB.SetState_FilterAll;
@@ -3796,7 +3813,12 @@ begin
                 if (PB.ObjectId <> eTextObject) then
                 begin
                     D := Board.PrimPrimDistance(PA, PB);
-                    if (D < MinD) then MinD := D;
+                    if (D < MinD) then
+                    begin
+                        MinD := D;
+                        MinA := PA;
+                        MinB := PB;
+                    end;
                 end;
 
                 // Early exit once touching - it cannot get closer
@@ -3815,33 +3837,50 @@ begin
     end;
     CompA.GroupIterator_Destroy(ItA);
 
+    NearA := '';
+    NearB := '';
+    if MinA <> nil then
+    begin
+        NearA := QueryKindName(MinA) + ' on ' + Layer2String(MinA.Layer);
+        NearB := QueryKindName(MinB) + ' on ' + Layer2String(MinB.Layer);
+    end;
     Result := CoordToMils(MinD);
 end;
 
-// Check component placement for overlaps and clearance violations.
-// Targets are the given designators (or the current selection when the list
-// is empty); each target is checked against every other component on the same
-// side of the board. Bounding boxes act as a fast prefilter; close pairs are
-// measured precisely with Board.PrimPrimDistance (minimum distance between
-// any two primitives of the components, 0 = touching/overlapping).
+// Check component placement for clearance violations. Targets are the given
+// designators, else the selected components, else every component; each is
+// checked against every other component on the same side of the board.
+// Bounding boxes act as a fast prefilter; close pairs are measured precisely
+// with Board.PrimPrimDistance (minimum distance between any two primitives
+// of the components, 0 = touching/overlapping). Only a pair under the
+// clearance is a violation. A pair whose boxes overlap at the clearance or
+// more is listed apart: a part inside another's outline can still collide.
 function CheckPlacement(DesignatorsList: TStringList; ClearanceMils: Double): String;
 var
     Board           : IPCB_Board;
     Iterator        : IPCB_BoardIterator;
     Target, Other   : IPCB_Component;
-    Targets         : TStringList;
-    Processed       : TStringList;
+    Comps           : TInterfaceList;
+    Names, Layers   : TStringList;
+    Boxes           : TStringList;
+    IsTarget        : TStringList;
     MissingArray    : TStringList;
     ViolationsArray : TStringList;
+    OverlapsArray   : TStringList;
     VProps          : TStringList;
     ResultProps     : TStringList;
     RectA, RectB    : TCoordRect;
     Designator      : String;
-    i               : Integer;
+    Scope           : String;
+    NearA, NearB    : String;
+    i, j            : Integer;
+    L, B, R, T      : Integer;
+    CloseCoord      : Integer;
     OverlapX, OverlapY : Double;
-    Separation      : Double;
     DistMils        : Double;
+    TargetCount     : Integer;
     PairsChecked    : Integer;
+    Found           : Boolean;
     IsOverlap       : Boolean;
 begin
     Board := GetBoardSafe(0);
@@ -3854,114 +3893,158 @@ begin
     if (ClearanceMils <= 0) then
         ClearanceMils := 6;
 
-    Targets := TStringList.Create;
-    Processed := TStringList.Create;
+    Comps := TInterfaceList.Create;
+    Names := TStringList.Create;
+    Layers := TStringList.Create;
+    Boxes := TStringList.Create;
+    IsTarget := TStringList.Create;
     MissingArray := TStringList.Create;
     ViolationsArray := TStringList.Create;
+    OverlapsArray := TStringList.Create;
     ResultProps := TStringList.Create;
     PairsChecked := 0;
+    TargetCount := 0;
 
     try
-        // Build the target list: explicit designators, or current selection
+        // Every component once, with what the pairs below compare
+        Iterator := Board.BoardIterator_Create;
+        Iterator.AddFilter_ObjectSet(MkSet(eComponentObject));
+        Iterator.AddFilter_IPCB_LayerSet(LayerSet.AllLayers);
+        Iterator.AddFilter_Method(eProcessAll);
+        Other := Iterator.FirstPCBObject;
+        while (Other <> nil) do
+        begin
+            Comps.Add(Other);
+            Names.Add(Other.Name.Text);
+            Layers.Add(IntToStr(Other.Layer));
+            RectB := Other.BoundingRectangleNoNameComment;
+            Boxes.Add(IntToStr(RectB.Left));
+            Boxes.Add(IntToStr(RectB.Bottom));
+            Boxes.Add(IntToStr(RectB.Right));
+            Boxes.Add(IntToStr(RectB.Top));
+            IsTarget.Add('');
+            Other := Iterator.NextPCBObject;
+        end;
+        Board.BoardIterator_Destroy(Iterator);
+
+        // The targets: explicit designators, else the selected components,
+        // else all of them
         if (DesignatorsList.Count > 0) then
         begin
+            Scope := 'designators';
             for i := 0 to DesignatorsList.Count - 1 do
             begin
                 Designator := Trim(DesignatorsList[i]);
-                if (Board.GetPcbComponentByRefDes(Designator) <> nil) then
-                    Targets.Add(Designator)
-                else
+                Found := False;
+                for j := 0 to Comps.Count - 1 do
+                    if SameText(Names[j], Designator) then
+                    begin
+                        IsTarget[j] := 'x';
+                        Found := True;
+                    end;
+                if not Found then
                     MissingArray.Add('"' + JSONEscapeString(Designator) + '"');
             end;
         end
         else
         begin
-            for i := 0 to Board.SelectecObjectCount - 1 do
-                if (Board.SelectecObject[i].ObjectId = eComponentObject) then
-                    Targets.Add(Board.SelectecObject[i].Name.Text);
+            Scope := 'whole board';
+            for j := 0 to Comps.Count - 1 do
+                if Comps.Items[j].Selected then
+                begin
+                    IsTarget[j] := 'x';
+                    Scope := 'selection';
+                end;
+            if Scope = 'whole board' then
+                for j := 0 to Comps.Count - 1 do IsTarget[j] := 'x';
         end;
+        for j := 0 to Comps.Count - 1 do
+            if IsTarget[j] <> '' then TargetCount := TargetCount + 1;
 
-        if (Targets.Count = 0) then
+        if (TargetCount = 0) then
         begin
             if (DesignatorsList.Count > 0) then
                 Result := 'ERROR: None of the given designators is on ' + ExtractFileName(Board.FileName) +
                           ': ' + DesignatorsList.CommaText
             else
-                Result := 'ERROR: No components to check (no designators given and no components selected)';
+                Result := 'ERROR: No components on ' + ExtractFileName(Board.FileName);
             Exit;
         end;
 
+        // Only measure precisely when the boxes say "close"
+        CloseCoord := MilsToCoord(ClearanceMils + 25);
+
         // Check each target against every other component on the same side
-        for i := 0 to Targets.Count - 1 do
+        for i := 0 to Comps.Count - 1 do
         begin
-            Target := Board.GetPcbComponentByRefDes(Targets[i]);
-            RectA := Target.BoundingRectangleNoNameComment;
-
-            Iterator := Board.BoardIterator_Create;
-            Iterator.AddFilter_ObjectSet(MkSet(eComponentObject));
-            Iterator.AddFilter_IPCB_LayerSet(LayerSet.AllLayers);
-            Iterator.AddFilter_Method(eProcessAll);
-
-            Other := Iterator.FirstPCBObject;
-            while (Other <> nil) do
+            if IsTarget[i] <> '' then
             begin
-                if (Other.Name.Text <> Target.Name.Text) and
-                   (Other.Layer = Target.Layer) and
-                   (Processed.IndexOf(Other.Name.Text) < 0) then
+                // Keeps the server waiting while a large board is measured
+                ReportProgress;
+                Target := Comps.Items[i];
+                L := StrToInt(Boxes[i * 4]);
+                B := StrToInt(Boxes[i * 4 + 1]);
+                R := StrToInt(Boxes[i * 4 + 2]);
+                T := StrToInt(Boxes[i * 4 + 3]);
+
+                for j := 0 to Comps.Count - 1 do
                 begin
-                    RectB := Other.BoundingRectangleNoNameComment;
-
-                    // Bounding-box overlap/separation in mils (negative = gap)
-                    OverlapX := CoordToMils(Min(RectA.Right, RectB.Right) - Max(RectA.Left, RectB.Left));
-                    OverlapY := CoordToMils(Min(RectA.Top, RectB.Top) - Max(RectA.Bottom, RectB.Bottom));
-
-                    if (OverlapX > 0) and (OverlapY > 0) then
-                        Separation := 0
-                    else
-                        Separation := Max(-OverlapX, -OverlapY);
-
-                    // Only measure precisely when the prefilter says "close"
-                    if (Separation < ClearanceMils + 25) then
+                    // Each pair once: two targets meet when i is the first
+                    if (Layers[j] = Layers[i]) and (j <> i) and ((j > i) or (IsTarget[j] = '')) and
+                       (BoxGap(L, B, R, T, StrToInt(Boxes[j * 4]), StrToInt(Boxes[j * 4 + 1]),
+                               StrToInt(Boxes[j * 4 + 2]), StrToInt(Boxes[j * 4 + 3])) < CloseCoord) then
                     begin
+                        ReportProgress;
+                        Other := Comps.Items[j];
+                        RectA := Target.BoundingRectangleNoNameComment;
+                        RectB := Other.BoundingRectangleNoNameComment;
                         PairsChecked := PairsChecked + 1;
-                        DistMils := ComponentMinDistance(Board, Target, Other);
+                        // The larger one first: its primitives far from the
+                        // other's box are not measured
+                        if (RectA.Right - RectA.Left) / 1000 * (RectA.Top - RectA.Bottom) >=
+                           (RectB.Right - RectB.Left) / 1000 * (RectB.Top - RectB.Bottom) then
+                            DistMils := ComponentMinDistance(Board, Target, Other, RectB, NearA, NearB)
+                        else
+                            DistMils := ComponentMinDistance(Board, Other, Target, RectA, NearB, NearA);
+
+                        // Bounding-box overlap in mils (negative = gap)
+                        OverlapX := CoordToMils(Min(RectA.Right, RectB.Right) - Max(RectA.Left, RectB.Left));
+                        OverlapY := CoordToMils(Min(RectA.Top, RectB.Top) - Max(RectA.Bottom, RectB.Bottom));
                         IsOverlap := (OverlapX > 0) and (OverlapY > 0);
 
-                        if (IsOverlap) or (DistMils < ClearanceMils) then
+                        if (NearA <> '') and ((DistMils < ClearanceMils) or IsOverlap) then
                         begin
                             VProps := TStringList.Create;
                             try
-                                AddJSONProperty(VProps, 'a', Target.Name.Text);
-                                AddJSONProperty(VProps, 'b', Other.Name.Text);
-                                AddJSONProperty(VProps, 'layer', Layer2String(Target.Layer));
-                                if IsOverlap then
-                                    AddJSONProperty(VProps, 'type', 'bounding_box_overlap')
-                                else
-                                    AddJSONProperty(VProps, 'type', 'clearance');
+                                AddJSONProperty(VProps, 'a', Names[i]);
+                                AddJSONProperty(VProps, 'b', Names[j]);
                                 AddJSONNumber(VProps, 'distance_mils', Round(DistMils * 100) / 100);
-                                if IsOverlap then
+                                if (DistMils < ClearanceMils) then
                                 begin
-                                    AddJSONNumber(VProps, 'overlap_x_mils', Round(OverlapX * 100) / 100);
-                                    AddJSONNumber(VProps, 'overlap_y_mils', Round(OverlapY * 100) / 100);
-                                end;
-                                AddJSONNumber(VProps, 'b_x', CoordToMils(Other.x - Board.XOrigin));
-                                AddJSONNumber(VProps, 'b_y', CoordToMils(Other.y - Board.YOrigin));
-                                ViolationsArray.Add(BuildJSONObject(VProps, 2));
+                                    AddJSONProperty(VProps, 'a_object', NearA);
+                                    AddJSONProperty(VProps, 'b_object', NearB);
+                                    if IsOverlap then
+                                    begin
+                                        AddJSONNumber(VProps, 'overlap_x_mils', Round(OverlapX * 100) / 100);
+                                        AddJSONNumber(VProps, 'overlap_y_mils', Round(OverlapY * 100) / 100);
+                                    end;
+                                    AddJSONNumber(VProps, 'b_x', CoordToMils(Other.x - Board.XOrigin));
+                                    AddJSONNumber(VProps, 'b_y', CoordToMils(Other.y - Board.YOrigin));
+                                    ViolationsArray.Add(BuildJSONObject(VProps, 2));
+                                end
+                                else
+                                    OverlapsArray.Add(BuildJSONObject(VProps, 2));
                             finally
                                 VProps.Free;
                             end;
                         end;
                     end;
                 end;
-
-                Other := Iterator.NextPCBObject;
             end;
-
-            Board.BoardIterator_Destroy(Iterator);
-            Processed.Add(Target.Name.Text);
         end;
 
-        AddJSONInteger(ResultProps, 'checked_count', Targets.Count);
+        AddJSONProperty(ResultProps, 'checked', Scope);
+        AddJSONInteger(ResultProps, 'checked_count', TargetCount);
         AddJSONNumber(ResultProps, 'clearance_mils', ClearanceMils);
         AddJSONInteger(ResultProps, 'close_pairs_measured', PairsChecked);
         AddJSONInteger(ResultProps, 'violation_count', ViolationsArray.Count);
@@ -3976,12 +4059,21 @@ begin
         else
             ResultProps.Add('"violations": []');
 
+        if (OverlapsArray.Count > 0) then
+            ResultProps.Add(BuildJSONArray(OverlapsArray, 'box_overlaps', 1))
+        else
+            ResultProps.Add('"box_overlaps": []');
+
         Result := BuildJSONObject(ResultProps);
     finally
-        Targets.Free;
-        Processed.Free;
+        Comps.Free;
+        Names.Free;
+        Layers.Free;
+        Boxes.Free;
+        IsTarget.Free;
         MissingArray.Free;
         ViolationsArray.Free;
+        OverlapsArray.Free;
         ResultProps.Free;
     end;
 end;
@@ -6628,6 +6720,7 @@ begin
         eNetObject:       Result := 'net';
         eRuleObject:      Result := 'rule';
         eDimensionObject: Result := 'dimension';
+        eComponentBodyObject: Result := '3D body';
     else
         Result := 'object ' + IntToStr(Prim.ObjectId);
     end;

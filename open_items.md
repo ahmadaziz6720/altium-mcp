@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A79 to A83, A85 to A87, A95, A97, A98, A100 to A111, A117, A118, A121, A125, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
+**Open: A11, A15, A31 to A34, A39, A43, A44, A47, A52, A54, A59 to A65, A67, A69, A72, A73, A79 to A83, A85 to A87, A95, A98, A100 to A111, A117, A118, A121, A125, A133, A134, A140, A141, A143 to A146.** Sorted 2026-12-26,
 the entry of 2026-12-26 (the scenario test of `build-20261226-004526`): A142, A138, A122 and
 A153 held and closed; A151 and A152 held, waiting for their upstream PR; A139 not covered,
 waiting for a session that meets another box during `run_drc`; A154, new (a route taken off
@@ -426,7 +426,7 @@ The run keeps no timer.
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A97: committed
+- [x] A97: committed; 176k tokens, 14 min, 42 calls (default model)
 - [ ] A121 and A125: committed
 - [ ] A95 (the rules not reached) and A105 (e): committed
 - [ ] A107 (the property values), A79 and A80: committed
@@ -1152,41 +1152,6 @@ Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group rea
 `get_component_primitives` on five diodes gave pads and overlay tracks with no coordinates, so
 a polarity mark against pad 1 could not be checked; a script with a `GroupIterator` reading
 X/Y served.
-
-### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 3), 2026-11-25
-(fifth), point 5; (sixth), point 1; (ninth), point 1; 2026-11-30 ("a placement of about 300
-parts", point 2), build `0.7.0-20261115-172812`.
-(a) Pairs whose own `distance_mils` is over the clearance asked are listed as violations
-(`bounding_box_overlap`): 14 of 25 at 35 to 174 mil for 6 asked; 17 at 37 to 44; 31 of 31 at
-7.1 to 174 on 300 parts, `violation_count` counting them all, 30k characters over 7 calls,
-the real ones found only by reading every entry. A footprint's box reaches far past its pads
-for a text on a mechanical layer (a designator special string 229 mil off the origin on
-Mechanical 13, a "+" text). Correct by the description, but the clearance asked does not
-decide.
-(b) Nothing says which object made a box's far edge or which layers the two nearest
-primitives are on: the clearance counts the Mechanical 15 courtyard (two terminals at 1.35
-mil whose silkscreen is 18 mil apart).
-(c) No whole-board form: with no designators and nothing selected it answers "No components
-to check", so a whole board takes `get_all_designators` and the names sent back.
-
-Proposed by the entries: only pairs under the clearance as violations, box overlaps as a
-count or behind an option, the layer and kind of the object at each box's edge; an empty
-list or `all: true` for every part. Not decided.
-
-Met again 2026-12-01 in three entries, build `0.7.0-20261115-172812`: (a) 12 bounding-box lines for 51 parts, each
-with 9.3 mil or more of real clearance (findings 2026-12-01, "a second board of a project group placed", point
-2), and 21 "violations" on 258 parts, every one an overlap with 7.1 mil or more, the two real
-ones (3.2 and 4.3 mil) picked out by `distance_mils` ("an existing four-layer board of about
-260 parts", point 6); (b) two courtyards (Mechanical 15) 2.6 mil apart reported as `"layer":
-"Top Layer"`, `"type": "clearance"`, under the 6 mil default, so a caller reads a copper
-problem; found by `PrimPrimDistance` per primitive ("free silkscreen labels", point 3).
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): a violation is a pair under
-the clearance only; a box overlap with enough distance goes into a short list of its own,
-uncounted; the nearest objects' layer and kind named; the whole board when nothing is named
-or selected.
 
 ### A95 - `run_drc` cannot check placement or silkscreen on an unrouted board - OPEN 2026-12-01
 
@@ -2701,3 +2666,75 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A97 - `check_placement` counts box overlaps over the clearance as violations, and checks no whole board - BUILT 2026-12-26, proof: the scenario test
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 3), 2026-11-25
+(fifth), point 5; (sixth), point 1; (ninth), point 1; 2026-11-30 ("a placement of about 300
+parts", point 2), build `0.7.0-20261115-172812`.
+(a) Pairs whose own `distance_mils` is over the clearance asked are listed as violations
+(`bounding_box_overlap`): 14 of 25 at 35 to 174 mil for 6 asked; 17 at 37 to 44; 31 of 31 at
+7.1 to 174 on 300 parts, `violation_count` counting them all, 30k characters over 7 calls,
+the real ones found only by reading every entry. A footprint's box reaches far past its pads
+for a text on a mechanical layer (a designator special string 229 mil off the origin on
+Mechanical 13, a "+" text). Correct by the description, but the clearance asked does not
+decide.
+(b) Nothing says which object made a box's far edge or which layers the two nearest
+primitives are on: the clearance counts the Mechanical 15 courtyard (two terminals at 1.35
+mil whose silkscreen is 18 mil apart).
+(c) No whole-board form: with no designators and nothing selected it answers "No components
+to check", so a whole board takes `get_all_designators` and the names sent back.
+
+Proposed by the entries: only pairs under the clearance as violations, box overlaps as a
+count or behind an option, the layer and kind of the object at each box's edge; an empty
+list or `all: true` for every part. Not decided.
+
+Met again 2026-12-01 in three entries, build `0.7.0-20261115-172812`: (a) 12 bounding-box lines for 51 parts, each
+with 9.3 mil or more of real clearance (findings 2026-12-01, "a second board of a project group placed", point
+2), and 21 "violations" on 258 parts, every one an overlap with 7.1 mil or more, the two real
+ones (3.2 and 4.3 mil) picked out by `distance_mils` ("an existing four-layer board of about
+260 parts", point 6); (b) two courtyards (Mechanical 15) 2.6 mil apart reported as `"layer":
+"Top Layer"`, `"type": "clearance"`, under the 6 mil default, so a caller reads a copper
+problem; found by `PrimPrimDistance` per primitive ("free silkscreen labels", point 3).
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): a violation is a pair under
+the clearance only; a box overlap with enough distance goes into a short list of its own,
+uncounted; the nearest objects' layer and kind named; the whole board when nothing is named
+or selected.
+
+Cause: `CheckPlacement` (`pcb_utils.pas`) listed a pair when its boxes overlapped or its
+distance was under the clearance, and `ComponentMinDistance` kept the distance only, not the
+two primitives it was between. A box also holds the pads' solder mask: two pads 4 mil apart
+overlap by box.
+Fix: only a pair under the clearance is in `violations`, with `a_object` and `b_object` (kind
+and layer of the two nearest primitives, "track on Mechanical Layer 15"); a pair whose boxes
+overlap at the clearance or more is in `box_overlaps` with its distance, not counted. With
+nothing named and no part selected every part is checked, and `checked` says which it was
+(designators, selection, whole board).
+
+Measured first, AD25, on a copy of the larger example board (115 parts, a PQ208 and an LCD
+over other parts): the old code with every designator given took 62.2 s of the 120 s. The boxes
+are now read once, and a primitive farther from the other part than the distance found so far
+is not measured: 14.5 s, the 33 distances the same as the old code's. Its 33 "violations" are 9
+and 24 `box_overlaps`, the reply 8,354 characters before and 4,509 now. A second example board
+(73 parts) takes 3.8 s. The check reports its progress, so the limit counts from the last pair
+and a larger board is not cut at 120 s: the live test checks the board with the limit set to
+8 s. The 16-layer example was not opened, for the host's memory.
+
+Decided 2026-12-26 by the run, not the owner: `type` and `layer` are gone from a violation,
+because every violation is now one of distance, and the part's own "Top Layer" was read as a
+copper problem. `checked` is new in the result, because a selection left from before would
+otherwise pass for the whole board. A 3D body is named "3D body" by `QueryKindName`, so in
+`query_objects` too, because "object 12" says nothing (A125 names the differential pair).
+
+Test before (`tests/test_live_check_placement.py`, new; the parts made by script on a new
+board, their distances measured by a script), on the old code 4 of 4 failed:
+`AssertionError: None != 8 : {'success': False, 'error': 'Failed to check placement: No
+components to check (no designators given and no components selected)'}`; the nearest objects
+`(None, None)`; no `checked`. The first test, of the violations, stopped there on its own
+expectation (4 mil apart taken as boxes not overlapping); corrected and run again on the old
+code, it fails on the fault: `Lists differ: ... First extra element 3: ('OVA', 'OVB')`, the
+pair 130 mil apart whose boxes overlap, `violation_count` 4 for 3.
+After: 5 of 5, the example board among them; `test_live_query_compiler_dialog` 2 of 2; offline
+1,079 OK. The tool's description is 24 characters shorter. Fixed in the commit that moves it
+here.

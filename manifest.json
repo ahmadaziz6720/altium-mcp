@@ -205,7 +205,7 @@
     },
     {
       "name": "check_placement",
-      "description": "Find component overlaps and clearance violations using true primitive-to-primitive distances"
+      "description": "Find components closer than a clearance, on the whole board too, using true primitive-to-primitive distances"
     },
     {
       "name": "check_orientation",

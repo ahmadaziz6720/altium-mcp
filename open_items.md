@@ -12,7 +12,14 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A179 to A182.**
+Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
+A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
+rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
+touches), and A181, new (`place_components` turns a part it changes side by 180 degrees), all three
+taken into the run; A182, new, from the run's step on the old test folders (a live test's library
+left installed in Altium), for the owner; point 9's lesson on comparing with the DRC into the usage
+prose below.
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -179,7 +186,8 @@ the open items.
 
 The run of 2026-12-27 is done (2026-12-27): A44, A134, A171, A145, A140, A143, A31 and A141, and the
 four its scenario test found (A173 to A176), two releases; its section, its report the last step's
-lines, moved to `closed_items.md`. Closed at its plan: A146. What it left: A172, A177 and A178, new.
+lines, moved to `closed_items.md`. Closed at its plan: A146. What it left: A172, A177 and A178, new,
+all since held and closed.
 A141's freeze was not reproduced, its cause unknown: the usage alone is written.
 
 The second run of 2026-12-26, on messages and focus, is done (2026-12-26): A164, A33, A32, A106,
@@ -233,6 +241,10 @@ and the next call found another document there (findings 2026-12-26, the scenari
 `SCH:Jump` did not move a sheet's view, `SCH:Zoom` with `Action=ZoomIn` zooms about the mouse
 pointer, and showing the home page after a script that closes may need doing twice (findings
 2026-12-27, 12).
+`check_silkscreen` is compared with the DRC only on a board whose DRC checks the silk kinds, which
+neither example board's does: `run_drc` with `rules` says so (`rules_not_checked`), without `rules`
+it gives 0 violations and no note (findings 2026-12-27, the scenario test of
+`build-20261227-101910`, 9).
 Closing Altium is not free of writes: a restart with nothing modified wrote a generated
 `.PrjPcbStructure` again and touched other generated files, so a restart hashes the open
 projects' files before and compares them after (Run 2026-11-22).
@@ -400,6 +412,23 @@ counted at the plan (20 MB; `intlib` 28, `multipart` 4, `drc_prj` 2, `drc_repour
 Altium's open documents (`opendocs.py`) first: one with a document open is left and named. A folder
 not in the list is not touched.
 
+**Found by the check** (2026-12-27), decided by the run, small and in these files; each one's proof is
+its own test, the check not run again. Each direction is to be probed, not settled:
+
+- **A181** (Sonnet). Likely: the rotation read before the side is changed, and put back after it when
+  none was asked for; to be probed, at 0, 90, 180, 270 and an odd angle, both ways, against what
+  `Rotation` reads after the flip. Files, likely: `server/AltiumScript/pcb_utils.pas`,
+  `server/main.py`, `server/tests/`.
+- **A180** (default model), a probe first: a way to bring the ratsnest to a moved part's pads that
+  splits no track, counted on a routed board; `test_live_move_ratsnest` (A94) must still pass.
+  `Net.Rebuild` served in A154, but by A94's probe not after a move. Perhaps only fewer nets: a part
+  that did not move needs none. None found: the result says so. All three tools that call
+  `CleanMovedNets`. Files, likely: the same.
+- **A179** (default model), a probe first: `ActualCheck` of the mask rule on a track and a poured
+  region under a text, against the DRC's list, with the rule's second scope `All` and scoped to pads.
+  If it agrees, they are asked too, in both places; if not, the result says what was not asked.
+  Files, likely: the same.
+
 **Out of this run**: every other open item, A11 parked among them; the pull requests open upstream;
 A139, which waits for a session that meets another box during `run_drc`.
 
@@ -431,15 +460,24 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A98: committed (started 2026-12-27 09:36; Sonnet, 98k tokens, 4 min, 20 calls; c6b6f77)
 - [x] A101: committed (started 2026-12-27 09:40; Sonnet, 155k tokens, 10 min, 34 calls; 3fc6aae)
 - [x] A178: committed (started 2026-12-27 09:51; Sonnet, 83k tokens, 3 min, 11 calls; 01b876c)
-- [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
-  was open: 40 removed; `intlib_live_89jw36kt` holds an `.IntLib` another process has open, tried
-  again after Altium's next restart)
+- [x] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
+  was open: 40 removed; `intlib_live_89jw36kt` left, also after a restart of Altium: its
+  `Parts.IntLib` is among the libraries Altium has installed, and taking it out changes the owner's
+  Altium, which no grant covers)
 - [x] Group 1: tests and release (started 2026-12-27 09:54; build: 20261227-101910; offline 1230 of 1230 in 64
   modules; live 66 of 67, 1 skipped, as a window was in front: a call that starts with no window in
   front; A172's own test failed once with the class run whole, as a test before it adds a track to
   the net: the test corrected, 160k tokens, 11 min, 12 calls, 38ee54e; the listing 231,541
   characters, 100 tools; Altium not restarted)
-- [ ] Group 1: check (session id: ), its outcome sorted
+- [x] Group 1: check (session id: 75ed5ae1-e95a-460c-89c1-25c95006125c; started 2026-12-27 10:22,
+  1.14 GB free after a restart of Altium, pid 7096; launcher, pid 19700, and output
+  `check_20261227-101910.ps1` and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 10:30,
+  9 min, 117 turns, EXIT 0), its outcome sorted: A177, A172, A111, A98, A101 held; A179, A180, A181
+  new, taken; A182 new, for the owner
+- [ ] A181: committed
+- [ ] A180: committed
+- [ ] A179: committed
+- [ ] Group 1 again (2): tests and release (build: )
 - [ ] The report
 
 ## Open
@@ -1996,6 +2034,82 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
+### A179 - `check_silkscreen` does not ask silk to solder mask about copper tracks and pours, which the DRC reports - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 2.
+Every designator shown, a 60 mil silk-to-mask rule whose second scope is `All`: `run_drc` gave 71
+silk-to-mask violations, `check_silkscreen` 40. The other 31 were 16 tracks and 15 poured regions on
+the copper layer under the text, 5 of them collisions and 15 within 30 mil, so the reach (A177) is
+not the cause. Nothing in the result says so: `drc_not_checked` names only the board edge, and the
+description calls the check the test a batch DRC runs. A label can read as clean that the DRC
+reports. A board whose mask rule is scoped to pads does not show it.
+
+By the code: `CheckSilkscreen` asks the mask rule about pads, vias and objects on the mask layer
+only, and `SilkGraphicViolations`, for a label block's line, the same (`pcb_utils.pas`). Not looked
+into: why Altium counts copper with no mask opening.
+
+Proposed: local; the same rule asked about the other copper on the text's side, or the result says
+that it was not.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because the check then
+misses what the DRC reports and does not say so.
+
+### A180 - `place_components` splits the tracks of the nets it touches, and does not say so - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 5.
+After 80 placements `get_layout` gave 1571 free tracks for 1459; two parts "placed" where they
+already were took an area's 918 tracks to 973. No copper is lost, but a routed board comes back with
+its tracks cut, reported as success. The same fault as A154 (closed), which was in `route_path`, by
+another call.
+
+Cause, seen by script on the board just loaded, nothing moved: `Board.CleanNet` on one net took its
+tracks from 279 to 363, the total length the same (42209.1 mil); a second call added none.
+`CleanMovedNets` (`pcb_utils.pas`) calls it on every net of the parts moved, to bring the ratsnest to
+their new places (A94, closed); its comment says it changes no copper, as counted on A94's board.
+`set_component_position` and `move_components` call it too, so likely the same; not tried.
+
+In A154 the call was `Board.AnalyzeNet`, and `Net.Rebuild` served in its place. Here A94's probe
+found that `Net.Rebuild` leaves the connections of a moved part at the old place.
+
+Proposed: local; the ratsnest brought up to date with no track split, or, if nothing does both, only
+the nets that need it touched and the result saying so.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because it changes
+a routed board's copper, unsaid.
+
+### A181 - `place_components` with `layer` and no `rotation` turns a part at 0 or 180 by 180 degrees - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 6.
+The description says to omit `rotation` to keep the current one. Two parts moved to the other side
+without it went from 180 to 0 and from 0 to 180, in a batch and again alone on the reloaded board;
+parts at 90 and 270 kept theirs. `not_as_asked` was empty, as it compares a rotation only when one
+was asked for. Worked around by giving `rotation` with `layer`.
+
+By the code: `PlaceComponentsFromList` (`pcb_utils.pas`) sets `Component.Layer`, which mirrors the
+part, and sets the rotation after it only when one was given. Not tried: other angles.
+
+Proposed: local; the rotation read before the side is changed and put back after it when none was
+given.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because the part
+ends turned the other way round, against the description, unsaid.
+
+### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - OPEN 2026-12-27
+
+Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
+library still installed, `Parts.IntLib` in the test folder `intlib_live_89jw36kt` in `%TEMP%`, so the
+folder cannot be removed, also after a restart of Altium. Read 2026-12-27 by a read-only script
+(`IntegratedLibraryManager.InstalledLibraryPath`): it is one of three installed. Which test installs
+one and leaves it was not looked for.
+
+Proposed: local; the library uninstalled and the folder removed, and the test that leaves it found
+and made to take it out at its end. Not decided, for the owner: may the library be uninstalled and
+the folder removed, as taking it out changes the owner's Altium, which no grant of that run covers;
+and the test found that leaves it.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2305,213 +2419,3 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
-
-### A177 - `check_silkscreen` looks only 30 mil around a text, so a larger silk limit gives fewer violations than the DRC - BUILT 2026-12-27, proof: the scenario test
-
-Seen in the run of 2026-12-27 while A174 was built: `check_silkscreen` tests a text against the
-objects within 30 mil of its box. Under a silk-to-silk rule with a larger limit (100 mil was
-tried) it lists fewer violations than `run_drc` on the same board, and does not say so. Cost: a
-label can read as clean that the DRC reports. A limit above 30 mil is rare for silk.
-
-Proposed: local; the reach is the largest enabled silk limit on the board, which the silkscreen
-tools already read (A171), or 30 mil when that is smaller. Not decided: seen after the run's
-last check, for the next run.
-
-Decided 2026-12-27 in the plan, not the owner: the reach is the largest enabled silk-to-silk or
-silk-to-solder-mask limit on the board, and never under 30 mil, because the check then sees every
-pair the DRC can report. Both places that look 30 mil around take it: the designators' check and the
-one of a label block's line (`CheckSilkscreen` and `SilkGraphicViolations`, `pcb_utils.pas`).
-
-Cause: both checks searched a fixed 30 mil around the text's box. Fix: `SilkReach`
-(`pcb_utils.pas`) gives the largest enabled silk limit, never under 30 mil; `CheckSilkscreen`
-reads it once per call, `EditSilkGraphics` once before its lines and passes it to
-`SilkGraphicViolations`. A pad's bounding box already holds its mask opening (14 mil for a 6 mil
-pad with 4 mil expansion, read by script), so nothing is added to the limit.
-
-Test: `test_6_pairs_beyond_30_mil` (`test_live_silk_distance.py`): a track and two pads 62 to
-105 mil from a designator under 100 mil limits, `check_silkscreen` against the DRC's violations,
-and a label block's line 62 mil above it. Before: "Lists differ: [6.97, 13.98, 19.96, 25.98] !=
-[6.97, 13.98, 19.96, 25.98, 61.97]". After: the module 6 of 6 (tests 1 to 4, under limits of
-30 mil, unchanged); `test_live_silk_vias` 5 of 5, `test_live_disabled_rules` 6 of 6,
-`test_live_designator_visibility` 2 of 2; offline 1224 in 64 modules.
-
-Fixed in `ba58a21`, released in `build-20261227-101910`.
-
-### A172 - `query_objects` by a net's tracks also gave an overlay arc with no net, with every rule switched off - BUILT 2026-12-27, proof: the scenario test
-
-Seen in the run of 2026-12-27 while A171 was built, on a copy of an example board whose rules
-were all unticked: `query_objects` with `IsTrack And InNet('<net>')` also returned an arc on
-Bottom Overlay that has no net. `which_rule` had matched one object for the same expression with
-the rules on. Not looked into: whether it needs the rules off, or comes with that board either
-way, is not known.
-
-Proposed: local; the same expression on the same board with the rules on and off, against what
-the PCB filter in Altium selects. Not decided.
-
-Decided 2026-12-27 in the plan, not the owner: probed first, because the cause is not known and the
-tool asks Altium's own engine. Named by the owner for the second run of 2026-12-27.
-
-Probed 2026-12-27 on a copy of the same example, two tracks of two new nets added: the expression
-gave 1 object with the rules on, 2 with all 39 off by `DRCEnabled`, 1 with them on again. Asked by
-script, twice for each object, with every rule off: the first object the iterator gives (that arc,
-no net) answers True, then False; every other object the same twice. So for `IsTrack` alone,
-`InNet` alone, both, and the same text again. It is the first question a new rule is asked, not
-the arc. Only the width rules on: the same; only the width rules off, or only the clearance rules
-on: right. `which_rule`, compared with above, had been given an area the arc is not in.
-
-Cause: with those rules off, Altium answers True to the first question about the scope of a rule
-just added, whatever the object (seen); that the scope is compiled only at that question is
-inferred. All that ask by the temporary rule had it: `query_objects` gave one object too many;
-`which_rule` refused a pair as it matched 2; `create_pcb_rule` gave a scope that matches nothing as
-"1 of 1064". The engine's unit is found by one question, so it would read mm with the rules off
-whatever it is: by the code only, as this board's is mm.
-
-Fix: `QueryAddRule` (`pcb_utils.pas`) asks the new rule one question, about itself, and does not
-use the answer. No filter over the engine's answers, no tool or description changed. Whether one
-question is always enough was counted, every rule off, one board opening: 24 `which_rule` and 48
-`query_objects` calls, 96 rules, each with the objects a script reads.
-
-Decided 2026-12-27 by the run, not the owner: the one question stays, with no loop until two
-answers agree, because none of the 96 was wrong after it.
-
-Test: `test_7` and `test_8` in `test_live_disabled_rules`, every rule off, the net's tracks read by
-script, `which_rule` asked five times about two vias. Without the fix: `[('arc', '', '474'), ...] !=
-[('track', 'LIVE_0', '2166'), ('track', 'LIVE_0', '2176')]`, `1 != 0` for a net that is not there,
-"object_a matched 2 and object_b 2" five times of five, `'1' != '0'` in `scope_matches`. The first
-form of `test_7` failed in the group's pass ("matched 2 and object_b 1") by its own fault, not the
-fix's: it asked for the one track of a net to which `test_6` routes a second. After: the class whole
-in one leg 8 of 8; `LiveRuleScopeTest` 7 of 7 (a scope Altium cannot compile is still refused),
-`test_live_region_kind` and `test_live_pcb_rules` 5 of 5; offline 1230 in 64 modules.
-
-Fixed in `ac618d8`, its test corrected in `38ee54e`, released in `build-20261227-101910`.
-
-### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - BUILT 2026-12-27, proof: the scenario test
-
-Sorted out of the entries of 2026-11-30 ("placement of 115 parts", point 1; "a placement of
-138 parts", point 1; "a placement of about 300 parts", point 1), build
-`0.7.0-20261115-172812`.
-(a) `designator_text: {"visible": false}` alone was refused, "placements[31] designator_text
-needs x", the whole batch of 81 with it, sent again whole; the description lists `visible`
-as a key of its own, and `set_designator_positions` takes it alone. Nothing placed, and said
-so.
-(b) The list goes only inline, so 115 parts are sent in the call and all come back (A105
-(a)); two sessions moved 92 and 337 parts by a script reading a file instead, one not
-finding `place_components` at all (it looked at `move_components` and
-`set_component_position`).
-
-Proposed by the entries: `visible` alone taken, and an `in_file`. Not decided.
-
-(b) met again 2026-12-01 (findings 2026-12-01, "an existing four-layer board of about 260 parts", point 3),
-build `0.7.0-20261115-172812`: a session looking for a tool to place 258 parts at absolute positions with rotations
-found `set_component_position` (one part a call) and `move_components`, which by its
-description leaves the rotation alone when given 0, so a part cannot be turned to 0 with it
-(two were, by script); `place_components` was not found. Done by a CSV read by one script,
-checked by `get_layout(out_file)`.
-
-Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): (b)
-`placements` takes the list or the full path of a JSON file that holds it; no new argument. Not
-taken: a `spec_file` argument as `build_schematic` has; (a) alone. In the plan, not the owner: (a)
-`designator_text` or `comment_text` with `visible` alone shows or hides that text and changes nothing
-else of it, because `set_designator_positions` already reads it so; with any other key all the
-fields are needed as now.
-
-Built 2026-12-27. Cause: `text_spec` asked every dict for x, y, rotation, height and stroke_width,
-and `placements` was typed as a list alone. Fix: a text dict with `visible` alone (true or false) is
-sent with the other fields empty, and `PlaceComponentText` then sets `NameOn` or `CommentOn` only;
-`placements` also takes the full path of a JSON file holding the list, read by `spec_args`' reader
-(`read_json`), a relative path, a missing file, not JSON or not a list refused with nothing placed.
-The listing grew 177 characters (231,295 to 231,472). Tests before, in Altium Designer 25 on a copy
-of an example board, `tests/test_live_layout.py`, both failed: "placements[0] designator_text needs
-x", and a path given as `placements` answered "placements[0] must be an object; ..." once per
-character. After: `test_live_layout` 6 tests and `test_live_move_ratsnest` 4 tests pass; offline
-1227 tests in 64 modules pass. A part placed at the position read from it moved by about 0.0003 mil,
-so the test compares each text's anchor from the part's.
-
-Fixed in `2087b0d`, released in `build-20261227-101910`.
-
-### A98 - No read gives a placed part's box against its origin - BUILT 2026-12-27, proof: the scenario test
-
-Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 4), 2026-11-25
-(fifth), point 6; (sixth), point 2; (eighth), point 1; (eleventh), point 8; 2026-11-30
-("placement of 115 parts", point 1), build `0.7.0-20261115-172812`: met in six sessions,
-each placement run. `get_component_data` gives `width` and `height` only, `get_layout`'s
-components x, y and rotation, `get_component_primitives` no coordinates; connectors, module
-sockets and SOT-223 are far off-centre, so edge placement, corner and hole clearance were
-estimated, worked out from `check_placement`'s overlap figures, or read by eye from
-`get_footprint_primitives` (four calls of 3 to 8 KB, the rotation worked by hand). Done by
-one `run_altium_script` for all parts: the variable typed `IPCB_Component` and
-`BoundingRectangleNoNameComment` read into a `TCoordRect` (the lint lets the typed form
-through and refuses the same read through an `IDispatch` variable, A53); `BoundingRectangle`
-includes the designator (a 463 mil body read 485 mil wide). A placement computed outside
-from that dump had exactly the violations `check_placement` then gave.
-
-Proposed by the entries: the box `[x1, y1, x2, y2]` from the origin at the placed rotation
-(the one `check_placement` uses, or the courtyard) in `get_layout`'s components or
-`get_component_data`. Not decided.
-
-Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 3), build `0.7.0-20261115-172812`:
-`get_component_primitives` on five diodes gave pads and overlay tracks with no coordinates, so
-a polarity mark against pad 1 could not be checked; a script with a `GroupIterator` reading
-X/Y served.
-
-Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): taken,
-`get_component_data` gives the box. In the plan, not the owner: the key is `box`, `[x1, y1, x2, y2]`
-in mils from the board origin at the placed rotation, from the `BoundingRectangleNoNameComment` that
-`width` and `height` are read from, which stay, because callers read them; not in `get_layout`,
-because its result is larger already.
-
-Cause: `GetAllComponentData` read `BoundingRectangleNoNameComment` and gave only its two sides,
-not where it lies against the part.
-
-Fix: `get_component_data` gives `box`, `[x1, y1, x2, y2]` in mils from the board origin, from that
-rectangle; `width` and `height` stay, `get_layout` is unchanged. `get_all_component_property_names`
-and `get_component_property_values`, which share the export, leave `box` out, so they give what they
-gave. The description gains 69 characters (listing 231,472 to 231,541).
-
-Test before (`test_live_component_box`, a copy of the Mini PC WiFi example, four rotated, bottom-side
-or off-centre parts): `AssertionError: 'box' not found in {'designator': 'U1', ...}`. After: its 2
-tests pass, each box equal to the rectangle read by script, its sides equal to `width` and `height`.
-Offline: 1229 tests in 64 modules, none failed.
-
-Fixed in `c6b6f77`, released in `build-20261227-101910`.
-
-### A101 - No tool places or moves a free pad - BUILT 2026-12-27, proof: the scenario test
-
-Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
-2026-11-25 (fifth), point 3; (eleventh), point 4, build `0.7.0-20261115-172812`: every
-mounting hole went through `run_altium_script`; `place_copper` takes tracks, arcs, vias,
-fills, regions and pours, not pads. Held: `PCBServer.PCBObjectFactory(ePadObject,
-eNoDimension, eCreate_Default)`, `Plated := False`, `HoleSize`, the three `*Shape` and
-`*XSize`/`*YSize`, `Board.AddPCBObject`, `PCBM_BoardRegisteration`; read back by
-`get_layout(include_pads)`. Nothing lists the free objects either: `get_board_summary`'s
-free Multi Layer count was the only check (A25's region among them).
-
-Proposed: a pad record in `place_copper`, or a recipe. Not decided.
-
-Met again 2026-12-01 in three entries (findings 2026-12-01, "a new board's stack", point 2; "a board's
-outline cut", point 1; "an existing four-layer board of about 260 parts", point 4), build `0.7.0-20261115-172812`: four
-mounting holes placed by script as above; two moved by script after the outline was cut (no
-tool moves a free pad); two more by `Replicate` of an existing free hole, `Name`, `MoveToXY`,
-`AddPCBObject`, read back by `get_layout(include_pads)`.
-
-Checked 2026-12-05 after the update (R1), code: upstream's `objects_in_area` lists a box's
-pads, and every other kind, each with the component it belongs to, so a box over the board
-lists its free objects. Not met: placing or moving a free pad (`drag_copper` moves vias and
-tracks; `place_copper` takes no pad).
-
-Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): a recipe in
-`docs/recipes.md` that places, moves and reads back free pads, proved by a live test. Not taken: a
-`pads` argument in `place_copper`, as an argument is sent in every turn.
-
-Cause: no tool places, moves or lists a free pad; sessions wrote the script each time, and one that
-moved a pad under its iterator did not end.
-
-Fix: a section *A101* in `docs/recipes.md` with three scripts (place, move, list); no tool and no
-description changes. The list divides the internal units by 10000 itself, as `CoordToMils` gave
-940.945 for 9409449 units, which two decimals then showed as 940.95. `tests/test_recipes.py` takes
-a section with several scripts, and one whose live test reads its text out of the file.
-
-Test before (`test_live_free_pads`, a copy of the Mini PC WiFi example, with no section):
-`KeyError: 'A101 (1)'`. After: its 4 tests pass; offline 1230 tests in 64 modules, none failed.
-
-Fixed in `3fc6aae`, released in `build-20261227-101910`.

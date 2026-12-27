@@ -4435,3 +4435,5 @@ small 2-layer board, of an example board of 115 parts and of one of 28.
 9. For the next session: the DRC of neither example board checks the silk kinds, so a comparison of
    `check_silkscreen` with the DRC needs a board whose DRC does. `run_drc` with `rules` said so
    (`rules_not_checked`); without `rules` it gave 0 violations and no note.
+
+Sorted into A179 (2), new; A180 (5), new; A181 (6), new; usage in open_items.md's intro (9). Held: A177 (1); A172 (3); A111 (4); A98 (7); A101 (8).

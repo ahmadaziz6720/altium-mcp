@@ -4565,3 +4565,54 @@ Release `bin\0.8.1-20261228-031400` (build line `0.8.1-ad25-20261228-031400 0203
     its entries.
 
 Sorted into A188 (9), new; A189 (7), new; A190 (4, 5), new; A191 (2), new; A192 (1, 10, 11, 12), new; A62 (9), failed. Held: A82 (1); A144 (3); A54 (6); A47 (11); A52 (12); A62 (8), in part.
+
+**2026-12-28 (second): scenario test of the release that compiles with a project option just changed (A62, A188), reads a net of `?` as none (A189), draws collapsed blankets where Altium has them (A190), shares a cut list among the issue types (A191) and has fuller recipe sections (A192)**
+
+Release `bin\0.8.1-20261228-051320` (build line `0.8.1-ad25-20261228-051320 f8c0395`).
+
+1. A62 and A188, held. Recipe A62 as written on a copy of a five-sheet example with two nets named
+   by nothing but their port, the option switched before each call, and `get_erc_violations`,
+   `get_project_components`, `compare_netlist` and `preview_eco` each the first call after it:
+   with no sheet open, with one (not one of the two nets'), with all (there
+   `get_erc_violations` only in the next state), and with all and one edited and unsaved. The new
+   names every time, equal to those of the project closed and opened again; the unsaved edit
+   compiled too. The documents open, the one in front, the focused project and the modified marks
+   unchanged. The same count in 11 calls (2 violations), and in 5 on a 15-sheet example (64).
+2. A188, the part said to be untested: a power port's text changed by a script with no notice, the
+   sheet open and not marked modified, was in the next `compare_netlist`. Held.
+3. **A sheet closed without saving is still compiled with the dropped edits, and the tools report
+   success.** A sheet of an open project: a part deleted (`edit_schematic`, not saved), compiled,
+   then closed by script (`SetModified(False)`, `CloseDocument`, as `run_altium_script`'s
+   description says). `get_project_components`, `compare_netlist` and `get_erc_violations` after
+   it still lacked the part, which the file has, with `unsaved_in_altium` empty;
+   `get_erc_violations`' description says that a sheet not open is read from disk. It is the copy
+   Altium keeps in memory (A88): one plain `DM_Compile` before the close is enough, without a
+   compile the edit goes, so this release did not bring it. Worked around: the file's time moved
+   while the sheet is closed; the next compile then read the file. A close by hand with "don't
+   save" was not tried.
+4. **`reload_document(discard_changes=true)` answers success and keeps the dropped edits, when the
+   document is not marked modified** (A88, met again in another form). The sheet of point 3 opened
+   again: the edits are there, the mark is off. The reload, twice, gave `success` and the file's
+   size and unchanged time, and the part was still gone; a save would write the loss to the file.
+   By its description the time is moved when there are changes to drop, and by the mark there are
+   none. Cost here: two wrong conclusions and about ten calls. Worked around as in point 3.
+5. A189, held. One placed part of a multi-part component deleted: its 144 pins go to `null` in
+   `compare_netlist`, and in `preview_eco` to `""`; no net `?`, none in `nets`; a snapshot of the release
+   before, which holds `?`, compares as the same.
+6. Minor, `preview_eco`: with the part deleted whose unique id the board's component carries, the
+   other two parts still placed, the component is listed in `remove_components` with the reason
+   "not in the schematic" and in `add_components` as well, and the changes of its pins are not
+   listed. The match by unique id is as documented; the reason is not true, and nothing ties the
+   two entries together. What Altium's own Update PCB does then was not checked.
+7. A190, held. Fourteen collapsed blankets (rectangles 100 to 300 mil high, cut corners, a notch, a
+   triangle, a rhombus): every box within 2 mil of Altium's capture, two of them compared by eye. A shown
+   `DifferentialPair` and a shown parameter of the sheet are drawn by neither, a `ClassName` by both.
+8. A191, held. At caps 25 and 8 on sheets of 37 and 147 issues every type has its turn, the order stays,
+   and `cut` plus what is listed is the count. A folder with cap 2 too. Under the number of types
+   `body_not_locked` is the first to go, as decided.
+9. A192, held, each section against a run of its recipe: the pins A82 locks as well (20), the template's
+   frame and old size inside the new sheet (A47, title block off), the first save's 21 ERC levels
+   on an older example and none on a newer one (A62), the ERC of a sheet symbol left behind (A52).
+   Its step that was not run holds: with the symbol deleted (by script) and the sheet saved, those errors
+   are gone. To add there: sheet entries of other symbols that were wired to it then give "Unconnected
+   Sheet Entry" warnings.

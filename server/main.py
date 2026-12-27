@@ -2060,7 +2060,8 @@ async def set_pcb_layer_visibility(ctx: Context, layer_names: list = None, visib
 @_tool(read_only=True)
 async def get_component_data(ctx: Context, cmp_designators: list) -> str:
     """
-    Get all data for components in Altium
+    Get all data for components on the current PCB board (for a schematic's
+    parts: get_schematic_data)
     
     Args:
         cmp_designators (list): List of designators of the components (e.g., ["R1", "C5", "U3"])
@@ -3593,7 +3594,8 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
             (full path of a .SchLib or an .IntLib file; get_installed_libraries
             lists the libraries Altium has installed), symbol (the library
             reference), x, y (mils). Optional: design_item_id, orientation
-            (0-3), mirror (0/1), comment, description, footprint (a PCB
+            (0-3), mirror (0/1; rotated first, then mirrored in x), comment,
+            description, footprint (a PCB
             footprint model name: the part's only current footprint, the
             library's own mark moved to it), parameters ({name: value}), part
             (of a multi-part symbol: "B" or 2; A when not given; one entry per
@@ -3860,7 +3862,8 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
 
     Operations, each a dict with "op":
       move_component    designator, [part], [x, y], [rotation 0/90/180/270],
-                        [mirror true/false]. x, y is the part's origin.
+                        [mirror true/false]. x, y is the part's origin. Here and
+                        in place_component: rotated first, then mirrored in x.
       delete_component  designator, [part]
       replace_component designator, item (a workspace item revision, e.g.
                         CMP-0001-1), [workspace] (the workspace library's
@@ -3941,7 +3944,8 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
       add_net_label     x, y (on a wire), text, [orientation], [justification]
       add_power_port    x, y, text, [style: bar, arrow, circle, wave,
                         power_ground, signal_ground, earth], [orientation
-                        0-3, default 1 = up], [show_net_name]
+                        0-3, default 1 = up], [show_net_name]: the net name
+                        shows unless it is false
       add_junction      x, y, [color: '#RRGGBB'; default is the
                         preference for manual junctions, dark red as
                         Altium ships; '#000080' is the navy of

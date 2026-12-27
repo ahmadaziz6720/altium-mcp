@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A184.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -447,6 +447,12 @@ new Open item for the owner.
   allows. Each is checked against Altium before it is written, the last by a three-pin part's pins
   read back. A67 stays Open for (e), (f) and (h). Files: `main.py`, `tests/` where a test reads
   the descriptions.
+- **A184** (Sonnet, A67's subagent), found in A67's step and taken by the run, not the owner: a ground
+  port placed by `build_schematic` with `show_net_name` false and with true, each ground style, read
+  back and captured; then the description's line and the script's comment say what Altium does. The
+  geometry `port_overlap` and `render_sheet` give such a port (A72) is held against the same capture.
+  Files: `main.py`, `schematic_utils.pas` (a comment), `schematic_check.py` or `render.py` only if
+  wrong, `tests/`.
 - **A87** (Sonnet). The offline tests get a scratch exchange folder and data folder by default, from
   the tests' side; `ServerStatusTest` fakes the process and window lookups. The live tests
   (`ALTIUM_LIVE=1`) keep the real folders. The server's files are not changed; if it cannot be done
@@ -496,8 +502,9 @@ own words:
 - [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed; 39728de)
 - [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls; 9162639)
 - [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls; 130e335)
-- [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls)
-- [ ] A67 (a), (b), (d): committed
+- [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls; c6a13c8)
+- [x] A67 (a), (b), (d): committed (started 2026-12-27 16:24; Sonnet, 114k tokens, 6 min, 16 calls; A184 filed)
+- [ ] A184: committed
 - [ ] A87: committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -1355,6 +1362,27 @@ Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on 
 builds): the lines of (a), (b) and (d) are written into the descriptions, about 250 characters; (e),
 (f) and (h) are not in that run.
 
+Built 2026-12-27, (a), (b) and (d), proof: the scenario test (Run 2026-12-27, schematic reads and
+builds). Descriptions only (`server/main.py`), test: "text"; 267 characters on the listing (232,025
+to 232,292). Fixed in the commit that adds this record.
+(a) `get_component_data`: the components of the current PCB board; a schematic's parts by
+`get_schematic_data`. In Altium: with a sheet in front and focused, a part on that sheet came back
+under `missing_designators`, the script reading the board (`GetCurrentPCBBoard`).
+(b) `add_power_port`: the net name shows unless `show_net_name` is false. In Altium, four ports
+added by `edit_schematic`, bar and power ground, each without the argument and with false: the
+property read True and False, and the capture of the sheet showed the two names only where it was
+not given.
+(d) `place_component`, `move_component` and `build_schematic`'s `mirror`: rotated first, then
+mirrored in x. In Altium, a three-pin symbol's pins read back by script: rotation 90 and 270 with
+mirror, by each of the three, each pin at (y, x) and (-y, -x) of its place in the symbol; the same
+for a part already mirrored and given a rotation alone or with `mirror`. The two tools do not differ.
+Probed with a `.SchLib` symbol only; the `.IntLib` branches apply rotation and mirror in the same
+order in the code.
+Seen beside (b), not changed, a point of its own: `build_schematic`'s description (and a comment in
+`schematic_utils.pas`) says a ground port's "GND" label is always drawn and `show_net_name` cannot
+hide it; the power ground port added by `edit_schematic` with false drew no name. Not tried on a
+port `build_schematic` places. A67 stays Open for (e), (f) and (h).
+
 ### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
 
 (a) `zoom_to` is for PCB only, and a sheet is captured at its current zoom, the bottom of an
@@ -1976,6 +2004,18 @@ of the document (A143 (b)).
 
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
+
+### A184 - `build_schematic` says a ground port's "GND" label cannot be hidden - OPEN 2026-12-27
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A67's step, live: the description of
+`build_schematic`, and a comment in `schematic_utils.pas`, say that a ground port's "GND" label is
+always drawn and that `ShowNetName` cannot hide it. A `power_ground` port added by `edit_schematic`
+with `show_net_name` false drew no name. Not tried on a port `build_schematic` places.
+
+Proposed: local; tried there, each ground style, and the line made true.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, its own live reading its proof,
+because the line sends a session to work around a thing Altium does, and the same tools are in it.
 
 ## Waiting
 

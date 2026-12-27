@@ -1,6 +1,6 @@
 """Unit tests for get_schematic_data's answer, the bridge faked: the message
-when the script found no component (A67 (g)) and the project named at the
-result's top (A142). No Altium.
+when the script found no component (A67 (g)), the project named at the
+result's top (A142) and every placed part of a designator (A186). No Altium.
 
 Run from server/:  python -m unittest tests.test_schematic_data_message -v
 
@@ -75,6 +75,27 @@ class NoSchematicDataTest(unittest.TestCase):
     def test_no_designator_found_still_names_the_project(self):
         out = get({"project_path": "P.PrjPcb", "components": [{"designator": "R1"}]}, ("X9",))
         self.assertEqual(out, {"project_path": "P.PrjPcb", "components": [], "missing_designators": ["X9"]})
+
+
+class PlacedPartsTest(unittest.TestCase):
+    """Every placed part of a designator, not the first alone (A186)."""
+    SHEET = [{"designator": "U1", "part": 1, "schematic_x": 100}, {"designator": "R?", "schematic_x": 1},
+             {"designator": "U1", "part": 3, "schematic_x": 300}, {"designator": "R1", "schematic_x": 7},
+             {"designator": "R?", "schematic_x": 2}, {"designator": "U1", "part": 2, "schematic_x": 200}]
+
+    def places(self, *designators):
+        out = get({"project_path": "P.PrjPcb", "components": self.SHEET}, designators)
+        return [(c["designator"], c["schematic_x"]) for c in out["components"]], out.get("missing_designators")
+
+    def test_every_part_in_the_order_asked(self):
+        self.assertEqual(self.places("R1", "U1"), ([("R1", 7), ("U1", 100), ("U1", 300), ("U1", 200)], None))
+
+    def test_parts_not_yet_numbered(self):
+        self.assertEqual(self.places("R?"), ([("R?", 1), ("R?", 2)], None))
+
+    def test_a_designator_asked_twice_gives_its_parts_once(self):
+        self.assertEqual(self.places("R?", "X9", "R1", "R?", "X9"),
+                         ([("R?", 1), ("R?", 2), ("R1", 7)], ["X9"]))
 
 
 if __name__ == "__main__":

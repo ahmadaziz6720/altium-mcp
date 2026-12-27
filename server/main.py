@@ -1930,19 +1930,15 @@ async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
             logger.info(message)
             return json.dumps({**project, "error": message})
 
-        # Filter components by designator
+        # Every placed part of each designator, in the order asked: the parts of
+        # one symbol, and parts not numbered yet (R?), share one (A186)
         components = []
         missing_designators = []
-        
-        for designator in cmp_designators:
-            found = False
-            for component in schematic_list:
-                if component.get("designator") == designator:
-                    components.append(component)
-                    found = True
-                    break
-            
-            if not found:
+
+        for designator in dict.fromkeys(cmp_designators):
+            placed = [c for c in schematic_list if c.get("designator") == designator]
+            components += placed
+            if not placed:
                 missing_designators.append(designator)
         
         result = {
@@ -1954,7 +1950,7 @@ async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
             result["missing_designators"] = missing_designators
             logger.info(f"Some designators not found in schematic data: {missing_designators}")
         
-        logger.info(f"Found schematic data for {len(components)} components")
+        logger.info(f"Found schematic data for {len(components)} placed parts")
         return json.dumps(result, indent=2)
     except Exception as e:
         logger.error(f"Error processing schematic data: {e}")

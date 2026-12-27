@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185, A186.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185.**
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
 A85, A107, A83 and A72 held and closed; A67 (a), (b) and (d) held, open for its other parts; A186, new
 (`get_schematic_data` gives only the first placed part of a designator), and A187, new
@@ -531,8 +531,8 @@ own words:
   - Stopped after 9 s by the usage limit (`EXIT 1`, 17:20), nothing tested; resumed once, 19:46, pid 1688,
     1.3 GB free; ended 19:57, 12 min, 112 turns, EXIT 0: A85, A107, A83, A72, A67 (a), (b), (d) held;
     A186 and A187 new, taken; its entry 135a1e5, sorted by a subagent, 112k tokens, 2 min, 15 calls
-- [ ] A186 (started 2026-12-27 20:09, with A187 in one subagent; its first live leg refused at 418 MB
-  free, Altium restarted, 672 MB, the same subagent going on)
+- [x] A186: committed (started 2026-12-27 20:09, with A187 in one subagent; its first live leg refused at
+  418 MB free, Altium restarted, 672 MB, the same subagent going on: 172k tokens, 9 min, 14 calls)
 - [x] A187: committed (started 2026-12-27 20:09; 145k tokens, 3 min, 16 calls, with A186's tests)
 - [ ] Group 1 again (2): tests and release
 - [ ] The report
@@ -2041,24 +2041,6 @@ folders in place of 20, 27 read-only files in them, 8.7 MB in all.
 Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
 does since A87, and a folder still there named in the log. Not decided.
 
-### A186 - `get_schematic_data` gives only the first placed part of a designator, and does not say so - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), points 3
-and 4. A symbol of three parts, all placed on one sheet, came back as one entry with the place and size
-of part A; a two-part one the same; two parts both named `R?` as one. Reported as success, and the entry
-has no `part` field, so a caller cannot tell. `get_schematic_pins` does list the parts.
-
-Beside it, in the same reply: `schematic_height` is negative for every part, and a mirrored part is
-given its rotation with nothing to say that it is mirrored.
-
-Cause, read in the code: the script returns every placed part; `get_schematic_data` (`server/main.py`)
-stops at the first match for each designator asked for. The height is computed bottom minus top in
-`GetSchematicData` (`schematic_utils.pas`).
-
-Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, its own test its proof, because the reply leaves out parts that are placed and
-reads as whole.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2392,3 +2374,49 @@ because the names were then looked for in no part, and `matched` 0 already says 
 the README stay as they are, because nothing in them is untrue; the listing does not grow.
 
 Test before (`test_project_components`, offline): "KeyError: 'missing_parameters'". After: 15 of 15.
+
+### A186 - `get_schematic_data` gives only the first placed part of a designator, and does not say so - BUILT 2026-12-27, proof: its own live test, run whole at the group's tests
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), points 3
+and 4. A symbol of three parts, all placed on one sheet, came back as one entry with the place and size
+of part A; a two-part one the same; two parts both named `R?` as one. Reported as success, and the entry
+has no `part` field, so a caller cannot tell. `get_schematic_pins` does list the parts.
+
+Beside it, in the same reply: `schematic_height` is negative for every part, and a mirrored part is
+given its rotation with nothing to say that it is mirrored.
+
+Cause, read in the code: the script returns every placed part; `get_schematic_data` (`server/main.py`)
+stops at the first match for each designator asked for. The height is computed bottom minus top in
+`GetSchematicData` (`schematic_utils.pas`).
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because the reply leaves out parts that are placed and
+reads as whole.
+
+Read again 2026-12-27: that is the cause. Nor did the script say which part an entry is, or read
+whether it is mirrored.
+
+Probed by script on ten placed parts whose pins show a mirror, nine from `build_schematic` and one from
+`place_component`, three of them then turned, mirrored or unmirrored by `move_component`, not saved:
+`IsMirrored`, when read, agrees with where the pins are, mirrored at each of the four rotations; it is
+setting it that leaves the pins. The rotation read is the one before the mirror, so rotation and mirror
+as read are the ones to give to `place_component`.
+
+Fix: every placed part of each designator, in the order asked, a designator asked for twice taken
+once; `part` (1, 2, ...), as `get_schematic_pins` gives it, only for a symbol of several parts;
+`schematic_mirrored`, true, only on a mirrored part; `schematic_height` is top minus bottom.
+
+Decided 2026-12-27 by the run, not the owner: the field is `schematic_mirrored`, beside
+`schematic_rotation`, because the reply's other fields of the placement are named so. The parts of one
+designator come in the project's order, not sorted by part, because parts that share `R?` have no other
+order. The description and the README stay as they are, because nothing in them is untrue; the listing
+does not grow (100 tools, 232,270 characters).
+
+Test before: live, `LiveSchematicDataPartsTest` (`test_live_schematic_data_fields`), 4 of 5 failed:
+"{('U1', 2000, 2000): {'schematic_rotation': 0}} != {('U1', 2000.0, 2000.0): {'part': 1, ..." (one part
+of three), "['U4', 'R?', 'U1', 'R?'] != ['U4', 'R?', 'R?', 'U1']", no `schematic_mirrored`, and a
+height of -440 where the box is 440; offline, `PlacedPartsTest` (`test_schematic_data_message`), 3 of 3
+failed. The live test takes the parts, rotation and mirror from the saved sheet's pins, the box by
+script. After: live 17 of 17 (the new class 5, the fields 4, `test_live_schematic_data_message` 4,
+`LiveReadFrontTest` 4); offline 1262 of 1262 in 64 modules.
+Fixed in the commit that moves it here.

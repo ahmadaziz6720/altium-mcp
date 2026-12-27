@@ -1712,7 +1712,7 @@ begin
                             bottom := FloatToStr(CoordToMils(Rect.Bottom));
 
                             width := FloatToStr(CoordToMils(Rect.Right - Rect.Left));
-                            height := FloatToStr(CoordToMils(Rect.Bottom - Rect.Top));
+                            height := FloatToStr(CoordToMils(Rect.Top - Rect.Bottom));
 
                             If Component.Orientation = eRotate0 Then
                                 rotation := '0'
@@ -1727,12 +1727,21 @@ begin
 
                             // Add component properties
                             AddJSONProperty(CompProps, 'designator', Designator);
+                            // Each placed part of a symbol is an entry of its
+                            // own (A186): which one, as GetSchematicPins says it
+                            If Component.PartCount > 1 Then
+                                AddJSONInteger(CompProps, 'part', Component.CurrentPartID);
                             AddJSONProperty(CompProps, 'sheet', Sheet);
                             AddJSONNumber(CompProps, 'schematic_x', StrToFloat(x));
                             AddJSONNumber(CompProps, 'schematic_y', StrToFloat(y));
                             AddJSONNumber(CompProps, 'schematic_width', StrToFloat(width));
                             AddJSONNumber(CompProps, 'schematic_height', StrToFloat(height));
                             AddJSONNumber(CompProps, 'schematic_rotation', StrToFloat(rotation));
+                            // Read, IsMirrored agrees with where the pins are;
+                            // only setting it leaves them. The rotation is the
+                            // one before the mirror
+                            If Component.IsMirrored Then
+                                AddJSONBoolean(CompProps, 'schematic_mirrored', True);
                             AddPartIdentity(CompProps, Component);
 
                             // Get parameters

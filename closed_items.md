@@ -8938,6 +8938,85 @@ side: all reported and seen in Altium's own capture; the roomy cases not reporte
 84 example sheets: none of either kind. 29 sheets of other real designs: 8 reports, 3 of ports and 5
 of three symbols' pin names, every one a real overlap.
 
+### A186 - `get_schematic_data` gives only the first placed part of a designator, and does not say so - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), points 3
+and 4. A symbol of three parts, all placed on one sheet, came back as one entry with the place and size
+of part A; a two-part one the same; two parts both named `R?` as one. Reported as success, and the entry
+has no `part` field, so a caller cannot tell. `get_schematic_pins` does list the parts.
+
+Beside it, in the same reply: `schematic_height` is negative for every part, and a mirrored part is
+given its rotation with nothing to say that it is mirrored.
+
+Cause, read in the code: the script returns every placed part; `get_schematic_data` (`server/main.py`)
+stops at the first match for each designator asked for. The height is computed bottom minus top in
+`GetSchematicData` (`schematic_utils.pas`).
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because the reply leaves out parts that are placed and
+reads as whole.
+
+Read again 2026-12-27: that is the cause. Nor did the script say which part an entry is, or read
+whether it is mirrored.
+
+Probed by script on ten placed parts whose pins show a mirror, nine from `build_schematic` and one from
+`place_component`, three of them then turned, mirrored or unmirrored by `move_component`, not saved:
+`IsMirrored`, when read, agrees with where the pins are, mirrored at each of the four rotations; it is
+setting it that leaves the pins. The rotation read is the one before the mirror, so rotation and mirror
+as read are the ones to give to `place_component`.
+
+Fix: every placed part of each designator, in the order asked, a designator asked for twice taken
+once; `part` (1, 2, ...), as `get_schematic_pins` gives it, only for a symbol of several parts;
+`schematic_mirrored`, true, only on a mirrored part; `schematic_height` is top minus bottom.
+
+Decided 2026-12-27 by the run, not the owner: the field is `schematic_mirrored`, beside
+`schematic_rotation`, because the reply's other fields of the placement are named so. The parts of one
+designator come in the project's order, not sorted by part, because parts that share `R?` have no other
+order. The description and the README stay as they are, because nothing in them is untrue; the listing
+does not grow (100 tools, 232,270 characters).
+
+Test before: live, `LiveSchematicDataPartsTest` (`test_live_schematic_data_fields`), 4 of 5 failed:
+"{('U1', 2000, 2000): {'schematic_rotation': 0}} != {('U1', 2000.0, 2000.0): {'part': 1, ..." (one part
+of three), "['U4', 'R?', 'U1', 'R?'] != ['U4', 'R?', 'R?', 'U1']", no `schematic_mirrored`, and a
+height of -440 where the box is 440; offline, `PlacedPartsTest` (`test_schematic_data_message`), 3 of 3
+failed. The live test takes the parts, rotation and mirror from the saved sheet's pins, the box by
+script. After: live 17 of 17 (the new class 5, the fields 4, `test_live_schematic_data_message` 4,
+`LiveReadFrontTest` 4); offline 1262 of 1262 in 64 modules.
+
+Fixed in `f745c4e`, released in `build-20261227-204323`.
+
+Held 2026-12-27: its own live test with the code of `build-20261227-204323`, `test_live_schematic_data_fields` 9 of
+9, both classes run whole: each part of a symbol and each `R?` an entry, against the saved sheet's pins.
+
+### A187 - `get_project_components` does not say that a name in `parameter_names` is on no part - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), point 6.
+With a name in `parameter_names` that no matched part has, every entry comes back with
+`"parameters": []` and nothing says that the name is not there, so a wrong name reads as parts without
+a value, reported as success.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because a misspelt name reads as an answer about the
+parts.
+
+Cause: `select` (`project_components.py`) keeps the parameters whose name was asked for, and a name
+that matches none left `"parameters": []` with nothing said.
+
+Fix: a field `missing_parameters`, the asked names that no matched part has, over the matched parts of
+all pages, in any case, each once in the spelling first asked; it is there only when there is one. A
+parameter a part has with an empty value is not named.
+
+Decided 2026-12-27 by the run, not the owner: no name is listed when no part matched the filters,
+because the names were then looked for in no part, and `matched` 0 already says so. The description and
+the README stay as they are, because nothing in them is untrue; the listing does not grow.
+
+Test before (`test_project_components`, offline): "KeyError: 'missing_parameters'". After: 15 of 15.
+
+Fixed in `7afaae1`, released in `build-20261227-204323`.
+
+Held 2026-12-27: its own offline test with the code of `build-20261227-204323`, `test_project_components` 15 of 15:
+a wrong name is under `missing_parameters`, on every page, and one that only some parts have is not.
+
 ## Not items
 
 ## Run 2026-11-14

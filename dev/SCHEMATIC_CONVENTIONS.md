@@ -105,10 +105,9 @@ easy to confuse, and the wrong one looks plausible):
 | GND | **5** `ePowerGndSignal` — digital ground | 3 (down) | False |
 | supply rails | **2** `ePowerBar` | 1 (up) | True |
 
-**`ShowNetName := False` does not hide the label.** It reads back as False and
-Altium still draws "GND" below the symbol. So a ground port always occupies
-roughly 300 mil below itself, and **no wire may be routed through that band** —
-the label crowds it and looks like a connection. Either move the part clear of
+**`ShowNetName := False` hides the label**, "GND" too. A ground port reaches
+200 mil below its point, 300 with its name shown, and **no wire may be routed
+through that band** — it looks like a connection. Either move the part clear of
 the run, or drop the crossing wire further away.
 
 ## 8. Net labels must touch the wire

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A184.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -503,8 +503,8 @@ own words:
 - [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls; 9162639)
 - [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls; 130e335)
 - [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls; c6a13c8)
-- [x] A67 (a), (b), (d): committed (started 2026-12-27 16:24; Sonnet, 114k tokens, 6 min, 16 calls; A184 filed)
-- [ ] A184: committed
+- [x] A67 (a), (b), (d): committed (started 2026-12-27 16:24; Sonnet, 114k tokens, 6 min, 16 calls; A184 filed; 7d276e3)
+- [x] A184: committed (started 2026-12-27 16:31; Sonnet, resumed, 152k tokens, 5 min, 16 calls)
 - [ ] A87: committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -2005,18 +2005,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A184 - `build_schematic` says a ground port's "GND" label cannot be hidden - OPEN 2026-12-27
-
-Found in the run of 2026-12-27 on schematic reads and builds, in A67's step, live: the description of
-`build_schematic`, and a comment in `schematic_utils.pas`, say that a ground port's "GND" label is
-always drawn and that `ShowNetName` cannot hide it. A `power_ground` port added by `edit_schematic`
-with `show_net_name` false drew no name. Not tried on a port `build_schematic` places.
-
-Proposed: local; tried there, each ground style, and the line made true.
-
-Decided 2026-12-27 by the run, not the owner: taken into the run, its own live reading its proof,
-because the line sends a session to work around a thing Altium does, and the same tools are in it.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2654,3 +2642,32 @@ cases, drawn on a small sheet, are reported, and `get_screenshot` of it shows th
 500 mil apart and a symbol with room are clear in both.
 
 Fixed in the commit that moves it here.
+
+### A184 - `build_schematic` says a ground port's "GND" label cannot be hidden - BUILT 2026-12-27, proof: its own live reading, in the item
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A67's step, live: the description of
+`build_schematic`, and a comment in `schematic_utils.pas`, say that a ground port's "GND" label is
+always drawn and that `ShowNetName` cannot hide it. A `power_ground` port added by `edit_schematic`
+with `show_net_name` false drew no name. Not tried on a port `build_schematic` places.
+
+Proposed: local; tried there, each ground style, and the line made true.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, its own live reading its proof,
+because the line sends a session to work around a thing Altium does, and the same tools are in it.
+
+Read 2026-12-27 (AD25): `build_schematic` placed, on a project-less sheet, one port of each ground
+style (`power_ground` 4, `signal_ground` 5, `earth` 6) with `show_net_name` false and one with true,
+once named apart and once all named "GND". `ShowNetName` read back by script False and True, and the
+capture of the sheet showed the name only under the ports with true. No style always draws its
+label: the claim was wrong. Cause: the claim stood in the text unread against Altium.
+Fix: the line in `build_schematic`'s description, the comment in `schematic_utils.pas` and the same
+claim in `dev/SCHEMATIC_CONVENTIONS.md` (which the description tells a caller to read) say that
+false hides the name; no code changed, so no failing test. Listing 232,292 to 232,270. Offline 1,256
+tests in 64 modules, 0 failed. Fixed in the commit that moves it here.
+`port_overlap` and `render_sheet` against the same capture: right. Hidden, neither has a name box or
+draws a name. The symbols agree within the line's width (6 mil). Shown, the name of `signal_ground`
+and `earth` is within 4 mil; `power_ground`'s is drawn 14 mil further from the point than the
+server's (224 to 282 against 210 to 270), within the 15 mil A72 held its print to; not changed.
+Decided 2026-12-27 by the run, not the owner: `dev/SCHEMATIC_CONVENTIONS.md` is corrected too and the
+14 mil left, because a caller reads that file before building, and a screen capture (2.5 mil a
+pixel) is coarser than the print A72 measured.

@@ -3584,8 +3584,8 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
       * A net label that does not TOUCH its wire names nothing.
       * A shunt part occupies the band below its rail. Do not route another net
         through that band - the wire will pass through the symbol body.
-      * A ground port's "GND" label is always drawn (ShowNetName cannot hide it)
-        and occupies ~300 mil below the port. Keep wires out of that band.
+      * A ground port reaches 200 mil below its point, 300 with its net name
+        (show_net_name true). Keep wires out of that band.
 
     Once the sheet is saved, run check_schematic on it and fix what it finds.
 

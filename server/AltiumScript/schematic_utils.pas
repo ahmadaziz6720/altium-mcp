@@ -2564,8 +2564,8 @@ begin
                                   StrToInt(GetFieldFromPipeString(Rec, 2)));
             Obj.Orientation := StrToInt(GetFieldFromPipeString(Rec, 3));
             Obj.Style := StrToInt(GetFieldFromPipeString(Rec, 4));
-            // NOTE: ShowNetName := False does NOT hide the label - Altium draws
-            // it regardless. Keep wires out of the ~300 mil band below a port.
+            // ShowNetName False hides the name, a ground port's "GND" too
+            // (AD25): only the symbol is drawn.
             Obj.ShowNetName := (GetFieldFromPipeString(Rec, 6) = '1');
             Obj.Text := GetFieldFromPipeString(Rec, 5);
             TargetDoc.RegisterSchObjectInContainer(Obj);

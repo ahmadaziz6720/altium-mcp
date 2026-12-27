@@ -12221,3 +12221,275 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
     tiga kali, tidak ada file project yang berubah.
   - Tidak dijalankan: uji skenario dan cek singkat di sesi baru untuk build terakhir.
   - Pertanyaan hook yang tidak ditanyakan: tidak ada.
+
+## Run 2026-12-27, schematic reads and builds
+
+Seven items in one group: a build or an edit that can take another session's spec (A85), reads that
+return too much or too little (A83, A107), a check that calls a sheet clean when it is not (A72),
+three description lines (A67 (a), (b), (d)), and two of the tests' own faults (A182, A87). Phase 2
+unattended after the opening answer, across as many sessions as it needs, from the first step not
+ticked below. `upstream/main` has no commit `ad25` lacks (fetched 2026-12-27); the four pull requests
+(#133 to #136) are open, with no comment.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the run's: the
+  option that keeps the server's checks honest and its results true, the smaller change when two are
+  equal, written into its item as "Decided <date> by the run, not the owner: ..., because ..." and
+  listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The listing is
+  measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the
+  venv): 100 tools, 231,537 characters on 2026-12-27.
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that finds no
+  way, stays Open with what was tried written into it, its partial code in a stash named for it
+  (`git stash push -m "run 2026-12-27-3 <code>" -- <files>`), and the run goes on. A permission
+  prompt or a dialog nobody answers is the one thing it cannot pass: it writes where it stood below
+  and stops, the steps that need no Altium going on first.
+- **One subagent per item's line**, the main session thin; serial, one at a time in the main tree on
+  `ad25`, never beside a live test or a scenario test. Models: the default model for A107, A72 and
+  the check's sort, Sonnet for the rest. The library taken out, the tests and the release are the
+  main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-27-2.md`, read with this run's section, the
+  new session's scratchpad and Altium's state at the start in place of the old ones it names. A
+  figure here that disagrees with the code or Altium: the code and Altium win, and it says so.
+- **Altium** was running at the plan (started 11:33, 409 MB; 1.5 GB of the host free). The main
+  session alone starts and restarts it, as in the first run of 2026-12-27 (`closed_items.md`, *How it
+  runs*): `restart_altium.ps1`, when it hangs, when X2 is over 2.5 GB or when the host is under about
+  450 MB free, `modflag.py` read before; no restart over a modified document that no test made.
+- **The group**: the offline tests in full, split over three processes (`offline.py 3` in the same
+  folder); then the live modules by `live_leg.ps1`, one class per call, one call per message:
+  `test_live_libraries`, `test_live_symbol_footprint`, `test_live_multipart`, `test_live_pin_map`,
+  `test_live_spec_file`, `test_live_project_setup`, `test_live_schematic_data_message`,
+  `test_live_build_focus`, `test_live_open_schlib`, `test_live_place_library_state`,
+  `test_live_edit_nothing_applied`, `test_live_delete_at_one`, `test_live_set_footprint`,
+  `test_live_replace_component`, `test_live_replace_wires`, and the new ones; the release by
+  `CLAUDE.md`, *Release and run*, steps 1 to 5, registered in every project that registers it; then
+  the check. At most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at the
+  release. No pull request in this run, and no timer.
+
+### The check
+
+As in the second run of 2026-12-27 (`closed_items.md`, *The check*): a headless session in the test
+project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free, Altium is restarted first;
+still under it, the check starts anyway, written on its line. The launcher is
+`%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after `check_20261227-101910.ps1` there
+(its flags, its `-Resume`, its `EXIT <code>` line) with a new session id, started detached by
+`Start-Process`, for which a permission rule stands, the script's path quoted inside one argument
+string (its folder has a space). The last check took 9 minutes.
+
+**The sentence**: `Uji skenario release <v>-<stamp> (A85, A107, A83, A72, A67), menurut
+reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status, get_project_info,
+get_board_summary). A85: build_schematic dengan satu part yang tidak ada di library (apakah sheet,
+missing_parts dan warnings jadi field sendiri), dengan designator yang sama dua kali (harus ditolak,
+tidak ada sheet baru), dengan dua R? (harus jadi), dan simbol multi-part dengan bagian A dan B; lalu
+build_schematic dan edit_schematic biasa, dibaca balik lewat get_schematic_pins. A107:
+get_schematic_data untuk part yang parameternya baru diisi lewat edit_schematic dan part dari contoh
+Altium: parameter, deskripsi, simbol, library dan footprint dibandingkan dengan yang dibaca lewat
+skrip. A83: get_project_components di salinan contoh yang part-nya banyak: jumlah designator sama
+dengan component_count, tidak ada yang hilang atau dobel, juga dengan offset, limit, designators dan
+parameter_names; catat ukurannya. A72: check_schematic di sheet uji dengan simbol yang nama pin-nya
+bertabrakan dan dengan dua power port yang bertumpuk, lalu di beberapa sheet contoh Altium; tiap
+pin_name_overlap dan tumpukan port dicocokkan dengan gambar, yang di gambar bersih dicatat sebagai
+salah lapor. A67: place_component dengan rotation 90 dan mirror, apakah hasilnya sesuai kalimat
+deskripsinya.` followed by the closing part of `check_20261227-101910.ps1`'s sentence, from `Mesin ini
+dua monitor` to its end. An item that stays Open is left out. A182 and A87 are tests: their own run is
+their proof.
+
+What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line; **a
+fix not holding**, back under `## Open`, fixed and checked again while a round is left; **a new point,
+small and in these files**, a new item, its own test its proof; **a new point needing the owner**, a
+new Open item for the owner.
+
+### Items
+
+**Group 1**, in this order:
+
+- **A182, the library** (the main session, no subagent). The libraries Altium has installed are read
+  (`installed()` of `test_live_libraries`); the one under `%TEMP%\intlib_live_89jw36kt` alone is
+  uninstalled, by the path as Altium lists it; the list is read again, the others still there. Then
+  the folder is removed: it holds one file, `Project Outputs for Parts\Parts.IntLib` (122,880 bytes,
+  2026-12-06), read at the plan. Anything else in it by then: it is left, and the report says so.
+- **A182, the test** (Sonnet). `compile_intlib` (`test_live_libraries.py`, the one test module that
+  compiles a library) registers its uninstall only after the compile returned, and `uninstall` does
+  not read back what it did: a compile that raises, or a library Altium lists after the uninstall
+  ran, stays installed. The cleanup is registered before the compile, takes out every installed
+  library under the test's folder, reads the list back and fails by name on one still there; the same
+  helper serves `test_live_symbol_footprint`. Test to start from: a compile made to raise after
+  Altium installed the library, the list read after the class. Files: `tests/` only.
+- **A85** (Sonnet), points (b) with (e), (a) and (c); (d) is not taken.
+  - (b), (e): `circuit_spec.txt` and `sch_edit_spec.txt` are written under one fixed name before the
+    exchange lock is held, and `pin_map.txt` is read after it is released. Each call writes its spec
+    under a name of its own, passed to the script, as `place_copper` does its `copper_spec_`, and
+    removed after; the script writes the pin map to a name the call gives. Test to start from,
+    offline: two `build_schematic` calls at once, and two `edit_schematic`, over a faked bridge that
+    waits and then reads the spec it was sent: today both read the second call's.
+  - (a): a build with parts missing answers as fields: `success` false, `error`, `sheet`,
+    `missing_parts`, `warnings`, the counts; no pin map. `_lift_failed_result` keeps `result` in the
+    response, so `build_schematic` can take it from there; that function is not changed. The tests
+    that read the error text (`test_live_libraries`, others by grep) follow.
+  - (c): a designator given twice with the same part (letter or number, A when none is given) is
+    refused before Altium is called, every such designator named; one that ends in `?` may repeat.
+  - Files: `main.py`, `Altium_API.pas`, `schematic_utils.pas`, `tests/`.
+- **A107** (default model), a probe first. The code already lists every parameter the component's
+  iterator gives (`GetSchematicData`), and did in the build of the entry that found two only. On
+  copies of the SpiritLevel-SL1 example: the parameters `get_schematic_data` gives against the saved
+  sheet's records and a script, for parts as they come, for one whose parameter `edit_schematic` just
+  added unsaved, and for one `build_schematic` placed. All there: that point is closed with the
+  evidence, nothing changed. Some missing: found and fixed. Then, for each part asked for,
+  `description`, `symbol`, `library` and `footprints` (`[{name, current, library}]`, by the script's
+  own `FootprintLibrary`), an empty value left out; the description gains a few words. Test to start
+  from: live, those fields against the saved sheet's records. Files: `schematic_utils.pas`,
+  `main.py`, `tests/`.
+- **A183** (Sonnet), found in A107's step and taken by the run, not the owner: `set_parameter` in
+  `edit_schematic` takes a part's own parameter only, as `GetSchematicData` now lists them
+  (`IsOwnParameter`); a part without one of that name gets it, as before. The other actions of
+  `edit_schematic` and `build_schematic` that find a parameter by its name are read for the same.
+  Test to start from: live, "Value" set on a part whose simulation model alone has a `VALUE`, the
+  saved sheet's records read. Its own test is its proof. Files: `schematic_utils.pas`, `tests/`.
+- **A83** (Sonnet). Parts alike in every field returned are one entry, `designators` a list in the
+  project's order, the fields as now; with parameters, alike in those returned too. `offset`,
+  `limit`, `returned` and `next_offset` count entries; `component_count` and `matched` count parts.
+  The filters go before the grouping. An entry too long for a reply by its designators alone still
+  comes whole. The description says it in the words it has, no longer than now. Computed at the plan
+  from Altium's examples' sheets, a placeholder for the footprint: 1,319 parts 178,907 to 61,991
+  characters, 119 parts 14,927 to 7,707, 61 parts 9,082 to 4,931. Test to start from: offline,
+  `test_project_components`, equal parts in one entry and each part once over all the pages. Files:
+  `project_components.py`, `main.py`, `README.md` where it says the form, `tests/`.
+- **A72** (default model), the two parts in one step.
+  - `pin_name_overlap`: each shown pin's name, placed as `render.py` places it (it already reads
+    which are shown), against the other pins' names of the same part; one issue per library symbol,
+    not per placed part, with its designators, the first pairs and their count, and the symbol named
+    as the place to fix. A name with a place of its own (a custom position) is compared only if its
+    place can be read, else left out and said so in the item.
+  - Power ports: a port's symbol against the other ports' symbols and shown names and the parts'
+    bodies. Now `check_text` drops every hit named `port ...` for a port's text, its own and all the
+    others'; its own is known by its index, not its name.
+  - Test to start from: offline, a synthetic sheet of each case, clean today. Then the 84 example
+    sheets, which today give 678 `text_overlap` and 1,152 other issues: the new ones counted, and at
+    least 15 of each kind read against a picture (`render_sheet`, or `get_screenshot`). One the
+    picture shows clear is a wrong report: the box is corrected and the count run again. A kind that
+    cannot be made right is left out, and its part stays Open.
+  - Files: `schematic_check.py`, `render.py` where the geometry is shared, `main.py` (the
+    description's list of kinds), `tests/`.
+- **A67 (a), (b), (d)** (Sonnet). `get_component_data` says it reads the board; `add_power_port` in
+  `edit_schematic` says the net name shows unless `show_net_name` is false; `place_component` and
+  `move_component`, and `build_schematic`'s `orientation` and `mirror`, say the part is rotated first,
+  then mirrored in x. About 250 characters in all, a sentence written shorter where the text around it
+  allows. Each is checked against Altium before it is written, the last by a three-pin part's pins
+  read back. A67 stays Open for (e), (f) and (h). Files: `main.py`, `tests/` where a test reads
+  the descriptions.
+- **A184** (Sonnet, A67's subagent), found in A67's step and taken by the run, not the owner: a ground
+  port placed by `build_schematic` with `show_net_name` false and with true, each ground style, read
+  back and captured; then the description's line and the script's comment say what Altium does. The
+  geometry `port_overlap` and `render_sheet` give such a port (A72) is held against the same capture.
+  Files: `main.py`, `schematic_utils.pas` (a comment), `schematic_check.py` or `render.py` only if
+  wrong, `tests/`.
+- **A186** and **A187** (default model, one subagent), found by the check and taken by the run's rule
+  for a new point, small and in these files; each one's own test is its proof, the check not run again.
+  - A186: `get_schematic_data` gives every placed part of a designator asked for, not the first match
+    alone: each part of a multi-part symbol, saying which part it is, and each part that shares a
+    designator (`R?`). `schematic_height` is not negative, and a mirrored part says so. Test to start
+    from: live, a symbol of several parts placed on one sheet, asked for by its designator. Files:
+    `main.py`, `schematic_utils.pas`, `tests/`.
+  - A187: `get_project_components` names each of `parameter_names` that no matched part has. Test to
+    start from: offline, `test_project_components`. Files: `project_components.py`, `main.py` only if
+    its description needs it, `tests/`.
+- **A87** (Sonnet). The offline tests get a scratch exchange folder and data folder by default, from
+  the tests' side; `ServerStatusTest` fakes the process and window lookups. The live tests
+  (`ALTIUM_LIVE=1`) keep the real folders. The server's files are not changed; if it cannot be done
+  without them, the smallest change there, one that nothing but a test can switch on. The tests that
+  start and stop processes of their own stay as they are, a line in each saying so. Test to start
+  from: the real exchange and data folders listed (name, size, time) before and after the offline
+  list, today changed. The command in `tests.yml` stays as it is. Files: `tests/`.
+
+**Out of this run**: every other open item, A11 parked among them; A67 (e), (f) and (h); the pull
+requests open upstream; A139, which waits for a session that meets another box during `run_drc`.
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01, 2026-12-25, 2026-12-26 and the first two of 2026-12-27
+  (`closed_items.md`) hold.
+- A proof asked on example files is counted on them at the plan: the example sheets held none of A72's
+  two overlaps, so the step made its own sheets, printed them from Altium and measured the ink, three
+  times the time of the run's other steps.
+- What the server draws by itself is held against Altium's own print before a check is built on it:
+  `render.py` had pin names 50 mil off and the power ports' symbols wrong (A72).
+
+### Opening answer
+
+The owner, 2026-12-27. Before the question, on the plan's proposal: "gas, bikin rencananya, library
+sisa tes boleh dihapus" (the proposal named it: `Parts.IntLib` uninstalled from Altium and the folder
+`intlib_live_89jw36kt` in `%TEMP%` removed). Then in one question of four, each choice in the option's
+own words:
+
+- Grants: "Semua, fase 2 di sesi baru", for one group, one release, one scenario test, at most two
+  rounds: "Commit per langkah, push ad25, folder release + venv, daftar ulang di semua project yang
+  memakai altium-mcp" (two at the plan, named to the owner), "tag build-*, halaman release di fork,
+  uji headless (boleh di-stop dan di-resume), commit entry ujinya, start/restart Altium kecuali ada
+  dokumen lo yang belum disimpan. Tidak ada PR, tidak ada timer. Jalan tanpa nanya sampai laporan."
+- A83: "Part kembar digabung". Not taken: columns and rows; no change.
+- A85 (c): "Ditolak sebelum menggambar", "Designator yang belum dinomori (R?, C?) tetap boleh
+  berulang". Not taken: placed with a warning.
+- Extras, all three taken: "A87: tes offline pakai folder sendiri"; "A85 (d) ditutup tanpa fix";
+  "A67 (a), (b), (d): kalimat deskripsi".
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [x] A182: the library uninstalled, the folder removed (started 2026-12-27 14:38; the list read back:
+  the other two libraries still installed; Altium let the file go some seconds after)
+- [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls; 97bb334)
+- [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls; 6afd76a)
+- [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed; 39728de)
+- [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls; 9162639)
+- [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls; 130e335)
+- [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls; c6a13c8)
+- [x] A67 (a), (b), (d): committed (started 2026-12-27 16:24; Sonnet, 114k tokens, 6 min, 16 calls; A184 filed; 7d276e3)
+- [x] A184: committed (started 2026-12-27 16:31; Sonnet, resumed, 152k tokens, 5 min, 16 calls; bc23007)
+- [x] A87: committed (started 2026-12-27 16:36; Sonnet, 135k tokens, 9 min, 35 calls; A185 filed; af64855)
+- [x] Group 1: tests and release (started 2026-12-27 16:46; build: 20261227-171738; offline 1257 of 1257 in 64
+  modules; live 106 of 106 in 19 modules, 2 of them expected failures, by `live_all.ps1` in the checks
+  folder, one after another, 27 min; the listing 232,270 characters, 100 tools; Altium restarted twice,
+  at 714 and 860 MB free, no file changed)
+- [x] Group 1: check (session id: a27d65d3-7e39-442b-82aa-12809b6adba1; started 2026-12-27 17:20,
+  0.97 GB free after a restart of Altium, pid 4748; launcher, pid 224, and output
+  `check_20261227-171738.ps1` and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  - Stopped after 9 s by the usage limit (`EXIT 1`, 17:20), nothing tested; resumed once, 19:46, pid 1688,
+    1.3 GB free; ended 19:57, 12 min, 112 turns, EXIT 0: A85, A107, A83, A72, A67 (a), (b), (d) held;
+    A186 and A187 new, taken; its entry 135a1e5, sorted by a subagent, 112k tokens, 2 min, 15 calls
+- [x] A186: committed (started 2026-12-27 20:09, with A187 in one subagent; its first live leg refused at
+  418 MB free, Altium restarted, 672 MB, the same subagent going on: 172k tokens, 9 min, 14 calls)
+- [x] A187: committed (started 2026-12-27 20:09; 145k tokens, 3 min, 16 calls, with A186's tests)
+- [x] Group 1 again (2): tests and release (started 2026-12-27 20:14; build: 20261227-204323; offline 1262 of
+  1262 in 64 modules; live 111 of 111 in 19 modules, 2 of them expected failures, by `live_all.ps1`, 26
+  min; the listing 232,270 characters, 100 tools; Altium not restarted)
+- [x] The report
+  - Run ketiga 2026-12-27 selesai hari itu juga, dalam dua sesi fase 2 karena limit pemakaian: tujuh item,
+    dua yang ketemu di tengah jalan dan dua temuan ujinya, dua release, satu uji skenario.
+  - Closed, lolos uji skenario `build-20261227-171738`: A85, A107, A83, A72. Closed dengan tesnya sendiri:
+    A182, A87 (tes saja), A183, A184 di build yang sama, dan A186, A187 di `build-20261227-204323`.
+  - A67 (a), (b), (d) lolos uji skenario; itemnya tetap Open untuk (e), (f) dan (h). A85 (d) tidak
+    diambil, sesuai jawaban pembuka.
+  - Waiting dari run ini: tidak ada.
+  - Baru, untuk owner: A185, folder snapshot yang berisi file read-only tidak pernah terhapus.
+  - Tidak diuji di Altium: dua sesi memanggil `build_schematic` atau `edit_schematic` bersamaan (A85 (b),
+    (e)), hanya tes offline. Kenapa entry 2026-11-25 di A107 cuma menemukan dua parameter tetap tidak diketahui.
+  - Keputusan run (baris "Decided ... by the run" di itemnya): A85 `r1` dan `R1` dianggap satu part; A107
+    parameter milik model simulasi tidak ikut, `library` berupa nama, `current` selalu ada; A83 urutan
+    parameter tidak membedakan part; A72 port punya jenis laporan sendiri, nama pin yang bertumpuk 12 mil
+    atau kurang tidak dilaporkan, `render_sheet` ikut geometri Altium; A184 `dev/SCHEMATIC_CONVENTIONS.md`
+    ikut dibetulkan; A186 field `schematic_mirrored`, urutan bagian ikut project; A187 tidak ada nama yang
+    disebut kalau tidak ada part yang cocok; A183, A184, A186 dan A187 masuk run, putaran kedua tanpa uji
+    skenario.
+  - Model sesuai plan. Langkah tambahan: A183 dan A184 (Sonnet), A186 dan A187 (model default), putaran
+    kedua.
+  - Listing tool 231,537 menjadi 232,270 karakter; tidak ada tool atau argumen baru.
+  - Tes: offline 1257 lalu 1262 lolos di 64 modul; live 106 lalu 111 di 19 modul, dua di antaranya memang
+    diharapkan gagal.
+  - Biaya: subagent item 114k sampai 311k token, 3 sampai 37 menit; sort 112k, 2 menit; uji skenario 12
+    menit, 112 giliran, berhenti sekali karena limit pemakaian. Altium di-restart lima kali, tidak ada
+    file project yang berubah.
+  - Tidak dijalankan: uji skenario dan cek singkat di sesi baru untuk build terakhir.
+  - Pertanyaan hook yang tidak ditanyakan: tidak ada.

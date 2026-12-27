@@ -15,8 +15,13 @@ on one line below it. A third designator is 3 mil inside the board's right
 edge. What the figures should be is read by script from the violations a
 batch DRC leaves on the board, not from a tool; the edge's is known from
 where the designator was put, as that DRC lists none for it.
+
+A179: the copper a solder mask opening bares beside a pad (a track into it, a
+pour over it) counts against the silk to solder mask rule in the DRC, and
+check_silkscreen and a label block's line did not ask about it.
 """
 import asyncio
+import collections
 import json
 import re
 import shutil
@@ -132,6 +137,25 @@ PCBServer.PostProcess;
 Board.ViewManager_FullUpdate;
 end;"""
 
+# A pad of 40 x 120 mil at a point, mils from the board origin
+PAD = """var
+  Board : IPCB_Board;
+  P     : IPCB_Pad;
+begin
+Board := PCBServer.GetPCBBoardByPath('%(board)s');
+PCBServer.PreProcess;
+P := PCBServer.PCBObjectFactory(ePadObject, eNoDimension, eCreate_Default);
+P.Layer := eTopLayer; P.TopShape := eRectangular; P.HoleSize := 0;
+P.TopXSize := MilsToCoord(40); P.TopYSize := MilsToCoord(120);
+P.x := Board.XOrigin + MilsToCoord(%(x)d); P.y := Board.YOrigin + MilsToCoord(%(y)d);
+Board.AddPCBObject(P);
+PCBServer.PostProcess;
+Board.ViewManager_FullUpdate;
+end;"""
+
+# A designator of the example board with a pour over a pad near it
+POURED = "C11"
+
 # A designator's box, mils from the board origin
 BOX = """var
   Board : IPCB_Board;
@@ -198,8 +222,10 @@ class LiveSilkDistanceTest(unittest.TestCase):
 
     @classmethod
     def read_drc(cls):
-        assert tool(main.run_drc(None, cls.board)).get("ran")
+        out = tool(main.run_drc(None, cls.board))
+        assert out.get("ran"), out
         cls.found = {" ".join(v.split()) for v in script(VIOLATIONS % cls.board).split("^") if v.strip()}
+        return out
 
     def drc(self, kind, text):
         """The figures in mils, to 2 decimals, of the DRC's violations of
@@ -282,15 +308,85 @@ class LiveSilkDistanceTest(unittest.TestCase):
         self.assertEqual(len(self.silk(self.stroke, "silk_to_mask")), len(mask), (mask, self.found))
         # A label block's line, 60 mil above the same designator
         x1, _, x2, y2 = self.text_box(self.stroke)
-        out = main.altium_bridge.execute_command("edit_silk_graphics", {
-            "items": [f"+T|T|{x1}|{y2 + 62}|{x2}|{y2 + 62}|4"], "board": self.board.replace("\\", "/")})
-        out = asyncio.run(out)
-        self.assertTrue(out.get("success"), out)
-        result = out["result"]
-        result = json.loads(result) if isinstance(result, str) else result
-        self.assertEqual(result["created_count"], 1, result)
+        result = self.edit_silk(f"+T|T|{x1}|{y2 + 62}|{x2}|{y2 + 62}|4")
         self.assertIn(("silk_to_silk", self.stroke),
                       [(v["rule"], v["detail"]) for v in result["violations"]], result)
+
+    def bared(self, silk):
+        """How many objects of each kind the DRC's silk to solder mask
+        violations name beside this silk object."""
+        kinds = collections.Counter()
+        for v in self.found:
+            if v.startswith("Silk To Solder Mask") and silk in v:
+                one, two = v.split(" Between ")[1].split(" [")[0].split(" And ")
+                kind = (one if "Overlay" in two else two).split()[0]
+                kinds[{"Area": "Fill", "Polygon": "PolyRegion", "Region": "PolyRegion"}.get(kind, kind)] += 1
+        return kinds
+
+    def test_7_copper_in_a_mask_opening(self):
+        # A pad 60 mil left of a text; over it, on the text's side, a track,
+        # an arc, a fill and a region. Beside them copper in no opening and on
+        # the other side. A silk line of a label block left of the pad.
+        for text in (self.stroke, self.truetype):       # out of the DRC's 30
+            self.rule("silk_to_silk", "Live_Silk_" + text, 1, f"InComponent('{text}')")
+        x1, y1, x2, y2 = (round(v) for v in self.text_box(self.truetype))
+        x, y = x1 - 80, (y1 + y2) // 2
+        script(PAD % {"board": self.board, "x": x, "y": y})
+        top, bottom = {"net": "", "layer": "Top Layer"}, {"net": "", "layer": "Bottom Layer"}
+        out = tool(main.place_copper(
+            None, board_path=self.board,
+            tracks=[{**top, "width": 6, "start": [x, y], "end": [x1 - 20, y]},
+                    {**top, "width": 6, "start": [x1, y], "end": [x2, y]},
+                    {**bottom, "width": 6, "start": [x, y], "end": [x1, y]}],
+            arcs=[{**top, "width": 6, "center": [x, y + 40], "radius": 15, "start_angle": 0, "end_angle": 180}],
+            fills=[{**top, "corner1": [x - 5, y - 30], "corner2": [x + 5, y - 20], "rotation": 0}],
+            regions=[{**top, "outline": [[x - 5, y + 10], [x + 5, y + 10], [x + 5, y + 20], [x - 5, y + 20]]}]))
+        self.assertTrue(out.get("success"), out)
+        line = f"T|T|{x - 60}|{y - 50}|{x - 60}|{y + 50}|5"
+        for scope2, expected in (("All", {"Pad": 1, "Track": 1, "Arc": 1, "Fill": 1, "PolyRegion": 1}),
+                                 ("IsPad", {"Pad": 1})):
+            with self.subTest(scope2=scope2):
+                self.mask_rules(scope2)
+                drawn = self.edit_silk(*(["-" + line] if scope2 == "IsPad" else []), "+" + line)
+                self.assertNotIn("complete", self.read_drc(), self.found)
+                self.assertEqual(self.bared(f'Text "{self.truetype}"'), expected, self.found)
+                poured = self.bared(f'Text "{POURED}"')
+                self.assertEqual(poured["PolyRegion"] > 0, scope2 == "All", self.found)
+                missed = {}
+                for text, kinds in ((self.truetype, expected), (POURED, poured)):
+                    lines = tool(main.check_silkscreen(None, designators=[text]))["drc"].get(text, [])
+                    listed = collections.Counter(v.split()[1] for v in lines if v.startswith("silk_to_mask"))
+                    if listed != kinds:
+                        missed[text] = (dict(listed), dict(kinds))
+                # The line, by its x in mm, as this board's DRC writes it
+                kinds = self.bared(f"Track ({round((x - 60) * 0.0254, 3):g}mm,")
+                self.assertEqual(kinds, expected, self.found)
+                listed = collections.Counter(v["object"] for v in drawn["violations"] if v["rule"] == "silk_to_mask")
+                if listed != kinds:
+                    missed["the line"] = (dict(listed), dict(kinds))
+                self.assertEqual(missed, {}, "(listed, the DRC's)")
+
+    def mask_rules(self, scope2):
+        """The two texts and the 5 mil line alone in scope: with more, the
+        DRC stops at this board's limit of 30 violations."""
+        for name, gap, scope1 in (
+                ("Live_Mask", 90, f"IsDesignator And InComponent('{self.truetype}')"),
+                ("Live_Mask_Line", 90, "IsTrack And OnSilkscreen And Not InAnyComponent And "
+                                       "(AsMils(Width) > 4.5) And (AsMils(Width) < 5.5)"),
+                ("Live_Mask_Poured", 30, f"IsDesignator And InComponent('{POURED}')")):
+            out = tool(main.create_pcb_rule(None, "silk_to_solder_mask", name, {"gap_mils": gap}, scope1=scope1,
+                                            scope2=scope2, board_path=self.board, priority=1, replace=True))
+            self.assertTrue(out.get("success"), out)
+
+    def edit_silk(self, *items):
+        """A label block's silk drawn, or removed and drawn again; the
+        script's result."""
+        out = asyncio.run(main.altium_bridge.execute_command("edit_silk_graphics", {
+            "items": list(items), "board": self.board.replace("\\", "/")}))
+        self.assertTrue(out.get("success"), out)
+        result = json.loads(out["result"]) if isinstance(out["result"], str) else out["result"]
+        self.assertEqual((result["created_count"], result["not_found"]), (1, []), result)
+        return result
 
     def text_box(self, text):
         """A designator's box, mils from the board origin."""

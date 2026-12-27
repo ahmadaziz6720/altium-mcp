@@ -6053,7 +6053,7 @@ async def check_silkscreen(ctx: Context, designators: list = None, preview: bool
     - drc: each designator is tested with Altium's own Silk To Silk
       Clearance, Silk To Solder Mask Clearance and Board Outline Clearance
       rules (Rule.ActualCheck, the test a batch DRC runs) against nearby
-      silk, pads, vias, mask objects and the board edge. Ground truth for
+      silk, copper, mask objects and the board edge. Ground truth for
       fabrication.
     - quality: problems DRC does not flag - text far from its part or closer
       to another part of the same type, over another part's body or under its

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A179, A182.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A182.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -475,8 +475,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
   9 min, 117 turns, EXIT 0), its outcome sorted: A177, A172, A111, A98, A101 held; A179, A180, A181
   new, taken; A182 new, for the owner
 - [x] A181: committed (started 2026-12-27 10:33; Sonnet, 100k tokens, 5 min, 15 calls; d029973)
-- [x] A180: committed (started 2026-12-27 10:39; 143k tokens, 19 min, 27 calls, Altium restarted after)
-- [ ] A179: committed
+- [x] A180: committed (started 2026-12-27 10:39; 143k tokens, 19 min, 27 calls, Altium restarted after; 4813ac5)
+- [x] A179: committed (started 2026-12-27 10:59; COST)
 - [ ] Group 1 again (2): tests and release (build: )
 - [ ] The report
 
@@ -2034,27 +2034,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A179 - `check_silkscreen` does not ask silk to solder mask about copper tracks and pours, which the DRC reports - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 2.
-Every designator shown, a 60 mil silk-to-mask rule whose second scope is `All`: `run_drc` gave 71
-silk-to-mask violations, `check_silkscreen` 40. The other 31 were 16 tracks and 15 poured regions on
-the copper layer under the text, 5 of them collisions and 15 within 30 mil, so the reach (A177) is
-not the cause. Nothing in the result says so: `drc_not_checked` names only the board edge, and the
-description calls the check the test a batch DRC runs. A label can read as clean that the DRC
-reports. A board whose mask rule is scoped to pads does not show it.
-
-By the code: `CheckSilkscreen` asks the mask rule about pads, vias and objects on the mask layer
-only, and `SilkGraphicViolations`, for a label block's line, the same (`pcb_utils.pas`). Not looked
-into: why Altium counts copper with no mask opening.
-
-Proposed: local; the same rule asked about the other copper on the text's side, or the result says
-that it was not.
-
-Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
-new point small and in these files, its own test its proof, because the check then
-misses what the DRC reports and does not say so.
-
 ### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - OPEN 2026-12-27
 
 Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
@@ -2464,3 +2443,60 @@ where it is): before, 4 of 4 failed, "tracks, arcs, vias or the tracks' length c
 7824 (`set_component_position`). After: the module 8 of 8 OK, A94's four among them;
 `test_live_layout` 7 of 7; offline 1230 tests in 64 modules, none failed. Fixed in the commit that
 moves it here.
+
+### A179 - `check_silkscreen` does not ask silk to solder mask about copper tracks and pours, which the DRC reports - BUILT 2026-12-27, proof: its own live test
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 2.
+Every designator shown, a 60 mil silk-to-mask rule whose second scope is `All`: `run_drc` gave 71
+silk-to-mask violations, `check_silkscreen` 40. The other 31 were 16 tracks and 15 poured regions on
+the copper layer under the text, 5 of them collisions and 15 within 30 mil, so the reach (A177) is
+not the cause. Nothing in the result says so: `drc_not_checked` names only the board edge, and the
+description calls the check the test a batch DRC runs. A label can read as clean that the DRC
+reports. A board whose mask rule is scoped to pads does not show it.
+
+By the code: `CheckSilkscreen` asks the mask rule about pads, vias and objects on the mask layer
+only, and `SilkGraphicViolations`, for a label block's line, the same (`pcb_utils.pas`). Not looked
+into: why Altium counts copper with no mask opening.
+
+Proposed: local; the same rule asked about the other copper on the text's side, or the result says
+that it was not.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because the check then
+misses what the DRC reports and does not say so.
+
+Cause, probed on copies of three boards: the engine and the DRC agree. `ActualCheck` of the mask rule,
+asked by script about every track, arc, fill, region, pad and via near the texts, gave the DRC's 71
+violations on the finding's kind of board (60 mil, second scope `All`), the same pairs and figures: 16
+tracks, 15 poured regions, 40 pads and vias. What counts is the copper that a solder mask opening
+bares, on the text's side: a track where it enters its pad, a pour over a pad, an arc, a fill or a
+region in the opening, measured to the bared part (a track into a pad read 1.472 mm, the pad itself
+1.574). Not counted by either: a track under the text in no opening, the other side's copper, a pour
+cutout, a copper text in the opening. With the second scope `IsPad` no rule holds for the pair. The check asked about pads, vias and the mask layer only.
+
+Fix: both places (`CheckSilkscreen`, `SilkGraphicViolations`, `pcb_utils.pas`) ask the mask rule about
+every object on the copper layer of the text's side. `check_silkscreen`'s description says "silk,
+copper, mask objects" for "silk, pads, vias, mask objects", 4 characters less.
+
+Cost of the script's check, every designator shown, one run each before and after: a board with 5055
+copper objects on its outer layers, 73 texts, 3.7 and 4.0 s with its own rules, 3.9 and 4.9 s with
+the mask rule on `All`; two small boards 0.1 to 0.3 s more. With their own rules the three boards gave
+the same count of each kind of violation as before; on `All`, one text of a small board had only a pour
+against it and had read as clean.
+
+Decided 2026-12-27 by the run, not the owner: the new lines have no distance, because no `silk_to_mask`
+line has one (A174) and those of pads were to stay as they are; the engine's figures were compared
+with the DRC's by script instead.
+Decided 2026-12-27 by the run, not the owner: the auto placer (`silk_autoplacer.pas`) is left as it is,
+because it does not judge by this rule: it keeps a text's box off the pads, and the vias if asked, by a
+gap of its own, and asks about no mask object. Nor do `get_designator_options` and `view_silkscreen`,
+which measure to the openings themselves, and bared copper lies inside one.
+
+Test (`test_live_silk_distance.py`, `test_7_copper_in_a_mask_opening`: a text and a label block's line
+beside a pad with a track, an arc, a fill and a region over it, and a text of the example board near a
+pour, on the bottom side; the count of each kind against the violations a batch DRC leaves): before,
+listed and the DRC's: `'C11': ({}, {'PolyRegion': 1})`, `'C37'` and `'the line'`: `({'Pad': 1}, {'Arc':
+1, 'Fill': 1, 'Pad': 1, 'PolyRegion': 1, 'Track': 1})`; with the second scope `IsPad` it passed before
+and after. After: the module 7 of 7, `test_live_silk_vias` and `test_live_designator_visibility` 7 of
+7, `test_live_disabled_rules` 8 of 8; offline 1230 tests in 64 modules, none failed. Fixed in the
+commit that moves it here.

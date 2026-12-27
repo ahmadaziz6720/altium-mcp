@@ -5105,8 +5105,10 @@ end;
 // Verify designator silkscreen with Altium's own rule engine. Each visible
 // designator in the list (all visible designators when the list is empty) is
 // tested against nearby silk with the Silk To Silk Clearance rule and against
-// pads, vias and solder mask objects with the Silk To Solder Mask Clearance
-// rule, and against the board edge with the Board Outline Clearance rule,
+// pads, vias, the other copper on its side and solder mask objects with the
+// Silk To Solder Mask Clearance rule (Altium counts of a track or a pour the
+// part a mask opening bares, as where it enters a pad), and against the board
+// edge with the Board Outline Clearance rule,
 // through Rule.ActualCheck - the same test a batch DRC runs. 'violation' is
 // the violation's own text, from which Python reads the distance:
 // PrimPrimDistance takes a text by its box, or gives 99999 mil.
@@ -5240,9 +5242,9 @@ begin
                                 end;
                             end;
                         end
-                        else if (((Prim.ObjectId = ePadObject) and
-                                  ((Prim.Layer = CopperLayer) or (Prim.Layer = eMultiLayer))) or
-                                 (Prim.ObjectId = eViaObject) or (Prim.Layer = MaskLayer)) then
+                        else if ((Prim.Layer = CopperLayer) or (Prim.Layer = MaskLayer) or
+                                 (Prim.ObjectId = eViaObject) or
+                                 ((Prim.ObjectId = ePadObject) and (Prim.Layer = eMultiLayer))) then
                         begin
                             Rule := Board.FindDominantRuleForObjectPair(Txt, Prim, eRule_SilkToSolderMaskClearance);
                             if (Rule <> nil) then
@@ -5389,9 +5391,9 @@ begin
                             RuleName := 'silk_to_silk';
                 end;
             end
-            else if (((Other.ObjectId = ePadObject) and
-                      ((Other.Layer = CopperLayer) or (Other.Layer = eMultiLayer))) or
-                     (Other.ObjectId = eViaObject) or (Other.Layer = MaskLayer)) then
+            else if ((Other.Layer = CopperLayer) or (Other.Layer = MaskLayer) or
+                     (Other.ObjectId = eViaObject) or
+                     ((Other.ObjectId = ePadObject) and (Other.Layer = eMultiLayer))) then
             begin
                 Rule := Board.FindDominantRuleForObjectPair(Prim, Other, eRule_SilkToSolderMaskClearance);
                 if (Rule <> nil) then

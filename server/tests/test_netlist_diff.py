@@ -117,6 +117,29 @@ class CompareTest(unittest.TestCase):
 
 
 
+class NoNetTest(unittest.TestCase):
+    """'?' is what Altium gives for the net of a pin on no net."""
+
+    def test_pins_on_no_net_are_not_a_net(self):
+        net = nd.from_source({"pins": ["U1|1|VCC", "U1|2|?", "U1|3|?"]})
+        self.assertEqual(net, {"U1-1": "VCC", "U1-2": "", "U1-3": ""})
+
+    def test_compare_takes_it_as_unconnected_in_both(self):
+        before = dict(BEFORE, **{"U2-1": "?", "U2-2": "?", "J1-2": "?"})
+        after = dict(before, **{"U2-3": "?", "U2-4": "?", "J1-2": "GND", "C1-1": "?"})
+        d = nd.compare(before, after)
+        self.assertEqual(d["nets_added"] + d["nets_removed"] + d["nets_renamed"], [])
+        self.assertEqual([c["net"] for c in d["nets_changed"]], ["GND", "VCC"])
+        self.assertEqual(d["pins_moved"], [{"pin": "C1-1", "from": "VCC", "to": None},
+                                           {"pin": "J1-2", "from": None, "to": "GND"}])
+        self.assertEqual(d["new_single_pin_nets"], ["VCC"])
+
+    def test_a_snapshot_saved_with_it_is_the_same_netlist(self):
+        old = {"U1-1": "VCC", "U1-2": "?", "U1-3": "?"}
+        new = nd.from_source({"pins": ["U1|1|VCC", "U1|2|?", "U1|3|?"]})
+        self.assertEqual(nd.summary(nd.compare(old, new)), {})
+
+
 class ToolTest(unittest.TestCase):
     """compare_netlist in main.py, with the bridge faked."""
 
@@ -142,6 +165,12 @@ class ToolTest(unittest.TestCase):
             self.assertIn("No snapshot", other["note"])
             again = self.call(d, os.path.join(d, "a"), ["U1|1|A"])
             self.assertEqual(again["summary"], {})
+
+    def test_pins_on_no_net_are_not_counted_as_a_net(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "Board.PrjPcb"), "w").close()
+            reply = self.call(d, d, ["U1|1|A", "U1|2|?", "U1|3|?"])
+            self.assertEqual((reply["pins"], reply["nets"]), (3, 1))
 
     def test_malformed_snapshot_returns_an_error(self):
         import main

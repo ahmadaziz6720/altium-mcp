@@ -1867,20 +1867,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A189 - A pin with no net is listed under the net `?`, by `compare_netlist` and by recipe A54 - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 7. A
-hidden pin with no net name reads `?`, and so do the pins of a multi-part component's parts that are not
-placed. With one part of three placed, `compare_netlist` listed `?` as a net of 197 pins that "gained"
-196, and `?` counts in `nets`. Neither it nor the recipe says that `?` is no net, so those pins read as
-joined. Reported as success.
-
-Cause, read in the code: Altium gives `?` as such a pin's `DM_FlattenedNetName`, while `netlist_diff.py`
-takes only an empty name as unconnected.
-
-Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, its own test its proof, because pins that are on no net read as one net.
-
 ### A190 - `render_sheet` misplaces a low blanket's collapsed box, and draws a shown `DifferentialPair` parameter - OPEN 2026-12-28
 
 Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 4 and
@@ -2445,3 +2431,35 @@ Test before (`test_live_compile_option`, new): `compare_netlist` right after the
 no sheet, one sheet and every sheet open: "0 not greater than or equal to 2 : The netlist is the same.";
 `preview_eco`, reproduced too: "28 pins have the net names from before the change". After: 4 ran, OK. Fixed
 in the commit that moves it here.
+
+### A189 - A pin with no net is listed under the net `?`, by `compare_netlist` and by recipe A54 - BUILT 2026-12-28, proof: its own test
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 7. A
+hidden pin with no net name reads `?`, and so do the pins of a multi-part component's parts that are not
+placed. With one part of three placed, `compare_netlist` listed `?` as a net of 197 pins that "gained"
+196, and `?` counts in `nets`. Neither it nor the recipe says that `?` is no net, so those pins read as
+joined. Reported as success.
+
+Cause, read in the code: Altium gives `?` as such a pin's `DM_FlattenedNetName`, while `netlist_diff.py`
+takes only an empty name as unconnected.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because pins that are on no net read as one net.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round). `netlist_diff.py` reads `?` as no net
+(`net_name`), in `from_source` and, in `compare`, on both sides, so a snapshot saved before is read the
+same way. `preview_eco` reads the same `get_eco_source` output and had the same fault: `parse_source`
+(`eco_preview.py`) holds `?` to the same rule, before the pick between a shared pin's copies, where `?`
+would have beaten a real net listed after it. No other reader: `get_project_components` gives no net, and
+the net names elsewhere in the server are a board's, where no net is already empty. Only the name reaches
+the server (`DM_FlattenedNetName`), so a net really named `?` could not be told from no net and is taken
+as none; whether Altium lets a net label be `?` was not tried. Recipe A54's script is unchanged and still
+prints `?`; its section says what it is, and its live test takes it as no net.
+
+Decided 2026-12-28 by the run, not the owner: the recipe's script keeps `?` and its section explains it,
+because it gives the netlist as Altium has it and a change to the script is the smaller gain.
+
+Test before (offline, new): `test_netlist_diff` "Lists differ: ['?', 'GND', 'VCC'] != ['GND', 'VCC']" and
+"Tuples differ: (3, 2) != (3, 1)"; `test_eco_preview` "Tuples differ: ('?', '?') != ('GND', '')". After:
+both modules with `test_recipes` 60 ran, OK; `test_live_netlist_recipe` 2 ran, OK. Fixed in the commit
+that moves it here.

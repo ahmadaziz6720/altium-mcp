@@ -41,6 +41,8 @@ import re
 from collections import defaultdict
 from typing import Dict, List, Optional, Set, Tuple
 
+import netlist_diff
+
 # Each kind of change: the comparator's difference kind and the ECO's
 # modification kinds that make it. The .PrjPcb keeps one switch per kind as
 # Type<n> under [Difference Levels] (0 = ignore the difference) and
@@ -164,6 +166,7 @@ def parse_source(data: dict) -> dict:
     pins = {}
     for item in data.get("pins", []):
         des, pin, net = _split(item, 3)
+        net = netlist_diff.net_name(net)
         key = (des.lower(), pin.lower())
         # A pin every part of a multi-part component has (power pins) is
         # listed once per part; the copies left unconnected get an auto net

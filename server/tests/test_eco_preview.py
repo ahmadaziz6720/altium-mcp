@@ -128,6 +128,16 @@ class ComponentTest(unittest.TestCase):
                                     eco_preview.parse_target(TARGET))
             self.assertNotIn("U3-4", [c["pin"] for c in d["change_pin_nets"]])
 
+    def test_a_pin_on_no_net(self):
+        # Altium gives '?' as the net of a pin on no net, a part not placed
+        # among them: no net to add, and a real net of a shared pin wins
+        source = dict(SOURCE, pins=["U2|4|?"] + SOURCE["pins"] + ["U2|9|?", "U2|10|?"])
+        parsed = eco_preview.parse_source(source)
+        self.assertEqual((parsed["pins"][("u2", "4")], parsed["pins"][("u2", "9")]), ("GND", ""))
+        d = eco_preview.compare(parsed, eco_preview.parse_target(TARGET))
+        self.assertNotIn("?", d["add_nets"])
+        self.assertNotIn("?", [c["to"] for c in d["change_pin_nets"]])
+
     def test_variant_alternates(self):
         # R20's alternate has another footprint: the board keeps both parts,
         # the alternate under '<id>@<variant>'. R21's alternate has the same

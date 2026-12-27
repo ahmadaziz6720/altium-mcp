@@ -70,6 +70,8 @@ class LiveNetlistRecipeTest(unittest.TestCase):
         self.addCleanup(snapshot.unlink, missing_ok=True)
         reply = tool(main.compare_netlist(None, project_path=self.project, against="", save_as="a54recipe"))
         saved = netlist_diff.load(snapshot, reply["project_path"])["pins"]
+        # '?' is Altium's name for no net, which the snapshot keeps as ""
+        nets = {pin: netlist_diff.net_name(net) for pin, net in nets.items()}
         self.assertEqual(nets, saved)
         self.assertEqual(len({n for n in nets.values() if n}), reply["nets"])
 

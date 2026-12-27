@@ -43,6 +43,11 @@ it: `run_altium_script` refuses a script that writes a file, so save the result 
 own tools. `compare_netlist` gives what changed between two compiles; this gives the
 netlist itself, with the pin names.
 
+A net of `?` is no net: Altium gives it to a pin that is on none (a hidden pin with no net
+name, a pin of a part of a multi-part component that is not placed). Those pins are not joined
+to each other: leave `?` out when counting nets or following a connection, as
+`compare_netlist` does.
+
 Proved by: `test_live_netlist_recipe`, which runs it as written on a copy of an example
 project of one sheet and two multi-part components: `NOT OPEN` before the compile opened
 it; after it, with the project not focused, every pin and net equal to `compare_netlist`'s

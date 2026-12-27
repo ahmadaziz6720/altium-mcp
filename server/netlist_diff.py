@@ -22,6 +22,17 @@ from typing import Dict, List, Optional, Set
 
 Netlist = Dict[str, str]          # "U1-3" -> net ("" when unconnected)
 
+# What Altium gives as the flattened net name of a pin on no net (a hidden
+# pin with no net name, a pin of a part that is not placed). Only the name
+# reaches us, so a net really named '?' could not be told from it: every '?'
+# is taken as no net
+NO_NET = "?"
+
+
+def net_name(net: str) -> str:
+    """A pin's net as Altium gives it, "" when it is on none."""
+    return "" if net == NO_NET else net
+
 
 def from_source(source: dict) -> Netlist:
     """The pins of get_eco_source's reply as {"U1-3": net}."""
@@ -31,7 +42,7 @@ def from_source(source: dict) -> Netlist:
         if len(parts) < 3:
             continue
         des, pin, net = parts[0], parts[1], "|".join(parts[2:])
-        out[f"{des}-{pin}"] = net
+        out[f"{des}-{pin}"] = net_name(net)
     return out
 
 
@@ -69,6 +80,9 @@ def match_nets(before: Dict[str, Set[str]], after: Dict[str, Set[str]]) -> Dict[
 
 def compare(before: Netlist, after: Netlist) -> dict:
     """What changed between two netlists."""
+    # a snapshot saved before '?' was read as no net still holds it
+    before = {pin: net_name(net) for pin, net in before.items()}
+    after = {pin: net_name(net) for pin, net in after.items()}
     nb, na = _nets(before), _nets(after)
     pairs = match_nets(nb, na)
     back = {new: old for old, new in pairs.items()}

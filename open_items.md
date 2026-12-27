@@ -510,7 +510,12 @@ own words:
   modules; live 106 of 106 in 19 modules, 2 of them expected failures, by `live_all.ps1` in the checks
   folder, one after another, 27 min; the listing 232,270 characters, 100 tools; Altium restarted twice,
   at 714 and 860 MB free, no file changed)
-- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] Group 1: check (session id: a27d65d3-7e39-442b-82aa-12809b6adba1; started 2026-12-27 17:20,
+  0.97 GB free after a restart of Altium, pid 4748; launcher, pid 224, and output
+  `check_20261227-171738.ps1` and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  - Hand-over 2026-12-27: this session met its usage limit while the check ran. Next: read the output's
+    `EXIT` line; stopped by the limit, the same launcher with `-Resume` after the reset; then its entry
+    in `findings.md` committed alone and sorted, and its result put on the release page.
 - [ ] The report
 
 ## Open

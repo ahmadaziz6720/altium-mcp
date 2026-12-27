@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A178.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A178.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -425,8 +425,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] A177: committed (started 2026-12-27 09:03; Sonnet, 122k tokens, 13 min, 33 calls)
-- [ ] A172: probed, committed
+- [x] A177: committed (started 2026-12-27 09:03; Sonnet, 122k tokens, 13 min, 33 calls; ba58a21)
+- [x] A172: probed, committed (started 2026-12-27 09:15; 141k tokens, 13 min, 31 calls)
 - [ ] A111: committed
 - [ ] A98: committed
 - [ ] A101: committed
@@ -2081,20 +2081,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A172 - `query_objects` by a net's tracks also gave an overlay arc with no net, with every rule switched off - OPEN 2026-12-27
-
-Seen in the run of 2026-12-27 while A171 was built, on a copy of an example board whose rules
-were all unticked: `query_objects` with `IsTrack And InNet('<net>')` also returned an arc on
-Bottom Overlay that has no net. `which_rule` had matched one object for the same expression with
-the rules on. Not looked into: whether it needs the rules off, or comes with that board either
-way, is not known.
-
-Proposed: local; the same expression on the same board with the rules on and off, against what
-the PCB filter in Altium selects. Not decided.
-
-Decided 2026-12-27 in the plan, not the owner: probed first, because the cause is not known and the
-tool asks Altium's own engine. Named by the owner for the second run of 2026-12-27.
-
 ### A178 - The order of two Altium boxes open before a call can be the other way round, not tested - OPEN 2026-12-27
 
 Met in the live pass of the run of 2026-12-27, second round. `test_the_busy_box_over_it_is_closed_first`
@@ -2449,5 +2435,46 @@ and a label block's line 62 mil above it. Before: "Lists differ: [6.97, 13.98, 1
 [6.97, 13.98, 19.96, 25.98, 61.97]". After: the module 6 of 6 (tests 1 to 4, under limits of
 30 mil, unchanged); `test_live_silk_vias` 5 of 5, `test_live_disabled_rules` 6 of 6,
 `test_live_designator_visibility` 2 of 2; offline 1224 in 64 modules.
+
+Fixed in the commit that moves it here.
+
+### A172 - `query_objects` by a net's tracks also gave an overlay arc with no net, with every rule switched off - BUILT 2026-12-27, proof: the scenario test
+
+Seen in the run of 2026-12-27 while A171 was built, on a copy of an example board whose rules
+were all unticked: `query_objects` with `IsTrack And InNet('<net>')` also returned an arc on
+Bottom Overlay that has no net. `which_rule` had matched one object for the same expression with
+the rules on. Not looked into: whether it needs the rules off, or comes with that board either
+way, is not known.
+
+Proposed: local; the same expression on the same board with the rules on and off, against what
+the PCB filter in Altium selects. Not decided.
+
+Decided 2026-12-27 in the plan, not the owner: probed first, because the cause is not known and the
+tool asks Altium's own engine. Named by the owner for the second run of 2026-12-27.
+
+Probed 2026-12-27 on a copy of the same example, two tracks of two new nets added: the expression
+gave 1 object with the rules on, 2 with all 39 off by `DRCEnabled`, 1 with them on again. Asked by
+script, twice for each object, with every rule off: the first object the iterator gives (that arc,
+no net) answers True, then False; every other object the same twice. So for `IsTrack` alone,
+`InNet` alone, both, and the same text again. It is the first question a new rule is asked, not
+the arc. Only the width rules on: the same; only the width rules off, or only the clearance rules
+on: right. `which_rule`, compared with above, had been given an area the arc is not in.
+
+Cause: with those rules off, Altium answers True to the first question about the scope of a rule
+just added, whatever the object (seen); that the scope is compiled only at that question is
+inferred. All that ask by the temporary rule had it: `query_objects` gave one object too many;
+`which_rule` refused a pair as it matched 2; `create_pcb_rule` gave a scope that matches nothing as
+"1 of 1064". The engine's unit is found by one question, so it would read mm with the rules off
+whatever it is: by the code only, as this board's is mm.
+
+Fix: `QueryAddRule` (`pcb_utils.pas`) asks the new rule one question, about itself, and does not
+use the answer. No filter over the engine's answers, no tool or description changed.
+
+Test: `test_7` and `test_8` in `test_live_disabled_rules`, every rule off, the net's tracks read by
+script. Before: `[('arc', '', '474'), ('track', 'LIVE_0', '2176')] != [('track', 'LIVE_0',
+'2176')]`, `1 != 0` for a net that is not there, `which_rule` refused, `'1' != '0'` in
+`scope_matches`. After: 2 of 2, and the class's six others; `LiveRuleScopeTest` 7 of 7 (a scope
+Altium cannot compile is still refused), `test_live_region_kind` and `test_live_pcb_rules` 5 of 5;
+offline 1224 in 64 modules.
 
 Fixed in the commit that moves it here.

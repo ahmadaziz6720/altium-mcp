@@ -6517,7 +6517,10 @@ end;
 // The temporary rule with Expr as its scope, on the board; nil, with
 // Altium's message in Errors, when Altium does not take the expression. The
 // scope is only compiled when the rule goes on the board between PreProcess
-// and PostProcess: a rule that is not on the board matches everything.
+// and PostProcess: a rule that is not on the board matches everything. With
+// the board's rules switched off, or only its width rules on, the first
+// question a new rule is asked is still answered True, whatever the object
+// (A172): so one is asked here, about the rule itself, its answer not used.
 function QueryAddRule(Board: IPCB_Board; Expr: String; Errors: TStringList): IPCB_Rule;
 var
     Rule : IPCB_Rule;
@@ -6532,6 +6535,7 @@ begin
         Rule.Scope1Expression := QueryFreshExpression(Expr);
         Board.AddPCBObject(Rule);
         PCBServer.PostProcess;
+        Rule.CheckUnaryScope(Rule);
         Result := Rule;
     except
         Errors.Add(ExceptionMessage);

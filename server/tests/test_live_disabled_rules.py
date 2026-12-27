@@ -9,6 +9,10 @@ and ...ForObjectPair give the next one that is on, which is the one its DRC
 applies, and none when every rule of the kind is off. An object check then
 had nothing to test with, and said "No violations.".
 
+With every rule off, the query engine answers True to the first question a
+new rule is asked, whatever the object (A172): query_objects gave one object
+too many, and a scope that matches nothing was counted as matching one.
+
 See tests/live_altium.py for how to run it. It works on a copy of the small
 WiFi board of the "Mini PC" example Altium installs (skipped when it is not
 there), with two tracks and two vias beside the board and, at priority 1, a
@@ -157,6 +161,29 @@ end;
 Board.BoardIterator_Destroy(Iter);
 end;"""
 
+# The tracks of a net, by their own properties: kind, net and corner in mils
+TRACKS = """var
+  Board : IPCB_Board;
+  Iter  : IPCB_BoardIterator;
+  T     : IPCB_Track;
+begin
+Board := PCBServer.GetPCBBoardByPath('%s');
+Iter := Board.BoardIterator_Create;
+Iter.AddFilter_ObjectSet(MkSet(eTrackObject));
+Iter.AddFilter_LayerSet(AllLayers);
+Iter.AddFilter_Method(eProcessAll);
+T := Iter.FirstPCBObject;
+while T <> nil do
+begin
+  if T.Net <> nil then
+    if T.Net.Name = '%s' then
+      ResultText := ResultText + 'track~' + T.Net.Name + '~'
+        + IntToStr(Round(CoordToMils(T.BoundingRectangle.Left - Board.XOrigin))) + '^';
+  T := Iter.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(Iter);
+end;"""
+
 OFF = {"clearance": {"gap_mils": 500}, "hole_to_hole": {"gap_mils": 600}, "silk_to_silk": {"gap_mils": 300},
        "silk_to_solder_mask": {"gap_mils": 310}, "width": {"min_mils": 90, "max_mils": 100, "preferred_mils": 95},
        "hole_size": {"min_mils": 90, "max_mils": 100}}
@@ -250,6 +277,34 @@ class LiveDisabledRulesTest(unittest.TestCase):
         self.assertEqual(out.get("kinds_not_checked"), ["clearance"], out)
         silk = tool(main.check_silkscreen(None))
         self.assertEqual(silk.get("drc_not_checked"), ["silk_to_silk"], silk)
+
+    def test_7_a_query_with_every_rule_off_gives_only_what_matches(self):
+        self.switch("True", False)
+        tracks = [tuple(t.strip().split("~")) for t in script(TRACKS % (self.board, "LIVE_0")).split("^") if t.strip()]
+        self.assertTrue(tracks)
+        a, b = "IsTrack And InNet('LIVE_0')", "IsTrack And InNet('LIVE_1')"
+        with self.subTest("query_objects"):
+            out = tool(main.query_objects(None, a, board_path=self.board))
+            self.assertEqual(sorted((o["kind"], o["net"], str(round(o["left"]))) for o in out["objects"]),
+                             sorted(tracks), out)
+        with self.subTest("a net that is not there"):
+            out = tool(main.query_objects(None, "InNet('LIVE_NONE')", board_path=self.board))
+            self.assertEqual(out["matched"], 0, out)
+        with self.subTest("which_rule"):
+            out = tool(main.which_rule(None, a, b, board_path=self.board))
+            self.assertTrue(out.get("success"), out)
+            self.assertEqual((out["object_a"]["net"], out["object_b"]["net"]), ("LIVE_0", "LIVE_1"), out)
+        with self.subTest("a name Altium does not know is still refused"):
+            out = tool(main.query_objects(None, "InPad('Z')", board_path=self.board))
+            self.assertIn("InPad", out.get("error", ""), out)
+
+    def test_8_a_scope_that_matches_nothing_is_counted_so_with_every_rule_off(self):
+        self.switch("True", False)
+        out = tool(main.create_pcb_rule(None, "width", "Live_None",
+                                        {"min_mils": 5, "max_mils": 50, "preferred_mils": 10},
+                                        scope1="InNet('LIVE_NONE')", board_path=self.board))
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(out["scope_matches"].split()[0], "0", out)
 
 
 if __name__ == "__main__":

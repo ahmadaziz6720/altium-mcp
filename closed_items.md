@@ -13186,3 +13186,263 @@ own words:
     file project yang berubah.
   - Tidak dijalankan: uji skenario dan cek singkat di sesi baru untuk build terakhir.
   - Pertanyaan hook yang tidak ditanyakan: tidak ada.
+
+## Run 2026-12-28
+
+Seven items in one group: three small faults (A185, A82, A144) and four recipes the owner decided on
+2026-11-22 and no run has proved (A54, A47, A62, A52). Phase 2 unattended after the opening answer,
+across as many sessions as it needs, from the first step not ticked below. `upstream/main` has no
+commit `ad25` lacks (fetched 2026-12-28); the four pull requests (#133 to #136) are open, with no
+review.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the run's: the
+  option that keeps the server's checks honest and its results true, the smaller change when two are
+  equal, written into its item as "Decided <date> by the run, not the owner: ..., because ..." and
+  listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The listing is
+  measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the
+  venv): 100 tools, 232,270 characters at `build-20261227-204323`.
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that finds no
+  way, stays Open with what was tried written into it, its partial code in a stash named for it
+  (`git stash push -m "run 2026-12-28 <code>" -- <files>`), and the run goes on. A permission prompt
+  or a dialog nobody answers is the one thing it cannot pass: it writes where it stood below and
+  stops, the steps that need no Altium going on first.
+- **One subagent per item's line**, the main session thin; serial, one at a time in the main tree on
+  `ad25`, never beside a live test or a scenario test. Models: the default model for A144, A62 and
+  the check's sort, Sonnet for the rest. The tests and the release are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-27-3.md`, read with this run's section, the
+  new session's scratchpad and Altium's state at the start in place of the old ones it names. A
+  figure here that disagrees with the code or Altium: the code and Altium win, and it says so.
+- **Altium** was not running at the plan (968 MB of the host free). The main session alone starts and
+  restarts it, as in the first run of 2026-12-27 (`closed_items.md`, *How it runs*):
+  `restart_altium.ps1` (`-StartOnly` for the first start), when it hangs, when X2 is over 2.5 GB or
+  when the host is under about 450 MB free, `modflag.py` read before; no restart over a modified
+  document that no test made.
+- **The group**: the offline tests in full, split over three processes (`offline.py 3` in the same
+  folder); then the live modules by `live_all.ps1`, one after another: `body_lock`,
+  `compile_refresh`, `project_setup`, `snapshot_paths`, `screenshot_fit`, `symbol_footprint`,
+  `libraries`, and the new ones; the release by `CLAUDE.md`, *Release and run*, steps 1 to 5,
+  registered in every project that registers it; then the check. At most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at the
+  release. No pull request in this run, and no timer.
+
+**A recipe's step**, the same for each: the script is written into `docs/recipes.md` in the form that
+file's top gives, and a live test reads it out of the file, fills it in and runs it by
+`run_altium_script` (`FROM_FILE` of `test_recipes.py`, as `test_live_free_pads` does for A101), on
+copies of Altium's examples in a temporary folder. What it did is read back from the saved file or by
+another call, never from its own result. Its section says what it does not cover, its line under *No
+proved script* goes, and new placeholders go into the file's list and the test's `VALUES`. Test to
+start from: the section asked for by its key, missing today.
+
+### The check
+
+As in the third run of 2026-12-27 (`closed_items.md`, *The check*): a headless session in the test
+project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free, Altium is restarted first;
+still under it, the check starts anyway, written on its line. The launcher is
+`%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after `check_20261227-171738.ps1` there
+(its flags, its `-Resume`, its `EXIT <code>` line) with a new session id, started detached by
+`Start-Process`, for which a permission rule stands, the script's path quoted inside one argument
+string (its folder has a space). The last check took 12 minutes.
+
+**The sentence**: `Uji skenario release <v>-<stamp> (A82, A144, A54, A47, A62, A52), menurut
+reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status, get_project_info,
+get_board_summary). A82: check_schematic di salinan sheet yang body part-nya tidak terkunci
+(IsNotAccesible di file tersimpan) harus melaporkannya, di beberapa sheet contoh Altium tidak; lalu
+ikuti saran perbaikannya dan cek ulang. A144: render_sheet di sheet dengan parameter set dan blanket,
+dibandingkan dengan get_screenshot dokumennya: letak, arah dan teksnya. Resep di docs/recipes.md dari
+folder release, dijalankan persis seperti tertulis di salinan contoh: A54 netlist hasil compile
+(jumlah pin dan net dicocokkan dengan compare_netlist, nama pin dengan get_schematic_pins), A47 ukuran
+sheet, title block dan parameter (dibaca balik dari file tersimpan), A62 satu opsi project diubah
+(dibaca balik setelah project dibuka lagi, dan apa yang terjadi kalau ada dokumen belum disimpan), A52
+sheet dikosongkan dan sheet dikeluarkan dari project (file .PrjPcb dan compile sesudahnya).`
+followed by the closing part of `check_20261227-171738.ps1`'s sentence, from `Mesin ini dua monitor` to
+its end. An item that stays Open is left out. A185 is proved by its own test.
+
+What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line; **a
+fix not holding**, back under `## Open`, fixed and checked again while a round is left; **a new point,
+small and in these files**, a new item, its own test its proof; **a new point needing the owner**, a
+new Open item for the owner.
+
+### Items
+
+**Group 1**, in this order:
+
+- **A185** (Sonnet). `Sandbox.prune` takes the read-only mark off before it removes a folder, for the
+  old `*_snapshot` folders beside the runs too, and a folder still there is named in the log. Counted
+  at the plan: 47 folders, 27 past the newest 20, a read-only file in each of the 27. Test to start
+  from: offline, `test_sandbox`, an old snapshot holding a read-only file, still there today. The
+  owner's real folder is not pruned by a test: the released server does it at its next script run.
+  Files: `sandbox.py`, `tests/`.
+- **A82** (Sonnet). `check_schematic` reports a placed part with a body graphic that lacks
+  `IsNotAccesible=T` in the saved sheet: one issue per library symbol, its designators, the fix named
+  (the toggle of `PinsMoveable`, A71). What counts as a body graphic is `GRAPHICS` of
+  `test_live_body_lock.py`; pins, designators and parameters never carry the flag. Counted at the
+  plan on Altium's 84 example sheets: 1,581 parts, every body graphic of every one has it, so the
+  check must report none there. The toggle goes into `docs/recipes.md` as a recipe. Test to start
+  from: offline, a synthetic sheet with one such part, clean today; live, a copied sheet whose flags
+  are taken off in the file, reported, the recipe run, the sheet saved and clean. Files:
+  `schematic_check.py`, `main.py` (one line in the list of kinds), `docs/recipes.md`, `tests/`.
+- **A144** (default model): both are drawn. A parameter set (RECORD 43) as
+  Altium draws it, with its name, turned as it is placed, and a blanket as its outline without hiding
+  what is under it; the blanket's record number is read from a saved sheet first. Counted at the
+  plan on the example sheets: 488 records 43, no blanket found, so the blanket is made by script as
+  findings 2026-12-06 ("net class directives by blanket", 1) tells. What is drawn is held against
+  Altium's own capture before the test is written. Test to start from: offline, `test_render`, a
+  synthetic sheet of each, nothing drawn today. Files: `render.py`, `main.py` (the docstring's list),
+  `tests/`.
+- **A54** (Sonnet), a recipe. The project is compiled first by `get_erc_violations(project_path=...)`;
+  the script then only reads `DM_DocumentFlattened`: net, designator, pin number and pin name, one
+  line a pin, saved to a file (the intro on A141: no open and no compile in the script).
+  `other_utils.pas` walks `DM_Pins` for `get_eco_source`: a start. Read back: the pins and nets
+  against `compare_netlist`'s snapshot of the same project, the pin names against
+  `get_schematic_pins`, a multi-part component among them.
+- **A47** (Sonnet), a recipe: a sheet's size (`SheetStyle`), title block on or off, and document
+  parameters set, one added where the sheet has none of that name, then saved. Names and values by
+  two lists read by index (the item's record). Read back from the saved file by `read_schdoc`; an
+  object on the sheet is where it was.
+- **A62** (default model), a probe first, then a recipe. Tried in this order, on a copy
+  of an example project with only the test's documents touched: the option set through the project's
+  own API and saved, the project left open; else the project closed, its `.PrjPcb` edited (LF only)
+  and opened again. A close goes only when `DM_FocusedProject` is the wanted project and none of its
+  documents is modified, both read by the script itself, which stops and says so otherwise
+  (`WorkspaceManager:CloseObject` acts on the focused project whatever `FileName` it is given). Held:
+  an option changed (`AllowSheetEntryNetNames`), read from the file and seen in the next compile's
+  nets. Not found, or Altium hangs twice: A62 stays Open, what was tried written into it.
+- **A52** (Sonnet), two recipes. One clears a sheet, its parameters and free text notes kept, a
+  notice sent for each object removed (A48 b), read back from the saved file and the next compile.
+  The other takes a sheet out of its project and saves the project (`DM_RemoveSourceDocument`), read
+  back in the `.PrjPcb`: no `[DocumentN]` section left for it, none doubled for another; the file is
+  deleted only by a line of its own, the last, that can be left out.
+
+**Group 1 again (2)**, the second round and the last the plan allows. One fix did not hold: A62's option is
+changed and saved, but with no sheet of the project open the recipe's next step,
+`get_erc_violations(project_path=...)`, still gives the old net names as a success, because nothing tells
+the compile of the change. With it the check's new points, in this order:
+
+- **A62 again (2)** and **A188** (default model, one subagent: the class is one). A compile after a project
+  option was changed uses it, with no sheet of the project open and with some, by `get_erc_violations` and
+  by `compare_netlist`; what makes `DM_Compile` drop its last result with no sheet open is probed first.
+  Every caller of `DM_Compile` is held to it, `GetEcoSource` for `preview_eco` too. Test to start from:
+  live, on a copy of an example, two nets named by their port alone, the option changed, each of the two
+  calls the first after it: the old names today. Files: `other_utils.pas`, `docs/recipes.md`, `tests/`. Its
+  proof: the scenario test.
+- **A189** (Sonnet). `compare_netlist` takes `?` as no net, and recipe A54 says what `?` is. Test to start
+  from: offline, `test_netlist_diff`, pins on `?`, a net today. Files: `netlist_diff.py`, `docs/recipes.md`,
+  `tests/`. Its proof: its own test.
+- **A190** (default model). A low blanket's collapsed box is where Altium has it, and a `DifferentialPair`
+  parameter is never drawn; the rule for the height, and whether it covers the cut corner, is read from
+  Altium's captures first. Test to start from: offline, `test_render`; live, `test_live_render_directives`.
+  Files: `render.py`, `tests/`. Its proof: its own test.
+- **A191** (Sonnet). A list cut by `max_issues_per_sheet` still shows `body_not_locked`, with no new argument
+  (the token rule). Test to start from: offline, `test_schematic_check`, more issues than the cap, none of
+  that kind listed today. Files: `schematic_check.py`, `main.py`, `tests/`. Its proof: its own test.
+- **A192** (Sonnet), text only. Files: `docs/recipes.md`. Its proof: `test_recipes` and a reading of the
+  text.
+
+**Out of this run**: every other open item, A11 parked among them; the pull requests open upstream;
+A139, which waits for a session that meets another box during `run_drc`.
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01, 2026-12-25, 2026-12-26 and 2026-12-27 (`closed_items.md`)
+  hold.
+- `if D.Modified then` reads False in a script whatever the flag is; `BoolToStr(D.Modified, True) = 'True'`
+  reads it right. The run's own `modflag.py` had the first form, so every "modified:" line of
+  `live_leg.ps1`, and the read before a restart, said nothing, in this run and those before; corrected
+  2026-12-28 02:42 and tried on a sheet marked modified.
+- An item past twice the others' median (A62, 19 min against 7): six probes, four of them for an option
+  with no effect on the nets of any example. An option is read for its effect on one case made for it
+  first; if there is none, the next option is tried, not the same one another way.
+- A62 again and A188, 58 min against 9: 44 of them live legs, 15 to 20 avoidable. Before any cure is tried,
+  the first probe shows one case that gives the right result and one that gives the wrong one, by the item's
+  own steps, and every later trial starts from that same reset state. A cure is judged on all the tool
+  returns (here net names and violation counts), over about 20 repeats, before it goes into the server.
+
+### Opening answer
+
+The owner, 2026-12-28. Before the question, "yap" to the plan's proposal: a run of A185, A82, A144, A54,
+A47, A62 and A52, and A73 closed. Then in one question of four, each choice in the option's own words:
+
+- Grants: "Semua, fase 2 di sesi baru", for one group, one release, one scenario test, at most two
+  rounds: "Commit per langkah, push ad25, folder release + venv, daftar ulang di semua project yang
+  memakai altium-mcp, tag build-*, halaman release di fork, uji headless (boleh di-stop dan
+  di-resume), commit entry ujinya, start/restart Altium kecuali ada dokumen lo yang belum disimpan.
+  Tidak ada PR, tidak ada timer. Jalan tanpa nanya sampai laporan."
+- A144: "Gambar dua-duanya". Not taken: a sentence in the description alone.
+- A62: "Coba dua cara": "Pertama lewat API project tanpa menutupnya. Kalau tidak bisa,
+  tutup-edit-buka, dan skripnya berhenti sendiri kalau project yang aktif salah atau ada dokumen belum
+  disimpan. Dites di salinan contoh. Risikonya Altium macet dan harus di-restart." Not taken: only the
+  way without a close; closed as usage.
+- Extras, none taken: A108 and A110 closed without a fix, recipes for A69 (a), (f) and for A63 (a),
+  (d). The four stay Open as they were.
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [x] A185: committed (d5f9a6f; started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
+- [x] A82: committed (61560f3; started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
+- [x] A144: committed (aa11c73; started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
+- [x] A54: committed (fcbea39; started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
+- [x] A47: committed (bf645a2; started 2026-12-28 02:13; 169k tokens, 7 min, 41 calls)
+- [x] A62: probed, committed (dbca63d; started 2026-12-28 02:21; 177k tokens, 19 min, 42 calls); by the project's API, no close
+- [x] A52: both recipes, committed (2467d18; started 2026-12-28 02:41; 178k tokens, 10 min, 40 calls)
+- [x] Group 1: tests and release (started 2026-12-28 02:52; build: 20261228-031400; offline 1274 of 1274 in 64
+  modules; live 62 of 62 in 12 modules, 2 of them expected failures, by `live_wait.ps1` beside
+  `live_all.ps1`, 17 min; the guard refused the first start at 421 MB free, so each leg waits for 520 MB;
+  the listing 232,456 characters, 100 tools; Altium restarted once before, 1165 project files the same)
+- [x] Group 1: check (session id: 7c5e3455-9ad8-40a9-be7c-708a55c75bc8; started 2026-12-28 03:16, pid
+  4348, Altium restarted before it, 775 MB free; `check_20261228-031400.ps1` and `.out.txt` in
+  `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  - 03:16 to 03:30, 14 min, 155 turns, EXIT 0, not stopped: A82, A144, A54, A47 and A52 held; A62 held in
+    part, the compile after the change stale with no sheet open, taken again; A188 to A192 new, taken; its
+    entry 5f1d8de; A193 to A195, the run's own leftovers, filed for the owner
+- [x] A62 again (2) and A188: committed (0e601c9; started 2026-12-28 03:34; 263k tokens, 58 min, 86 calls); its last
+  four live modules left to the group's tests, X2 being over 2.5 GB; Altium restarted 04:33, 1252 files the same
+- [x] A189: committed (38732cf; started 2026-12-28 04:35; one subagent for A189, A191 and A192: 145k tokens, 5 min,
+  31 calls)
+- [x] A190: committed (02ecfe4; started 2026-12-28 04:40; 201k tokens, 18 min, 51 calls)
+- [x] A191: committed (9cdb2b8; started 2026-12-28 04:35)
+- [x] A192: committed (8bfb0a6; started 2026-12-28 04:35)
+- [x] Group 1 again (2): tests and release (started 2026-12-28 04:58; build: 20261228-051320; offline 1284 of 1284 in 64
+  modules; live 52 of 52 in 12 modules, 2 of them expected failures, by `live_wait.ps1`, 13 min, no
+  document left modified; the listing 232,480 characters, 100 tools)
+- [x] Group 1 again (2): check (session id: 23eed217-3908-4f4e-9f05-04560a85940f; started 2026-12-28 05:15, pid 5660,
+  Altium restarted before it, 1252 project files the same, 1153 MB free; `check_20261228-051320.ps1` and
+  `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  - 05:15 to 05:31, 16 min, 202 turns, EXIT 0, not stopped: A62 and A188 held, closed; A189 to A192 held
+    again; its entry eb1b094; A196 to A198 new, for the owner, none brought by this build
+- [x] The report (started 2026-12-28 05:34)
+  - Run 2026-12-28 selesai hari itu juga dalam satu sesi fase 2: tujuh item, satu perbaikan yang diulang
+    dan lima temuan ujinya, dua release, dua uji skenario, dua ronde (batas plan).
+  - Closed, lolos uji skenario `build-20261228-031400`: A82, A144, A54, A47, A52. Lolos uji skenario
+    `build-20261228-051320`: A62 (ronde pertama hanya sebagian) dan A188. Closed dengan tesnya sendiri:
+    A185 di build pertama; A189, A190, A191, A192 di build kedua, dan lolos juga di uji skenarionya.
+  - Waiting dari run ini: tidak ada.
+  - Baru, untuk owner, belum diputuskan: A193 (tinggi teks, bold dan harness di `render_sheet`), A194
+    (tanda modified board dibaca salah di `query_objects`, dari kode saja), A195 (`add_project_document`
+    tidak menyimpan project lain, dari kode saja), A196 (sheet yang ditutup tanpa simpan tetap di-compile
+    dengan editan yang dibuang, `reload_document` bisa tidak membuangnya, dua-duanya dilaporkan sukses),
+    A197 (`preview_eco`, part multi-bagian di daftar buang dan tambah sekaligus), A198 (satu kalimat di
+    resep A52). A196 yang paling penting: hasilnya salah tapi dilaporkan sukses.
+  - Tidak diuji: `get_erc_violations` sebagai panggilan pertama setelah opsi diubah dengan semua sheet
+    terbuka dan tidak ada yang diedit; dua opsi project lain tidak mengubah nama net di contoh mana pun.
+  - Keputusan run (baris "Decided ... by the run" di itemnya): A82 resepnya mengunci semua part di sheet
+    dan tidak menyimpan; A144 blanket tanpa isian dan tanpa segitiga; A54 netlist keluar sebagai teks,
+    bukan file; A47 parameter baru disembunyikan; A62 opsi diubah lewat API project, cara
+    tutup-edit-buka tidak ditulis; A52 bagian `[DocumentN]` yang basi dihapus sesi, file sheet juga;
+    A62 dan A188 satu sheet yang tertutup dibaca dari file di setiap compile, tidak dibuka; A189 skrip
+    A54 tetap menulis `?`, artinya dijelaskan di resep; A190 parameter milik sheet tidak digambar; A191
+    tiap jenis masalah bergiliran sampai batasnya; A188 sampai A192 masuk run.
+  - Diubah dari plan: kalimat uji A54 (project beberapa sheet), A62 (`AllowPortNetNames`) dan A52 (langkah
+    sesudah skrip). Model sesuai plan; A189, A191 dan A192 satu subagent.
+  - Listing tool 232,270 menjadi 232,480 karakter; tidak ada tool atau argumen baru.
+  - Tes: offline 1274 lalu 1284 lolos di 64 modul; live 62 lalu 52 di 12 modul, dua di antaranya memang
+    diharapkan gagal.
+  - Biaya: subagent item 84k sampai 263k token, 3 sampai 58 menit (yang terlama A62 lagi, sebabnya di
+    *Lessons*); sort 168k dan 159k, 3 dan 2 menit; uji skenario 14 dan 16 menit, 155 dan 202 giliran, tidak
+    ada yang berhenti. Altium di-restart empat kali, tidak ada file project yang berubah.
+  - PR upstream #133 sampai #136: masih terbuka, belum ada review atau komentar.
+  - Pertanyaan hook yang tidak ditanyakan: tidak ada.

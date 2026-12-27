@@ -1885,6 +1885,22 @@ begin
     Comp.SchIterator_Destroy(Iter);
 end;
 
+// True when a parameter that Owner's iterator returned belongs to Owner
+// itself. A symbol's iterator also returns its pins' parameters,
+// and a part's iterator its models' (a simulation model's VALUE). While a
+// symbol is shown in the library editor, the library document holds its
+// visible parameters (their Container is the SchLib) and hands them back
+// when another symbol is shown; those still belong to the symbol.
+function IsOwnParameter(Param: ISch_Parameter; Owner: ISch_GraphicalObject): Boolean;
+begin
+    Result := False;
+    if (Param.Container = nil) then Exit;
+    if (Param.Container.I_ObjectAddress = Owner.I_ObjectAddress) then
+        Result := True
+    else if (Owner.ObjectId = eSchComponent) then
+        Result := (Param.Container.ObjectId = eSchLib);
+end;
+
 // Apply harvested parameter placement to one component. Harvested offsets are
 // relative SPACING from a reference sheet; the block is translated to clear the
 // body and sit below the topmost pin, so it stays together on one side of any
@@ -1985,7 +2001,7 @@ begin
                 Param := Iter.FirstSchObject;
                 while (Param <> nil) do
                 begin
-                    if (UpperCase(Param.Name) = UpperCase(PName)) then
+                    if (UpperCase(Param.Name) = UpperCase(PName)) and IsOwnParameter(Param, Comp) then
                     begin
                         Param.IsHidden := False;
                         Param.Autoposition := False;
@@ -2471,7 +2487,7 @@ begin
                 Param := ChildIter.FirstSchObject;
                 while (Param <> nil) do
                 begin
-                    if (UpperCase(Param.Name) = UpperCase(PName)) then
+                    if (UpperCase(Param.Name) = UpperCase(PName)) and IsOwnParameter(Param, Comp) then
                     begin
                         Param.Text := PVal;
                         Exists := True;
@@ -2702,21 +2718,6 @@ begin
         Comp := Iter.NextSchObject;
     end;
     Lib.SchIterator_Destroy(Iter);
-end;
-
-// True when a parameter that Owner's iterator returned belongs to Owner
-// itself. A symbol's iterator also returns its pins' parameters. While a
-// symbol is shown in the library editor, the library document holds its
-// visible parameters (their Container is the SchLib) and hands them back
-// when another symbol is shown; those still belong to the symbol.
-function IsOwnParameter(Param: ISch_Parameter; Owner: ISch_GraphicalObject): Boolean;
-begin
-    Result := False;
-    if (Param.Container = nil) then Exit;
-    if (Param.Container.I_ObjectAddress = Owner.I_ObjectAddress) then
-        Result := True
-    else if (Owner.ObjectId = eSchComponent) then
-        Result := (Param.Container.ObjectId = eSchLib);
 end;
 
 // A parameter of a symbol or a pin by name (case-insensitive), or nil
@@ -3790,7 +3791,7 @@ begin
     Param := Iterator.FirstSchObject;
     while (Param <> nil) and (Result = nil) do
     begin
-        if UpperCase(Param.Name) = UpperCase(Name) then Result := Param;
+        if (UpperCase(Param.Name) = UpperCase(Name)) and IsOwnParameter(Param, Comp) then Result := Param;
         Param := Iterator.NextSchObject;
     end;
     Comp.SchIterator_Destroy(Iterator);
@@ -4834,7 +4835,8 @@ begin
     while Param <> nil do
     begin
         // The comment is a parameter too: listed once, above
-        if UpperCase(Param.Name) <> 'COMMENT' then AddVisibleText(Items, Param, Param.Name);
+        if (UpperCase(Param.Name) <> 'COMMENT') and IsOwnParameter(Param, Comp) then
+            AddVisibleText(Items, Param, Param.Name);
         Param := Iter.NextSchObject;
     end;
     Comp.SchIterator_Destroy(Iter);
@@ -4863,7 +4865,7 @@ begin
     Param := Iter.FirstSchObject;
     while Param <> nil do
     begin
-        NoteTextPose(Poses, Param.Name, Param);
+        if IsOwnParameter(Param, Comp) then NoteTextPose(Poses, Param.Name, Param);
         Param := Iter.NextSchObject;
     end;
     Comp.SchIterator_Destroy(Iter);
@@ -4900,7 +4902,7 @@ begin
     Param := Iter.FirstSchObject;
     while Param <> nil do
     begin
-        ApplyNotedPose(Poses, Param.Name, Param, DX, DY);
+        if IsOwnParameter(Param, Comp) then ApplyNotedPose(Poses, Param.Name, Param, DX, DY);
         Param := Iter.NextSchObject;
     end;
     Comp.SchIterator_Destroy(Iter);

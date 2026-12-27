@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A183.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -488,8 +488,8 @@ own words:
   the other two libraries still installed; Altium let the file go some seconds after)
 - [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls; 97bb334)
 - [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls; 6afd76a)
-- [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed)
-- [ ] A183: committed
+- [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed; 39728de)
+- [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls)
 - [ ] A83: committed
 - [ ] A72: committed
 - [ ] A67 (a), (b), (d): committed
@@ -2002,21 +2002,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A183 - `set_parameter` changes a simulation model's parameter in place of the part's - OPEN 2026-12-27
-
-Found in the run of 2026-12-27 on schematic reads and builds, in A107's step, live on a copy of an
-example of Altium's: `edit_schematic`'s `set_parameter` takes the first parameter of that name, in any
-case, that the part's iterator gives, and the iterator gives the parameters of the part's models too.
-"Value" set on a capacitor with no such parameter of its own answered `applied` 1 and, read from the
-saved sheet, had changed its simulation model's `VALUE`; the part got none.
-
-Proposed: local; only the part's own parameters are matched, as `get_schematic_data` lists them since
-A107.
-
-Decided 2026-12-27 by the run, not the owner: taken into the run, its own live test its proof, because
-the call reports success while it changes something else in the saved sheet, and the fix is small and in
-the files of A107.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2511,3 +2496,35 @@ answered `applied` 1 and, read from the saved sheet, had changed its simulation 
 part got none.
 
 Fixed in the commit that moves it here.
+
+### A183 - `set_parameter` changes a simulation model's parameter in place of the part's - BUILT 2026-12-27, proof: its own live test, run whole at the group's tests
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A107's step, live on a copy of an
+example of Altium's: `edit_schematic`'s `set_parameter` takes the first parameter of that name, in any
+case, that the part's iterator gives, and the iterator gives the parameters of the part's models too.
+"Value" set on a capacitor with no such parameter of its own answered `applied` 1 and, read from the
+saved sheet, had changed its simulation model's `VALUE`; the part got none.
+
+Proposed: local; only the part's own parameters are matched, as `get_schematic_data` lists them since
+A107.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, its own live test its proof, because
+the call reports success while it changes something else in the saved sheet, and the fix is small and in
+the files of A107.
+
+Cause: the places that look a part's parameter up by its name walked the part's iterator without asking
+whose parameter it gave; a simulation model's sit under the model, not the part.
+
+Fix (`schematic_utils.pas`): `IsOwnParameter` (A107's) is asked in `FindSchText` (`set_parameter`,
+`move_text`, a DbLib part's parameters), in `build_schematic`'s `parameters`, in `StyleComponentText`'s
+lookup by name, and in `replace_component`'s noting, giving and listing of the parameters' places. Read
+and left as they were: `FindChildParameter`, `SetSymbolComment` and `AddSymbolPropertiesJSON` asked
+already; `get_project_components` reads the compiled project's parameters, not the iterator.
+`StyleComponentText` still hides every parameter the iterator gives, a model's too, before it shows the
+ones it places; it finds none by name there.
+
+Before, `test_live_model_parameter` 3 of 3 failed: "1 != 0" (`move_text` of "Value" answered `applied` 1
+on a part with none), and twice "{'TYPE': 'Capacitor', 'VALUE': '22nF'} != {'TYPE': 'Capacitor', 'VALUE':
+'0.1uF'}" (with '1uF' for the build). After, 3 of 3, and `test_live_replace_component` 4,
+`test_live_schematic_data_fields` 4, the offline modules 1,239. `replace_component`'s part of the fix has
+no test that fails without it. Fixed in the commit that moves it here.

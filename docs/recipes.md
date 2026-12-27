@@ -185,6 +185,10 @@ sheet, so one call serves all the sheet's issues. It saves nothing: save the she
 
 Result: `locked <count>`, the parts it went over, not those that lacked the flag.
 
+It also locks the pins that were not locked (bit 0x20 of a pin's `PINCONGLOMERATE` in the
+saved file): 22 pins on two sheets in one run. That is no fault of the parts' bodies and
+needs no step; if a pin was left unlocked on purpose, look at it after the script.
+
 Proved by: `test_live_body_lock` (`LiveBodyFlagReportTest`), which runs it as written on a
 copy of an example sheet with the flags taken off in the file: opened and saved without it
 the flags stayed off; after it and `SaveDoc` every body graphic of every part had the flag
@@ -240,12 +244,18 @@ with "Could not convert variant of type (OleStr) into type (Double)".
 Result: `changed <count>, added <count>`, of the parameters. Read it back from the saved
 sheet; `get_erc_violations` checks the objects against the new size.
 
+A sheet with a template keeps the template's drawing at the old size: its frame and its own
+title block stay inside the new sheet, over Altium's title block, and still say the old
+size. The script does not touch the template, so this is expected. Where it matters, change
+or remove the template in Altium (no script here does); with `<titleblock>` `False`, Altium's
+title block at least does not lie under the template's.
+
 Proved by: `test_live_sheet_recipe`, which runs it as written twice on a copy of an example
 sheet of size B in no project: A3 with the title block on, then A4 with it off; three
 parameters of the sheet set, one with a quote, and one it lacked added with a value outside
 ASCII, changed and not added again by the second call; the objects in the saved file, their
 places too, as a plain save had written them. Not shown: a custom size before the call, a
-sheet in a project, what a sheet's template draws, the compile after it, Undo.
+sheet in a project, the compile after it, Undo.
 
 ```pascal
 var
@@ -403,6 +413,9 @@ nothing changed, when the project file has unsaved changes, which this save woul
 the removal: save or drop those first. `NOT IN PROJECT` when the project lists no document of
 that path.
 
+The first save of a `.PrjPcb` that an older Altium saved last rewrites much more than the
+sheet's section (see A62, *An option changed*): that is Altium's, not the script's.
+
 ```pascal
 var
     P, Q : IProject;
@@ -452,9 +465,15 @@ project file unchanged; then a sheet from the middle of the list, open and unsav
 it the sheet listed last, each taken out and its stale section deleted: the sheet's section
 gone, every other document listed once, the sections numbered from 1 with no gap, the sheet's
 file not written and still unsaved, the next compile without its parts, and the same after a
-file was deleted and the project opened again. Not shown: a sheet under a sheet symbol of
-another, the last sheet of a project, a board or library taken out, a multi-channel project,
-a project file whose sections are not numbered from 1 without a gap.
+file was deleted and the project opened again. Not shown: the last sheet of a project, a board
+or library taken out, a multi-channel project, a project file whose sections are not numbered
+from 1 without a gap.
+
+**A sheet that had a sheet symbol on the sheet above** leaves that symbol there, and the ERC
+then gives "Missing child sheet for sheet symbol" and an error for each of its entries.
+These are expected, and they are about the symbol, not the project file. To be rid of them,
+delete the symbol on the sheet above in Altium, save that sheet and compile again: neither
+`edit_schematic`'s `delete_at` nor a proved script here removes one sheet symbol.
 
 The sheet's file is not deleted here: `run_altium_script` refuses a script that deletes a
 file. Last, and only if the file is wanted gone (a sheet taken out can be added again, a
@@ -490,6 +509,12 @@ Result: `<before>|<after>`, as Altium has the option (`False|True`); read the li
 `<option>=1` or `=0` in the `.PrjPcb` too. `NOT OPEN` when no open project has that path;
 `PROJECT NOT SAVED`, with nothing changed, when the project file has unsaved changes, which
 this save would write with the option: save or drop those first.
+
+The first save of a `.PrjPcb` that an older Altium saved last rewrites much more than the
+option's line; it is the one line from the second save on. On one example 21 levels of
+`[Electrical Rules Check]` went from 1 or 2 to 0, with the ERC's result the same there; a
+newer example lost none. A plain `SaveDoc` of the file does the same, so it is Altium's, not
+the script's. Where those levels matter, keep a copy of the file and compare it afterwards.
 
 ```pascal
 var

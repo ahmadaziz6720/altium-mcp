@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A189 to A195.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A190, A193 to A195.**
 A run is in progress (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-28, the entry of 2026-12-28 (the scenario test of `build-20261228-031400`): A82, A144,
@@ -518,12 +518,13 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
   - 03:16 to 03:30, 14 min, 155 turns, EXIT 0, not stopped: A82, A144, A54, A47 and A52 held; A62 held in
     part, the compile after the change stale with no sheet open, taken again; A188 to A192 new, taken; its
     entry 5f1d8de; A193 to A195, the run's own leftovers, filed for the owner
-- [x] A62 again (2) and A188: committed (started 2026-12-28 03:34; 263k tokens, 58 min, 86 calls); its last
-  four live modules left to the group's tests, X2 being over 2.5 GB; Altium restarted 04:35, 1252 files the same
-- [ ] A189: committed (started 2026-12-28 04:37)
-- [ ] A190: committed
-- [ ] A191: committed (started 2026-12-28 04:37)
-- [ ] A192: committed
+- [x] A62 again (2) and A188: committed (0e601c9; started 2026-12-28 03:34; 263k tokens, 58 min, 86 calls); its last
+  four live modules left to the group's tests, X2 being over 2.5 GB; Altium restarted 04:33, 1252 files the same
+- [x] A189: committed (38732cf; started 2026-12-28 04:35; one subagent for A189, A191 and A192: 145k tokens, 5 min,
+  31 calls)
+- [ ] A190: committed (started 2026-12-28 04:40)
+- [x] A191: committed (9cdb2b8; started 2026-12-28 04:35)
+- [x] A192: committed (started 2026-12-28 04:35)
 - [ ] Group 1 again (2): tests and release (build: )
 - [ ] Group 1 again (2): check (session id: ), its outcome sorted
 - [ ] The report
@@ -1885,26 +1886,6 @@ Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule fo
 and in these files, its own test its proof, because the picture shows a blanket where Altium has none
 and a text that Altium does not show.
 
-### A192 - The sections of recipes A82, A62, A52 and A47 do not say what the scenario test saw - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 1 and
-10 to 12. To be said in `docs/recipes.md`, text only, no script changed:
-
-- (a) A82: the recipe also locks the pins that were not locked (0x20 of `PINCONGLOMERATE`, 22 pins on two
-  sheets).
-- (b) A62 and A52: the first save of a `.PrjPcb` last saved by an older Altium rewrites much more than the
-  option's line; "the one line changed" held from the second save on. On one example 21 levels of
-  `[Electrical Rules Check]` went from 1 or 2 to 0, the ERC's result the same there; a newer example lost
-  none. A plain `SaveDoc` of the same file does the same, so it is Altium's, not the recipe's.
-- (c) A47: a sheet with a template keeps the template's drawing at the old size: its frame and its own
-  title block stay inside the new sheet, over Altium's title block, and still say the old size.
-- (d) A52: a sheet taken out leaves its sheet symbol on the sheet above, and the ERC then gives "Missing
-  child sheet for sheet symbol" and an error for each of its entries.
-
-Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, its proof the offline test of the recipes (`test_recipes`) and a reading of the
-text, because a session that runs a recipe reads its section and not the findings.
-
 ### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - OPEN 2026-12-28
 
 Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
@@ -2479,3 +2460,32 @@ already holds all a library symbol's designators.
 Test before (offline, `test_schematic_check`, new): "{'pin_tap': 3, 'text_overlap': 20,
 'pin_name_overlap': 2} != {'pin_tap': 3, 'text_overlap': 10, 'pin_name_overlap': 2, 'body_not_locked':
 10}". After: 37 ran, OK. Fixed in the commit that moves it here.
+
+### A192 - The sections of recipes A82, A62, A52 and A47 do not say what the scenario test saw - BUILT 2026-12-28, proof: `test_recipes` and a reading
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 1 and
+10 to 12. To be said in `docs/recipes.md`, text only, no script changed:
+
+- (a) A82: the recipe also locks the pins that were not locked (0x20 of `PINCONGLOMERATE`, 22 pins on two
+  sheets).
+- (b) A62 and A52: the first save of a `.PrjPcb` last saved by an older Altium rewrites much more than the
+  option's line; "the one line changed" held from the second save on. On one example 21 levels of
+  `[Electrical Rules Check]` went from 1 or 2 to 0, the ERC's result the same there; a newer example lost
+  none. A plain `SaveDoc` of the same file does the same, so it is Altium's, not the recipe's.
+- (c) A47: a sheet with a template keeps the template's drawing at the old size: its frame and its own
+  title block stay inside the new sheet, over Altium's title block, and still say the old size.
+- (d) A52: a sheet taken out leaves its sheet symbol on the sheet above, and the ERC then gives "Missing
+  child sheet for sheet symbol" and an error for each of its entries.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its proof the offline test of the recipes (`test_recipes`) and a reading of the
+text, because a session that runs a recipe reads its section and not the findings.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round). Text only in `docs/recipes.md`: (a) in A82,
+(b) in A62's *An option changed* and, by reference, in A52's sheet taken out, (c) in A47, (d) in A52.
+A47's and A52's "Not shown" lists no longer name what the new text describes. For (d), `edit_schematic`'s
+`delete_at` takes no sheet symbol and no proved recipe removes one, so the section says to delete it in
+Altium; that the errors then go was not run.
+
+`test_recipes` passed, with the offline modules in full (1282 tests in 64 modules, 0 failed), and the text
+was read over. Fixed in the commit that moves it here.

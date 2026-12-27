@@ -340,6 +340,144 @@ class PinOffGridTest(unittest.TestCase):
         self.assertEqual(self.check(3.15), [])    # a metric symbol on an imperial grid
 
 
+HEADER = [{"HEADER": "x"},
+          {"RECORD": 31, "FONTIDCOUNT": 1, "SIZE1": 10, "FONTNAME1": "Times New Roman", "SNAPGRIDSIZE": 10}]
+
+
+def part_records(owner, ref, designator, x, y, pins, body=None, **more):
+    """A part whose own record is record owner + 1 (as OWNERINDEX counts), its
+    body from (x, y) to body, its pins (x, y, orientation, name[, fields])."""
+    own = {"OWNERINDEX": owner, "OWNERPARTID": 1}
+    recs = [{"RECORD": 1, "LIBREFERENCE": ref, **at(x, y), "CURRENTPARTID": 1, **more},
+            {"RECORD": 34, "OWNERINDEX": owner, **at(x, y - 300), "TEXT": designator, "NAME": "Designator", "FONTID": 1}]
+    if body:
+        recs.append({"RECORD": 14, **own, **at(x, y), **at(*body, "CORNER.")})
+    for n, (px, py, orient, name, *fields) in enumerate(pins, 1):
+        recs.append({"RECORD": 2, **own, "PINCONGLOMERATE": 0x38 | orient, "PINLENGTH": 10, **at(px, py),
+                     "DESIGNATOR": n, "NAME": name, **(fields[0] if fields else {})})
+    return recs
+
+
+def issues_of(kind, records):
+    sheet = sc.Sheet(parse_records(records_stream(HEADER + records)))
+    return [i for i in sc.Checker(sheet).run() if i["type"] == kind]
+
+
+class PinNameOverlapTest(unittest.TestCase):
+    """Every place here was measured on a PDF Altium printed of such pins."""
+
+    def part(self, designator="U1", x=3000, owner=1, height=800, **more):
+        # a top pin's upright name crosses the left pins' names
+        pins = [(x, 5700, 2, "SENSE_P"), (x, 5600, 2, "SENSE_N"), (x + 200, 5000 + height, 1, "VSUPPLY"),
+                (x + 900, 5700, 0, "OUT")]
+        return part_records(owner, "AMP", designator, x, 5000, pins, body=(x + 900, 5000 + height), **more)
+
+    def test_a_crossing_is_one_issue_for_the_symbol(self):
+        first = self.part(SOURCELIBRARYNAME="Parts.SchLib")
+        second = self.part("U2", 5000, 1 + len(first), SOURCELIBRARYNAME="Parts.SchLib")
+        issues = issues_of("pin_name_overlap", first + second)
+        self.assertEqual(len(issues), 1, "one issue per library symbol, not per placed part")
+        self.assertEqual({k: v for k, v in issues[0].items() if k not in ("at", "message")},
+                         {"type": "pin_name_overlap", "symbol": "AMP", "library": "Parts.SchLib",
+                          "designators": ["U1", "U2"], "pair_count": 2,
+                          "pairs": ["1 SENSE_P / 3 VSUPPLY", "2 SENSE_N / 3 VSUPPLY"]})
+        self.assertIn("AMP", issues[0]["message"])
+
+    def test_names_apart_or_hidden_are_not(self):
+        self.assertEqual(issues_of("pin_name_overlap", self.part(height=1300)), [])
+        hidden = [dict(r, PINCONGLOMERATE=r["PINCONGLOMERATE"] & ~0x08) if r.get("NAME") == "VSUPPLY" else r
+                  for r in self.part()]
+        self.assertEqual(issues_of("pin_name_overlap", hidden), [])
+
+    def test_pins_stacked_with_one_name_read_as_one(self):
+        def stacked(*names):
+            return issues_of("pin_name_overlap", part_records(1, "MCU", "U1", 3000, 5000,
+                                                              [(3000, 5500, 2, n) for n in names], body=(4000, 6000)))
+        self.assertEqual(stacked("GND", "GND"), [])
+        self.assertEqual(len(stacked("GND", "VDD")), 1)
+
+    def test_only_the_first_pairs_are_listed(self):
+        pins = [(3000, 5100 + 100 * k, side, f"LONG_NAME_{k}") for k in range(8) for side in (2, 0)]
+        pins = [(x + (300 if side == 0 else 0), y, side, name) for x, y, side, name in pins]
+        issue, = issues_of("pin_name_overlap", part_records(1, "BUF", "U1", 3000, 5000, pins, body=(3300, 6000)))
+        self.assertEqual((issue["pair_count"], len(issue["pairs"])), (8, 5))
+
+    def box(self, orient, fields=None, name="LEFT_A", turned=0):
+        recs = part_records(1, "P", "U1", 3000, 5000, [(3000, 5500, orient, name, fields or {})], ORIENTATION=turned)
+        pin, = sc.Sheet(parse_records(records_stream(HEADER + recs))).pins
+        return pin["label_box"]
+
+    def assertBox(self, box, left=None, bottom=None, right=None, top=None):
+        for side, got, want in (("left", box.l, left), ("bottom", box.b, bottom), ("right", box.r, right),
+                                ("top", box.t, top)):
+            if want is not None:
+                self.assertAlmostEqual(got, want, delta=10, msg=f"{side} of {box.as_list()}")
+
+    def test_the_place_altium_draws_a_name_at(self):
+        self.assertBox(self.box(2), left=3070, bottom=5463, top=5523)
+        self.assertBox(self.box(0), right=2930, bottom=5463, top=5523)
+        self.assertBox(self.box(1), top=5430, left=2970, right=3030)
+        self.assertBox(self.box(3), bottom=5570, left=2970, right=3030)
+        # a backslash overlines the letter before it and is not drawn
+        self.assertEqual(self.box(2, name="N\\B\\A\\R\\").as_list(), self.box(2, name="NBAR").as_list())
+
+    def test_a_name_with_a_place_of_its_own(self):
+        own = lambda flags, margin: {"PINNAME_POSITIONCONGLOMERATE": flags,  # noqa: E731
+                                     "NAME_CUSTOMPOSITION_MARGIN": margin // 10}
+        self.assertBox(self.box(2, own(1, 100)), left=3120, bottom=5463)
+        # turned from the pin: upright, across it
+        box = self.box(2, own(5, 100))
+        self.assertBox(box, left=3140, right=3200)
+        self.assertAlmostEqual((box.b + box.t) / 2, 5500)
+        # its turn counted from the part: level on an upright pin
+        box = self.box(1, own(3, 100))
+        self.assertBox(box, bottom=5302, top=5362)
+        self.assertAlmostEqual((box.l + box.r) / 2, 3000)
+        # the same on a part placed at 90 degrees: along the pin again
+        self.assertBox(self.box(1, own(3, 100), turned=1), top=5380, left=2970, right=3030)
+
+
+class PortOverlapTest(unittest.TestCase):
+    def port(self, x, y, orient, style, text):
+        return {"RECORD": 17, **at(x, y), "STYLE": style, "ORIENTATION": orient, "TEXT": text, "FONTID": 1,
+                "SHOWNETNAME": "T"}
+
+    def overlaps(self, *records):
+        return [(i["text"], i["overlaps"], i["at"]) for i in issues_of("port_overlap", list(records))]
+
+    def test_a_ground_port_over_a_rail_port(self):
+        rail, ground = self.port(1000, 1000, 1, 2, "3V3"), self.port(1000, 1300, 3, 4, "GND")
+        self.assertEqual(self.overlaps(rail, ground), [("3V3", ["power port GND"], [1000, 1000])])
+        self.assertEqual(self.overlaps(rail, self.port(1000, 1500, 3, 4, "GND")), [])
+
+    def test_two_ports_of_one_net(self):
+        a = self.port(1000, 1000, 3, 4, "GND")
+        self.assertEqual(self.overlaps(a, self.port(1100, 1000, 3, 4, "GND")), [("GND", ["power port GND"], [1000, 1000])])
+        # side by side, end to end, and one exactly on the other
+        self.assertEqual(self.overlaps(a, self.port(1300, 1000, 3, 4, "GND")), [])
+        self.assertEqual(self.overlaps(self.port(1000, 1000, 1, 2, "A"), self.port(1000, 1000, 3, 2, "B")), [])
+        self.assertEqual(self.overlaps(a, a), [])
+
+    def test_a_port_on_a_body(self):
+        part = part_records(1, "IC", "U1", 3000, 5000, [], body=(4000, 6000))
+        inside, edge = self.port(3500, 5500, 3, 4, "GND"), self.port(4000, 5500, 0, 2, "VCC")
+        self.assertEqual(self.overlaps(*part, inside), [("GND", ["body of U1"], [3500, 5500])])
+        self.assertEqual(self.overlaps(*part, edge), [])
+
+    def test_beside_a_slanted_body_is_clear(self):
+        # inside the triangle's box, outside the triangle
+        part = part_records(1, "AMP", "U1", 3000, 5000, []) + [
+            {"RECORD": 7, "OWNERINDEX": 1, "OWNERPARTID": 1, "LOCATIONCOUNT": 3, "X1": 300, "Y1": 500, "X2": 400,
+             "Y2": 550, "X3": 300, "Y3": 600}]
+        self.assertEqual(self.overlaps(*part, self.port(3850, 5250, 3, 5, "GND")), [])
+        self.assertEqual(self.overlaps(*part, self.port(3300, 5550, 3, 5, "GND")), [("GND", ["body of U1"], [3300, 5550])])
+
+    def test_a_port_on_a_sheet_port(self):
+        sheet_port = {"RECORD": 18, **at(1000, 1000), "WIDTH": 100, "HEIGHT": 10, "NAME": "CLK"}
+        self.assertEqual(self.overlaps(sheet_port, self.port(1500, 1150, 3, 2, "GND")),
+                         [("GND", ["port CLK"], [1500, 1150])])
+
+
 class ProjectTest(unittest.TestCase):
     def test_project_sheets(self):
         with tempfile.TemporaryDirectory() as tmp:

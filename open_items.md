@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -462,6 +462,11 @@ requests open upstream; A139, which waits for a session that meets another box d
 
 - The *Lessons* of the runs of 2026-12-01, 2026-12-25, 2026-12-26 and the first two of 2026-12-27
   (`closed_items.md`) hold.
+- A proof asked on example files is counted on them at the plan: the example sheets held none of A72's
+  two overlaps, so the step made its own sheets, printed them from Altium and measured the ink, three
+  times the time of the run's other steps.
+- What the server draws by itself is held against Altium's own print before a check is built on it:
+  `render.py` had pin names 50 mil off and the power ports' symbols wrong (A72).
 
 ### Opening answer
 
@@ -490,8 +495,8 @@ own words:
 - [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls; 6afd76a)
 - [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed; 39728de)
 - [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls; 9162639)
-- [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls)
-- [ ] A72: committed
+- [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls; 130e335)
+- [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls)
 - [ ] A67 (a), (b), (d): committed
 - [ ] A87: committed
 - [ ] Group 1: tests and release (build: )
@@ -732,23 +737,6 @@ source's. The match (e)'s trap needs, the same in both: the footprint's `Data` s
 `MODELID` matched to the record order (`|ID=`) in `Library/Models/Data`, then
 `Library/Models/<n>` zlib-inflated; the STEP's own header names the part, a check. A recipe
 candidate for (c) and (e); neither entry gives the script.
-
-### A72 - `check_schematic` misses overlaps a screenshot shows - OPEN 2026-11-22
-
-2026-11-19 (thirteenth), point 1: a sheet reported clean while a placed symbol's own pin
-names crossed (a top pin's vertical name over the left pins' names, three bottom pins' names
-over the right side's). (fifteenth), point 1: two power ports overlapping (a ground port 300
-mil above a rail port at the same x, twice); `text_overlap` takes a port's text against
-wires, pins, parts and other text, but not a port's graphic against another's text.
-
-Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
-others, the library symbol named as the fix), and each power port's box (symbol and shown
-name) against the other ports and part bodies. Not decided.
-
-Decided 2026-12-27 in the plan, not the owner (the run of 2026-12-27 on schematic reads and builds):
-as proposed, one `pin_name_overlap` per library symbol and not per placed part, because each part of
-one symbol would repeat it; and a kind the example sheets' pictures show to be wrong is not built,
-because a false report costs a session more than a missing one.
 
 ### A82 - `check_schematic` does not report a part that lacks its body lock flag - OPEN 2026-11-23
 
@@ -2553,5 +2541,76 @@ Sizes on copies of Altium's examples, all pages, each designator once, before to
 SpiritLevel-SL1 (117 parts, 56 entries) 14,935 to 8,034 characters, with parameters (57 entries)
 80,207 in 2 pages to 39,198 in 1; Mini PC motherboard (1,041 parts, 360 entries) 153,325 in 3
 pages to 57,856 in 1, with parameters 2,086,761 in 36 pages to 687,872 in 12.
+
+Fixed in the commit that moves it here.
+
+### A72 - `check_schematic` misses overlaps a screenshot shows - BUILT 2026-12-27, proof: the scenario test
+
+2026-11-19 (thirteenth), point 1: a sheet reported clean while a placed symbol's own pin
+names crossed (a top pin's vertical name over the left pins' names, three bottom pins' names
+over the right side's). (fifteenth), point 1: two power ports overlapping (a ground port 300
+mil above a rail port at the same x, twice); `text_overlap` takes a port's text against
+wires, pins, parts and other text, but not a port's graphic against another's text.
+
+Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
+others, the library symbol named as the fix), and each power port's box (symbol and shown
+name) against the other ports and part bodies. Not decided.
+
+Decided 2026-12-27 in the plan, not the owner (the run of 2026-12-27 on schematic reads and builds):
+as proposed, one `pin_name_overlap` per library symbol and not per placed part, because each part of
+one symbol would repeat it; and a kind the example sheets' pictures show to be wrong is not built,
+because a false report costs a session more than a missing one.
+
+Cause: `check_schematic` read no pin's name, and `check_text` drops every hit named `port ...` for a
+port's text, other ports' symbols and names among them; a port's symbol was compared with nothing but
+texts.
+
+Fix (`schematic_check.py`), two new kinds:
+- `pin_name_overlap`: each shown pin name's box against the part's others, one issue per library
+  symbol (`symbol`, `library`, `designators`, the first five `pairs`, `pair_count`). Pins stacked at
+  one point with one name are drawn as one and are not reported.
+- `port_overlap`: a power port's symbol (its strokes, per style) and net name against the power ports
+  after it and the sheet's ports, and its symbol against the lines a part's body is drawn with, so
+  the corner beside a triangle is clear. Ends that only touch do not count.
+
+No new tool or argument. The description names the two kinds: the listing 231,750 to 232,025
+characters (+275). README follows.
+
+The geometry was measured on a PDF Altium itself printed of a sheet with every power port style in
+four orientations and pins of every kind, and `render_sheet` now draws by it: it had put a pin's name
+20 mil inside the pin's base (Altium: 70), a top or bottom pin's name outside the body, and every
+power port as one short bar.
+
+A name with a place of its own can be read and is compared: `PINNAME_POSITIONCONGLOMERATE` (1 own
+place, 2 its turn counted from the part, 4 a quarter turn, 16 own font) and
+`NAME_CUSTOMPOSITION_MARGIN`; all 8 combinations on four sides, and 16 names on parts turned by 90
+degrees, fell within 15 mil of Altium's. Not in the sheet, so taken at its default: the preference
+"Pin Names Margin" (50 mil). Of off-sheet connectors one style was measured, the other taken as alike.
+
+Decided 2026-12-27 by the run, not the owner:
+- the power ports have a kind of their own and `check_text` is unchanged, because the same overlap
+  would else come twice and the existing `text_overlap` counts would move;
+- names whose boxes overlap by 12 mil or less are left out, because in 97 of 422 such
+  pairs the letters did not touch, and a false report costs more than a missing one;
+- `render_sheet` follows the measured geometry, because a session that holds a report against its
+  picture would else see it clear.
+
+Test before (`test_schematic_check`, `test_render`, synthetic sheets, offline), 11 of 44 failed, e.g.
+`AssertionError: 0 != 1 : one issue per library symbol, not per placed part` and `AssertionError:
+Lists differ: [] != [('3V3', ['power port GND'], [1000, 1000])]`. After: 44 of 44; offline 1,256
+tests, 0 modules failed; live `test_live_replace_wires` 14, `test_live_multipart` 9.
+
+The 84 example sheets: the 678 `text_overlap` and 1,152 other issues the same one by one, and none of
+either new kind (951 power ports, 3,802 shown pin names). That is true of the sheets: with every box
+grown by 10 mil still none, and the six nearest, met at 20 mil, are clear in the picture. As they hold
+none to read, random ones were drawn and printed by Altium (110 pairs of ports, 24 ports by a body,
+40 symbols) and each verdict held against the ink of the print:
+- pin names: 854 pairs reported, 853 with letters on each other; 326 left out that graze;
+- ports: 30 pairs reported, 29 with ink on each other (the other: a stem just over a lower-case
+  letter); 80 not reported, 3 of them touching end to end;
+- bodies: 9 reported, all right; 15 not, 2 of them touching the edge.
+The pictures of 36 port pairs, the 24 bodies and 20 symbols were read as well. Both of the item's
+cases, drawn on a small sheet, are reported, and `get_screenshot` of it shows them so; a pair of ports
+500 mil apart and a symbol with room are clear in both.
 
 Fixed in the commit that moves it here.

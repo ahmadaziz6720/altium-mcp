@@ -190,6 +190,30 @@ class SheetTest(unittest.TestCase):
         # the template's line (owned by record 39) is left out
         self.assertEqual(px(image, box, 700, 700 - 400, 1000), render.SCH_BACKGROUND)
 
+    def dark(self, image, bbox, area, dpi):
+        """Is anything drawn in area (l, b, r, t)?"""
+        k = dpi / 1000
+        l, b, r, t = area
+        crop = image.crop((int((l - bbox[0]) * k), int((bbox[3] - t) * k), int((r - bbox[0]) * k), int((bbox[3] - b) * k)))
+        return any(sum(c) < 300 for _, c in crop.getcolors(10 ** 6))
+
+    def test_names_and_ports_where_altium_draws_them(self):
+        records = [self.RECORDS[0], self.RECORDS[1]] + [
+            {"RECORD": "2", "OWNERINDEX": "0", "OWNERPARTID": "1", "LOCATION.X": "100", "LOCATION.Y": y, "PINLENGTH": "10",
+             "PINCONGLOMERATE": c, "NAME": "VDD", "DESIGNATOR": "1"} for y, c in (("100", "9"), ("20", "11"))] + [
+            {"RECORD": "17", "LOCATION.X": "160", "LOCATION.Y": "50", "ORIENTATION": "3", "STYLE": "4", "TEXT": "GND",
+             "SHOWNETNAME": "T"}]
+        box = [0, 0, 2000, 1200]
+        image, _ = render.render_sheet(records, box, dpi=500)
+        # a top pin's name runs down into the body, a bottom pin's up, 70 mil in
+        self.assertTrue(self.dark(image, box, (960, 740, 1040, 930), 500))
+        self.assertFalse(self.dark(image, box, (960, 940, 1040, 990), 500))
+        self.assertTrue(self.dark(image, box, (960, 270, 1040, 460), 500))
+        self.assertFalse(self.dark(image, box, (960, 210, 1040, 260), 500))
+        # a power ground: its first bar 200 wide at 100, its last at 190, then the net name
+        self.assertTrue(self.dark(image, box, (1510, 390, 1530, 410), 500))
+        self.assertTrue(self.dark(image, box, (1550, 220, 1650, 280), 500))
+
     def test_auto_bounds_cover_drawing(self):
         image, info = render.render_sheet(self.RECORDS, dpi=100)
         x0, y0, x1, y1 = info["bbox"]

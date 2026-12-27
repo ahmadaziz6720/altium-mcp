@@ -349,11 +349,13 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
     """Draw a sheet's records (schdoc_reader.read_schdoc) inside bbox
     [x1, y1, x2, y2] in mils, or the whole drawing."""
     from schdoc_reader import coord
-    from schematic_check import EM_PER_POINT, PIN_DIR, text_box
+    from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap,
+                                 text_box)
 
     hdr = next((r for r in records if r and r.get("RECORD") == "31"), {})
     fonts = {i: (hdr.get(f"FONTNAME{i}", "Times New Roman"), float(hdr.get(f"SIZE{i}", 10) or 10))
              for i in range(1, int(hdr.get("FONTIDCOUNT", 0) or 0) + 1)}
+    system_font = int(hdr.get("SYSTEMFONT", 1) or 1)
     skip = {i for i, r in enumerate(records) if r and r.get("RECORD") == "39"}
     for i, r in enumerate(records):
         if r and "OWNERINDEX" in r and int(r["OWNERINDEX"]) + 1 in skip:
@@ -462,9 +464,16 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
             vertical = (cong & 3) in (1, 3)
             # PINCONGLOMERATE: 0x08 shows the name, 0x10 the number
             if name and cong & 0x08 and name.strip():
-                # The name sits inside the body, next to the pin's base
-                text(x - d[0] * 20, y - d[1] * 20, name, 1, 1 if vertical else 0,
-                     (5 if d[0] > 0 else 3) if not vertical else (3 if d[1] > 0 else 5))
+                # The name sits inside the body, from the pin's base or across
+                # the pin; a backslash overlines the letter before it (not drawn)
+                part = records[owner(r)] if owner(r) in comps else {}
+                font_id, inset, across = pin_name_style(r, system_font, int(part.get("ORIENTATION", 0) or 0) % 2)
+                if across:
+                    just = 7 if d[1] > d[0] else 1
+                else:
+                    just = 5 if d[0] + d[1] > 0 else 3
+                text(x - d[0] * inset, y - d[1] * inset, name.replace("\\", ""), font_id,
+                     1 if vertical != across else 0, just)
             if number and cong & 0x10:
                 text(x + d[0] * length / 2, y + d[1] * length / 2 + (0 if vertical else 5), number, 1,
                      1 if vertical else 0, 1)
@@ -478,14 +487,16 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
             text(x, y, r["TEXT"], r.get("FONTID", 1), int(r.get("ORIENTATION", 0) or 0),
                  int(r.get("JUSTIFICATION", 0) or 0), _colour(r.get("COLOR"), TEXT))
         elif k == "17":                                    # power port
-            o = int(r.get("ORIENTATION", 0) or 0)
+            o, style = int(r.get("ORIENTATION", 0) or 0), int(r.get("STYLE", 0) or 0)
+            if r.get("ISCROSSSHEETCONNECTOR") == "T":
+                style = "connector"
             d = PIN_DIR[o]
-            draw.line([cv.p(x, y), cv.p(x + d[0] * 50, y + d[1] * 50)], fill=POWER, width=lw)
-            bx, by = x + d[0] * 50, y + d[1] * 50
-            draw.line([cv.p(bx - d[1] * 50, by - d[0] * 50), cv.p(bx + d[1] * 50, by + d[0] * 50)], fill=POWER,
-                      width=lw * 2)
-            text(bx + d[0] * 20, by + d[1] * 20, r.get("TEXT", ""), r.get("FONTID", 1), 0,
-                 {0: 3, 1: 1, 2: 5, 3: 7}[o])
+            for a, b in power_port_strokes(x, y, o, style):
+                draw.line([cv.p(*a), cv.p(*b)], fill=POWER, width=lw)
+            if r.get("SHOWNETNAME") == "T":
+                gap = power_port_text_gap(style)
+                text(x + d[0] * gap, y + d[1] * gap, r.get("TEXT", ""), r.get("FONTID", 1), 0,
+                     {0: 3, 1: 1, 2: 5, 3: 7}[o])
         elif k == "18":                                    # port
             w = coord(r, "WIDTH") or 300
             h = coord(r, "HEIGHT") or 100

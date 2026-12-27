@@ -19,6 +19,10 @@ The sheet is read with schdoc_reader and every check works on its geometry:
   sheet_symbol_text   a sheet symbol's designator or file name not above it
   text_overlap        a designator, parameter, label or port text overlapping
                       a wire, a pin, a body or other text
+  port_overlap        a power port's symbol or net name overlapping another
+                      port, or its symbol a component's body
+  pin_name_overlap    the names of two pins of a component overlapping, one
+                      issue per library symbol
 
 Text extents are measured with the sheet's own fonts through Windows GDI where
 available, so overlap tests follow what Altium draws closely; elsewhere an
@@ -53,6 +57,15 @@ TEXT_SHRINK = 8.0
 WIRE_CLEARANCE = -3.0
 # A net label may start this many grids in from its wire's free end
 LABEL_INSET = 2.5
+# Boxes around the letters themselves lose this much on every side: names that
+# only graze each other are left alone. Set on random symbols and ports
+# printed by Altium, for boxes that overlap where the letters do not
+PIN_NAME_SHRINK = 6.0
+PORT_TEXT_SHRINK = 3.0
+# Two power ports' symbols further apart than this, and their names, cannot meet
+PORT_REACH = 900.0
+# Pairs of overlapping pin names listed per symbol; the count is complete
+PAIRS_LISTED = 5
 
 
 # ---------------------------------------------------------------- text sizes
@@ -180,9 +193,138 @@ def _interior(p, seg, tol=TOL):
     return _on_segment(p, seg, tol) and not _near(p, seg[0], tol) and not _near(p, seg[1], tol)
 
 
+def _segments_meet(a, b):
+    """Do two segments cross or, on one line, share a stretch? Each is taken
+    TOL short at both ends: ends that only touch do not count."""
+    def cut(seg):
+        (x1, y1), (x2, y2) = seg
+        n = math.hypot(x2 - x1, y2 - y1)
+        if n <= 2 * TOL:
+            return seg
+        dx, dy = (x2 - x1) / n * TOL, (y2 - y1) / n * TOL
+        return (x1 + dx, y1 + dy), (x2 - dx, y2 - dy)
+
+    def side(p, q, r):
+        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return 0 if abs(v) < 1e-6 else 1 if v > 0 else -1
+
+    def within(p, q, r):
+        return min(p[0], q[0]) <= r[0] <= max(p[0], q[0]) and min(p[1], q[1]) <= r[1] <= max(p[1], q[1])
+
+    (a1, a2), (b1, b2) = cut(a), cut(b)
+    s1, s2, s3, s4 = side(a1, a2, b1), side(a1, a2, b2), side(b1, b2, a1), side(b1, b2, a2)
+    if s1 != s2 and s3 != s4:
+        return True
+    return (s1 == 0 and within(a1, a2, b1) or s2 == 0 and within(a1, a2, b2)
+            or s3 == 0 and within(b1, b2, a1) or s4 == 0 and within(b1, b2, a2))
+
+
+def _inside(p, points):
+    """Is p inside the closed polygon?"""
+    odd = False
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        if (y1 > p[1]) != (y2 > p[1]) and p[0] < x1 + (p[1] - y1) * (x2 - x1) / (y2 - y1):
+            odd = not odd
+    return odd
+
+
 # ---------------------------------------------------------------- the sheet
 
 PIN_DIR = {0: (1, 0), 1: (0, 1), 2: (-1, 0), 3: (0, -1)}
+
+# Where Altium draws a pin's name and a power port, in mils, measured on a PDF
+# it printed (AD25). A pin's name starts this far inside the pin's base, and 20
+# more: the preference "Pin Names Margin", which the sheet does not hold (this
+# is its default), unless the pin has a margin of its own.
+PIN_NAME_MARGIN = 50.0
+# Capitals are 0.66 em high
+CAPITALS = 0.66
+
+
+def _ring(centre, radius, n=12):
+    pts = [(centre + radius * math.cos(2 * math.pi * k / n), radius * math.sin(2 * math.pi * k / n))
+           for k in range(n + 1)]
+    return list(zip(pts, pts[1:]))
+
+
+def _bars(stem, *bars):
+    """A stem and bars across it: (distance along it, half length)."""
+    return [((0, 0), (stem, 0))] + [((u, -v), (u, v)) for u, v in bars]
+
+
+# Power port style -> its strokes for orientation 0, the stem running right
+# from the port's point: (along the stem, to the left of it)
+_POWER_STROKES = {
+    0: _bars(40) + _ring(70, 30),                                                                # circle
+    1: _bars(40, (40, 30)) + [((40, 30), (100, 0)), ((40, -30), (100, 0))],                      # arrow
+    2: _bars(100, (100, 50)),                                                                    # bar
+    3: _bars(60) + [((60, 0), (62, -20)), ((62, -20), (75, -35)), ((75, -35), (100, -40)),
+                    ((60, 0), (58, 20)), ((58, 20), (45, 35)), ((45, 35), (20, 40))],            # wave
+    4: _bars(100, (100, 100), (130, 70), (160, 40), (190, 10)),                                  # power ground
+    5: _bars(100, (100, 100)) + [((100, 100), (200, 0)), ((100, -100), (200, 0))],               # signal ground
+    6: _bars(100, (100, 100)) + [((100, v), (200, v - 50)) for v in (100, 0, -100)],             # earth
+    7: _bars(100) + [((100, 0), (40, 30)), ((100, 0), (40, -30))],                               # GOST arrow
+    8: _bars(160, (160, 100), (200, 60), (240, 20)),                                             # GOST power ground
+    9: _bars(160, (160, 100), (200, 60), (240, 20)) + _ring(160, 120),                           # GOST earth
+    10: _bars(200, (200, 80)),                                                                   # GOST bar
+    "connector": _bars(20) + [((u, 0), (u + 50, v)) for u in (20, 70) for v in (50, -50)],       # off-sheet
+}
+
+
+def power_port_text_gap(style):
+    """How far from the port's point its net name starts: 20 past the symbol."""
+    return max(u for seg in _POWER_STROKES.get(style, _POWER_STROKES[2]) for u, _ in seg) + 20.0
+
+
+def power_port_strokes(x, y, orientation, style):
+    """The segments of a power port's symbol, on the sheet."""
+    d = PIN_DIR[orientation % 4]
+    return [tuple((x + u * d[0] - v * d[1], y + u * d[1] + v * d[0]) for u, v in seg)
+            for seg in _POWER_STROKES.get(style, _POWER_STROKES[2])]
+
+
+def power_port_text_box(x, y, orientation, style, width, em):
+    """Box around the capitals of a power port's net name."""
+    d = PIN_DIR[orientation % 4]
+    gap, cap = power_port_text_gap(style), CAPITALS * em
+    if d[1] != 0:
+        return Box(x - width / 2, y + d[1] * gap, x + width / 2, y + d[1] * (gap + cap))
+    return Box(x + d[0] * gap, y - cap / 2, x + d[0] * (gap + width), y + cap / 2)
+
+
+def pin_name_style(r, system_font, part_turned):
+    """How a pin record's name is drawn: (font id, how far in from the pin's
+    base it starts, whether it runs across the pin). PINNAME_POSITIONCONGLOMERATE:
+    1 a place of its own, 2 its turn counted from the part and not the pin,
+    4 turned a quarter, 16 a font of its own. part_turned: the part is placed
+    at 90 or 270 degrees."""
+    own = int(r.get("PINNAME_POSITIONCONGLOMERATE", 0) or 0)
+    font = int(r.get("NAME_CUSTOMFONTID", 0) or 0) if own & 0x10 else 0
+    margin, across = PIN_NAME_MARGIN, False
+    if own & 0x01:
+        margin, across = coord(r, "NAME_CUSTOMPOSITION_MARGIN"), bool(own & 0x04)
+        if own & 0x02:
+            upright = int(r.get("PINCONGLOMERATE", 0) or 0) & 1
+            across = (across != bool(part_turned)) != bool(upright)
+    return font or system_font, margin + 20.0, across
+
+
+def pin_name_box(base, orient, width, em, inset, across):
+    """Box around the capitals of a pin's name. It runs from the pin's base
+    into the body, or lies across the pin, centred on it; upright it reads
+    upwards."""
+    (x, y), d = base, PIN_DIR[orient]
+    if across:
+        near, far = inset + 0.22 * em, inset + (0.22 + CAPITALS) * em
+        low, high = -width / 2, width / 2
+    else:
+        near, far = inset, inset + width
+        low, high = (-0.41 * em, (CAPITALS - 0.41) * em) if d[0] else (-CAPITALS * em / 2, CAPITALS * em / 2)
+    if d[0]:
+        return Box(x - d[0] * near, y + low, x - d[0] * far, y + high)
+    return Box(x + low, y - d[1] * near, x + high, y - d[1] * far)
+
+
 BODY_RECORDS = {"5", "6", "7", "8", "10", "11", "12", "13", "14"}
 
 
@@ -213,6 +355,8 @@ class Sheet:
         self.labels = []       # net labels
         self.attach = []       # points a wire end may legitimately end on
         self.glyphs = []       # {owner, box}: power-port and connector symbols
+        self.power_ports = []  # {text, at, orientation, style, strokes, text_box}
+        self.system_font = int(hdr.get("SYSTEMFONT", 1) or 1)   # pin names are drawn in it
         self.sheet_symbols = {}  # record index -> {box, entries, name, file}
         self._parse()
         self._parse_harness(additional)
@@ -242,11 +386,12 @@ class Sheet:
             if r and r.get("RECORD") == "1":
                 self.components[i] = {
                     "index": i, "designator": "?", "lib": r.get("LIBREFERENCE", ""),
+                    "library": r.get("SOURCELIBRARYNAME", ""),
                     "part": int(r.get("CURRENTPARTID", 1) or 1),
                     "mode": int(r.get("DISPLAYMODE", 0) or 0),
                     "orientation": int(r.get("ORIENTATION", 0) or 0),
                     "location": (coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")),
-                    "body": None, "pins": [], "texts": [],
+                    "body": None, "outlines": [], "pins": [], "texts": [],
                 }
 
         def visible_child(r, comp):
@@ -274,6 +419,7 @@ class Sheet:
                 hot = (base[0] + d[0] * length, base[1] + d[1] * length)
                 pin = {"comp": comp, "name": r.get("DESIGNATOR", r.get("NAME", "")),
                        "hot": hot, "base": base, "orient": orient}
+                self._pin_label(pin, r, cong)
                 comp["pins"].append(pin)
                 self.pins.append(pin)
 
@@ -285,6 +431,7 @@ class Sheet:
                     b = comp["body"]
                     comp["body"] = box if b is None else Box(min(b.l, box.l), min(b.b, box.b),
                                                              max(b.r, box.r), max(b.t, box.t))
+                    comp["outlines"].append(_outline(r))
 
             elif kind in ("34", "41") and comp is not None:
                 if kind == "34":
@@ -371,6 +518,15 @@ class Sheet:
             elif kind == "218":
                 self.buses.append(_points(r))
 
+    def _pin_label(self, pin, r, cong):
+        """The pin's name as drawn, and its box; none when it is not shown."""
+        name = r.get("NAME", "").replace("\\", "")     # a backslash overlines the letter before it
+        if not cong & 0x08 or not name.strip():
+            return
+        pin["label"] = name
+        font, inset, across = pin_name_style(r, self.system_font, pin["comp"]["orientation"] % 2)
+        pin["label_box"] = pin_name_box(pin["base"], pin["orient"], *self.text_size(name, font), inset, across)
+
     def _net_label(self, r):
         text = r.get("TEXT", "")
         x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
@@ -400,9 +556,15 @@ class Sheet:
         glyph = Box(min(x, gx) - (half if d[0] == 0 else 0), min(y, gy) - (half if d[1] == 0 else 0),
                     max(x, gx) + (half if d[0] == 0 else 0), max(y, gy) + (half if d[1] == 0 else 0))
         self.glyphs.append({"owner": f"port {text}", "box": glyph})
+        if connector:
+            style = "connector"
+        port = {"text": text, "at": (x, y), "orientation": o, "style": style,
+                "strokes": power_port_strokes(x, y, o, style), "text_box": None}
+        self.power_ports.append(port)
         if r.get("SHOWNETNAME") != "T" or not text:
             return
         w, h = self.text_size(text, r.get("FONTID", 1))
+        port["text_box"] = power_port_text_box(x, y, o, style, w, h)
         tx, ty = x + d[0] * text_gap, y + d[1] * text_gap
         if d[1] != 0:   # text centred above or below the symbol
             box = Box(tx - w / 2, ty if d[1] > 0 else ty - h, tx + w / 2, ty + h if d[1] > 0 else ty)
@@ -454,6 +616,28 @@ def _graphic_box(r):
             return _arc_box(x, y, rx, float(r.get("STARTANGLE", 0) or 0), float(r.get("ENDANGLE", 360) or 360))
         return Box(x - rx, y - ry, x + rx, y + ry)
     return None
+
+
+def _outline(r):
+    """A body graphic as the points of its line, the last one the first again
+    when it closes."""
+    kind = r["RECORD"]
+    if kind in ("5", "6", "7"):
+        pts = _points(r)
+        return pts + pts[:1] if kind == "7" else pts
+    x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
+    if kind in ("10", "13", "14"):
+        x2, y2 = coord(r, "CORNER.X"), coord(r, "CORNER.Y")
+        return [(x, y), (x2, y2)] if kind == "13" else [(x, y), (x2, y), (x2, y2), (x, y2), (x, y)]
+    rx = coord(r, "RADIUS")
+    ry = coord(r, "SECONDARYRADIUS") or rx
+    a0, a1 = 0.0, 360.0
+    if kind != "8":
+        a0, a1 = float(r.get("STARTANGLE", 0) or 0), float(r.get("ENDANGLE", 360) or 360)
+        a1 += 360 if a1 <= a0 else 0
+    pts = [(x + rx * math.cos(math.radians(a0 + (a1 - a0) * k / 24)),
+            y + ry * math.sin(math.radians(a0 + (a1 - a0) * k / 24))) for k in range(25)]
+    return pts[:-1] + pts[:1] if a1 - a0 >= 360 else pts
 
 
 def _arc_box(x, y, rad, a0, a1):
@@ -814,6 +998,72 @@ class Checker:
         for idx in crowded:
             self._suggest_text(self.s.components[idx])
 
+    def check_ports(self):
+        """Each power port against the ports after it, the sheet's ports and the
+        bodies; check_text leaves out what a port's text hits of other ports."""
+        ports = self.s.power_ports
+        for i, p in enumerate(ports):
+            box = p["text_box"].shrink(PORT_TEXT_SHRINK) if p["text_box"] else None
+
+            def over(area):
+                return any(area.crossed_by(s) for s in p["strokes"]) or box is not None and box.overlaps(area)
+
+            hits = []
+            for q in ports[i + 1:]:
+                if math.hypot(p["at"][0] - q["at"][0], p["at"][1] - q["at"][1]) > PORT_REACH + sum(
+                        max(t["text_box"].r - t["text_box"].l, t["text_box"].t - t["text_box"].b)
+                        for t in (p, q) if t["text_box"]):
+                    continue
+                if all(p[k] == q[k] for k in ("text", "at", "orientation", "style")):
+                    continue    # one on the other: drawn as one
+                if (q["text_box"] is not None and over(q["text_box"].shrink(PORT_TEXT_SHRINK))
+                        or box is not None and any(box.crossed_by(s) for s in q["strokes"])
+                        or any(_segments_meet(s, t) for s in p["strokes"] for t in q["strokes"])):
+                    hits.append(f"power port {q['text']}")
+            hits += [g["owner"] for g in self.s.glyphs if g.get("port") and over(g["box"].shrink(TOL))]
+            hits += [f"body of {c['designator']}" for c in self.s.components.values() if self._on_body(p["strokes"], c)]
+            if hits:
+                self.add("port_overlap", p["at"], f"power port {p['text']} overlaps {', '.join(sorted(set(hits)))}",
+                         text=p["text"], overlaps=sorted(set(hits)))
+
+    @staticmethod
+    def _on_body(strokes, c):
+        """Do strokes meet the lines the body is drawn with, or lie inside a
+        closed one? Its box alone would count the corners beside a triangle."""
+        body = c["body"]
+        for a, b in strokes:
+            if body is None or not Box(*a, *b).shrink(-TOL).overlaps(body.shrink(-TOL)):
+                continue
+            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            for pts in c["outlines"]:
+                if any(_segments_meet((a, b), e) for e in zip(pts, pts[1:])):
+                    return True
+                if len(pts) > 3 and pts[0] == pts[-1] and _inside(mid, pts):
+                    return True
+        return False
+
+    def check_pin_names(self):
+        """Names of a component's pins over each other. Every placed copy shows
+        the same, so the issue is the library symbol's."""
+        symbols = {}
+        for c in self.s.components.values():
+            pins = [(p, p["label_box"].shrink(PIN_NAME_SHRINK)) for p in c["pins"] if "label_box" in p]
+            for i, (p, box) in enumerate(pins):
+                for q, other in pins[i + 1:]:
+                    if not box.overlaps(other) or p["label"] == q["label"] and p["base"] == q["base"]:
+                        continue    # apart, or one on the other: drawn as one
+                    s = symbols.setdefault((c["lib"], c["library"]), {"at": None, "designators": {}, "pairs": {}})
+                    if s["at"] is None:
+                        s["at"] = ((max(box.l, other.l) + min(box.r, other.r)) / 2,
+                                   (max(box.b, other.b) + min(box.t, other.t)) / 2)
+                    s["designators"][c["designator"]] = True
+                    s["pairs"][" / ".join(sorted(f"{x['name']} {x['label']}" for x in (p, q)))] = True
+        for (symbol, library), s in symbols.items():
+            self.add("pin_name_overlap", s["at"], f"pin names of {symbol} overlap; fix the symbol in its library",
+                     symbol=symbol, **({"library": library} if library not in ("", "*") else {}),
+                     designators=list(s["designators"]), pairs=list(s["pairs"])[:PAIRS_LISTED],
+                     pair_count=len(s["pairs"]))
+
     def _suggest_text(self, c):
         """Try standard text arrangements around the part and attach the first
         one that collides with nothing to that part's text_overlap issues."""
@@ -936,9 +1186,12 @@ class Checker:
         self.check_pin_taps()
         self.check_bodies()
         self.check_text()
+        self.check_ports()
+        self.check_pin_names()
         self.check_sheet_symbols()
         order = ["pin_tap", "label_not_at_end", "label_justification", "label_orientation", "label_off_wire",
-                 "dangling_wire", "pin_off_grid", "slanted_wire", "wire_through_body", "sheet_entry_margin", "sheet_symbol_text", "text_overlap"]
+                 "dangling_wire", "pin_off_grid", "slanted_wire", "wire_through_body", "sheet_entry_margin",
+                 "sheet_symbol_text", "text_overlap", "port_overlap", "pin_name_overlap"]
         self.issues.sort(key=lambda i: (order.index(i["type"]), -i["at"][1], i["at"][0]))
         return self.issues
 

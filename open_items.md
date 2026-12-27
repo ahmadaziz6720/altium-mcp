@@ -12,9 +12,16 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
-A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
+**Open: A11, A15, A34, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A188 to A195.**
+A run is in progress (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
+Sorted 2026-12-28, the entry of 2026-12-28 (the scenario test of `build-20261228-031400`): A82, A144,
+A54, A47 and A52 held and closed; A62 back to Open, held but for its next compile, which keeps the old
+nets when no sheet of the project is open; A188, new (`compare_netlist` compares a stale compile),
+A189, new (a pin with no net listed under the net `?`), A190, new (`render_sheet`'s low blankets and a
+shown `DifferentialPair`), A191, new (`body_not_locked` cut off first), and A192, new (what the
+recipes' sections leave out), all five taken into the run with A62; A193, A194 and A195, new, left by
+the run, for the owner.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
 A85, A107, A83 and A72 held and closed; A67 (a), (b) and (d) held, open for its other parts; A186, new
 (`get_schematic_data` gives only the first placed part of a designator), and A187, new
@@ -429,6 +436,31 @@ new Open item for the owner.
   back in the `.PrjPcb`: no `[DocumentN]` section left for it, none doubled for another; the file is
   deleted only by a line of its own, the last, that can be left out.
 
+**Group 1 again (2)**, the second round and the last the plan allows. One fix did not hold: A62's option is
+changed and saved, but with no sheet of the project open the recipe's next step,
+`get_erc_violations(project_path=...)`, still gives the old net names as a success, because nothing tells
+the compile of the change. With it the check's new points, in this order:
+
+- **A62 again (2)** and **A188** (default model, one subagent: the class is one). A compile after a project
+  option was changed uses it, with no sheet of the project open and with some, by `get_erc_violations` and
+  by `compare_netlist`; what makes `DM_Compile` drop its last result with no sheet open is probed first.
+  Every caller of `DM_Compile` is held to it, `GetEcoSource` for `preview_eco` too. Test to start from:
+  live, on a copy of an example, two nets named by their port alone, the option changed, each of the two
+  calls the first after it: the old names today. Files: `other_utils.pas`, `docs/recipes.md`, `tests/`. Its
+  proof: the scenario test.
+- **A189** (Sonnet). `compare_netlist` takes `?` as no net, and recipe A54 says what `?` is. Test to start
+  from: offline, `test_netlist_diff`, pins on `?`, a net today. Files: `netlist_diff.py`, `docs/recipes.md`,
+  `tests/`. Its proof: its own test.
+- **A190** (default model). A low blanket's collapsed box is where Altium has it, and a `DifferentialPair`
+  parameter is never drawn; the rule for the height, and whether it covers the cut corner, is read from
+  Altium's captures first. Test to start from: offline, `test_render`; live, `test_live_render_directives`.
+  Files: `render.py`, `tests/`. Its proof: its own test.
+- **A191** (Sonnet). A list cut by `max_issues_per_sheet` still shows `body_not_locked`, with no new argument
+  (the token rule). Test to start from: offline, `test_schematic_check`, more issues than the cap, none of
+  that kind listed today. Files: `schematic_check.py`, `main.py`, `tests/`. Its proof: its own test.
+- **A192** (Sonnet), text only. Files: `docs/recipes.md`. Its proof: `test_recipes` and a reading of the
+  text.
+
 **Out of this run**: every other open item, A11 parked among them; the pull requests open upstream;
 A139, which waits for a session that meets another box during `run_drc`.
 
@@ -443,11 +475,6 @@ A139, which waits for a session that meets another box during `run_drc`.
 - An item past twice the others' median (A62, 19 min against 7): six probes, four of them for an option
   with no effect on the nets of any example. An option is read for its effect on one case made for it
   first; if there is none, the next option is tried, not the same one another way.
-- Left for the report, to be filed as items: `render_sheet`'s texts lower than Altium's, bold and
-  harnesses (A144, *Seen beside it*); `QueryModifiedFlag` and `QueryPutModifiedFlag`
-  (`pcb_utils.pas`), which read `Doc.Modified` in a condition, so `query_objects` may leave a board
-  marked modified (read in the code, not tried in Altium); `add_project_document`'s detach from another
-  project, which saves nothing there (A52, *Seen beside it*, read in the code, not tried).
 
 ### Opening answer
 
@@ -481,7 +508,19 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
   modules; live 62 of 62 in 12 modules, 2 of them expected failures, by `live_wait.ps1` beside
   `live_all.ps1`, 17 min; the guard refused the first start at 421 MB free, so each leg waits for 520 MB;
   the listing 232,456 characters, 100 tools; Altium restarted once before, 1165 project files the same)
-- [ ] Group 1: check (session id: ), its outcome sorted
+- [x] Group 1: check (session id: 7c5e3455-9ad8-40a9-be7c-708a55c75bc8; started 2026-12-28 03:16, pid
+  4348, Altium restarted before it, 775 MB free; `check_20261228-031400.ps1` and `.out.txt` in
+  `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
+  - 03:16 to 03:30, 14 min, 155 turns, EXIT 0, not stopped: A82, A144, A54, A47 and A52 held; A62 held in
+    part, the compile after the change stale with no sheet open, taken again; A188 to A192 new, taken; its
+    entry 5f1d8de; A193 to A195, the run's own leftovers, filed for the owner
+- [ ] A62 again (2) and A188: committed (started 2026-12-28 03:34)
+- [ ] A189: committed
+- [ ] A190: committed
+- [ ] A191: committed
+- [ ] A192: committed
+- [ ] Group 1 again (2): tests and release (build: )
+- [ ] Group 1 again (2): check (session id: ), its outcome sorted
 - [ ] The report
 
 ## Open
@@ -1823,6 +1862,216 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
+### A62 - No tool changes a project option - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
+project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
+`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
+`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
+file Altium writes is LF only; an edit that adds a CR leaves it mixed.
+
+Proposed: local; a tool setting project options by key, closing and reopening the project
+itself. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
+(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
+around it. Missing: a proved script that saves and closes the project without losing
+unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
+scripts discard changes), and a run showing that the reopened project has the option.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
+build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
+of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
+'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
+project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
+reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
+its label only. Whether that close keeps unsaved work is still not shown.
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
+project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
+top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
+earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
+(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
+project closed the focused design project instead, the named one left open; no save prompt,
+nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
+What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
+`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
+the run, first through the project's own API without a close, then by closing, editing and opening
+again, the script stopping by itself when another project has the focus or a document is unsaved.
+
+Built 2026-12-28 (the run of 2026-12-28). Probed on copies of three examples; the first way held, so
+no project was closed by `WorkspaceManager:CloseObject` and no `.PrjPcb` edited by hand. Cause: no tool
+sets a project option, and the sessions knew no call for it. It is the project's own API:
+`DM_SetAllowSheetEntryNetNames`, `DM_SetAllowPortNetNames`, `DM_SetAppendSheetNumberToLocalNets`
+(each with its `DM_Get...`), then a save of the project document, the project left open. The set alone
+does not mark the project modified. Also set and saved in a probe: `DM_SetHierarchyMode`,
+`DM_SetNetlistSinglePinNets`. Not in AD25 ("Undeclared identifier"):
+`DM_SetNameNetsHierarchically`, `DM_SetPowerPortNamesTakePriority`. Fix: the section of A62 in
+`docs/recipes.md` completed with that script: it takes the project by its path, whichever is focused,
+and stops with `NOT OPEN` or `PROJECT NOT SAVED`. No tool, argument or description changed.
+
+Not as the plan's lines had it: `AllowSheetEntryNetNames` was changed and read from the file, but no
+net got another name by it (on and off on three examples; on one, also with every net label taken off, in
+hierarchy modes 0 to 4, and after a close and reopen). The option seen in the next compile's nets is
+`AllowPortNetNames`. The record above of a session whose nets changed after
+`AllowSheetEntryNetNames=0` was not reproduced. AD25 also saved an example's LF `.PrjPcb` with
+CR LF throughout, so "LF only" is not a rule.
+
+Decided 2026-12-28 by the run, not the owner: the close way is not written, because the plan has it only
+where the API does not serve; an option with no setter is left to the user in Altium. Decided
+2026-12-28 by the run, not the owner: the script stops when the project file itself has unsaved
+changes, because its save would write those too; a sheet with unsaved changes does not stop it,
+because nothing is closed and the sheet is neither saved nor changed.
+
+Found beside it: `if D.Modified then` reads False on a document whose flag is set, typed
+`IServerDocument` too; `BoolToStr(D.Modified, True) = 'True'` reads it right, and the recipe does so.
+
+Test: `test_live_project_option_recipe` (new; a copy of the SpiritLevel example's sheets, the labels
+taken off, 5 tests: not open; the one line changed in the file, the nets renamed after ports by the
+next compile and back again; each of the three options, a sheet with unsaved changes left as it was; a
+project file with unsaved changes refused; the options there after a close and reopen). Before:
+`KeyError: 'A62 (2)'`. After: 5 ran, OK. `test_recipes`: the open script is now read from the
+file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
+moves it here.
+
+Fixed in `dbca63d`, released in `build-20261228-031400`.
+
+Held 2026-12-28: the scenario test of build-20261228-031400 (findings 2026-12-28, point 8), in part:
+`<before>|<after>` right, the option's line in the file, a sheet with unsaved changes left unsaved,
+`PROJECT NOT SAVED` with nothing changed, and the option and its net names still there after the project
+was closed and opened again.
+
+Failed 2026-12-28 on build-20261228-031400 (findings 2026-12-28, point 9 (a)): the recipe's own next step
+does not always use the option, and reports success. Two nets named by nothing but their port: with no
+sheet of the project open in Altium, `get_erc_violations(project_path=...)` after the change left the old
+names; with one sheet open (unmodified, not one of the two nets') the same call gave the new ones. The
+recipe says that the next compile uses the option. Read in the code: `GetERCViolations` announces the
+project's open sheets again (`RefreshOpenSheets`) before `DM_Compile`; with none open nothing is
+announced, and `DM_Compile` then seems to keep its last result. Worked around: one sheet of the project
+opened, then `get_erc_violations`, then the read. The class is shared with A188: a compile that nothing
+told of the change keeps its last result.
+
+Decided 2026-12-28 by the run, not the owner: taken again into the run, with A188 in one step, its proof
+the scenario test, because the fix did not hold in the recipe's own next step and a round is left.
+
+### A188 - `compare_netlist` compares a stale compile after a project option was changed - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 9 (b).
+Right after a project option was changed by recipe A62, `compare_netlist` said "The netlist is the same",
+twice in a row, with sheets of the project open, though two nets had new names; after one
+`get_erc_violations` it listed the renames. Reported as success. Worked around: one sheet of the project
+open, `get_erc_violations`, then `compare_netlist`.
+
+The class, shared with A62: a compile that nothing told of the change keeps its last result. Read in the
+code: of the three functions that call `DM_Compile` (`other_utils.pas`), `GetERCViolations` and
+`GetProjectComponents` call `RefreshOpenSheets` before it, and `GetEcoSource`, which `compare_netlist`
+and `preview_eco` read, does not. With no sheet open the first two have nothing to announce either
+(A62), so the missing call alone does not cover the class. `preview_eco` was not tried.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, with A62 in one step, its proof the scenario test, because the reply says that nothing
+changed when it did, and the tool is the safety net for an edit.
+
+### A189 - A pin with no net is listed under the net `?`, by `compare_netlist` and by recipe A54 - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 7. A
+hidden pin with no net name reads `?`, and so do the pins of a multi-part component's parts that are not
+placed. With one part of three placed, `compare_netlist` listed `?` as a net of 197 pins that "gained"
+196, and `?` counts in `nets`. Neither it nor the recipe says that `?` is no net, so those pins read as
+joined. Reported as success.
+
+Cause, read in the code: Altium gives `?` as such a pin's `DM_FlattenedNetName`, while `netlist_diff.py`
+takes only an empty name as unconnected.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because pins that are on no net read as one net.
+
+### A190 - `render_sheet` misplaces a low blanket's collapsed box, and draws a shown `DifferentialPair` parameter - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 4 and
+5. (a) Of nine collapsed rectangles, the four 150 mil high have their box at the bottom right in Altium,
+about 60 x 60 mil and 20 mil in from the edges, whatever the width (300 to 800 mil) and the first corner;
+the five 200 or 300 mil high have it at the top left, 100 x 100 mil. `render_sheet` draws 100 x 100 at
+the top left for all. In Altium the triangle of an open blanket moves the same way (150 against 200 mil
+high); `render_sheet` leaves that triangle out, by a decision in A144. (b) A parameter `DifferentialPair`
+that is not hidden is drawn ("DifferentialPair: True", "... False"); Altium does not show it. A visible
+`ClassName` on a pair is shown by both.
+
+A known limit of A144's fix, perhaps the same rule as (a) (not tried): a collapsed blanket whose top left
+corner is cut off has a narrower box somewhere along the cut in Altium, and is drawn in the corner here.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because the picture shows a blanket where Altium has none
+and a text that Altium does not show.
+
+### A191 - `check_schematic` cuts `body_not_locked` off first when a sheet has many issues - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 2.
+`body_not_locked` comes last in a sheet's list, which `max_issues_per_sheet` cuts at its end: with 25, a
+sheet of 37 issues showed 3 of its 15, and one of 147 showed none. The counts are complete and
+`truncated` is set, but there is no way to ask for one kind.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because an issue that is counted and not listed cannot be
+acted on: its designators are only in the list.
+
+### A192 - The sections of recipes A82, A62, A52 and A47 do not say what the scenario test saw - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 1 and
+10 to 12. To be said in `docs/recipes.md`, text only, no script changed:
+
+- (a) A82: the recipe also locks the pins that were not locked (0x20 of `PINCONGLOMERATE`, 22 pins on two
+  sheets).
+- (b) A62 and A52: the first save of a `.PrjPcb` last saved by an older Altium rewrites much more than the
+  option's line; "the one line changed" held from the second save on. On one example 21 levels of
+  `[Electrical Rules Check]` went from 1 or 2 to 0, the ERC's result the same there; a newer example lost
+  none. A plain `SaveDoc` of the same file does the same, so it is Altium's, not the recipe's.
+- (c) A47: a sheet with a template keeps the template's drawing at the old size: its frame and its own
+  title block stay inside the new sheet, over Altium's title block, and still say the old size.
+- (d) A52: a sheet taken out leaves its sheet symbol on the sheet above, and the ERC then gives "Missing
+  child sheet for sheet symbol" and an error for each of its entries.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its proof the offline test of the recipes (`test_recipes`) and a reading of the
+text, because a session that runs a recipe reads its section and not the findings.
+
+### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - OPEN 2026-12-28
+
+Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
+a session: a text anchored at its bottom (net labels, parameters) is drawn 10 mil lower than Altium does,
+and one anchored at its middle 5 mil, as `render_sheet` takes a line's height for one em; bold is left
+out; harness connectors and signal harnesses are not drawn.
+
+Proposed by the run: local; the texts' height and bold put right against Altium's capture, the harnesses
+drawn or named in the description as left out. Not decided.
+
+### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - OPEN 2026-12-28
+
+Left by the run of 2026-12-28, read in the code, not tried in Altium: `QueryModifiedFlag` and
+`QueryPutModifiedFlag` (`pcb_utils.pas`) read `Doc.Modified` in a condition, which reads False in a script
+whatever the flag is (A62), while `BoolToStr(Doc.Modified, True) = 'True'` (`DocumentModified`,
+`other_utils.pas`) reads it right. So the flag kept before a query would always be `False`, and
+`query_objects` may leave a board marked modified though nothing in it changed. The two also serve
+`CountRuleScopes`, `QueryRestore` and `GeoRoute` (a route taken off).
+
+Proposed by the run: local; both read through `DocumentModified`, a live test first, on a board that was
+modified before the call and on one that was not. Not decided.
+
+### A195 - `add_project_document` takes a new document out of another project and does not save that project - OPEN 2026-12-28
+
+Left by the run of 2026-12-28, seen in A52's step (`closed_items.md`, A52, *Seen beside it*), read in the
+code, not tried: when Altium puts a new document into the focused project, `AddProjectDocument`
+(`other_utils.pas`) takes it out again by `Other.DM_RemoveSourceDocument` and saves nothing there. That
+project's file then still lists the document if it was saved with it, and a later save there would leave
+the stale last `[DocumentN]` section that A52 found.
+
+Proposed by the run: local; tried in Altium first, whether the other project's file ever lists the
+document; then that file put right, or the reply names it. Not decided.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2132,346 +2381,3 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
-
-### A82 - `check_schematic` does not report a part that lacks its body lock flag - BUILT 2026-12-28, proof: the scenario test
-
-From Run 2026-11-22, the part of A71 its plan left out (`closed_items.md`, A71): a placed
-part whose children lack the flag that locks its body (`IsNotAccesible=T` in the saved file)
-passes `check_schematic` unreported. A71's toggle fixed the tools' own placements, not
-sheets drawn before it or by other means. The flag is not readable from DelphiScript
-("Undeclared identifier: IsNotAccesible"), only from the saved file.
-
-Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
-toggle named as the fix. Not decided.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
-Decided 2026-12-28 in the plan, not the owner: one issue per library symbol with its designators, not one per
-part, because the fault comes from how a symbol was placed and a sheet can hold many of it; and the
-toggle written as a recipe, because the issue has to name a fix a session can run.
-Decided 2026-12-28 by the run, not the owner: the recipe goes over every part of the sheet, not the
-issue's designators alone, because one call then serves every issue of a sheet and the value set
-back changes nothing on a part that had the flag.
-Decided 2026-12-28 by the run, not the owner: the recipe saves nothing and says to save, as the other
-recipes do, because a save would take the sheet's other unsaved edits with it.
-
-Cause: `check_schematic` never read `IsNotAccesible` (`schematic_check.py` had no check of it).
-
-Fixed in the commit that moves it here: a new kind `body_not_locked`, one issue per library symbol
-with its designators, for a part with any body graphic (record types 4 to 14 of `GRAPHICS`, its
-other parts' and display modes' too) without `IsNotAccesible=T`; recipe A82 in `docs/recipes.md`
-toggles `PinsMoveable` on every part of a sheet. The tool listing 232,270 to 232,415 characters.
-
-Test: `test_schematic_check` (`BodyLockTest`) and `test_live_body_lock` (`LiveBodyFlagReportTest`:
-a copy of `Connector_WiFi.SchDoc` with its flags turned off in the file; an open and save without
-the recipe leaves them off; after the recipe and a save every body graphic has the flag and none is
-reported). Before: offline "Lists differ: [] != [('AMP', 'Parts.SchLib', ['U1', 'U3']), ('BUF',
-'Parts.SchLib', ['U4'])]"; live "Lists differ: [] != ['C10', 'C11', 'C12', ...]". After: the new
-live test 1/1, `LiveBodyLockTest` 2/2, the offline list 1,266 OK. The check, offline, over Altium's
-84 example sheets: 1,581 parts, none reported, as counted at the plan.
-
-Fixed in `61560f3`, released in `build-20261228-031400`.
-
-### A144 - `render_sheet` draws neither parameter sets nor blankets - BUILT 2026-12-28, proof: the scenario test
-
-Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
-`0.8.0-20261206-133918`. A directive's glyph over a pin, or a blanket over wires, is not in `render_sheet`'s
-picture, so a check of a sheet made on it does not see them; seen only by `get_screenshot`
-of the document (A143 (b)).
-
-Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
-them out. Not decided.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): `render_sheet` draws both.
-Decided 2026-12-28 by the run, not the owner: a blanket is drawn without its fill and without the
-triangle Altium draws in it, because the plan asks for its outline, and the triangle is the
-handle that collapses it, over the labels there.
-Decided 2026-12-28 by the run, not the owner: a parameter whose own name is switched on (`SHOWNAME`) is
-drawn "Name: value", on a component too, because a directive's class name is read by it and
-Altium draws both so; before, the value alone was drawn.
-
-Cause: `render.py` had no branch for record 43, and `render_sheet` read only the file's first stream
-(`read_schdoc`): a blanket is record 225 in the second, `Additional`.
-
-What the format and Altium's picture say, from sheets made by script, made small so that
-`get_screenshot` magnifies them:
-- A set has three symbols: a circle with an "i" and the name; the tiny style (`STYLE` 1), a small
-  circle and no name; and, with a parameter `DifferentialPair` that is true (either case), the
-  pair's symbol with its shadow and no name, whatever the style. All of the 488 sets on the
-  example sheets are of the third kind. The name is upright at every turn, in the sheet's system
-  font, the "i" always in Times New Roman 10; all in the set's colour.
-- A blanket's record holds no `IsSolid` and no `Transparent`: opened again, every blanket is
-  see-through in Altium. Dash-dot is in `LINESTYLEEXT` alone, and Altium draws it dotted. A
-  colour of 0 is left out of the file, for both kinds of record.
-- A collapsed blanket is a box of 100 x 100 mil in its top left corner. One whose top left corner is cut
-  off has a narrower box somewhere along the cut in Altium, and is drawn in the corner here:
-  the rule was not found.
-
-Fixed in the commit that moves it here: `render.py` draws both, `render_sheet` reads both streams, and
-its description names them (41 characters more).
-
-Test: `test_render`, eight new, and `test_live_render_directives` (the three kinds of set at the four
-turns and a five-cornered dashed blanket, on an emptied copy of an example; `render_sheet`'s
-picture against Altium's capture, the share of ink more than 2 pixels from the other's). Before:
-offline "Tuples differ: (255, 255, 252) != (255, 0, 0)", nothing drawn; live "100% of Altium's
-parameter sets is not in the other picture" and "render_sheet draws no blanket". After: under 2%
-both ways, 2/2, the offline list 1,274 OK; the 84 example sheets are all drawn without an error.
-
-Seen beside it, not changed: `render_sheet` draws a text anchored at its bottom (net labels,
-parameters) 10 mil lower than Altium does, and one anchored at its middle 5 mil, as it takes a
-line's height for one em; it leaves out bold; and harness connectors and signal harnesses are not drawn.
-
-Fixed in `aa11c73`, released in `build-20261228-031400`.
-
-### A54 - No tool returns the compiled netlist - BUILT 2026-12-28, proof: the scenario test
-
-Sorted out of the entries of 2026-11-18 (second), point 12, and 2026-11-19 (first), point 3:
-checking a drawn schematic against its source table needed the nets with pin number and
-name, done in each session by `run_altium_script` (`DM_Compile`, `DM_DocumentFlattened`,
-`DM_Nets`, `DM_Pins`) saved to a file.
-
-Proposed: local; a read of the flattened netlist (net, designator, pin number, pin name), to
-a file when large. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls. Missing: the script that walks `DM_Nets` and `DM_Pins` (pin number and name, saved
-to a file), with how it brings a stale compile up to date first: a script's own
-`DM_Compile` reads stale after a script's edit (A48). `test_live_multipart`'s compile
-script lists designators only.
-
-Met again 2026-11-25 (findings 2026-11-25 (second), point 5), build `0.7.0-20261115-172812`:
-the compiled netlist read by the usual `DM_Nets` / `DM_Pins` script for a before and after
-compare of three projects in one run.
-
-Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 1; "a board's
-nets named", its closing lines), build `0.7.0-20261115-172812`: the compiled netlist read by a read-only script on four
-boards (932, 76, 79 and 143 pins), and before and after a sheet edit; `get_all_nets` and
-`get_net_connections` read the board only. Upstream's `compare_netlist` is merged in `ad25`,
-not released: R1 says what it meets.
-
-Checked 2026-12-05 after the update (R1): upstream's `compare_netlist` compiles the project and
-saves its netlist as a JSON file under the server's exchange folder (`netlists\`), designator
-and pin to net (`"C1-1": "5V"`; 600 pins and 209 nets on a copy of Altium's SpiritLevel-SL1
-example); its reply gives the changes between two snapshots, not the netlist, and does not
-name the file. That meets the before-and-after compares of the entries. Not met: pin names,
-and the netlist returned or its file named.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
-
-Built 2026-12-28 (the run of 2026-12-28). Cause: no tool gives the netlist with pin names, and
-`docs/recipes.md` held no script a session had proved. Fix: its section there, one script that
-takes the project by its path among the open ones, only reads `DM_DocumentFlattened` (every pin of
-every component, alternate parts left out as `compare_netlist` does) and returns `pins <count>` and
-one `net|designator|pin|name` line a pin; its line under *No proved script* is gone. No tool,
-argument or description changed. On AD25 a multi-part component is one compiled component holding
-the pins of all its parts. `NOT COMPILED` (a nil flattened document) was not provoked: every project
-opened had one, a project with no sheet reading `pins 0`, so the compile the section asks for first
-is what makes the netlist current.
-
-Decided 2026-12-28 by the run, not the owner: the script returns the netlist in `ResultText` and
-saves no file, because `run_altium_script` refuses a script that writes one unless the owner sets
-`ALTIUM_MCP_SCRIPT_HOST_ACCESS`; the session saves the result with its own tools.
-
-Test: `test_live_netlist_recipe` (new; a copy of the WiFi example, 2 tests: not open; every pin and
-net equal to `compare_netlist`'s snapshot, every name to `get_schematic_pins`', two multi-part
-components among them, the project not focused). Before: both failed, `KeyError: 'A54'`. After:
-2 ran, OK. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that moves it here.
-
-Fixed in `fcbea39`, released in `build-20261228-031400`.
-
-### A47 - No tool sets a sheet's size, title block or document parameters - BUILT 2026-12-28, proof: the scenario test
-
-Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
-5. `build_schematic` makes the sheet in Altium's default size; the size (`SheetStyle`) and
-the document parameters (Title, DocumentNumber, Revision) went through `run_altium_script`,
-one call per sheet (9 in one session). A lesson met on the way: names and values read from
-one `TStringList` (`Names`, `ValueFromIndex`) failed with "Could not convert variant of type
-(OleStr) into type (Double)"; two lists by index worked.
-
-Proposed: local; `sheet_style` and `parameters` on `build_schematic`, and an
-`edit_schematic` op for an existing sheet. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls (`SheetStyle`, the parameters by an iterator, two lists by index). Missing: the
-script that sets a style and the parameters, run and read back from the saved sheet.
-`test_live_compile_refresh` has a script setting `UseCustomSheet` and `CustomX/Y` to 2000,
-not taken as a recipe: it sets no style and no parameter, saves nothing, and its check
-(over 100 objects out of bounds) passes whatever unit the 2000 is in.
-
-Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 6),
-build `0.7.0-20261115-172812`: A3, title block on and the title-block parameters of eight
-sheets by `run_altium_script` (`SheetStyle`, `TitleBlockOn`, document parameters).
-
-Met again 2026-12-01 (findings 2026-12-01, "a second board's project made from the first's library", point
-4), build `0.7.0-20261115-172812`: a sheet's title parameter set by script.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
-
-Cause: no tool sets these, and no session had left a script that was run and read back from
-the saved sheet.
-
-Fix: the recipe "A47" in `docs/recipes.md`, no tool: `SheetStyle` (a custom size turned
-off) and `TitleBlockOn` between the sheet object's notices, the sheet's own parameters by
-two lists read by index, one the sheet lacks added by `SchObjectFactory(eParameter)`, then
-`SaveDoc`. Its line under *No proved script* is gone; `test_recipes` counts an added object
-among those a `SCHM_PrimitiveRegistration` tells.
-
-Decided 2026-12-28 by the run, not the owner: a parameter the script adds is hidden, as a
-new sheet's own are, because a shown one would be drawn at the sheet's corner.
-
-Decided 2026-12-28 by the run, not the owner: the recipe turns a custom size off, because
-the standard size it names would otherwise not apply.
-
-Test before: `tests/test_live_sheet_recipe.py` (new), on the file without the recipe:
-`KeyError: 'A47'`. After: 1 ran, OK, on a copy of an example sheet of size B: the saved file
-reads A3, the title block on, three parameters set and one added; the second call A4, the
-block off, the added one changed and not added twice; the objects as a plain save writes
-them. Seen on the way: AD25 gives each `PinUniqueId` parameter a new record id on every
-save, and renumbers the sheet's fonts. Offline: 1274 tests in 64 modules, 0 failed. Fixed
-in the commit that moves it here.
-
-Fixed in `bf645a2`, released in `build-20261228-031400`.
-
-### A62 - No tool changes a project option - BUILT 2026-12-28, proof: the scenario test
-
-Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
-project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
-`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
-`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
-file Altium writes is LF only; an edit that adds a CR leaves it mixed.
-
-Proposed: local; a tool setting project options by key, closing and reopening the project
-itself. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
-(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
-around it. Missing: a proved script that saves and closes the project without losing
-unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
-scripts discard changes), and a run showing that the reopened project has the option.
-
-Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
-build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
-of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
-'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
-project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
-reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
-its label only. Whether that close keeps unsaved work is still not shown.
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
-project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
-top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
-earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
-(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
-project closed the focused design project instead, the named one left open; no save prompt,
-nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
-What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
-`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
-the run, first through the project's own API without a close, then by closing, editing and opening
-again, the script stopping by itself when another project has the focus or a document is unsaved.
-
-Built 2026-12-28 (the run of 2026-12-28). Probed on copies of three examples; the first way held, so
-no project was closed by `WorkspaceManager:CloseObject` and no `.PrjPcb` edited by hand. Cause: no tool
-sets a project option, and the sessions knew no call for it. It is the project's own API:
-`DM_SetAllowSheetEntryNetNames`, `DM_SetAllowPortNetNames`, `DM_SetAppendSheetNumberToLocalNets`
-(each with its `DM_Get...`), then a save of the project document, the project left open. The set alone
-does not mark the project modified. Also set and saved in a probe: `DM_SetHierarchyMode`,
-`DM_SetNetlistSinglePinNets`. Not in AD25 ("Undeclared identifier"):
-`DM_SetNameNetsHierarchically`, `DM_SetPowerPortNamesTakePriority`. Fix: the section of A62 in
-`docs/recipes.md` completed with that script: it takes the project by its path, whichever is focused,
-and stops with `NOT OPEN` or `PROJECT NOT SAVED`. No tool, argument or description changed.
-
-Not as the plan's lines had it: `AllowSheetEntryNetNames` was changed and read from the file, but no
-net got another name by it (on and off on three examples; on one, also with every net label taken off, in
-hierarchy modes 0 to 4, and after a close and reopen). The option seen in the next compile's nets is
-`AllowPortNetNames`. The record above of a session whose nets changed after
-`AllowSheetEntryNetNames=0` was not reproduced. AD25 also saved an example's LF `.PrjPcb` with
-CR LF throughout, so "LF only" is not a rule.
-
-Decided 2026-12-28 by the run, not the owner: the close way is not written, because the plan has it only
-where the API does not serve; an option with no setter is left to the user in Altium. Decided
-2026-12-28 by the run, not the owner: the script stops when the project file itself has unsaved
-changes, because its save would write those too; a sheet with unsaved changes does not stop it,
-because nothing is closed and the sheet is neither saved nor changed.
-
-Found beside it: `if D.Modified then` reads False on a document whose flag is set, typed
-`IServerDocument` too; `BoolToStr(D.Modified, True) = 'True'` reads it right, and the recipe does so.
-
-Test: `test_live_project_option_recipe` (new; a copy of the SpiritLevel example's sheets, the labels
-taken off, 5 tests: not open; the one line changed in the file, the nets renamed after ports by the
-next compile and back again; each of the three options, a sheet with unsaved changes left as it was; a
-project file with unsaved changes refused; the options there after a close and reopen). Before:
-`KeyError: 'A62 (2)'`. After: 5 ran, OK. `test_recipes`: the open script is now read from the
-file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
-moves it here.
-
-Fixed in `dbca63d`, released in `build-20261228-031400`.
-
-### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - BUILT 2026-12-28, proof: the scenario test
-
-Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
-point 3. No tool removes a document from a project or deletes its file: a sheet rebuilt from
-scratch needed `run_altium_script` (`DM_RemoveSourceDocument`, `DeleteFile`) 3 times, and a
-removal by script once left two `[DocumentN]` sections for one sheet (A26's line of
-2026-11-18). `build_schematic` refuses an existing path; the workaround held: every object
-removed by script (title block parameters and notes kept), then the sheet placed again by one
-`edit_schematic` call of 209 operations.
-
-Proposed: local; `build_schematic` with `replace: true` on a sheet of the project, keeping
-its sheet style and parameters, and a remove in `add_project_document`. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the one removal script
-proved, `remove_by_script` of `test_live_compile_refresh` with its
-`SCHM_PrimitiveRegistration` (A48 b): the last no-ERC marker or part of a sheet, one per
-call. Missing, each with only its calls in the record: a script that clears a whole sheet
-keeping its parameters and notes (the workaround that held), and one that takes a sheet out
-of its project and deletes its file (`DM_RemoveSourceDocument`, `DeleteFile`; a removal by
-script once left two `[DocumentN]` sections, A26).
-
-Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A52: the no-ERC marker removed, the next compile dropping it.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its two missing recipes
-are proved in the run.
-Decided 2026-12-28 in the plan, not the owner: the file's deletion is the last line of the recipe and can be
-left out, because a sheet taken out of a project can be added again and a deleted file cannot.
-
-Written 2026-12-28 in the run: `docs/recipes.md`'s A52 section now holds three scripts, the one
-object removed as before, a sheet cleared, and a sheet taken out of its project. Cause of the two
-`[DocumentN]` sections (A26's line), found in this run: after `DM_RemoveSourceDocument` AD25's save
-rewrites the sections from 1 up to the documents left and keeps the old last one. A sheet listed last
-is then still in the file and is back when the project is opened again; any other leaves a second
-section for another document. `DoFileSave('PrjPcb')` and a compile before the save changed nothing.
-The planned script alone therefore does not hold: the section adds a step, the session deleting the
-highest-numbered section of the `.PrjPcb` with its own tools, the project left open (no dialog seen,
-compile, save and reopen held).
-
-Test `test_live_sheet_clear_recipe`, before: `KeyError: 'A52 (3)'`; with the script alone as planned,
-test_4 failed `Lists differ` (the removed sheet's section still in the file). After: 4 of 4 live, 14 of
-14 `test_recipes`, offline 1,274 tests in 64 modules, 0 failed. `test_recipes` now holds the one-object
-script to `test_live_compile_refresh`'s as `A52 (1)`. Fixed in the commit that moves it here.
-
-Seen beside it, read in the code, not tried: `add_project_document`'s detach from another project
-(`other_utils.pas`, `Other.DM_RemoveSourceDocument`) saves nothing, so that project's file still
-lists the document, and a later save there would leave the stale last section.
-
-Decided 2026-12-28 by the run, not the owner: the stale section is deleted by the session, not by
-the script, because `run_altium_script` refuses a script that writes a file and no API call tried
-drops the section.
-Decided 2026-12-28 by the run, not the owner: the file's deletion is not in the script; the section's
-last lines leave it to the session, because `run_altium_script` refuses `DeleteFile` unless the owner
-allows it.
-Decided 2026-12-28 by the run, not the owner: the clear keeps text strings, notes, text frames, the
-parameters and the sheet's template and removes every other object, drawn shapes and images too,
-because those are what "parameters and free text notes" and the title block need.
-Decided 2026-12-28 by the run, not the owner: the clear saves the sheet, as the A47 recipe does,
-because what it did is read back from the saved file.
-
-Fixed in `2467d18`, released in `build-20261228-031400`.

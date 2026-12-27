@@ -4563,3 +4563,5 @@ Release `bin\0.8.1-20261228-031400` (build line `0.8.1-ad25-20261228-031400 0203
     Both sat under a sheet symbol of the top sheet, which the section calls not shown: the symbol
     stays, and the ERC then gives "Missing child sheet for sheet symbol" and an error for each of
     its entries.
+
+Sorted into A188 (9), new; A189 (7), new; A190 (4, 5), new; A191 (2), new; A192 (1, 10, 11, 12), new; A62 (9), failed. Held: A82 (1); A144 (3); A54 (6); A47 (11); A52 (12); A62 (8), in part.

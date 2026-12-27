@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -459,8 +459,8 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A185: committed (d5f9a6f; started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
-- [x] A82: committed (started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
-- [ ] A144: committed
+- [x] A82: committed (61560f3; started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
+- [x] A144: committed (started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
 - [ ] A54: committed
 - [ ] A47: committed
 - [ ] A62: probed, committed
@@ -1946,18 +1946,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A144 - `render_sheet` draws neither parameter sets nor blankets - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
-`0.8.0-20261206-133918`. A directive's glyph over a pin, or a blanket over wires, is not in `render_sheet`'s
-picture, so a check of a sheet made on it does not see them; seen only by `get_screenshot`
-of the document (A143 (b)).
-
-Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
-them out. Not decided.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): `render_sheet` draws both.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2328,3 +2316,52 @@ reported). Before: offline "Lists differ: [] != [('AMP', 'Parts.SchLib', ['U1', 
 'Parts.SchLib', ['U4'])]"; live "Lists differ: [] != ['C10', 'C11', 'C12', ...]". After: the new
 live test 1/1, `LiveBodyLockTest` 2/2, the offline list 1,266 OK. The check, offline, over Altium's
 84 example sheets: 1,581 parts, none reported, as counted at the plan.
+
+### A144 - `render_sheet` draws neither parameter sets nor blankets - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entry of 2026-12-06 ("net class directives by blanket", point 2), build
+`0.8.0-20261206-133918`. A directive's glyph over a pin, or a blanket over wires, is not in `render_sheet`'s
+picture, so a check of a sheet made on it does not see them; seen only by `get_screenshot`
+of the document (A143 (b)).
+
+Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
+them out. Not decided.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): `render_sheet` draws both.
+Decided 2026-12-28 by the run, not the owner: a blanket is drawn without its fill and without the
+triangle Altium draws in it, because the plan asks for its outline, and the triangle is the
+handle that collapses it, over the labels there.
+Decided 2026-12-28 by the run, not the owner: a parameter whose own name is switched on (`SHOWNAME`) is
+drawn "Name: value", on a component too, because a directive's class name is read by it and
+Altium draws both so; before, the value alone was drawn.
+
+Cause: `render.py` had no branch for record 43, and `render_sheet` read only the file's first stream
+(`read_schdoc`): a blanket is record 225 in the second, `Additional`.
+
+What the format and Altium's picture say, from sheets made by script, made small so that
+`get_screenshot` magnifies them:
+- A set has three symbols: a circle with an "i" and the name; the tiny style (`STYLE` 1), a small
+  circle and no name; and, with a parameter `DifferentialPair` that is true (either case), the
+  pair's symbol with its shadow and no name, whatever the style. All of the 488 sets on the
+  example sheets are of the third kind. The name is upright at every turn, in the sheet's system
+  font, the "i" always in Times New Roman 10; all in the set's colour.
+- A blanket's record holds no `IsSolid` and no `Transparent`: opened again, every blanket is
+  see-through in Altium. Dash-dot is in `LINESTYLEEXT` alone, and Altium draws it dotted. A
+  colour of 0 is left out of the file, for both kinds of record.
+- A collapsed blanket is a box of 100 x 100 mil in its top left corner. One whose top left corner is cut
+  off has a narrower box somewhere along the cut in Altium, and is drawn in the corner here:
+  the rule was not found.
+
+Fixed in the commit that moves it here: `render.py` draws both, `render_sheet` reads both streams, and
+its description names them (41 characters more).
+
+Test: `test_render`, eight new, and `test_live_render_directives` (the three kinds of set at the four
+turns and a five-cornered dashed blanket, on an emptied copy of an example; `render_sheet`'s
+picture against Altium's capture, the share of ink more than 2 pixels from the other's). Before:
+offline "Tuples differ: (255, 255, 252) != (255, 0, 0)", nothing drawn; live "100% of Altium's
+parameter sets is not in the other picture" and "render_sheet draws no blanket". After: under 2%
+both ways, 2/2, the offline list 1,274 OK; the 84 example sheets are all drawn without an error.
+
+Seen beside it, not changed: `render_sheet` draws a text anchored at its bottom (net labels,
+parameters) 10 mil lower than Altium does, and one anchored at its middle 5 mil, as it takes a
+line's height for one em; it leaves out bold; and harness connectors and signal harnesses are not drawn.

@@ -8081,7 +8081,7 @@ async def render_sheet(ctx: Context, sheet_path: str, bbox: list = None, dpi: fl
     """
     Draw a schematic sheet, or part of it, as a picture: wires, buses,
     junctions, component bodies with pins, net labels, power ports, ports,
-    sheet symbols and visible texts.
+    sheet symbols, visible texts, parameter sets and blankets (outline only).
 
     Read from the .SchDoc file, so Altium need not have it open and nothing
     in Altium changes; changes not yet saved in Altium are not shown.
@@ -8100,7 +8100,7 @@ async def render_sheet(ctx: Context, sheet_path: str, bbox: list = None, dpi: fl
     import io
     import pcb_geometry as geo
     import render
-    from schdoc_reader import read_schdoc
+    from schdoc_reader import read_schdoc_streams
 
     path = long_path(sheet_path)
     if not path.lower().endswith(".schdoc") or not os.path.isfile(path):
@@ -8117,7 +8117,8 @@ async def render_sheet(ctx: Context, sheet_path: str, bbox: list = None, dpi: fl
 
     def draw():
         # Reading, drawing and encoding all take time: off the event loop
-        image, info = render.render_sheet(read_schdoc(path), box, dpi)
+        records, additional = read_schdoc_streams(path)
+        image, info = render.render_sheet(records, box, dpi, additional)
         buf = io.BytesIO()
         image.save(buf, format="PNG")
         return buf, info

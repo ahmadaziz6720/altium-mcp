@@ -335,6 +335,19 @@ PORT_FILL = (255, 255, 176)
 JUNCTION = (0, 0, 160)
 POWER = (0, 0, 0)
 
+# A parameter set's symbol, measured on Altium's own picture of it: (u, v) in
+# mils, u along the way it points and v to the left of that
+SET_LARGE = (120, 60, 10)          # its circle: how far off, the radius, the line width
+SET_TINY = (40, 20, 3)
+SET_NAME_AT = 200
+SET_PAIR = [[(50, 50), (90, 50), (110, 30), (150, 30), (170, 50), (210, 50)],
+            [(50, 75), (90, 75), (110, 95), (150, 95), (170, 75), (210, 75)]]
+SET_PAIR_WIDTH = 10
+SET_LETTER_FONT = ("Times New Roman", 10.0)    # the "i" in the circle, whatever the sheet's fonts
+LINE_HEIGHT = 1.107                # a line of text, ascent and descent, in ems
+LINE_WIDTHS = {0: 0, 1: 10, 2: 30, 3: 50}      # LINEWIDTH in mils; 0 is one pixel
+COLLAPSED = 100                    # side of the box a collapsed blanket shrinks to
+
 
 def _colour(value, default):
     """Altium stores colours as BGR integers."""
@@ -345,9 +358,48 @@ def _colour(value, default):
     return (v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF)
 
 
-def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Image.Image, dict]:
-    """Draw a sheet's records (schdoc_reader.read_schdoc) inside bbox
-    [x1, y1, x2, y2] in mils, or the whole drawing."""
+def _turned(x, y, d, points):
+    """Points (u, v) of a symbol at (x, y) that points along d, on the sheet."""
+    return [(x + u * d[0] - v * d[1], y + u * d[1] + v * d[0]) for u, v in points]
+
+
+def _dashes(points, on, off):
+    """The pieces (a, b) of the line through points, each on long, off apart."""
+    out, left, drawing = [], on, True
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        length, at = math.hypot(x2 - x1, y2 - y1), 0.0
+        while at < length:
+            end = min(length, at + left)
+            if drawing:
+                out.append(tuple((x1 + (x2 - x1) * t / length, y1 + (y2 - y1) * t / length) for t in (at, end)))
+            left -= end - at
+            at = end
+            if left <= 1e-9:
+                drawing = not drawing
+                left = on if drawing else off
+    return out
+
+
+def _outline(draw, cv: Canvas, points, width, style, colour):
+    """The closed line through points: style 0 solid, 1 dashed, 2 dotted (and
+    3, dash-dot, which Altium draws dotted)."""
+    ring = points + points[:1]
+    hair = cv.d(width) < 1.5
+    # Altium's dashes and gaps are two line widths long, plus the round ends;
+    # a hairline's are 3 pixels on and 1 off, its dots every other pixel
+    w = 1 / cv.k if hair else width
+    pieces = zip(ring, ring[1:]) if style == 0 else _dashes(ring, 2 * w if style == 1 else w / 100, 2 * w)
+    for a, b in pieces:
+        if hair:
+            draw.line([cv.p(*a), cv.p(*b)], fill=colour, width=1)
+        else:
+            _segment(draw, cv, *a, *b, width, colour)
+
+
+def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()) -> Tuple[Image.Image, dict]:
+    """Draw a sheet's records inside bbox [x1, y1, x2, y2] in mils, or the
+    whole drawing. records and additional are the file's two streams
+    (schdoc_reader.read_schdoc_streams); the blankets are in the second."""
     from schdoc_reader import coord
     from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap,
                                  text_box)
@@ -374,16 +426,32 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
         return int(r.get("OWNERPARTID", -1) or -1) in (-1, 0, part) and \
             int(r.get("OWNERPARTDISPLAYMODE", 0) or 0) == mode
 
+    # The parameter sets Altium draws as a differential pair, not as a circle
+    pairs = {owner(r) for r in records if r and r.get("RECORD") == "41" and r.get("TEXT", "").lower() == "true"
+             and r.get("NAME", "").lower() == "differentialpair"}
+
+    def shown(r):
+        """A text as the sheet has it: a parameter can show its name too."""
+        if r.get("RECORD") == "41" and r.get("SHOWNAME") == "T" and r.get("TEXT"):
+            return f"{r.get('NAME', '')}: {r['TEXT']}"
+        return r.get("TEXT", "")
+
     def pts(r):
         n = int(r.get("LOCATIONCOUNT", 0) or 0)
-        return [(coord(r, f"X{k}"), coord(r, f"Y{k}")) for k in range(1, n + 1)]
+        out = [(coord(r, f"X{k}"), coord(r, f"Y{k}")) for k in range(1, n + 1)]
+        if out and r.get("COLLAPSED") == "T":              # a blanket shrunk to its top left corner
+            x, y = min(p[0] for p in out), max(p[1] for p in out)
+            out = [(x, y), (x + COLLAPSED, y), (x + COLLAPSED, y - COLLAPSED), (x, y - COLLAPSED)]
+        return out
 
     items = [(i, r) for i, r in enumerate(records) if r and i not in skip and visible(r)
              and r.get("RECORD") not in ("31", "39", "1") and r.get("ISHIDDEN") != "T"]
+    # The blankets last: Altium has their outlines over the rest
+    items += [(None, r) for r in additional if r and r.get("RECORD") == "225"]
     auto = bbox is None
     if auto:
         xs, ys = [], []
-        for _, r in items:
+        for i, r in items:
             found = list(pts(r))
             if "LOCATION.X" in r or "LOCATION.Y" in r:
                 x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
@@ -394,10 +462,16 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
                     found.append((x + coord(r, "XSIZE"), y - coord(r, "YSIZE")))
                 if r.get("RECORD") == "18":
                     found.append((x + (coord(r, "WIDTH") or 300), y))
+                if r.get("RECORD") == "43":
+                    # The symbol, and room for the name beyond it
+                    o = int(r.get("ORIENTATION", 0) or 0) % 4
+                    name = 0 if i in pairs or r.get("STYLE") == "1" else 60 * len(r.get("NAME", ""))
+                    far, side = (100, max(110, name / 2)) if o % 2 else (max(20, name), 110)
+                    found += _turned(x, y, PIN_DIR[o], [(SET_NAME_AT + far, side), (SET_NAME_AT + far, -side)])
                 if r.get("TEXT") and r.get("RECORD") in ("4", "25", "17", "34", "41"):
                     # Room for the text itself, either side of its anchor
                     # (justification decides which): about 60 mil a character
-                    reach = 60 * len(r["TEXT"])
+                    reach = 60 * len(shown(r))
                     found += [(x - reach, y - 100), (x + reach, y + 100)]
             for p in found:
                 xs.append(p[0])
@@ -408,8 +482,8 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
     lw = max(1, int(round(cv.d(10))))
     counts: Dict[str, int] = {}
 
-    def text(x, y, s, font_id=1, orientation=0, justification=0, colour=TEXT):
-        name, size = fonts.get(int(font_id or 1), ("Times New Roman", 10))
+    def text(x, y, s, font_id=1, orientation=0, justification=0, colour=TEXT, font=None):
+        name, size = font or fonts.get(int(font_id or 1), ("Times New Roman", 10))
         h = size * EM_PER_POINT
         font = _font(cv.d(h), "times.ttf" if "times" in name.lower() else "arial.ttf")
         w = draw.textlength(s, font=font) / cv.k if s else 0
@@ -422,6 +496,35 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
             ImageDraw.Draw(tile).text((1, 0), s, fill=colour, font=font)
             tile = tile.rotate(90 * (orientation % 4), expand=True)
             cv.image.paste(tile, tuple(int(v) for v in cv.p(box.l, box.t)), tile)
+
+    def parameter_set(i, r, x, y):
+        # The file leaves out a colour of 0, black
+        ink = _colour(r.get("COLOR", 0), TEXT)
+        o = int(r.get("ORIENTATION", 0) or 0) % 4
+        d = PIN_DIR[o]
+        if i in pairs:                                     # one symbol for both sizes, and no name
+            shade = tuple(int(round(0.64 * b + 0.18 * c)) for b, c in zip(SCH_BACKGROUND, ink))
+            for off, colour in ((10, shade), (0, ink)):    # its shadow falls the same way at every turn
+                lines = [[(px + off, py - off) for px, py in _turned(x, y, d, line)] for line in SET_PAIR]
+                draw.line([cv.p(x, y), cv.p(*lines[0][0])], fill=colour, width=1)
+                for line in lines:
+                    for a, b in zip(line, line[1:]):
+                        _segment(draw, cv, *a, *b, SET_PAIR_WIDTH, colour)
+            return
+        away, radius, w = SET_TINY if r.get("STYLE") == "1" else SET_LARGE
+        centre, stem, name_at = _turned(x, y, d, [(away, 0), (away - radius, 0), (SET_NAME_AT, 0)])
+        _segment(draw, cv, x, y, *stem, w, ink)
+        _arc(draw, cv, {"cx": centre[0], "cy": centre[1], "radius": radius, "width": w,
+                        "start_angle": 0, "end_angle": 360}, ink)
+        if r.get("STYLE") == "1":
+            return
+        # Both texts are upright at every turn. text() counts one em for a
+        # line's height: what is over that, below a text, is added here
+        for (px, py), s, font, just in (
+                (centre, "i", SET_LETTER_FONT, 4),
+                (name_at, r.get("NAME", ""), fonts.get(system_font, SET_LETTER_FONT), {0: 3, 1: 1, 2: 5, 3: 7}[o])):
+            below = (LINE_HEIGHT - 1) * font[1] * EM_PER_POINT * (2 - just // 3) / 2
+            text(px, py + below, s, justification=just, colour=ink, font=font)
 
     for i, r in items:
         k = r.get("RECORD")
@@ -484,7 +587,7 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
             text(x, y, r.get("TEXT", ""), r.get("FONTID", 1), int(r.get("ORIENTATION", 0) or 0),
                  int(r.get("JUSTIFICATION", 0) or 0), LABEL)
         elif k in ("4", "34", "41") and r.get("TEXT") and not r.get("TEXT", "").startswith("="):
-            text(x, y, r["TEXT"], r.get("FONTID", 1), int(r.get("ORIENTATION", 0) or 0),
+            text(x, y, shown(r), r.get("FONTID", 1), int(r.get("ORIENTATION", 0) or 0),
                  int(r.get("JUSTIFICATION", 0) or 0), _colour(r.get("COLOR"), TEXT))
         elif k == "17":                                    # power port
             o, style = int(r.get("ORIENTATION", 0) or 0), int(r.get("STYLE", 0) or 0)
@@ -518,5 +621,11 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150) -> Tuple[Imag
             rr = 25
             draw.line([*cv.p(x - rr, y - rr), *cv.p(x + rr, y + rr)], fill=(255, 0, 0), width=lw)
             draw.line([*cv.p(x - rr, y + rr), *cv.p(x + rr, y - rr)], fill=(255, 0, 0), width=lw)
+        elif k == "43":                                    # parameter set (a directive)
+            parameter_set(i, r, x, y)
+        elif k == "225":                                   # blanket, without its fill
+            # Dash-dot is in LINESTYLEEXT alone
+            _outline(draw, cv, pts(r), LINE_WIDTHS.get(int(r.get("LINEWIDTH", 0) or 0), 0),
+                     int(r.get("LINESTYLEEXT", r.get("LINESTYLE", 0)) or 0), _colour(r.get("COLOR", 0), TEXT))
     return cv.image, {"dpi": round(cv.dpi, 1), "size_px": list(cv.size),
                       "bbox": [round(cv.x0, 1), round(cv.y0, 1), round(cv.x1, 1), round(cv.y1, 1)]}

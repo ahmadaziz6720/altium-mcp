@@ -1,0 +1,163 @@
+"""Live test of render_sheet's parameter sets and blankets (A144): its picture
+of a saved sheet is held against Altium's own capture of the same sheet.
+
+The sheet is a copy of an example Altium installs (skipped when it is not
+there), emptied by script and made small, so that the capture shows it at about
+one pixel a mil. It is closed unsaved after its one save. See
+tests/live_altium.py for how to run it.
+"""
+import asyncio
+import io
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder,
+                               script)
+
+if LIVE:
+    import main
+    import win32api
+    from PIL import Image, ImageChops, ImageFilter
+
+EXAMPLE = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Bluetooth Sentinel\Host_Controller.SchDoc")
+WIDTH, HEIGHT = 1400, 1000
+# The four turns of each kind, clear of the toolbar over the top of the view
+SETS = [(150, 700, 0, "NETS", ""), (650, 550, 1, "NETS", ""), (400, 400, 2, "NETS", ""), (650, 400, 3, "NETS", ""),
+        (900, 700, 0, "", "Tiny"), (1000, 700, 1, "", "Tiny"), (900, 600, 2, "", "Tiny"), (1000, 600, 3, "", "Tiny"),
+        (1100, 700, 0, "PAIR", "Pair"), (1000, 350, 1, "PAIR", "Pair"), (1350, 500, 2, "PAIR", "Pair"),
+        (1100, 350, 3, "PAIR", "Pair")]
+BLANKET = [(100, 50), (500, 50), (500, 100), (450, 150), (100, 150)]
+
+
+def point(x, y):
+    return f"Point(MilsToCoord({x}), MilsToCoord({y}))"
+
+
+def build(path):
+    """Empty the open copy, place the sets and one blue blanket, save it."""
+    body = ""
+    for x, y, turn, name, kind in SETS:
+        body += (f"PS := SchServer.SchObjectFactory(eParameterSet, eCreate_Default);\nPS.Location := {point(x, y)};\n"
+                 f"PS.Orientation := {turn};\nPS.Name := '{name}';\nPS.Color := $0000FF;\n"
+                 f"PS.Style := eParameterSet{'Tiny' if kind == 'Tiny' else 'Large'};\n")
+        if kind == "Pair":
+            body += ("Pa := SchServer.SchObjectFactory(eParameter, eCreate_Default);\nPa.Name := 'DifferentialPair';\n"
+                     f"Pa.Text := 'True';\nPa.IsHidden := True;\nPa.Location := {point(x, y)};\nPS.AddSchObject(Pa);\n")
+        body += "Doc.RegisterSchObjectInContainer(PS);\n"
+    body += ("BL := SchServer.SchObjectFactory(eBlanket, eCreate_Default);\n"
+             f"BL.VerticesCount := {len(BLANKET)};\n"
+             + "".join(f"BL.Vertex[{i}] := {point(*p)};\n" for i, p in enumerate(BLANKET, 1))
+             + "BL.IsSolid := False;\nBL.Transparent := True;\nBL.Color := $FF0000;\nBL.AreaColor := $FFFFFF;\n"
+               "BL.LineStyle := eLineStyleDashed;\nDoc.RegisterSchObjectInContainer(BL);\n")
+    return script(f"""var
+  Doc : ISch_Document; D : IServerDocument; It : ISch_Iterator; O : ISch_BasicContainer; Lst : TInterfaceList;
+  PS : ISch_ParameterSet; Pa : ISch_Parameter; BL : ISch_Blanket; I : Integer;
+begin
+D := Client.OpenDocument('SCH', '{path}');
+Client.ShowDocument(D);
+Doc := SchServer.GetSchDocumentByPath('{path}');
+if Doc = nil then ResultText := 'the copy did not open'
+else begin
+Lst := TInterfaceList.Create;
+It := Doc.SchIterator_Create;
+It.SetState_IterationDepth(eIterateFirstLevel);
+O := It.FirstSchObject;
+while O <> nil do begin Lst.Add(O); O := It.NextSchObject; end;
+Doc.SchIterator_Destroy(It);
+for I := 0 to Lst.Count - 1 do Doc.RemoveSchObject(Lst.Items[I]);
+Doc.UseCustomSheet := True;
+Doc.CustomX := MilsToCoord({WIDTH});
+Doc.CustomY := MilsToCoord({HEIGHT});
+Doc.BorderOn := False;
+Doc.TitleBlockOn := False;
+Doc.VisibleGridOn := False;
+Doc.UpdateDocumentProperties;
+{body}
+Doc.GraphicallyInvalidate;
+D.SetModified(True);
+ResultText := BoolToStr(D.DoFileSave(''), True);
+end;
+end;""").strip()
+
+
+def sheet_area(shot):
+    """The capture cut to the sheet, and its pixels per mil."""
+    paper = (255, 252, 248)
+    wide, high = shot.size
+    ys = [y for y in range(high) if shot.getpixel((wide // 2, y)) == paper]
+    xs = [x for x in range(wide) if shot.getpixel((x, ys[-1])) == paper]
+    k = (xs[-1] + 1 - xs[0]) / WIDTH
+    bottom = ys[-1] + 1
+    return shot.crop((xs[0], round(bottom - HEIGHT * k), xs[-1] + 1, bottom)), k
+
+
+def ink(image, strong):
+    """A mask of the pixels where only the channel strong (0 red, 2 blue) is high."""
+    out = None
+    for i, c in enumerate(image.split()):
+        m = c.point([255 if (v > 200 if i == strong else v < 110) else 0 for v in range(256)])
+        out = m if out is None else ImageChops.multiply(out, m)
+    return out
+
+
+def apart(a, b):
+    """The share of a's ink with none of b's within 2 pixels, and where."""
+    left = ImageChops.subtract(a, b.filter(ImageFilter.MaxFilter(5)))
+    return left.histogram()[255] / max(1, a.histogram()[255]), left.getbbox()
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(EXAMPLE.exists(), f"Altium's example is not at {EXAMPLE}")
+class LiveRenderDirectivesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+        front = script("if (Client.CurrentView <> nil) and (Client.CurrentView.OwnerDocument <> nil) then\n"
+                       "    ResultText := Client.CurrentView.OwnerDocument.FileName;").strip()
+        if front:
+            cls.addClassCleanup(script, f"Obj1 := Client.GetDocumentByPath('{front}');\n"
+                                        "if Obj1 <> nil then Client.ShowDocument(Obj1);")
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="render_directives_live_")))
+        cls.addClassCleanup(remove_folder, tmp)
+        sheet = tmp / "Directives.SchDoc"
+        shutil.copyfile(EXAMPLE, sheet)
+        os.chmod(sheet, 0o666)
+        saved = build(sheet)
+        if saved != "True":
+            raise AssertionError(f"the sheet was not made: {saved}")
+        # Opened again: Altium draws some of it otherwise until then
+        close_all_under(str(tmp))
+        script(f"Obj1 := Client.OpenDocument('SCH', '{sheet}');\nClient.ShowDocument(Obj1);\nResultText := 'open';")
+        shot = asyncio.run(main.get_screenshot(None, target=f"document:{sheet}"))
+        if not isinstance(shot, list):
+            raise AssertionError(f"Altium's picture was not taken: {shot}")
+        cls.altium, k = sheet_area(Image.open(io.BytesIO(shot[1].data)).convert("RGB"))
+        ours = asyncio.run(main.render_sheet(None, str(sheet), [0, 0, WIDTH, HEIGHT], k * 1000))
+        if not isinstance(ours, list):
+            raise AssertionError(f"render_sheet: {ours}")
+        cls.ours = Image.open(io.BytesIO(ours[1].data)).convert("RGB").crop((0, 0) + cls.altium.size)
+
+    def test_parameter_sets_are_where_altium_draws_them(self):
+        # Below the toolbar, whose buttons have red in them
+        low = (0, self.altium.size[1] // 8) + self.altium.size
+        altium, ours = ink(self.altium, 0).crop(low), ink(self.ours, 0).crop(low)
+        self.assertGreater(altium.histogram()[255], 10000, "Altium's own picture shows no parameter sets")
+        for what, (share, where) in (("Altium's", apart(altium, ours)), ("render_sheet's", apart(ours, altium))):
+            self.assertLess(share, 0.02, f"{share:.0%} of {what} parameter sets is not in the other picture: {where}")
+
+    def test_a_blanket_is_where_altium_draws_it(self):
+        # Altium's has the handle that collapses it too, so one way only
+        altium, ours = ink(self.altium, 2), ink(self.ours, 2)
+        self.assertGreater(ours.histogram()[255], 500, "render_sheet draws no blanket")
+        share, where = apart(ours, altium)
+        self.assertLess(share, 0.02, f"{share:.0%} of the blanket's outline is not in Altium's picture: {where}")
+        a, b = altium.crop((0, altium.size[1] // 2) + altium.size).getbbox(), ours.crop(
+            (0, ours.size[1] // 2) + ours.size).getbbox()
+        self.assertLessEqual(max(abs(p - q) for p, q in zip(a, b)), 2, f"Altium's outline {a}, render_sheet's {b}")
+
+
+if __name__ == "__main__":
+    unittest.main()

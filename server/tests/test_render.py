@@ -8,6 +8,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
+from PIL import ImageChops  # noqa: E402
+
 import render  # noqa: E402
 
 
@@ -220,6 +222,136 @@ class SheetTest(unittest.TestCase):
         self.assertLessEqual(x0, 100)
         self.assertGreaterEqual(x1, 500)
         self.assertLess(x1, 2000)          # the template's 3000 mil line does not count
+
+    # A144: the symbols and distances are those of Altium's own picture
+    RED = (255, 0, 0)
+    SHADE = (209, 163, 161)
+
+    def one_set(self, turn=0, child=None, **more):
+        """A 2000 x 2000 mil picture, a pixel a mil, of a parameter set at its middle."""
+        records = [{"RECORD": "31", "FONTIDCOUNT": "2", "SIZE1": "30", "FONTNAME1": "Arial", "SIZE2": "10",
+                    "FONTNAME2": "Times New Roman", "SYSTEMFONT": "2"},
+                   {"RECORD": "43", "LOCATION.X": "100", "LOCATION.Y": "100", "ORIENTATION": str(turn),
+                    "COLOR": "255", "NAME": "HHHH", **more}]
+        if child:
+            records.append({"RECORD": "41", "OWNERINDEX": "0", "ISHIDDEN": "T", "NAME": child[0], "TEXT": child[1]})
+        return render.render_sheet(records, [0, 0, 2000, 2000], dpi=1000)[0]
+
+    def at(self, image, turn, u, v):
+        """The pixel u along the way the set points, v to the left of that."""
+        c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[turn]
+        return px(image, [0, 0, 2000, 2000], 1000 + u * c - v * s, 1000 + u * s + v * c, 1000)
+
+    def box(self, image, colour):
+        """What is drawn in a colour, [l, b, r, t] from the set's point."""
+        mask = image.point([255 if v == c else 0 for c in colour for v in range(256)]).convert("RGB")
+        r, g, b = mask.split()
+        l, top, right, bottom = ImageChops.multiply(ImageChops.multiply(r, g), b).getbbox()
+        return [l - 1000, 1000 - bottom, right - 1000, 1000 - top]
+
+    def test_a_parameter_set_is_drawn_as_it_is_turned(self):
+        for turn in range(4):
+            with self.subTest(turn=turn):
+                image = self.one_set(turn)
+                # its stem, both sides of its circle, nothing inside or behind
+                for u, v in ((5, 0), (50, 0), (60, 0), (180, 0), (120, 60), (120, -60)):
+                    self.assertEqual(self.at(image, turn, u, v), self.RED, (u, v))
+                for u, v in ((-20, 0), (30, 20), (80, 0), (160, 0), (190, 0)):
+                    self.assertEqual(self.at(image, turn, u, v), render.SCH_BACKGROUND, (u, v))
+        # the name, upright at every turn, 200 off: right, above, left, below.
+        # Its capitals are 60 high; four of them in the system font are 260 wide
+        for turn, want in ((0, [200, -65, 462, 65]), (1, [-130, -5, 131, 280]), (2, [-461, -65, 5, 65]),
+                           (3, [-130, -281, 131, 5])):
+            got = self.box(self.one_set(turn), self.RED)
+            for side in {0: (2,), 1: (0, 2, 3), 2: (0,), 3: (0, 1, 2)}[turn]:
+                self.assertAlmostEqual(got[side], want[side], delta=6, msg=f"turn {turn}: {got}")
+
+    def test_a_tiny_set_has_a_small_circle_and_no_name(self):
+        for turn in range(4):
+            image = self.one_set(turn, STYLE="1")
+            for u, v in ((10, 0), (20, 0), (60, 0), (40, 20), (40, -20)):
+                self.assertEqual(self.at(image, turn, u, v), self.RED, (turn, u, v))
+            self.assertEqual(self.at(image, turn, 40, 0), render.SCH_BACKGROUND)
+        self.assertLess(self.box(self.one_set(0, STYLE="1"), self.RED)[2], 65)
+
+    def test_a_differential_pair_set_has_the_pairs_symbol(self):
+        for turn in range(4):
+            for more in ({}, {"STYLE": "1"}):
+                image = self.one_set(turn, ("differentialpair", "true"), **more)
+                for u, v in ((25, 25), (70, 50), (130, 30), (200, 50), (70, 75), (130, 95), (200, 75)):
+                    self.assertEqual(self.at(image, turn, u, v), self.RED, (turn, u, v))
+                self.assertEqual(self.at(image, turn, 130, 62), render.SCH_BACKGROUND)
+                self.assertEqual(self.at(image, turn, 260, 0), render.SCH_BACKGROUND)      # no name
+            # the shadow falls right and down on the sheet at every turn
+            u, v = ((130, 85), (130, 20), (130, 105), (130, 105))[turn]
+            self.assertEqual(self.at(image, turn, u, v), self.SHADE, turn)
+        # the parameter says it, not the set's name
+        image = self.one_set(0, ("DifferentialPair", "False"), NAME="DIFFPAIR")
+        self.assertEqual(self.at(image, 0, 120, 60), self.RED)
+
+    def test_a_set_with_no_colour_in_the_file_is_black(self):
+        records = [{"RECORD": "43", "LOCATION.X": "10", "LOCATION.Y": "10"}]
+        image, _ = render.render_sheet(records, [0, 0, 400, 200], dpi=1000)
+        self.assertEqual(px(image, [0, 0, 400, 200], 130, 100, 1000), render.TEXT)
+
+    def test_a_parameter_that_shows_its_name(self):
+        def wide(**more):
+            r = {"RECORD": "41", "LOCATION.X": "10", "LOCATION.Y": "10", "COLOR": "255", "NAME": "ClassName",
+                 "TEXT": "HV", **more}
+            image, info = render.render_sheet([r], dpi=1000)
+            self.assertGreaterEqual(info["bbox"][2], 100 + self.box(image, self.RED)[2] - self.box(image, self.RED)[0])
+            return self.box(image, self.RED)[2] - self.box(image, self.RED)[0]
+        self.assertGreater(wide(SHOWNAME="T"), 3 * wide())
+
+    BLANKET = {"RECORD": "225", "LOCATIONCOUNT": "5", "X1": "10", "Y1": "10", "X2": "50", "Y2": "10", "X3": "50",
+               "Y3": "20", "X4": "40", "Y4": "30", "X5": "10", "Y5": "30", "AREACOLOR": "255"}
+
+    def blanket(self, box=(0, 0, 600, 400), **more):
+        wire = {"RECORD": "27", "LOCATIONCOUNT": "2", "X1": "5", "Y1": "15", "X2": "55", "Y2": "15"}
+        return render.render_sheet([None, {"RECORD": "31"}, wire], box, 1000, [None, {**self.BLANKET, **more}])
+
+    def test_a_blanket_is_its_outline_only(self):
+        box = [0, 0, 600, 400]
+        image, _ = self.blanket(LINEWIDTH="1")
+        for x, y in ((300, 100), (500, 130), (450, 250), (200, 300), (100, 200)):
+            self.assertEqual(px(image, box, x, y, 1000), render.TEXT, (x, y))      # no COLOR in the file: black
+        self.assertEqual(px(image, box, 300, 200, 1000), render.SCH_BACKGROUND)    # its fill is left out
+        self.assertEqual(px(image, box, 300, 150, 1000), render.WIRE)
+        self.assertEqual(px(image, box, 490, 290, 1000), render.SCH_BACKGROUND)    # the corner it does not have
+        image, _ = self.blanket(COLOR="255")                                       # a hairline
+        column = [px(image, box, 300, y, 1000) for y in range(60, 140)]
+        self.assertEqual(column.count(self.RED), 1)
+
+    def test_a_blankets_line_styles(self):
+        box = [0, 0, 600, 400]
+
+        def drawn(**more):
+            image, _ = self.blanket(**more)
+            return [px(image, box, x, 100, 1000) == render.TEXT for x in range(120, 480)]
+        self.assertTrue(all(drawn(LINEWIDTH="1")))
+        # dashes 20 long and 20 apart, their round ends 5 more: 30 of every 40; dots 10 of every 20
+        dashed = drawn(LINEWIDTH="1", LINESTYLE="1", LINESTYLEEXT="1")
+        dotted = drawn(LINEWIDTH="1", LINESTYLE="2", LINESTYLEEXT="2")
+        self.assertAlmostEqual(sum(dashed) / len(dashed), 0.75, delta=0.05)
+        self.assertAlmostEqual(sum(dotted) / len(dotted), 0.5, delta=0.08)
+        self.assertEqual(drawn(LINEWIDTH="1", LINESTYLEEXT="3"), dotted)           # dash-dot, drawn dotted
+        self.assertAlmostEqual(sum(drawn(LINESTYLE="1")) / 360, 0.75, delta=0.05)  # and as a hairline
+        self.assertAlmostEqual(sum(drawn(LINESTYLE="2")) / 360, 0.5, delta=0.05)
+
+    def test_a_collapsed_blanket_and_the_bounds(self):
+        box = [0, 0, 600, 400]
+        image, _ = self.blanket(LINEWIDTH="1", COLLAPSED="T")
+        for x, y in ((150, 300), (200, 250), (150, 200), (100, 250)):
+            self.assertEqual(px(image, box, x, y, 1000), render.TEXT, (x, y))
+        self.assertEqual(px(image, box, 300, 100, 1000), render.SCH_BACKGROUND)
+        # what a blanket and a set reach is inside the picture of everything
+        _, info = self.blanket(box=None)
+        self.assertLessEqual(info["bbox"][1], 100)
+        self.assertGreaterEqual(info["bbox"][3], 300)
+        records = [{"RECORD": "43", "LOCATION.X": "100", "LOCATION.Y": "100", "ORIENTATION": "1", "NAME": "ABCDEFGH"}]
+        _, info = render.render_sheet(records)
+        self.assertLessEqual(info["bbox"][0], 760)
+        self.assertGreaterEqual(info["bbox"][3], 1300)
 
 
 if __name__ == "__main__":

@@ -4616,3 +4616,5 @@ Release `bin\0.8.1-20261228-051320` (build line `0.8.1-ad25-20261228-051320 f8c0
    Its step that was not run holds: with the symbol deleted (by script) and the sheet saved, those errors
    are gone. To add there: sheet entries of other symbols that were wired to it then give "Unconnected
    Sheet Entry" warnings.
+
+Sorted into A196 (3, 4), new; A197 (6), new; A198 (9), new. Held: A62 (1); A188 (1, 2); A189 (5), closed; A190 (7), closed; A191 (8), closed; A192 (9), closed.

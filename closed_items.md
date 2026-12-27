@@ -9360,6 +9360,163 @@ section left over and deleted. After the project was closed and opened again bot
 rest listed once. The sheet symbol left behind is for the section: A192. The detach seen beside it is
 A195.
 
+### A189 - A pin with no net is listed under the net `?`, by `compare_netlist` and by recipe A54 - CLOSED 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 7. A
+hidden pin with no net name reads `?`, and so do the pins of a multi-part component's parts that are not
+placed. With one part of three placed, `compare_netlist` listed `?` as a net of 197 pins that "gained"
+196, and `?` counts in `nets`. Neither it nor the recipe says that `?` is no net, so those pins read as
+joined. Reported as success.
+
+Cause, read in the code: Altium gives `?` as such a pin's `DM_FlattenedNetName`, while `netlist_diff.py`
+takes only an empty name as unconnected.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because pins that are on no net read as one net.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round). `netlist_diff.py` reads `?` as no net
+(`net_name`), in `from_source` and, in `compare`, on both sides, so a snapshot saved before is read the
+same way. `preview_eco` reads the same `get_eco_source` output and had the same fault: `parse_source`
+(`eco_preview.py`) holds `?` to the same rule, before the pick between a shared pin's copies, where `?`
+would have beaten a real net listed after it. No other reader: `get_project_components` gives no net, and
+the net names elsewhere in the server are a board's, where no net is already empty. Only the name reaches
+the server (`DM_FlattenedNetName`), so a net really named `?` could not be told from no net and is taken
+as none; whether Altium lets a net label be `?` was not tried. Recipe A54's script is unchanged and still
+prints `?`; its section says what it is, and its live test takes it as no net.
+
+Decided 2026-12-28 by the run, not the owner: the recipe's script keeps `?` and its section explains it,
+because it gives the netlist as Altium has it and a change to the script is the smaller gain.
+
+Test before (offline, new): `test_netlist_diff` "Lists differ: ['?', 'GND', 'VCC'] != ['GND', 'VCC']" and
+"Tuples differ: (3, 2) != (3, 1)"; `test_eco_preview` "Tuples differ: ('?', '?') != ('GND', '')". After:
+both modules with `test_recipes` 60 ran, OK; `test_live_netlist_recipe` 2 ran, OK. Fixed in the commit
+that moves it here.
+
+Fixed in `38732cf`, released in `build-20261228-051320`.
+
+Held 2026-12-28: its own tests with the code of `build-20261228-051320`, offline `test_netlist_diff` and `test_eco_preview`
+(the offline list in full, 1284 of 1284) and live `test_live_netlist_recipe` (2 of 2): a pin on `?` counts as
+on no net in both tools, in a snapshot saved before too.
+
+### A190 - `render_sheet` misplaces a low blanket's collapsed box, and draws a shown `DifferentialPair` parameter - CLOSED 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 4 and
+5. (a) Of nine collapsed rectangles, the four 150 mil high have their box at the bottom right in Altium,
+about 60 x 60 mil and 20 mil in from the edges, whatever the width (300 to 800 mil) and the first corner;
+the five 200 or 300 mil high have it at the top left, 100 x 100 mil. `render_sheet` draws 100 x 100 at
+the top left for all. In Altium the triangle of an open blanket moves the same way (150 against 200 mil
+high); `render_sheet` leaves that triangle out, by a decision in A144. (b) A parameter `DifferentialPair`
+that is not hidden is drawn ("DifferentialPair: True", "... False"); Altium does not show it. A visible
+`ClassName` on a pair is shown by both.
+
+A known limit of A144's fix, perhaps the same rule as (a) (not tried): a collapsed blanket whose top left
+corner is cut off has a narrower box somewhere along the cut in Altium, and is drawn in the corner here.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because the picture shows a blanket where Altium has none
+and a text that Altium does not show.
+
+Read from Altium's captures of 139 collapsed blankets (rectangles 50 to 300 mil high and 40 to 300 wide, cut
+corners, notches, 79 polygons at random), each box measured against the blanket's corners. One rule fits
+all of them, the cut corner too, so A144's known limit goes:
+- The box hangs on a vertex of the blanket, one that has the box's middle, 50 mil to the side and 50 up or
+  down, inside the blanket. Of these the highest vertex wins, a place to its left and above counting as 180
+  higher; then the leftmost. Right and above is never used.
+- To the left, and above, the box is 20 mil off the vertex and 60 long; to the right, and below, it starts at
+  the vertex and is 100 long. So a rectangle under 180 mil high has 60 x 60 at its bottom right, one of 180
+  or more 100 x 100 at its top left, and a cut corner can give 60 x 100.
+- A blanket with no such place (40 mil wide, or 50 high) has a box of 20 x 20 at the origin of the sheet.
+- A parameter set's `DifferentialPair` is not shown whatever its case or value (True, False, another text);
+  `DifferentialPairs` is, and so is a `DifferentialPair` on a sheet symbol or a component. A parameter of the
+  sheet itself is never shown, whatever its name, and `render_sheet` drew one that is not hidden.
+
+Cause: `render.py` took the box for 100 x 100 mil at the top left of what the blanket spans, and drew every
+parameter that is not hidden. Fixed in the commit that moves it here: `_collapsed_box` is the rule above, and
+the two kinds of parameter Altium does not show are left out. No tool description changed.
+
+Decided 2026-12-28 by the run, not the owner: the sheet's own parameters are left out too, because Altium's
+picture has none of them; on the 84 example sheets all of them are hidden, so nothing changes there.
+Decided 2026-12-28 by the run, not the owner: the triangle in a collapsed blanket's box is still not drawn,
+because A144 leaves it out and the box says where the blanket is.
+
+Test: `test_render`, two new and one corrected (26 blankets as Altium has them, and the parameters), and
+`test_live_render_directives`, a third test (a low, a high and a cut blanket against Altium's capture) and two
+shown parameters beside the sets. Before: offline "(0, 49, 101, 150), not (220, 20, 280, 80)" and "True is not
+false : ('DifferentialPair', 'True')"; live "100% of the box is not in Altium's picture" (low), 67% (cut), the
+high one right, and "29% of render_sheet's parameter sets is not in the other picture". After: live 3/3, the
+offline list 1,284 OK, and the 84 example sheets are drawn without an error.
+
+Fixed in `02ecfe4`, released in `build-20261228-051320`.
+
+Held 2026-12-28: its own tests with the code of `build-20261228-051320`, offline `test_render` and live
+`test_live_render_directives` (3 of 3): a low, a high and a cut collapsed blanket drawn as in Altium's own
+capture, and no `DifferentialPair` of a parameter set.
+
+### A191 - `check_schematic` cuts `body_not_locked` off first when a sheet has many issues - CLOSED 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 2.
+`body_not_locked` comes last in a sheet's list, which `max_issues_per_sheet` cuts at its end: with 25, a
+sheet of 37 issues showed 3 of its 15, and one of 147 showed none. The counts are complete and
+`truncated` is set, but there is no way to ask for one kind.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because an issue that is counted and not listed cannot be
+acted on: its designators are only in the list.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round). The cause: `check_schematic` cut the list,
+which is in the order of the types, at its end. `cap_issues` (`schematic_check.py`) now keeps the first
+issue of each type, then the second of each, and so on up to the cap; what stays is in the order it had.
+A cut sheet gains `cut`, the number left out per type; `issue_counts` and `truncated` are as before, and a
+list within the cap is unchanged. The tool's description gained ", shared among the types" (24
+characters).
+
+Decided 2026-12-28 by the run, not the owner: every type takes turns, and no type is favoured, because it
+keeps every type listed wherever the cap is at least the number of types, with no new argument; under
+that the first types of the order are listed. `body_not_locked` needs no rule of its own: one issue
+already holds all a library symbol's designators.
+
+Test before (offline, `test_schematic_check`, new): "{'pin_tap': 3, 'text_overlap': 20,
+'pin_name_overlap': 2} != {'pin_tap': 3, 'text_overlap': 10, 'pin_name_overlap': 2, 'body_not_locked':
+10}". After: 37 ran, OK. Fixed in the commit that moves it here.
+
+Fixed in `9cdb2b8`, released in `build-20261228-051320`.
+
+Held 2026-12-28: its own test with the code of `build-20261228-051320`, offline `test_schematic_check` (the offline list in
+full, 1284 of 1284): a cut list keeps every type, and `cut` counts what was left out.
+
+### A192 - The sections of recipes A82, A62, A52 and A47 do not say what the scenario test saw - CLOSED 2026-12-28
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 1 and
+10 to 12. To be said in `docs/recipes.md`, text only, no script changed:
+
+- (a) A82: the recipe also locks the pins that were not locked (0x20 of `PINCONGLOMERATE`, 22 pins on two
+  sheets).
+- (b) A62 and A52: the first save of a `.PrjPcb` last saved by an older Altium rewrites much more than the
+  option's line; "the one line changed" held from the second save on. On one example 21 levels of
+  `[Electrical Rules Check]` went from 1 or 2 to 0, the ERC's result the same there; a newer example lost
+  none. A plain `SaveDoc` of the same file does the same, so it is Altium's, not the recipe's.
+- (c) A47: a sheet with a template keeps the template's drawing at the old size: its frame and its own
+  title block stay inside the new sheet, over Altium's title block, and still say the old size.
+- (d) A52: a sheet taken out leaves its sheet symbol on the sheet above, and the ERC then gives "Missing
+  child sheet for sheet symbol" and an error for each of its entries.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its proof the offline test of the recipes (`test_recipes`) and a reading of the
+text, because a session that runs a recipe reads its section and not the findings.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round). Text only in `docs/recipes.md`: (a) in A82,
+(b) in A62's *An option changed* and, by reference, in A52's sheet taken out, (c) in A47, (d) in A52.
+A47's and A52's "Not shown" lists no longer name what the new text describes. For (d), `edit_schematic`'s
+`delete_at` takes no sheet symbol and no proved recipe removes one, so the section says to delete it in
+Altium; that the errors then go was not run.
+
+`test_recipes` passed, with the offline modules in full (1282 tests in 64 modules, 0 failed), and the text
+was read over. Fixed in the commit that moves it here.
+
+Fixed in `8bfb0a6`, released in `build-20261228-051320`.
+
+Held 2026-12-28: `test_recipes` with the docs of `build-20261228-051320` and a reading of the four sections.
+
 ## Not items
 
 ## Run 2026-11-14

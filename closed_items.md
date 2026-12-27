@@ -8328,6 +8328,169 @@ and an unplated one without placed, listed and moved, no component's pad listed;
 save and reopen, and in `get_layout(include_pads)`. A net that is not there gave NOT FOUND (that
 branch only, the placing part left out of the script).
 
+### A181 - `place_components` with `layer` and no `rotation` turns a part at 0 or 180 by 180 degrees - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 6.
+The description says to omit `rotation` to keep the current one. Two parts moved to the other side
+without it went from 180 to 0 and from 0 to 180, in a batch and again alone on the reloaded board;
+parts at 90 and 270 kept theirs. `not_as_asked` was empty, as it compares a rotation only when one
+was asked for. Worked around by giving `rotation` with `layer`.
+
+By the code: `PlaceComponentsFromList` (`pcb_utils.pas`) sets `Component.Layer`, which mirrors the
+part, and sets the rotation after it only when one was given. Not tried: other angles.
+
+Proposed: local; the rotation read before the side is changed and put back after it when none was
+given.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because the part
+ends turned the other way round, against the description, unsaid.
+
+Cause, probed on a copy of an example board at 0, 90, 180, 270 and 37 degrees, both ways: setting
+`Component.Layer` turns rotation r into 180 - r, so every angle but 90 and 270 changed, not only 0
+and 180. `set_component_position` and `move_components` change no side.
+
+Fix: `PlaceComponentsFromList` reads the rotation before it changes the side and puts it back after,
+when none was asked for; the texts turn with the part, where a call giving that rotation puts them.
+A part already on the side asked is left alone. No description change: "Omit ... to keep the current
+rotation" is now true.
+
+Test (`test_live_layout.py`, `LivePlaceReplyTest`, five parts at those angles, top to bottom and
+back, read by script): before, failed with "0.0 != 180 within 0.001 delta (180.0 difference) : C25
+at 0 degrees, put on bottom, rotation not asked: it reads 180.0"; after, the class 5 of 5 OK,
+offline 1230 tests in 64 modules, none failed.
+
+Fixed in `d029973`, released in `build-20261227-114039`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-114039`,
+`test_live_layout` 7 of 7: parts at five angles put on the other side and
+back with no rotation asked, each read by script with its rotation as before.
+The scenario test was not run on this build.
+
+### A180 - `place_components` splits the tracks of the nets it touches, and does not say so - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 5.
+After 80 placements `get_layout` gave 1571 free tracks for 1459; two parts "placed" where they
+already were took an area's 918 tracks to 973. No copper is lost, but a routed board comes back with
+its tracks cut, reported as success. The same fault as A154 (closed), which was in `route_path`, by
+another call.
+
+Cause, seen by script on the board just loaded, nothing moved: `Board.CleanNet` on one net took its
+tracks from 279 to 363, the total length the same (42209.1 mil); a second call added none.
+`CleanMovedNets` (`pcb_utils.pas`) calls it on every net of the parts moved, to bring the ratsnest to
+their new places (A94, closed); its comment says it changes no copper, as counted on A94's board.
+`set_component_position` and `move_components` call it too, so likely the same; not tried.
+
+In A154 the call was `Board.AnalyzeNet`, and `Net.Rebuild` served in its place. Here A94's probe
+found that `Net.Rebuild` leaves the connections of a moved part at the old place.
+
+Proposed: local; the ratsnest brought up to date with no track split, or, if nothing does both, only
+the nets that need it touched and the result saying so.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because it changes
+a routed board's copper, unsaid.
+
+Cause, probed on a copy of a routed example board (8229 tracks): the three tools moved the part
+between `PCBM_BeginModify` and `PCBM_EndModify` sent by `PCBServer.SendMessageToRobots`, and Altium
+then kept its connections at the old place, whatever rebuilt the net after it: `Net.Rebuild`,
+`ConnectivelyInValidate` with `ConnectivelyValidateNets`, the notices sent for each pad or by
+`Board.DispatchMessage`, `HideNetConnects` with `ShowNetConnects`, the pads' nets taken off and put
+back. Only `CleanNet` moved them, and it does change copper: run on the nets of a 139-pad part it took
+the board from 8229 tracks to 8347 and their length from 1194753.7 to 1194700.5 mil. Moved between the
+component's own `BeginModify` and `EndModify`, the part's connections go to its pads at once, and no
+track is touched. For the 139-pad part, turned by 90, they were 119, as many as `CleanNet` then gave (7
+of them to another point of the same net).
+
+Fix: `set_component_position`, `move_components` and `place_components` move the part between
+`Component.BeginModify` and `Component.EndModify`, and then run `Net.Rebuild` on its nets in place of
+`Board.CleanNet` (`RebuildMovedNets`, before `CleanMovedNets`, in `pcb_utils.pas`; its comment
+corrected). Nothing is split, so the result has nothing to say; no description changed. Read by script
+too: a part put on the other side, one turned by 33 and locked, and a locked part moved have their
+lines at their pads, and one Undo takes a placement back, where the old code needed two (the first took
+only `CleanNet`'s change back).
+
+Decided 2026-12-27 by the run, not the owner: `Net.Rebuild` is kept after the move, though the lines
+were right without it on the one part tried, because the tools brought the whole net's lines up to date
+before, the ones wrong for another reason too (A3), and it changes no copper.
+
+Test (`test_live_move_ratsnest.py`, new class `LiveMoveKeepsCopperTest`: every track, arc and via of a
+routed board read by script before and after, a part on nets of its own for each tool, and one placed
+where it is): before, 4 of 4 failed, "tracks, arcs, vias or the tracks' length changed": 7703 tracks to
+7711 (`move_components`), 7711 to 7734 (`place_components`), 7734 to 7818 (placed where it is), 7818 to
+7824 (`set_component_position`). After: the module 8 of 8 OK, A94's four among them;
+`test_live_layout` 7 of 7; offline 1230 tests in 64 modules, none failed.
+
+Fixed in `4813ac5`, released in `build-20261227-114039`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-114039`,
+`test_live_move_ratsnest` 8 of 8: the tracks, arcs and vias of a routed
+board the same before and after each of the three tools, the connections at the moved pads.
+The scenario test was not run on this build.
+
+### A179 - `check_silkscreen` does not ask silk to solder mask about copper tracks and pours, which the DRC reports - CLOSED 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 2.
+Every designator shown, a 60 mil silk-to-mask rule whose second scope is `All`: `run_drc` gave 71
+silk-to-mask violations, `check_silkscreen` 40. The other 31 were 16 tracks and 15 poured regions on
+the copper layer under the text, 5 of them collisions and 15 within 30 mil, so the reach (A177) is
+not the cause. Nothing in the result says so: `drc_not_checked` names only the board edge, and the
+description calls the check the test a batch DRC runs. A label can read as clean that the DRC
+reports. A board whose mask rule is scoped to pads does not show it.
+
+By the code: `CheckSilkscreen` asks the mask rule about pads, vias and objects on the mask layer
+only, and `SilkGraphicViolations`, for a label block's line, the same (`pcb_utils.pas`). Not looked
+into: why Altium counts copper with no mask opening.
+
+Proposed: local; the same rule asked about the other copper on the text's side, or the result says
+that it was not.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because the check then
+misses what the DRC reports and does not say so.
+
+Cause, probed on copies of three boards: the engine and the DRC agree. `ActualCheck` of the mask rule,
+asked by script about every track, arc, fill, region, pad and via near the texts, gave the DRC's 71
+violations on the finding's kind of board (60 mil, second scope `All`), the same pairs and figures: 16
+tracks, 15 poured regions, 40 pads and vias. What counts is the copper that a solder mask opening
+bares, on the text's side: a track where it enters its pad, a pour over a pad, an arc, a fill or a
+region in the opening, measured to the bared part (a track into a pad read 1.472 mm, the pad itself
+1.574). Not counted by either: a track under the text in no opening, the other side's copper, a pour
+cutout, a copper text in the opening. With the second scope `IsPad` no rule holds for the pair. The check asked about pads, vias and the mask layer only.
+
+Fix: both places (`CheckSilkscreen`, `SilkGraphicViolations`, `pcb_utils.pas`) ask the mask rule about
+every object on the copper layer of the text's side. `check_silkscreen`'s description says "silk,
+copper, mask objects" for "silk, pads, vias, mask objects", 4 characters less.
+
+Cost of the script's check, every designator shown, one run each before and after: a board with 5055
+copper objects on its outer layers, 73 texts, 3.7 and 4.0 s with its own rules, 3.9 and 4.9 s with
+the mask rule on `All`; two small boards 0.1 to 0.3 s more. With their own rules the three boards gave
+the same count of each kind of violation as before; on `All`, one text of a small board had only a pour
+against it and had read as clean.
+
+Decided 2026-12-27 by the run, not the owner: the new lines have no distance, because no `silk_to_mask`
+line has one (A174) and those of pads were to stay as they are; the engine's figures were compared
+with the DRC's by script instead.
+Decided 2026-12-27 by the run, not the owner: the auto placer (`silk_autoplacer.pas`) is left as it is,
+because it does not judge by this rule: it keeps a text's box off the pads, and the vias if asked, by a
+gap of its own, and asks about no mask object. Nor do `get_designator_options` and `view_silkscreen`,
+which measure to the openings themselves, and bared copper lies inside one.
+
+Test (`test_live_silk_distance.py`, `test_7_copper_in_a_mask_opening`: a text and a label block's line
+beside a pad with a track, an arc, a fill and a region over it, and a text of the example board near a
+pour, on the bottom side; the count of each kind against the violations a batch DRC leaves): before,
+listed and the DRC's: `'C11': ({}, {'PolyRegion': 1})`, `'C37'` and `'the line'`: `({'Pad': 1}, {'Arc':
+1, 'Fill': 1, 'Pad': 1, 'PolyRegion': 1, 'Track': 1})`; with the second scope `IsPad` it passed before
+and after. After: the module 7 of 7, `test_live_silk_vias` and `test_live_designator_visibility` 7 of
+7, `test_live_disabled_rules` 8 of 8; offline 1230 tests in 64 modules, none failed.
+
+Fixed in `3638c11`, released in `build-20261227-114039`.
+
+Held 2026-12-27: its own tests with the code of `build-20261227-114039`,
+`test_live_silk_distance` 7 of 7: the pairs `check_silkscreen` and a label
+block's line give on tracks, arcs, fills and pours are the DRC's.
+The scenario test was not run on this build.
+
 ## Not items
 
 ## Run 2026-11-14

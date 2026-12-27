@@ -13,7 +13,8 @@ How to use one:
 - Put your values in place of `<project>`, `<sheet>`, `<designator>`, `<kind>`, `<board>`,
   `<library>`, `<footprint>`, `<pcbkind>`, `<layer>` and `<rule>`: full long paths, and a
   quote inside a value doubled (`'` as `''`). `<kind>` is a schematic object kind,
-  `<pcbkind>` a PCB object kind, `<layer>` a layer constant, as the section says.
+  `<pcbkind>` a PCB object kind, `<layer>` a layer constant, as the section says. The
+  values of A101's free pads (positions, sizes, a net) are named in its section.
 - Call `run_altium_script(script="<the script, filled in>")`. No other argument is needed.
 - A script that removes a schematic object sends `SCHM_PrimitiveRegistration` naming that
   object, one notice for each. Without it the project compile keeps the object, and the
@@ -576,6 +577,158 @@ begin
 end;
 end;
 ```
+
+## A101 - free pads placed, moved and listed
+
+No tool places or moves a free pad (a mounting hole, plated or not). Three scripts: place,
+move, list. A free pad is one that belongs to no component; a component's pads are neither
+moved nor listed. Every position and size is in mils, positions from the board's origin,
+written with a dot. The board must be open. The first two change it and save nothing: save
+it, or leave it unsaved on purpose. The third reads only.
+
+Place: one round, through pad per call, on Multi Layer, at `<x>`, `<y>`, with a hole of
+`<hole>` and a copper diameter of `<size>` (the same as the hole for a bare hole).
+`<plated>` is `True` or `False`. `<net>` is the net's name, or nothing (`''`) for no net.
+Result: `placed`, or `NOT FOUND` when the board has no net of that name, and then nothing is
+placed.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    It : IPCB_BoardIterator;
+    N, Net : IPCB_Net;
+    P : IPCB_Pad;
+begin
+Client.ShowDocument(Client.GetDocumentByPath('<board>'));
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+Net := nil;
+It := Brd.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eNetObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+N := It.FirstPCBObject;
+while N <> nil do
+begin
+  if N.Name = '<net>' then Net := N;
+  N := It.NextPCBObject;
+end;
+Brd.BoardIterator_Destroy(It);
+if ('<net>' <> '') and (Net = nil) then
+  ResultText := 'NOT FOUND'
+else
+begin
+  PCBServer.PreProcess;
+  P := PCBServer.PCBObjectFactory(ePadObject, eNoDimension, eCreate_Default);
+  P.Layer := eMultiLayer;
+  P.X := Brd.XOrigin + MilsToCoord(<x>);
+  P.Y := Brd.YOrigin + MilsToCoord(<y>);
+  P.HoleSize := MilsToCoord(<hole>);
+  P.TopShape := eRounded;
+  P.MidShape := eRounded;
+  P.BotShape := eRounded;
+  P.TopXSize := MilsToCoord(<size>);
+  P.TopYSize := MilsToCoord(<size>);
+  P.MidXSize := MilsToCoord(<size>);
+  P.MidYSize := MilsToCoord(<size>);
+  P.BotXSize := MilsToCoord(<size>);
+  P.BotYSize := MilsToCoord(<size>);
+  P.Plated := <plated>;
+  if Net <> nil then P.Net := Net;
+  Brd.AddPCBObject(P);
+  Brd.DispatchMessage(Brd.I_ObjectAddress, c_Broadcast, PCBM_BoardRegisteration, P.I_ObjectAddress);
+  PCBServer.PostProcess;
+  ResultText := 'placed';
+end;
+end;
+```
+
+Move: every free pad whose centre lies in the box `<x1>`, `<y1>` to `<x2>`, `<y2>` (lower
+left to upper right, the edges counted) moves by `<dx>`, `<dy>`. A box around one pad moves
+that pad alone. The pads are collected first and moved after the iterator is destroyed: a
+loop that moved a pad under its iterator met the same pad again, without end. Result:
+`moved <count>`; `moved 0` when the box holds none.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Pad;
+    Pads : TInterfaceList;
+    I : Integer;
+begin
+Client.ShowDocument(Client.GetDocumentByPath('<board>'));
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+Pads := TInterfaceList.Create;
+It := Brd.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(ePadObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+  if not P.InComponent then
+    if (P.X >= Brd.XOrigin + MilsToCoord(<x1>)) and (P.X <= Brd.XOrigin + MilsToCoord(<x2>)) and
+       (P.Y >= Brd.YOrigin + MilsToCoord(<y1>)) and (P.Y <= Brd.YOrigin + MilsToCoord(<y2>)) then
+      Pads.Add(P);
+  P := It.NextPCBObject;
+end;
+Brd.BoardIterator_Destroy(It);
+PCBServer.PreProcess;
+for I := 0 to Pads.Count - 1 do
+begin
+  P := Pads.Items[I];
+  P.BeginModify;
+  P.MoveByXY(MilsToCoord(<dx>), MilsToCoord(<dy>));
+  P.EndModify;
+end;
+PCBServer.PostProcess;
+ResultText := 'moved ' + IntToStr(Pads.Count);
+Pads.Free;
+end;
+```
+
+List: one line per free pad, `x|y|hole|size|plated|net` (`size` the top layer's X size, `net`
+empty for none). An empty result: the board has no free pad. A mil is 10000 internal units:
+the numbers are divided so, as `CoordToMils` gave 940.945 for 9409449 units.
+
+```pascal
+var
+    Brd : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Pad;
+    S, N : String;
+begin
+Brd := PCBServer.GetPCBBoardByPath('<board>');
+S := '';
+It := Brd.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(ePadObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+  if not P.InComponent then
+  begin
+    N := '';
+    if P.Net <> nil then N := P.Net.Name;
+    S := S + FmtNum((P.X - Brd.XOrigin) / 10000) + '|' + FmtNum((P.Y - Brd.YOrigin) / 10000) + '|' +
+         FmtNum(P.HoleSize / 10000) + '|' + FmtNum(P.TopXSize / 10000) + '|' +
+         BoolToStr(P.Plated, True) + '|' + N + #13#10;
+  end;
+  P := It.NextPCBObject;
+end;
+Brd.BoardIterator_Destroy(It);
+ResultText := S;
+end;
+```
+
+Proved by: `test_live_free_pads`, which runs the three as written here, on a copy of an
+example board with a second board and a library open: a plated pad with a net, one without
+and an unplated one, read back by script and by `get_layout(include_pads)`; all the free
+pads moved by one call, each once, then one alone by a small box; no component's pad moved
+or listed; no other open PCB document marked modified; and the pads read the same after a
+save, close and reopen. Not shown: Undo, a pad that is not round, a slot or a square hole, a
+pad on one layer, and solder mask or paste settings, which stay the pad's defaults.
 
 ## No proved script
 

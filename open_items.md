@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100 to A105, A107 to A110, A117, A118, A144, A178.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A178.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -428,8 +428,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A177: committed (started 2026-12-27 09:03; Sonnet, 122k tokens, 13 min, 33 calls; ba58a21)
 - [x] A172: probed, committed (started 2026-12-27 09:15; 141k tokens, 13 min, 31 calls; ac618d8)
 - [x] A111: committed (started 2026-12-27 09:29; Sonnet, 112k tokens, 7 min, 23 calls; 2087b0d)
-- [x] A98: committed (started 2026-12-27 09:36; Sonnet, 98k tokens, 4 min, 20 calls)
-- [ ] A101: committed
+- [x] A98: committed (started 2026-12-27 09:36; Sonnet, 98k tokens, 4 min, 20 calls; c6b6f77)
+- [x] A101: committed (started 2026-12-27 09:40; Sonnet, 155k tokens, 10 min, 34 calls)
 - [ ] A178: committed
 - [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
   was open: 40 removed; `intlib_live_89jw36kt` holds an `.IntLib` another process has open, tried
@@ -956,34 +956,6 @@ stopped at 500 Un-Routed Net with one real clearance violation on it: `rules=["C
 gave `matching_count` null and named the rule in `rules_not_reached`. Without `rules`, 24
 rules had a null count, but the clearance and silk rules had no line and were not named: A160
 (b).
-
-### A101 - No tool places or moves a free pad - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
-2026-11-25 (fifth), point 3; (eleventh), point 4, build `0.7.0-20261115-172812`: every
-mounting hole went through `run_altium_script`; `place_copper` takes tracks, arcs, vias,
-fills, regions and pours, not pads. Held: `PCBServer.PCBObjectFactory(ePadObject,
-eNoDimension, eCreate_Default)`, `Plated := False`, `HoleSize`, the three `*Shape` and
-`*XSize`/`*YSize`, `Board.AddPCBObject`, `PCBM_BoardRegisteration`; read back by
-`get_layout(include_pads)`. Nothing lists the free objects either: `get_board_summary`'s
-free Multi Layer count was the only check (A25's region among them).
-
-Proposed: a pad record in `place_copper`, or a recipe. Not decided.
-
-Met again 2026-12-01 in three entries (findings 2026-12-01, "a new board's stack", point 2; "a board's
-outline cut", point 1; "an existing four-layer board of about 260 parts", point 4), build `0.7.0-20261115-172812`: four
-mounting holes placed by script as above; two moved by script after the outline was cut (no
-tool moves a free pad); two more by `Replicate` of an existing free hole, `Name`, `MoveToXY`,
-`AddPCBObject`, read back by `get_layout(include_pads)`.
-
-Checked 2026-12-05 after the update (R1), code: upstream's `objects_in_area` lists a box's
-pads, and every other kind, each with the component it belongs to, so a box over the board
-lists its free objects. Not met: placing or moving a free pad (`drag_copper` moves vias and
-tracks; `place_copper` takes no pad).
-
-Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): a recipe in
-`docs/recipes.md` that places, moves and reads back free pads, proved by a live test. Not taken: a
-`pads` argument in `place_copper`, as an argument is sent in every turn.
 
 ### A69 - `edit_schematic` has no op for notes, a part's Comment, a block moved or a part swapped in place - OPEN 2026-11-22
 
@@ -2504,3 +2476,43 @@ Test before (`test_live_component_box`, a copy of the Mini PC WiFi example, four
 or off-centre parts): `AssertionError: 'box' not found in {'designator': 'U1', ...}`. After: its 2
 tests pass, each box equal to the rectangle read by script, its sides equal to `width` and `height`.
 Offline: 1229 tests in 64 modules, none failed. Fixed in the commit that moves it here.
+
+### A101 - No tool places or moves a free pad - BUILT 2026-12-27, proof: the scenario test
+
+Sorted out of the entries of 2026-11-23 ("setting up an existing empty board", point 2),
+2026-11-25 (fifth), point 3; (eleventh), point 4, build `0.7.0-20261115-172812`: every
+mounting hole went through `run_altium_script`; `place_copper` takes tracks, arcs, vias,
+fills, regions and pours, not pads. Held: `PCBServer.PCBObjectFactory(ePadObject,
+eNoDimension, eCreate_Default)`, `Plated := False`, `HoleSize`, the three `*Shape` and
+`*XSize`/`*YSize`, `Board.AddPCBObject`, `PCBM_BoardRegisteration`; read back by
+`get_layout(include_pads)`. Nothing lists the free objects either: `get_board_summary`'s
+free Multi Layer count was the only check (A25's region among them).
+
+Proposed: a pad record in `place_copper`, or a recipe. Not decided.
+
+Met again 2026-12-01 in three entries (findings 2026-12-01, "a new board's stack", point 2; "a board's
+outline cut", point 1; "an existing four-layer board of about 260 parts", point 4), build `0.7.0-20261115-172812`: four
+mounting holes placed by script as above; two moved by script after the outline was cut (no
+tool moves a free pad); two more by `Replicate` of an existing free hole, `Name`, `MoveToXY`,
+`AddPCBObject`, read back by `get_layout(include_pads)`.
+
+Checked 2026-12-05 after the update (R1), code: upstream's `objects_in_area` lists a box's
+pads, and every other kind, each with the component it belongs to, so a box over the board
+lists its free objects. Not met: placing or moving a free pad (`drag_copper` moves vias and
+tracks; `place_copper` takes no pad).
+
+Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): a recipe in
+`docs/recipes.md` that places, moves and reads back free pads, proved by a live test. Not taken: a
+`pads` argument in `place_copper`, as an argument is sent in every turn.
+
+Cause: no tool places, moves or lists a free pad; sessions wrote the script each time, and one that
+moved a pad under its iterator did not end.
+
+Fix: a section *A101* in `docs/recipes.md` with three scripts (place, move, list); no tool and no
+description changes. The list divides the internal units by 10000 itself, as `CoordToMils` gave
+940.945 for 9409449 units, which two decimals then showed as 940.95. `tests/test_recipes.py` takes
+a section with several scripts, and one whose live test reads its text out of the file.
+
+Test before (`test_live_free_pads`, a copy of the Mini PC WiFi example, with no section):
+`KeyError: 'A101 (1)'`. After: its 4 tests pass; offline 1230 tests in 64 modules, none failed.
+Fixed in the commit that moves it here.

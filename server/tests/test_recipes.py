@@ -2,7 +2,8 @@
 by a path that exists, each script passes the sandbox's checks and raises none
 of its warnings, and each is the script its proof ran in Altium, unless its
 section says "Proved by: not run yet" (the scenario test runs those), or names
-the scenario test of the build that ran it (CHECKED). No
+the scenario test of the build that ran it (CHECKED), or a live test that reads
+the script out of the file and runs it (FROM_FILE). No
 Altium is touched: the live helpers are only asked for their script text, with
 the call that would run it replaced.
 
@@ -29,12 +30,16 @@ TEMPLATE = (Path(main.__file__).parent / "SandboxScript" / "Sandbox.pas").read_t
 VALUES = {"<project>": r"C:\Work\Example.PrjPcb", "<sheet>": r"C:\Work\Example.SchDoc",
           "<designator>": "U1", "<kind>": "eNoERC", "<board>": r"C:\Work\Example.PcbDoc",
           "<library>": r"C:\Work\Example.PcbLib", "<footprint>": "R0603", "<pcbkind>": "eRegionObject",
-          "<layer>": "eTopOverlay", "<rule>": "Clearance"}
+          "<layer>": "eTopOverlay", "<rule>": "Clearance",
+          "<x>": "1000", "<y>": "-200.5", "<hole>": "125.98", "<size>": "125.98", "<plated>": "False",
+          "<net>": "GND", "<x1>": "0", "<y1>": "0", "<x2>": "100", "<y2>": "100", "<dx>": "50", "<dy>": "-25"}
 NOT_RUN = "Proved by: not run yet"
 # The recipes the scenario test of build 0.8.0-20261206-133918 ran once each as
 # written, on a copy (A136): each section's "Proved by" line says what it showed.
 BUILD = "0.8.0-20261206-133918"
 CHECKED = {"A100 (a), (b)", "A100 (e)", "A100 (g)", "A64 (d)", "A114 (a)", "A114 (b)"}
+# The sections whose live test runs the text read out of the file
+FROM_FILE = {"A101": "test_live_free_pads"}
 # The values of AD25's TNetScope (what a net scope can be set to)
 NET_SCOPES = {"eNetScope_DifferentNetsOnly", "eNetScope_SameNetOnly", "eNetScope_AnyNet"}
 
@@ -46,14 +51,15 @@ def sections():
 
 
 def scripts():
-    """{section key: script} of the file's sections that hold one."""
+    """{section key: script} of the file's sections that hold one; the scripts
+    of a section with several are keyed "<key> (1)", "<key> (2)" and so on."""
     out = {}
     for key, section in sections():
         blocks = re.findall(r"(?ms)^```pascal\n(.*?)^```", section)
-        assert len(blocks) <= 1, f"two scripts in one section: {key}"
-        if blocks:
-            assert key not in out, f"two sections keyed {key}"
-            out[key] = blocks[0].strip()
+        for n, block in enumerate(blocks, 1):
+            name = key if len(blocks) == 1 else f"{key} ({n})"
+            assert name not in out, f"two sections keyed {key}"
+            out[name] = block.strip()
     return out
 
 
@@ -103,8 +109,17 @@ class DescriptionTest(unittest.TestCase):
 
 class RecipesTest(unittest.TestCase):
     def test_each_script_is_the_one_its_proof_ran(self):
-        ran_by_test = {k: s for k, s in scripts().items() if k not in not_run() | CHECKED}
+        ran_by_test = {k: s for k, s in scripts().items()
+                       if k not in not_run() | CHECKED and k.split(" (")[0] not in FROM_FILE}
         self.assertEqual(ran_by_test, proved())
+
+    def test_a_script_a_live_test_reads_from_the_file_names_that_test(self):
+        by_key = dict(sections())
+        for code, module in FROM_FILE.items():
+            with self.subTest(code):
+                self.assertRegex(by_key[code], rf"(?m)^Proved by: `{module}`")
+                source = (Path(__file__).parent / f"{module}.py").read_text(encoding="utf-8")
+                self.assertIn("recipe_scripts()", source)
 
     def test_a_section_not_run_yet_holds_a_script(self):
         self.assertLessEqual(not_run(), set(scripts()))

@@ -346,7 +346,6 @@ SET_PAIR_WIDTH = 10
 SET_LETTER_FONT = ("Times New Roman", 10.0)    # the "i" in the circle, whatever the sheet's fonts
 LINE_HEIGHT = 1.107                # a line of text, ascent and descent, in ems
 LINE_WIDTHS = {0: 0, 1: 10, 2: 30, 3: 50}      # LINEWIDTH in mils; 0 is one pixel
-COLLAPSED = 100                    # side of the box a collapsed blanket shrinks to
 
 
 def _colour(value, default):
@@ -378,6 +377,38 @@ def _dashes(points, on, off):
                 drawing = not drawing
                 left = on if drawing else off
     return out
+
+
+def _inside(points, x, y):
+    """Whether Altium takes (x, y) as inside the closed polygon points: on a
+    left or a level edge is outside, on a right one inside."""
+    odd = False
+    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+        if y1 == y2:
+            if y == y1 and min(x1, x2) < x < max(x1, x2):
+                return False
+        elif (y1 >= y) != (y2 >= y) and x > x1 + (x2 - x1) * (y - y1) / (y2 - y1):
+            odd = not odd
+    return odd
+
+
+def _collapsed_box(points):
+    """The box a collapsed blanket shrinks to, as measured on Altium's own
+    picture of 139 of them: it hangs on the highest vertex that has the box's
+    middle, 50 to the side and 50 up or down, inside the blanket, a place to
+    the left and above counting as 180 higher. So a rectangle under 180 mil
+    high has it at its bottom right. To the left, and above, the box is 20
+    off the vertex and 60 long; else it starts at the vertex, 100 long."""
+    best = None
+    for x, y in points:
+        for to_x, to_y, more in ((-1, 1, 180), (-1, -1, 0), (1, -1, 0)):
+            rank = (y + more, -x, more)
+            if (best is None or rank > best[0]) and _inside(points, x + 50 * to_x, y + 50 * to_y):
+                best = rank, (x, x + 100) if to_x > 0 else (x - 80, x - 20), \
+                    (y - 100, y) if to_y < 0 else (y + 20, y + 80)
+    # With no such place Altium has a small one at the sheet's origin
+    _, (l, r), (b, t) = best or (None, (-10, 10), (-10, 10))
+    return [(l, t), (r, t), (r, b), (l, b)]
 
 
 def _outline(draw, cv: Canvas, points, width, style, colour):
@@ -430,6 +461,15 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
     pairs = {owner(r) for r in records if r and r.get("RECORD") == "41" and r.get("TEXT", "").lower() == "true"
              and r.get("NAME", "").lower() == "differentialpair"}
 
+    def never_shown(r):
+        """A parameter Altium does not show, hidden or not: one of the sheet
+        itself, and a parameter set's DifferentialPair, whatever its value."""
+        if r.get("RECORD") != "41":
+            return False
+        o = owner(r)
+        return o is None or (o < len(records) and (records[o] or {}).get("RECORD") == "43"
+                             and r.get("NAME", "").lower() == "differentialpair")
+
     def shown(r):
         """A text as the sheet has it: a parameter can show its name too."""
         if r.get("RECORD") == "41" and r.get("SHOWNAME") == "T" and r.get("TEXT"):
@@ -439,13 +479,10 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
     def pts(r):
         n = int(r.get("LOCATIONCOUNT", 0) or 0)
         out = [(coord(r, f"X{k}"), coord(r, f"Y{k}")) for k in range(1, n + 1)]
-        if out and r.get("COLLAPSED") == "T":              # a blanket shrunk to its top left corner
-            x, y = min(p[0] for p in out), max(p[1] for p in out)
-            out = [(x, y), (x + COLLAPSED, y), (x + COLLAPSED, y - COLLAPSED), (x, y - COLLAPSED)]
-        return out
+        return _collapsed_box(out) if out and r.get("COLLAPSED") == "T" else out
 
     items = [(i, r) for i, r in enumerate(records) if r and i not in skip and visible(r)
-             and r.get("RECORD") not in ("31", "39", "1") and r.get("ISHIDDEN") != "T"]
+             and r.get("RECORD") not in ("31", "39", "1") and r.get("ISHIDDEN") != "T" and not never_shown(r)]
     # The blankets last: Altium has their outlines over the rest
     items += [(None, r) for r in additional if r and r.get("RECORD") == "225"]
     auto = bbox is None

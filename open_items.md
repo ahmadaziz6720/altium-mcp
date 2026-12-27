@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A190, A193 to A195.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193 to A195.**
 A run is in progress (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-28, the entry of 2026-12-28 (the scenario test of `build-20261228-031400`): A82, A144,
@@ -522,10 +522,10 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
   four live modules left to the group's tests, X2 being over 2.5 GB; Altium restarted 04:33, 1252 files the same
 - [x] A189: committed (38732cf; started 2026-12-28 04:35; one subagent for A189, A191 and A192: 145k tokens, 5 min,
   31 calls)
-- [ ] A190: committed (started 2026-12-28 04:40)
+- [x] A190: committed (started 2026-12-28 04:40; 201k tokens, 18 min, 51 calls)
 - [x] A191: committed (9cdb2b8; started 2026-12-28 04:35)
-- [x] A192: committed (started 2026-12-28 04:35)
-- [ ] Group 1 again (2): tests and release (build: )
+- [x] A192: committed (8bfb0a6; started 2026-12-28 04:35)
+- [ ] Group 1 again (2): tests and release (started 2026-12-28 04:58; build: )
 - [ ] Group 1 again (2): check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -1868,24 +1868,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A190 - `render_sheet` misplaces a low blanket's collapsed box, and draws a shown `DifferentialPair` parameter - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 4 and
-5. (a) Of nine collapsed rectangles, the four 150 mil high have their box at the bottom right in Altium,
-about 60 x 60 mil and 20 mil in from the edges, whatever the width (300 to 800 mil) and the first corner;
-the five 200 or 300 mil high have it at the top left, 100 x 100 mil. `render_sheet` draws 100 x 100 at
-the top left for all. In Altium the triangle of an open blanket moves the same way (150 against 200 mil
-high); `render_sheet` leaves that triangle out, by a decision in A144. (b) A parameter `DifferentialPair`
-that is not hidden is drawn ("DifferentialPair: True", "... False"); Altium does not show it. A visible
-`ClassName` on a pair is shown by both.
-
-A known limit of A144's fix, perhaps the same rule as (a) (not tried): a collapsed blanket whose top left
-corner is cut off has a narrower box somewhere along the cut in Altium, and is drawn in the corner here.
-
-Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, its own test its proof, because the picture shows a blanket where Altium has none
-and a text that Altium does not show.
-
 ### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - OPEN 2026-12-28
 
 Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
@@ -2489,3 +2471,51 @@ Altium; that the errors then go was not run.
 
 `test_recipes` passed, with the offline modules in full (1282 tests in 64 modules, 0 failed), and the text
 was read over. Fixed in the commit that moves it here.
+
+### A190 - `render_sheet` misplaces a low blanket's collapsed box, and draws a shown `DifferentialPair` parameter - BUILT 2026-12-28, proof: its own test
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 4 and
+5. (a) Of nine collapsed rectangles, the four 150 mil high have their box at the bottom right in Altium,
+about 60 x 60 mil and 20 mil in from the edges, whatever the width (300 to 800 mil) and the first corner;
+the five 200 or 300 mil high have it at the top left, 100 x 100 mil. `render_sheet` draws 100 x 100 at
+the top left for all. In Altium the triangle of an open blanket moves the same way (150 against 200 mil
+high); `render_sheet` leaves that triangle out, by a decision in A144. (b) A parameter `DifferentialPair`
+that is not hidden is drawn ("DifferentialPair: True", "... False"); Altium does not show it. A visible
+`ClassName` on a pair is shown by both.
+
+A known limit of A144's fix, perhaps the same rule as (a) (not tried): a collapsed blanket whose top left
+corner is cut off has a narrower box somewhere along the cut in Altium, and is drawn in the corner here.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because the picture shows a blanket where Altium has none
+and a text that Altium does not show.
+
+Read from Altium's captures of 139 collapsed blankets (rectangles 50 to 300 mil high and 40 to 300 wide, cut
+corners, notches, 79 polygons at random), each box measured against the blanket's corners. One rule fits
+all of them, the cut corner too, so A144's known limit goes:
+- The box hangs on a vertex of the blanket, one that has the box's middle, 50 mil to the side and 50 up or
+  down, inside the blanket. Of these the highest vertex wins, a place to its left and above counting as 180
+  higher; then the leftmost. Right and above is never used.
+- To the left, and above, the box is 20 mil off the vertex and 60 long; to the right, and below, it starts at
+  the vertex and is 100 long. So a rectangle under 180 mil high has 60 x 60 at its bottom right, one of 180
+  or more 100 x 100 at its top left, and a cut corner can give 60 x 100.
+- A blanket with no such place (40 mil wide, or 50 high) has a box of 20 x 20 at the origin of the sheet.
+- A parameter set's `DifferentialPair` is not shown whatever its case or value (True, False, another text);
+  `DifferentialPairs` is, and so is a `DifferentialPair` on a sheet symbol or a component. A parameter of the
+  sheet itself is never shown, whatever its name, and `render_sheet` drew one that is not hidden.
+
+Cause: `render.py` took the box for 100 x 100 mil at the top left of what the blanket spans, and drew every
+parameter that is not hidden. Fixed in the commit that moves it here: `_collapsed_box` is the rule above, and
+the two kinds of parameter Altium does not show are left out. No tool description changed.
+
+Decided 2026-12-28 by the run, not the owner: the sheet's own parameters are left out too, because Altium's
+picture has none of them; on the 84 example sheets all of them are hidden, so nothing changes there.
+Decided 2026-12-28 by the run, not the owner: the triangle in a collapsed blanket's box is still not drawn,
+because A144 leaves it out and the box says where the blanket is.
+
+Test: `test_render`, two new and one corrected (26 blankets as Altium has them, and the parameters), and
+`test_live_render_directives`, a third test (a low, a high and a cut blanket against Altium's capture) and two
+shown parameters beside the sets. Before: offline "(0, 49, 101, 150), not (220, 20, 280, 80)" and "True is not
+false : ('DifferentialPair', 'True')"; live "100% of the box is not in Altium's picture" (low), 67% (cut), the
+high one right, and "29% of render_sheet's parameter sets is not in the other picture". After: live 3/3, the
+offline list 1,284 OK, and the 84 example sheets are drawn without an error.

@@ -1,5 +1,5 @@
-"""Live test of render_sheet's parameter sets and blankets (A144): its picture
-of a saved sheet is held against Altium's own capture of the same sheet.
+"""Live test of render_sheet's parameter sets and blankets (A144, A190): its
+picture of a saved sheet is held against Altium's own capture of the same sheet.
 
 The sheet is a copy of an example Altium installs (skipped when it is not
 there), emptied by script and made small, so that the capture shows it at about
@@ -30,15 +30,34 @@ SETS = [(150, 700, 0, "NETS", ""), (650, 550, 1, "NETS", ""), (400, 400, 2, "NET
         (1100, 700, 0, "PAIR", "Pair"), (1000, 350, 1, "PAIR", "Pair"), (1350, 500, 2, "PAIR", "Pair"),
         (1100, 350, 3, "PAIR", "Pair")]
 BLANKET = [(100, 50), (500, 50), (500, 100), (450, 150), (100, 150)]
+# Collapsed, green: a low one, a high one, one with its top left corner cut off
+COLLAPSED = {"low": [(560, 20), (860, 20), (860, 170), (560, 170)],
+             "high": [(1180, 20), (1380, 20), (1380, 270), (1180, 270)],
+             "cut": [(870, 20), (1040, 20), (1040, 330), (970, 330), (870, 280)]}
 
 
 def point(x, y):
     return f"Point(MilsToCoord({x}), MilsToCoord({y}))"
 
 
+def blanket(points, colour, more):
+    return ("BL := SchServer.SchObjectFactory(eBlanket, eCreate_Default);\n"
+            f"BL.VerticesCount := {len(points)};\n"
+            + "".join(f"BL.Vertex[{i}] := {point(*p)};\n" for i, p in enumerate(points, 1))
+            + f"BL.IsSolid := False;\nBL.Transparent := True;\nBL.Color := {colour};\nBL.AreaColor := $FFFFFF;\n"
+              f"{more};\nDoc.RegisterSchObjectInContainer(BL);\n")
+
+
+def shown_parameter(name, x, y):
+    return (f"Pa := SchServer.SchObjectFactory(eParameter, eCreate_Default);\nPa.Name := '{name}';\n"
+            f"Pa.Text := 'False';\nPa.IsHidden := False;\nPa.ShowName := True;\nPa.Color := $0000FF;\n"
+            f"Pa.Location := {point(x, y)};\n")
+
+
 def build(path):
-    """Empty the open copy, place the sets and one blue blanket, save it."""
-    body = ""
+    """Empty the open copy, place the sets, one blue blanket, the collapsed
+    ones and two red parameters Altium does not show, save it."""
+    body = shown_parameter("Note", 100, 180) + "Doc.RegisterSchObjectInContainer(Pa);\n"
     for x, y, turn, name, kind in SETS:
         body += (f"PS := SchServer.SchObjectFactory(eParameterSet, eCreate_Default);\nPS.Location := {point(x, y)};\n"
                  f"PS.Orientation := {turn};\nPS.Name := '{name}';\nPS.Color := $0000FF;\n"
@@ -46,12 +65,12 @@ def build(path):
         if kind == "Pair":
             body += ("Pa := SchServer.SchObjectFactory(eParameter, eCreate_Default);\nPa.Name := 'DifferentialPair';\n"
                      f"Pa.Text := 'True';\nPa.IsHidden := True;\nPa.Location := {point(x, y)};\nPS.AddSchObject(Pa);\n")
+        elif (x, y) == SETS[0][:2]:
+            body += shown_parameter("DifferentialPair", 100, 250) + "PS.AddSchObject(Pa);\n"
         body += "Doc.RegisterSchObjectInContainer(PS);\n"
-    body += ("BL := SchServer.SchObjectFactory(eBlanket, eCreate_Default);\n"
-             f"BL.VerticesCount := {len(BLANKET)};\n"
-             + "".join(f"BL.Vertex[{i}] := {point(*p)};\n" for i, p in enumerate(BLANKET, 1))
-             + "BL.IsSolid := False;\nBL.Transparent := True;\nBL.Color := $FF0000;\nBL.AreaColor := $FFFFFF;\n"
-               "BL.LineStyle := eLineStyleDashed;\nDoc.RegisterSchObjectInContainer(BL);\n")
+    body += blanket(BLANKET, "$FF0000", "BL.LineStyle := eLineStyleDashed")
+    for points in COLLAPSED.values():
+        body += blanket(points, "$00FF00", "BL.Collapsed := True")
     return script(f"""var
   Doc : ISch_Document; D : IServerDocument; It : ISch_Iterator; O : ISch_BasicContainer; Lst : TInterfaceList;
   PS : ISch_ParameterSet; Pa : ISch_Parameter; BL : ISch_Blanket; I : Integer;
@@ -95,7 +114,7 @@ def sheet_area(shot):
 
 
 def ink(image, strong):
-    """A mask of the pixels where only the channel strong (0 red, 2 blue) is high."""
+    """A mask of the pixels where only the channel strong (0 red, 1 green, 2 blue) is high."""
     out = None
     for i, c in enumerate(image.split()):
         m = c.point([255 if (v > 200 if i == strong else v < 110) else 0 for v in range(256)])
@@ -134,8 +153,8 @@ class LiveRenderDirectivesTest(unittest.TestCase):
         shot = asyncio.run(main.get_screenshot(None, target=f"document:{sheet}"))
         if not isinstance(shot, list):
             raise AssertionError(f"Altium's picture was not taken: {shot}")
-        cls.altium, k = sheet_area(Image.open(io.BytesIO(shot[1].data)).convert("RGB"))
-        ours = asyncio.run(main.render_sheet(None, str(sheet), [0, 0, WIDTH, HEIGHT], k * 1000))
+        cls.altium, cls.k = sheet_area(Image.open(io.BytesIO(shot[1].data)).convert("RGB"))
+        ours = asyncio.run(main.render_sheet(None, str(sheet), [0, 0, WIDTH, HEIGHT], cls.k * 1000))
         if not isinstance(ours, list):
             raise AssertionError(f"render_sheet: {ours}")
         cls.ours = Image.open(io.BytesIO(ours[1].data)).convert("RGB").crop((0, 0) + cls.altium.size)
@@ -157,6 +176,21 @@ class LiveRenderDirectivesTest(unittest.TestCase):
         a, b = altium.crop((0, altium.size[1] // 2) + altium.size).getbbox(), ours.crop(
             (0, ours.size[1] // 2) + ours.size).getbbox()
         self.assertLessEqual(max(abs(p - q) for p, q in zip(a, b)), 2, f"Altium's outline {a}, render_sheet's {b}")
+
+    def test_a_collapsed_blankets_box_is_where_altium_has_it(self):
+        for name, points in COLLAPSED.items():
+            with self.subTest(blanket=name):
+                xs, ys = [x for x, _ in points], [y for _, y in points]
+                part = [round(v * self.k)
+                        for v in (min(xs) - 5, HEIGHT - max(ys) - 5, max(xs) + 5, HEIGHT - min(ys) + 5)]
+                altium, ours = ink(self.altium, 1).crop(part), ink(self.ours, 1).crop(part)
+                self.assertGreater(altium.histogram()[255], 100, "Altium's own picture shows no box")
+                self.assertGreater(ours.histogram()[255], 100, "render_sheet draws no box")
+                share, where = apart(ours, altium)
+                self.assertLess(share, 0.02, f"{share:.0%} of the box is not in Altium's picture: {where}")
+                # Altium's has a triangle too, which reaches 10 mil out of a small box
+                a, b = altium.getbbox(), ours.getbbox()
+                self.assertLessEqual(max(abs(p - q) for p, q in zip(a, b)), 10 * self.k + 2, f"Altium's {a}, ours {b}")
 
 
 if __name__ == "__main__":

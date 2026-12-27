@@ -296,12 +296,34 @@ class SheetTest(unittest.TestCase):
 
     def test_a_parameter_that_shows_its_name(self):
         def wide(**more):
-            r = {"RECORD": "41", "LOCATION.X": "10", "LOCATION.Y": "10", "COLOR": "255", "NAME": "ClassName",
-                 "TEXT": "HV", **more}
-            image, info = render.render_sheet([r], dpi=1000)
+            r = {"RECORD": "41", "OWNERINDEX": "0", "LOCATION.X": "10", "LOCATION.Y": "10", "COLOR": "255",
+                 "NAME": "ClassName", "TEXT": "HV", **more}
+            of = {"RECORD": "43", "LOCATION.X": "10", "LOCATION.Y": "10"}
+            image, info = render.render_sheet([None, of, r], dpi=1000)
             self.assertGreaterEqual(info["bbox"][2], 100 + self.box(image, self.RED)[2] - self.box(image, self.RED)[0])
             return self.box(image, self.RED)[2] - self.box(image, self.RED)[0]
         self.assertGreater(wide(SHOWNAME="T"), 3 * wide())
+
+    def test_a_parameter_altium_does_not_show(self):
+        # As Altium's own picture has them (A190): the pair's parameter of a set
+        # not, by its name in any case, whatever it says; nor any of the sheet's
+        def drawn(owner, name, text="True"):
+            r = {"RECORD": "41", "LOCATION.X": "10", "LOCATION.Y": "10", "COLOR": "255", "NAME": name, "TEXT": text,
+                 "SHOWNAME": "T", **({} if owner is None else {"OWNERINDEX": "0"})}
+            holder = {"RECORD": owner or "31", "LOCATION.X": "60", "LOCATION.Y": "60", "CURRENTPARTID": "1"}
+            image, info = render.render_sheet([None, holder, r], [0, 0, 1000, 300], dpi=1000)
+            mask = image.point([255 if v == c else 0 for c in self.RED for v in range(256)]).convert("RGB")
+            r, g, b = mask.split()
+            return ImageChops.multiply(ImageChops.multiply(r, g), b).getbbox() is not None
+        for name, text in (("DifferentialPair", "True"), ("DifferentialPair", "False"), ("DifferentialPair", "x"),
+                           ("DIFFERENTIALPAIR", "True"), ("differentialpair", "x")):
+            self.assertFalse(drawn("43", name, text), (name, text))
+        self.assertTrue(drawn("43", "ClassName"))
+        self.assertTrue(drawn("43", "DifferentialPairs"))
+        self.assertTrue(drawn("15", "DifferentialPair"))                           # on a sheet symbol,
+        self.assertTrue(drawn("1", "DifferentialPair"))                            # and on a part
+        self.assertFalse(drawn(None, "DifferentialPair"))
+        self.assertFalse(drawn(None, "Note"))
 
     BLANKET = {"RECORD": "225", "LOCATIONCOUNT": "5", "X1": "10", "Y1": "10", "X2": "50", "Y2": "10", "X3": "50",
                "Y3": "20", "X4": "40", "Y4": "30", "X5": "10", "Y5": "30", "AREACOLOR": "255"}
@@ -338,10 +360,49 @@ class SheetTest(unittest.TestCase):
         self.assertAlmostEqual(sum(drawn(LINESTYLE="1")) / 360, 0.75, delta=0.05)  # and as a hairline
         self.assertAlmostEqual(sum(drawn(LINESTYLE="2")) / 360, 0.5, delta=0.05)
 
+    def test_where_a_collapsed_blankets_box_is(self):
+        # Each as Altium's own picture has it (A190); 100 added to every coordinate
+        def rect(w, h):
+            return [(0, 0), (w, 0), (w, h), (0, h)]
+        cases = [
+            (rect(300, 200), (0, 100, 100, 200)), (rect(60, 300), (0, 200, 100, 300)),        # high: the top left
+            (rect(300, 150), (220, 20, 280, 80)), (rect(800, 150), (720, 20, 780, 80)),       # low: the bottom right
+            (rect(300, 60), (220, 20, 280, 80)), (rect(60, 150), (-20, 20, 40, 80)),
+            (rect(240, 179), (160, 20, 220, 80)), (rect(240, 180), (0, 80, 100, 180)),        # where it changes
+            (rect(300, 150)[::-1], (220, 20, 280, 80)), (rect(300, 300)[2:] + rect(300, 300)[:2], (0, 200, 100, 300)),
+            (rect(50, 150), (0, 50, 100, 150)),
+            # a corner cut off, and shapes that are no rectangle
+            ([(0, 0), (300, 0), (300, 300), (100, 300), (0, 200)], (100, 200, 200, 300)),
+            ([(0, 0), (300, 0), (300, 300), (250, 300), (0, 50)], (250, 200, 350, 300)),
+            ([(0, 0), (300, 0), (300, 300), (200, 300), (0, 200)], (120, 200, 180, 300)),
+            ([(0, 0), (300, 0), (300, 200), (200, 300), (0, 300)], (220, 220, 280, 280)),
+            ([(0, 0), (200, 0), (300, 100), (300, 300), (0, 300)], (0, 200, 100, 300)),
+            ([(0, 0), (200, 0), (300, 100), (300, 150), (0, 150)], (120, 20, 180, 80)),
+            ([(0, 0), (300, 0), (300, 300), (150, 300), (150, 150), (0, 150)], (150, 200, 250, 300)),
+            ([(0, 0), (300, 0), (150, 300)], (220, 20, 280, 80)),
+            ([(150, 0), (300, 150), (150, 300), (0, 150)], (220, 170, 280, 230)),
+            ([(260, 120), (70, 100), (20, 140), (80, 140), (130, 190)], (50, 90, 110, 190)),
+            ([(110, 180), (90, 220), (40, 150), (0, 160), (0, 60), (110, 0)], (30, 20, 90, 80))]
+        # no room for its middle anywhere: at the origin of the sheet
+        cases += [(p, (-110, -110, -90, -90)) for p in (rect(40, 300), rect(240, 50), rect(50, 50),
+                                                        [(0, 0), (120, 70), (60, 110)])]
+        box = [-100, -100, 1100, 600]
+        for points, want in cases:
+            more = {"LOCATIONCOUNT": str(len(points)), "COLLAPSED": "T", "COLOR": "255"}
+            for i, (x, y) in enumerate(points, 1):
+                more.update({f"X{i}": str(x // 10 + 10), f"Y{i}": str(y // 10 + 10),
+                             f"X{i}_FRAC": str(x % 10 * 10000), f"Y{i}_FRAC": str(y % 10 * 10000)})
+            image, _ = self.blanket(box, **more)
+            mask = image.point([255 if v == c else 0 for c in self.RED for v in range(256)]).convert("RGB")
+            r, g, b = mask.split()
+            l, t, right, bottom = ImageChops.multiply(ImageChops.multiply(r, g), b).getbbox()
+            got = (l - 200, 500 - bottom, right - 200, 500 - t)
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(got, want)), 1, f"{points}: {got}, not {want}")
+
     def test_a_collapsed_blanket_and_the_bounds(self):
         box = [0, 0, 600, 400]
         image, _ = self.blanket(LINEWIDTH="1", COLLAPSED="T")
-        for x, y in ((150, 300), (200, 250), (150, 200), (100, 250)):
+        for x, y in ((450, 280), (480, 250), (450, 220), (420, 250)):              # by its cut corner's lower end
             self.assertEqual(px(image, box, x, y, 1000), render.TEXT, (x, y))
         self.assertEqual(px(image, box, 300, 100, 1000), render.SCH_BACKGROUND)
         # what a blanket and a set reach is inside the picture of everything

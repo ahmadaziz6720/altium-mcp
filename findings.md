@@ -4492,3 +4492,5 @@ Release `bin\0.8.1-20261227-171738` (build line `0.8.1-ad25-20261227-171738 c3da
     see a detail in Altium's own drawing, put the case on a sheet of its own made small by script
     (`UseCustomSheet`, `CustomX`, `CustomY`, `UpdateDocumentProperties`) and take the fitted
     `document:<name>` capture.
+
+Sorted into A186 (3, 4), new; A187 (6), new; A60 (10), met again. Held: A85 (1); A107 (2); A183 (2), closed; A83 (5); A72 (7); A67 (9), in part. Not filed (8): by A72's design, two ports alike at one point are drawn as one and are one net.

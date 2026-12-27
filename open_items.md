@@ -12,7 +12,12 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185 to A187.**
+Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
+A85, A107, A83 and A72 held and closed; A67 (a), (b) and (d) held, open for its other parts; A186, new
+(`get_schematic_data` gives only the first placed part of a designator), and A187, new
+(`get_project_components` does not say that a parameter name is on no part), both taken into the run;
+A60 met again, a line in it.
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -181,7 +186,7 @@ A72, A67 in part and A87.
 The run of 2026-12-26 is done (2026-12-26): twenty points in two groups and what their scenario
 tests found, three releases; its section, its report the last step's lines, moved to
 `closed_items.md`. Closed at its plan: A51 and A76 as usage, A130 decided against; A11 parked. What
-it left: A164 for the next run, since held and closed, and the parts of A95, A105, A107 and A143 (since held and closed) still open. A159 closed
+it left: A164 for the next run, since held and closed, and the parts of A95, A105, A107 and A143 (the last two since held and closed) still open. A159 closed
 after it, on the owner's word: no measuring across layers.
 
 The second run of 2026-12-27, on placement and small reads, is done (2026-12-27): A177, A172, A111,
@@ -453,6 +458,16 @@ new Open item for the owner.
   geometry `port_overlap` and `render_sheet` give such a port (A72) is held against the same capture.
   Files: `main.py`, `schematic_utils.pas` (a comment), `schematic_check.py` or `render.py` only if
   wrong, `tests/`.
+- **A186** and **A187** (default model, one subagent), found by the check and taken by the run's rule
+  for a new point, small and in these files; each one's own test is its proof, the check not run again.
+  - A186: `get_schematic_data` gives every placed part of a designator asked for, not the first match
+    alone: each part of a multi-part symbol, saying which part it is, and each part that shares a
+    designator (`R?`). `schematic_height` is not negative, and a mirrored part says so. Test to start
+    from: live, a symbol of several parts placed on one sheet, asked for by its designator. Files:
+    `main.py`, `schematic_utils.pas`, `tests/`.
+  - A187: `get_project_components` names each of `parameter_names` that no matched part has. Test to
+    start from: offline, `test_project_components`. Files: `project_components.py`, `main.py` only if
+    its description needs it, `tests/`.
 - **A87** (Sonnet). The offline tests get a scratch exchange folder and data folder by default, from
   the tests' side; `ServerStatusTest` fakes the process and window lookups. The live tests
   (`ALTIUM_LIVE=1`) keep the real folders. The server's files are not changed; if it cannot be done
@@ -510,12 +525,15 @@ own words:
   modules; live 106 of 106 in 19 modules, 2 of them expected failures, by `live_all.ps1` in the checks
   folder, one after another, 27 min; the listing 232,270 characters, 100 tools; Altium restarted twice,
   at 714 and 860 MB free, no file changed)
-- [ ] Group 1: check (session id: a27d65d3-7e39-442b-82aa-12809b6adba1; started 2026-12-27 17:20,
+- [x] Group 1: check (session id: a27d65d3-7e39-442b-82aa-12809b6adba1; started 2026-12-27 17:20,
   0.97 GB free after a restart of Altium, pid 4748; launcher, pid 224, and output
   `check_20261227-171738.ps1` and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`), its outcome sorted
-  - Hand-over 2026-12-27: this session met its usage limit while the check ran. Next: read the output's
-    `EXIT` line; stopped by the limit, the same launcher with `-Resume` after the reset; then its entry
-    in `findings.md` committed alone and sorted, and its result put on the release page.
+  - Stopped after 9 s by the usage limit (`EXIT 1`, 17:20), nothing tested; resumed once, 19:46, pid 1688,
+    1.3 GB free; ended 19:57, 12 min, 112 turns, EXIT 0: A85, A107, A83, A72, A67 (a), (b), (d) held;
+    A186 and A187 new, taken; its entry 135a1e5, sorted by a subagent, 112k tokens, 2 min, 15 calls
+- [ ] A186 (started 2026-12-27 20:05, with A187 in one subagent)
+- [ ] A187
+- [ ] Group 1 again (2): tests and release
 - [ ] The report
 
 ## Open
@@ -1376,6 +1394,14 @@ Seen beside (b), not changed, a point of its own: `build_schematic`'s descriptio
 hide it; the power ground port added by `edit_schematic` with false drew no name. Not tried on a
 port `build_schematic` places. A67 stays Open for (e), (f) and (h).
 
+Held 2026-12-27: the scenario test of build 0.8.1-20261227-171738 (findings 2026-12-27, the third
+entry, point 9): (a), (b) and (d). `place_component`
+with `rotation` 90 and `mirror` put every pin where "rotated first, then mirrored in x" says, for a
+three-pin `.SchLib` symbol and for a part from an `.IntLib`, which the build's own probe had left out;
+the same by `build_schematic`, and by `move_component` with 270. A ground port built with
+`show_net_name` false showed no name. (a) was read in the description only. A67 stays Open for (e),
+(f) and (h).
+
 ### A60 - `get_screenshot` cannot fit or zoom a schematic, nor show a library footprint - OPEN 2026-11-22
 
 (a) `zoom_to` is for PCB only, and a sheet is captured at its current zoom, the bottom of an
@@ -1455,6 +1481,11 @@ area as Altium shows it; not a footprint chosen by name, nor in 3D. (c) in part:
 touched; on a copy of Altium's SpiritLevel-SL1 example an area of 3500 x 1050 mil gave a
 525 x 158 picture at 150 dpi, its parts, pins and labels readable. Not met for (c): a zoom to
 parts by designator, and edits not yet saved (the file is drawn).
+
+Met again 2026-12-27 (findings 2026-12-27, the third entry, point 10), build
+`0.8.1-20261227-171738`, (c): `SCH:Zoom` with `Action=Selected` still leaves the view. Worked around: the
+case put on a sheet of its own, made small by script (`UseCustomSheet`, `CustomX`, `CustomY`,
+`UpdateDocumentProperties`), and the fitted `document:<name>` capture taken.
 
 ### A62 - No tool changes a project option - OPEN 2026-11-22
 
@@ -2009,6 +2040,35 @@ folders in place of 20, 27 read-only files in them, 8.7 MB in all.
 Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
 does since A87, and a folder still there named in the log. Not decided.
 
+### A186 - `get_schematic_data` gives only the first placed part of a designator, and does not say so - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), points 3
+and 4. A symbol of three parts, all placed on one sheet, came back as one entry with the place and size
+of part A; a two-part one the same; two parts both named `R?` as one. Reported as success, and the entry
+has no `part` field, so a caller cannot tell. `get_schematic_pins` does list the parts.
+
+Beside it, in the same reply: `schematic_height` is negative for every part, and a mirrored part is
+given its rotation with nothing to say that it is mirrored.
+
+Cause, read in the code: the script returns every placed part; `get_schematic_data` (`server/main.py`)
+stops at the first match for each designator asked for. The height is computed bottom minus top in
+`GetSchematicData` (`schematic_utils.pas`).
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because the reply leaves out parts that are placed and
+reads as whole.
+
+### A187 - `get_project_components` does not say that a name in `parameter_names` is on no part - OPEN 2026-12-27
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), point 6.
+With a name in `parameter_names` that no matched part has, every entry comes back with
+`"parameters": []` and nothing says that the name is not there, so a wrong name reads as parts without
+a value, reported as success.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because a misspelt name reads as an answer about the
+parts.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2318,265 +2378,3 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
-
-### A85 - Small points of `build_schematic` seen by A45 and A46 - BUILT 2026-12-27, proof: the scenario test
-
-From Run 2026-11-22, what A46 and A45 (`closed_items.md`) list as seen and left, by reading
-the code, not tested: (a) a build with a missing part comes back as the error text, with no
-pin map, and a failed build's warnings are inside that text; (b) `pin_map.txt` in the
-exchange folder is read after the bridge's lock is released, so two sessions building at
-once could read each other's map; (c) the same part given twice under one designator is
-placed twice, unreported; (d) text placement by `param_placement.txt` measures the body
-over all of a symbol's parts, not the part placed.
-
-Proposed: local; each confirmed by a test first. Not decided.
-
-(e) Found at the plan of 2026-12-27, by reading the code, not tested: (b) is wider than the pin map.
-`build_schematic` writes `circuit_spec.txt` and `edit_schematic` writes `sch_edit_spec.txt`, each
-under one fixed name, before the exchange lock is held, so of two sessions calling at once the first
-can build, or edit its sheet, from the second's spec, reported as success.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
-builds): (c) is refused before anything is drawn, the designators named, one not numbered yet (`R?`)
-still free to repeat; (d) is not taken: the text placement runs only where `param_placement.txt` was
-made by hand with the script in `dev/`, no tool writes it, and it was never met.
-
-Decided 2026-12-27 in the plan, not the owner: (b) and (e) by a file name of each call's own, as
-`place_copper` has, because a longer lock would hold the bridge for work that needs no Altium; (a) as
-fields of the reply with no pin map, because the sheet is built again anyway.
-
-Built 2026-12-27, (a), (b), (c) and (e); (d) is not taken (the owner, above), and the item moves
-whole. The causes were as read above. Fix: each `build_schematic` call writes its spec to
-`circuit_spec_*.txt` and has its pin map written to `pin_map_*.txt`, each `edit_schematic` call its
-spec to `sch_edit_spec_*.txt`, the names passed to the script (`spec_file`, `pin_map_file`) and the
-files removed after, also when the call fails; a build with parts missing answers as its fields
-(`success` false, `error`, `sheet`, `missing_parts`, `warnings`, the counts, no pin map,
-`_lift_failed_result` unchanged; the `project_note` no reply could reach is gone); the same part
-given twice under one designator is refused before Altium is called, every one named. The listing
-grew 135 characters (231,537 to 231,672); no tool or argument added.
-
-Test before, offline (`test_spec_args.CallsAtOnceTest`, a faked bridge that waits for both calls):
-"built from the other call's spec" for two builds, and "'ONE' not found in 'LABEL|0|0|0|0|TWO'" for
-two edits. Live, `test_part_missing_from_an_intlib_is_reported` on the old code: "AssertionError:
-0 != 1", the reply `success` and the error text only, no `missing_parts`. After: offline 1239 tests
-in 64 modules, 0 failed; live, Altium Designer 25: intlib libraries 5, pin map 2, spec file 1, build
-focus 5, multi-part 9, edit nothing applied and the build into a project 5, replace wires 14, the
-placed part's footprint 1, all passed. The multi-part class refuses to run while another's project is
-focused, so its two legs ran with a new library in front that was in no project.
-
-Decided 2026-12-27 by the run, not the owner: designators are compared without regard to case,
-because `r1` and `R1` are one part to Altium's compile and refusing is the check that stays honest.
-
-Fixed in
-`6afd76a`, released in `build-20261227-171738`.
-
-### A107 - No read gives a placed part's parameters, description or symbol - BUILT 2026-12-27, proof: the scenario test
-
-Sorted out of the entry of 2026-11-25, point 3, build `0.7.0-20261115-172812`, A67 (a)
-beside it. `get_schematic_data` gives a placed part's position and only `Designator_Prefix`
-and `Comment`, not its other parameters (manufacturer part number, a distributor code),
-description, symbol name or footprint link; `get_component_data` reads the board. Four
-scripts in one session to read them.
-
-Proposed: local; `get_schematic_data` lists every parameter, the description, the symbol and
-library, and the footprint models with their library path. Not decided.
-
-Met again 2026-12-02 (findings 2026-12-02, "a board updated from its schematic", point 2), build `0.7.0-20261115-172812`:
-`get_component_property_values('LCSC')` returned `[]` as success where the placed parts carry
-that parameter, set the same day; its description does not say whether it reads the board or
-the sheets, and `get_component_data` gives no parameters either.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): in part:
-`get_component_property_values` says that it read the board and which properties it has. The
-rest, `get_schematic_data`'s, is not in that run.
-
-Built 2026-12-26, the property values' part; `get_schematic_data`'s stays open. Cause:
-`get_component_property_values` listed only the parts that had the property, so a property
-no part has gave `[]`, with nothing to say that the board was read and not the sheets. Fix:
-in that case it answers `read` (the PCB board's parts, not the schematic sheets), the
-`property`, `values` [] and `board_properties`; its description says it reads the board (125
-characters longer). A property some part has is answered as before. Test before
-(`tests.test_bridge_json`, the bridge faked): `AssertionError: [] == []`. After: it passes;
-offline 1,085 OK. Proof: the scenario test of
-`build-20261226-124120`.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
-7): the property values' part only; the item stays open for `get_schematic_data`'s and for
-the property's case, below.
-
-The property's name, a new part (findings 2026-12-26, point 7), build
-`0.8.1-20261226-124120`: `get_component_property_values` matches it by case, so "Footprint"
-answers that no part has the property, beside a `board_properties` list holding "footprint".
-
-Decided 2026-12-26 by the run, not the owner: this part taken into group 2, by the run's rule
-"a new point, small and in these files, a new item", with A161: the property's name is
-matched without regard to case, because the answer names the property and denies it at once.
-`get_schematic_data`'s part stays out of the run.
-
-Built 2026-12-26, the property's case. Cause: `get_component_property_values` looked the name
-up as written. Fix: a part's property is taken by that name, else by the same name in another
-case. Test before (`tests.test_bridge_json`, the bridge faked): "Footprint" answered
-`{'read': ..., 'board_properties': [...]}` `!= [{'designator': 'R1', 'value': '0603'}]`.
-After: it passes; offline 1,129 OK. Proof: the scenario test of `build-20261226-185127`.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
-11): the property's case only; the item stays open for `get_schematic_data`'s part.
-"Footprint", "footprint", "ROTATION" and "Rotation" give the values; a misspelt name still
-answers what was read and which properties there are.
-
-Checked 2026-12-27 at the plan of the run on schematic reads and builds, code: `GetSchematicData`
-lists every parameter the component's iterator gives, and did before the build of the entry that
-found two only, so why it found two is not known. `get_project_components` gives the symbol's name,
-the footprint's name and, asked for, the parameters.
-
-Decided 2026-12-27 by the owner ("gas" to the plan's proposal, which named this part):
-`get_schematic_data`'s part is taken. In the plan, not the owner: a probe of the parameters first,
-then `description`, `symbol`, `library` and `footprints` for the parts asked for, an empty value left
-out, because a result carries only what it has.
-
-Probed 2026-12-27, live, on copies of the SpiritLevel-SL1 example, against the saved sheets' records:
-no parameter is missing, for the 69 designators of three sheets as they come, for a part given two
-parameters by `edit_schematic` and not saved, and for a part `build_schematic` placed with two. Why
-the entry of 2026-11-25 found two only stays unknown. The other way round it was wrong: Altium's
-iterator also returns the parameters of the part's models, so a capacitor with a simulation model
-listed the model's `TYPE` and `VALUE` as its own, and a diode `Netlist`, `Kind` and more.
-
-Built 2026-12-27, `get_schematic_data`'s part. Fix, in `GetSchematicData`: a parameter is listed only
-when it is the part's own (`IsOwnParameter`, as the symbol dump does), and each part gains
-`description`, `symbol`, `library` and `footprints` (`name`, `current`, `library`), an empty value
-left out. No tool or argument added; the description names the fields, the listing 78 characters
-longer (231,672 to 231,750). One part's reply, compact, without the new fields and with them: a
-resistor with eight footprints 402 to 877 characters, a part with one footprint 823 to 1,064; all 69
-22,247 to 43,346.
-
-Test before (`tests.test_live_schematic_data_fields`, new): "AssertionError: {} != {'description':
-'A resistor, 1%', 'symbol'..." for the built part, the same for the 69, and `'TYPE': 'Capacitor',
-'VALUE': '0.1uF'` in a part's parameters where the saved sheet has none. After: its 4 tests pass in
-one process; `test_live_schematic_data_message` 4 and the read half of `test_live_front_document` 4
-pass; offline 1,239 tests in 64 modules, 0 failed. Proof: the scenario test.
-
-Decided 2026-12-27 by the run, not the owner: a model's parameters are left out, because the reply
-says they are the part's; `library` is the source library's name as the part holds it, not a path,
-because the example's saved parts hold no path; `current` is given on every footprint, true or false,
-because the plan names it.
-
-Seen beside it, not fixed, as it is `edit_schematic`'s: `set_parameter` takes the first parameter of
-that name in any case, a model's too. "Value" set on a capacitor with no such parameter of its own
-answered `applied` 1 and, read from the saved sheet, had changed its simulation model's `VALUE`; the
-part got none.
-
-Fixed in
-`39728de`, released in `build-20261227-171738`.
-
-### A83 - `get_project_components` returns too much - BUILT 2026-12-27, proof: the scenario test
-
-From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
-point 1): `get_project_components` gave 63k characters of results in one session (7
-calls). A57's fix took the library reads only; the run left this one out.
-
-Proposed: local; a smaller result by default, by the owner's token rule (the intro). Not
-decided.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
-builds): parts alike in every field returned are one entry with their `designators`; `offset` and
-`limit` then count entries. Not taken: column names once and a row per part; no change.
-
-Cause: the reply listed every part on its own, parts alike repeating the same comment, footprint,
-library reference, sheet and parameters.
-
-Fix (`project_components.py`): after the filters, parts alike in every field returned (the
-parameters returned among them) are one entry, `designators` a list in the project's order; a part
-alone has a list of one. `offset`, `limit`, `returned`, `next_offset` count entries,
-`component_count` and `matched` parts. No new tool or argument; the listing is 231,750 characters
-before and after (the description's new words taken out of its old ones). README, and the live test
-that read `designator` (`test_live_compile_refresh`), follow.
-
-Decided 2026-12-27 by the run, not the owner: the order Altium lists parameters in does not tell
-parts apart, because every name and value returned is the same; the entry shows its first part's
-order.
-
-Test: `test_live_project_components` (a copy of SpiritLevel-SL1, the designators over all pages
-against the compiled project's by script). Before: `AssertionError: 117 not less than 117 : no
-parts alike are one entry`, without and with `parameter_names`. After: passes (1 test);
-`LiveCompileAfterScriptEditTest` 7 (2 expected failures), `LiveCompileFolderTest` 2; offline 1,244
-tests, 0 modules failed.
-
-Sizes on copies of Altium's examples, all pages, each designator once, before to after:
-SpiritLevel-SL1 (117 parts, 56 entries) 14,935 to 8,034 characters, with parameters (57 entries)
-80,207 in 2 pages to 39,198 in 1; Mini PC motherboard (1,041 parts, 360 entries) 153,325 in 3
-pages to 57,856 in 1, with parameters 2,086,761 in 36 pages to 687,872 in 12.
-
-Fixed in
-`130e335`, released in `build-20261227-171738`.
-
-### A72 - `check_schematic` misses overlaps a screenshot shows - BUILT 2026-12-27, proof: the scenario test
-
-2026-11-19 (thirteenth), point 1: a sheet reported clean while a placed symbol's own pin
-names crossed (a top pin's vertical name over the left pins' names, three bottom pins' names
-over the right side's). (fifteenth), point 1: two power ports overlapping (a ground port 300
-mil above a rail port at the same x, twice); `text_overlap` takes a port's text against
-wires, pins, parts and other text, but not a port's graphic against another's text.
-
-Proposed: local; a `pin_name_overlap` issue (each shown pin name's box against the part's
-others, the library symbol named as the fix), and each power port's box (symbol and shown
-name) against the other ports and part bodies. Not decided.
-
-Decided 2026-12-27 in the plan, not the owner (the run of 2026-12-27 on schematic reads and builds):
-as proposed, one `pin_name_overlap` per library symbol and not per placed part, because each part of
-one symbol would repeat it; and a kind the example sheets' pictures show to be wrong is not built,
-because a false report costs a session more than a missing one.
-
-Cause: `check_schematic` read no pin's name, and `check_text` drops every hit named `port ...` for a
-port's text, other ports' symbols and names among them; a port's symbol was compared with nothing but
-texts.
-
-Fix (`schematic_check.py`), two new kinds:
-- `pin_name_overlap`: each shown pin name's box against the part's others, one issue per library
-  symbol (`symbol`, `library`, `designators`, the first five `pairs`, `pair_count`). Pins stacked at
-  one point with one name are drawn as one and are not reported.
-- `port_overlap`: a power port's symbol (its strokes, per style) and net name against the power ports
-  after it and the sheet's ports, and its symbol against the lines a part's body is drawn with, so
-  the corner beside a triangle is clear. Ends that only touch do not count.
-
-No new tool or argument. The description names the two kinds: the listing 231,750 to 232,025
-characters (+275). README follows.
-
-The geometry was measured on a PDF Altium itself printed of a sheet with every power port style in
-four orientations and pins of every kind, and `render_sheet` now draws by it: it had put a pin's name
-20 mil inside the pin's base (Altium: 70), a top or bottom pin's name outside the body, and every
-power port as one short bar.
-
-A name with a place of its own can be read and is compared: `PINNAME_POSITIONCONGLOMERATE` (1 own
-place, 2 its turn counted from the part, 4 a quarter turn, 16 own font) and
-`NAME_CUSTOMPOSITION_MARGIN`; all 8 combinations on four sides, and 16 names on parts turned by 90
-degrees, fell within 15 mil of Altium's. Not in the sheet, so taken at its default: the preference
-"Pin Names Margin" (50 mil). Of off-sheet connectors one style was measured, the other taken as alike.
-
-Decided 2026-12-27 by the run, not the owner:
-- the power ports have a kind of their own and `check_text` is unchanged, because the same overlap
-  would else come twice and the existing `text_overlap` counts would move;
-- names whose boxes overlap by 12 mil or less are left out, because in 97 of 422 such
-  pairs the letters did not touch, and a false report costs more than a missing one;
-- `render_sheet` follows the measured geometry, because a session that holds a report against its
-  picture would else see it clear.
-
-Test before (`test_schematic_check`, `test_render`, synthetic sheets, offline), 11 of 44 failed, e.g.
-`AssertionError: 0 != 1 : one issue per library symbol, not per placed part` and `AssertionError:
-Lists differ: [] != [('3V3', ['power port GND'], [1000, 1000])]`. After: 44 of 44; offline 1,256
-tests, 0 modules failed; live `test_live_replace_wires` 14, `test_live_multipart` 9.
-
-The 84 example sheets: the 678 `text_overlap` and 1,152 other issues the same one by one, and none of
-either new kind (951 power ports, 3,802 shown pin names). That is true of the sheets: with every box
-grown by 10 mil still none, and the six nearest, met at 20 mil, are clear in the picture. As they hold
-none to read, random ones were drawn and printed by Altium (110 pairs of ports, 24 ports by a body,
-40 symbols) and each verdict held against the ink of the print:
-- pin names: 854 pairs reported, 853 with letters on each other; 326 left out that graze;
-- ports: 30 pairs reported, 29 with ink on each other (the other: a stem just over a lower-case
-  letter); 80 not reported, 3 of them touching end to end;
-- bodies: 9 reported, all right; 15 not, 2 of them touching the edge.
-The pictures of 36 port pairs, the 24 bodies and 20 symbols were read as well. Both of the item's
-cases, drawn on a small sheet, are reported, and `get_screenshot` of it shows them so; a pair of ports
-500 mil apart and a symbol with room are clear in both.
-
-Fixed in
-`c6a13c8`, released in `build-20261227-171738`.

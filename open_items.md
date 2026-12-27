@@ -434,7 +434,11 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
   was open: 40 removed; `intlib_live_89jw36kt` holds an `.IntLib` another process has open, tried
   again after Altium's next restart)
-- [ ] Group 1: tests and release (started 2026-12-27 09:54; build: )
+- [x] Group 1: tests and release (started 2026-12-27 09:54; build: 20261227-101910; offline 1230 of 1230 in 64
+  modules; live 66 of 67, 1 skipped, as a window was in front: a call that starts with no window in
+  front; A172's own test failed once with the class run whole, as a test before it adds a track to
+  the net: the test corrected, 160k tokens, 11 min, 12 calls, 38ee54e; the listing 231,541
+  characters, 100 tools; Altium not restarted)
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2331,7 +2335,7 @@ and a label block's line 62 mil above it. Before: "Lists differ: [6.97, 13.98, 1
 30 mil, unchanged); `test_live_silk_vias` 5 of 5, `test_live_disabled_rules` 6 of 6,
 `test_live_designator_visibility` 2 of 2; offline 1224 in 64 modules.
 
-Fixed in the commit that moves it here.
+Fixed in `ba58a21`, released in `build-20261227-101910`.
 
 ### A172 - `query_objects` by a net's tracks also gave an overlay arc with no net, with every rule switched off - BUILT 2026-12-27, proof: the scenario test
 
@@ -2379,7 +2383,7 @@ fix's: it asked for the one track of a net to which `test_6` routes a second. Af
 in one leg 8 of 8; `LiveRuleScopeTest` 7 of 7 (a scope Altium cannot compile is still refused),
 `test_live_region_kind` and `test_live_pcb_rules` 5 of 5; offline 1230 in 64 modules.
 
-Fixed in `ac618d8`, its test corrected in the commit after.
+Fixed in `ac618d8`, its test corrected in `38ee54e`, released in `build-20261227-101910`.
 
 ### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - BUILT 2026-12-27, proof: the scenario test
 
@@ -2422,7 +2426,8 @@ x", and a path given as `placements` answered "placements[0] must be an object; 
 character. After: `test_live_layout` 6 tests and `test_live_move_ratsnest` 4 tests pass; offline
 1227 tests in 64 modules pass. A part placed at the position read from it moved by about 0.0003 mil,
 so the test compares each text's anchor from the part's.
-Fixed in the commit that moves it here.
+
+Fixed in `2087b0d`, released in `build-20261227-101910`.
 
 ### A98 - No read gives a placed part's box against its origin - BUILT 2026-12-27, proof: the scenario test
 
@@ -2466,7 +2471,9 @@ gave. The description gains 69 characters (listing 231,472 to 231,541).
 Test before (`test_live_component_box`, a copy of the Mini PC WiFi example, four rotated, bottom-side
 or off-centre parts): `AssertionError: 'box' not found in {'designator': 'U1', ...}`. After: its 2
 tests pass, each box equal to the rectangle read by script, its sides equal to `width` and `height`.
-Offline: 1229 tests in 64 modules, none failed. Fixed in the commit that moves it here.
+Offline: 1229 tests in 64 modules, none failed.
+
+Fixed in `c6b6f77`, released in `build-20261227-101910`.
 
 ### A101 - No tool places or moves a free pad - BUILT 2026-12-27, proof: the scenario test
 
@@ -2506,31 +2513,5 @@ a section with several scripts, and one whose live test reads its text out of th
 
 Test before (`test_live_free_pads`, a copy of the Mini PC WiFi example, with no section):
 `KeyError: 'A101 (1)'`. After: its 4 tests pass; offline 1230 tests in 64 modules, none failed.
-Fixed in the commit that moves it here.
 
-### A178 - The order of two Altium boxes open before a call can be the other way round, not tested - BUILT 2026-12-27, proof: its own live test
-
-Met in the live pass of the run of 2026-12-27, second round. `test_the_busy_box_over_it_is_closed_first`
-(`test_live_windows.py`) opens a script's message and then Altium's busy box, and expects the busy
-box on top. In one Altium session, about 35 minutes old and after some twenty other tests, the
-message lay on top instead: 4 of 4, on the code of the release before too; after a restart of Altium
-the test passed. The test stops at that point, before it calls the server, so nothing is known of
-what the server does with the boxes in that order. The cause of the order was not looked for.
-
-Proposed: local; the test takes either order, and checks that both boxes are closed and named and
-that the next call runs. Not decided: met after the run's last check, for the next run.
-
-Decided 2026-12-27 in the plan, not the owner: the test makes both orders itself, by putting one box
-over the other through Win32, because waiting for Altium to give the other order proves nothing. If
-the server fails in one order, that is fixed in the same step.
-
-Cause of the gap: the test took the order Altium gave, and stopped before the server was called
-when it was the other one. The cause of that order was still not looked for.
-
-Fix, in the test alone: two cases, `test_the_busy_box_over_it_is_closed_first` and
-`test_it_over_the_busy_box_is_closed_first`, each putting one box behind the other with
-`SetWindowPos` and reading the order back by `EnumWindows` before the call. The server held in both
-orders (the new case, message over busy box, passed on the server as it was, so there is no failing
-run): both boxes closed and named, the topmost first, and the next call run. No server file is
-changed. `MessageOpenBeforeTest` 3 of 3 (35.5 s), offline 1230 tests in 64 modules, none failed.
-Fixed in the commit that moves it here.
+Fixed in `3fc6aae`, released in `build-20261227-101910`.

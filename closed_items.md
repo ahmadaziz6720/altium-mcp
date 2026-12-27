@@ -8060,6 +8060,37 @@ Held 2026-12-27: its own tests with the code of `build-20261227-045854`,
 `test_live_screenshot_covered` 4 of 4: the refusal says a taskbar preview lies over the area and how
 to close it. The scenario test was not run on this build.
 
+### A178 - The order of two Altium boxes open before a call can be the other way round, not tested - CLOSED 2026-12-27
+
+Met in the live pass of the run of 2026-12-27, second round. `test_the_busy_box_over_it_is_closed_first`
+(`test_live_windows.py`) opens a script's message and then Altium's busy box, and expects the busy
+box on top. In one Altium session, about 35 minutes old and after some twenty other tests, the
+message lay on top instead: 4 of 4, on the code of the release before too; after a restart of Altium
+the test passed. The test stops at that point, before it calls the server, so nothing is known of
+what the server does with the boxes in that order. The cause of the order was not looked for.
+
+Proposed: local; the test takes either order, and checks that both boxes are closed and named and
+that the next call runs. Not decided: met after the run's last check, for the next run.
+
+Decided 2026-12-27 in the plan, not the owner: the test makes both orders itself, by putting one box
+over the other through Win32, because waiting for Altium to give the other order proves nothing. If
+the server fails in one order, that is fixed in the same step.
+
+Cause of the gap: the test took the order Altium gave, and stopped before the server was called
+when it was the other one. The cause of that order was still not looked for.
+
+Fix, in the test alone: two cases, `test_the_busy_box_over_it_is_closed_first` and
+`test_it_over_the_busy_box_is_closed_first`, each putting one box behind the other with
+`SetWindowPos` and reading the order back by `EnumWindows` before the call. The server held in both
+orders (the new case, message over busy box, passed on the server as it was, so there is no failing
+run): both boxes closed and named, the topmost first, and the next call run. No server file is
+changed. `MessageOpenBeforeTest` 3 of 3 (35.5 s), offline 1230 tests in 64 modules, none failed.
+
+Fixed in `01b876c`, released in `build-20261227-101910`.
+
+Held 2026-12-27: its own live test on the code of `build-20261227-101910`, in the live pass of the second
+run of 2026-12-27: `MessageOpenBeforeTest` 3 of 3, with the two boxes put in either order.
+
 ## Not items
 
 ## Run 2026-11-14

@@ -9030,6 +9030,37 @@ session pays about 4k tokens a turn for the tools' names, which shorter descript
 the descriptions only of the tools it loads. The listing stays measured in every run (232,270
 characters, 100 tools, at `build-20261227-204323`).
 
+### A185 - Snapshot folders with a read-only file in them are never pruned - CLOSED 2026-12-28
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A87's step: `Sandbox.prune`
+(`server/sandbox.py`) keeps the newest 20 snapshot folders and removes the older ones by
+`shutil.rmtree(old, ignore_errors=True)`. A copy of a read-only file is read-only too, Windows does not
+delete it, and the failure is not said. Counted that day in `%USERPROFILE%\.altium-mcp\snapshots`: 42
+folders in place of 20, 27 read-only files in them, 8.7 MB in all.
+
+Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
+does since A87, and a folder still there named in the log. Not decided.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
+
+Fixed (2026-12-28). Cause: as above, `shutil.rmtree(..., ignore_errors=True)` on a folder holding a
+read-only copy left the file and the folder and said nothing. Fix: `_remove_folder` (`sandbox.py`)
+takes the read-only mark off every file under the folder before the removal, for the snapshot folders
+past the newest 20 and the old `*_snapshot` folders beside the runs, and a folder still there is named
+in the log as a warning. A kept snapshot keeps its marks. Tests (`tests/test_sandbox.py`):
+`test_prune_removes_a_snapshot_with_a_read_only_file`, before the fix `AssertionError: Lists differ:
+['Sbx_0', 'Sbx_1'] != ['Sbx_1']`, and `test_prune_names_a_folder_it_could_not_remove`, before `no
+logs of level WARNING or higher triggered on AltiumMCPServer`; after, both pass, and the offline
+modules in full, 1,264 tests in 64 modules, none failed. The owner's snapshot folder was not pruned
+by a test: the released server does it at its next script run. Fixed in the commit that moves it
+here.
+
+Fixed in `d5f9a6f`, released in `build-20261228-031400`.
+
+Held 2026-12-28: its own offline tests with the code of `build-20261228-031400`, `test_sandbox` (the offline list in
+full, 1274 of 1274): a snapshot folder past the newest ones that holds a read-only file is removed, a
+folder that cannot be is named in the log, and a kept one keeps its mark.
+
 ## Not items
 
 ## Run 2026-11-14

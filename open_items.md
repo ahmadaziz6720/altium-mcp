@@ -476,8 +476,11 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 - [x] A54: committed (fcbea39; started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
 - [x] A47: committed (bf645a2; started 2026-12-28 02:13; 169k tokens, 7 min, 41 calls)
 - [x] A62: probed, committed (dbca63d; started 2026-12-28 02:21; 177k tokens, 19 min, 42 calls); by the project's API, no close
-- [x] A52: both recipes, committed (started 2026-12-28 02:41; 178k tokens, 10 min, 40 calls)
-- [ ] Group 1: tests and release (build: )
+- [x] A52: both recipes, committed (2467d18; started 2026-12-28 02:41; 178k tokens, 10 min, 40 calls)
+- [x] Group 1: tests and release (started 2026-12-28 02:52; build: 20261228-031400; offline 1274 of 1274 in 64
+  modules; live 62 of 62 in 12 modules, 2 of them expected failures, by `live_wait.ps1` beside
+  `live_all.ps1`, 17 min; the guard refused the first start at 421 MB free, so each leg waits for 520 MB;
+  the listing 232,456 characters, 100 tools; Altium restarted once before, 1165 project files the same)
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2130,31 +2133,6 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
-### A185 - Snapshot folders with a read-only file in them are never pruned - BUILT 2026-12-28, proof: its own test (offline, test_sandbox), in the group's build
-
-Found in the run of 2026-12-27 on schematic reads and builds, in A87's step: `Sandbox.prune`
-(`server/sandbox.py`) keeps the newest 20 snapshot folders and removes the older ones by
-`shutil.rmtree(old, ignore_errors=True)`. A copy of a read-only file is read-only too, Windows does not
-delete it, and the failure is not said. Counted that day in `%USERPROFILE%\.altium-mcp\snapshots`: 42
-folders in place of 20, 27 read-only files in them, 8.7 MB in all.
-
-Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
-does since A87, and a folder still there named in the log. Not decided.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
-
-Fixed (2026-12-28). Cause: as above, `shutil.rmtree(..., ignore_errors=True)` on a folder holding a
-read-only copy left the file and the folder and said nothing. Fix: `_remove_folder` (`sandbox.py`)
-takes the read-only mark off every file under the folder before the removal, for the snapshot folders
-past the newest 20 and the old `*_snapshot` folders beside the runs, and a folder still there is named
-in the log as a warning. A kept snapshot keeps its marks. Tests (`tests/test_sandbox.py`):
-`test_prune_removes_a_snapshot_with_a_read_only_file`, before the fix `AssertionError: Lists differ:
-['Sbx_0', 'Sbx_1'] != ['Sbx_1']`, and `test_prune_names_a_folder_it_could_not_remove`, before `no
-logs of level WARNING or higher triggered on AltiumMCPServer`; after, both pass, and the offline
-modules in full, 1,264 tests in 64 modules, none failed. The owner's snapshot folder was not pruned
-by a test: the released server does it at its next script run. Fixed in the commit that moves it
-here.
-
 ### A82 - `check_schematic` does not report a part that lacks its body lock flag - BUILT 2026-12-28, proof: the scenario test
 
 From Run 2026-11-22, the part of A71 its plan left out (`closed_items.md`, A71): a placed
@@ -2190,6 +2168,8 @@ reported). Before: offline "Lists differ: [] != [('AMP', 'Parts.SchLib', ['U1', 
 'Parts.SchLib', ['U4'])]"; live "Lists differ: [] != ['C10', 'C11', 'C12', ...]". After: the new
 live test 1/1, `LiveBodyLockTest` 2/2, the offline list 1,266 OK. The check, offline, over Altium's
 84 example sheets: 1,581 parts, none reported, as counted at the plan.
+
+Fixed in `61560f3`, released in `build-20261228-031400`.
 
 ### A144 - `render_sheet` draws neither parameter sets nor blankets - BUILT 2026-12-28, proof: the scenario test
 
@@ -2239,6 +2219,8 @@ both ways, 2/2, the offline list 1,274 OK; the 84 example sheets are all drawn w
 Seen beside it, not changed: `render_sheet` draws a text anchored at its bottom (net labels,
 parameters) 10 mil lower than Altium does, and one anchored at its middle 5 mil, as it takes a
 line's height for one em; it leaves out bold; and harness connectors and signal harnesses are not drawn.
+
+Fixed in `aa11c73`, released in `build-20261228-031400`.
 
 ### A54 - No tool returns the compiled netlist - BUILT 2026-12-28, proof: the scenario test
 
@@ -2296,6 +2278,8 @@ net equal to `compare_netlist`'s snapshot, every name to `get_schematic_pins`', 
 components among them, the project not focused). Before: both failed, `KeyError: 'A54'`. After:
 2 ran, OK. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that moves it here.
 
+Fixed in `fcbea39`, released in `build-20261228-031400`.
+
 ### A47 - No tool sets a sheet's size, title block or document parameters - BUILT 2026-12-28, proof: the scenario test
 
 Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
@@ -2348,6 +2332,8 @@ block off, the added one changed and not added twice; the objects as a plain sav
 them. Seen on the way: AD25 gives each `PinUniqueId` parameter a new record id on every
 save, and renumbers the sheet's fonts. Offline: 1274 tests in 64 modules, 0 failed. Fixed
 in the commit that moves it here.
+
+Fixed in `bf645a2`, released in `build-20261228-031400`.
 
 ### A62 - No tool changes a project option - BUILT 2026-12-28, proof: the scenario test
 
@@ -2425,6 +2411,8 @@ project file with unsaved changes refused; the options there after a close and r
 file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
 moves it here.
 
+Fixed in `dbca63d`, released in `build-20261228-031400`.
+
 ### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - BUILT 2026-12-28, proof: the scenario test
 
 Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
@@ -2485,3 +2473,5 @@ parameters and the sheet's template and removes every other object, drawn shapes
 because those are what "parameters and free text notes" and the title block need.
 Decided 2026-12-28 by the run, not the owner: the clear saves the sheet, as the A47 recipe does,
 because what it did is read back from the saved file.
+
+Fixed in `2467d18`, released in `build-20261228-031400`.

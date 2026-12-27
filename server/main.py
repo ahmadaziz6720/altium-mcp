@@ -10872,29 +10872,29 @@ async def get_project_components(ctx: Context, include_parameters: bool = False,
     the PCB component tools, this returns the schematic Comment of each
     instance, which is where values of generic passives usually live.
 
-    A large project does not fit in one reply. A reply stops at about 60,000
-    characters: when next_offset is not null, call again with
+    Parts alike in every field returned are one entry. A reply stops at about
+    60,000 characters: when next_offset is not null, call again with
     offset=next_offset and the same filters for the rest. Filter first when
     you can: all parameters of every part can come to megabytes.
 
     Args:
         include_parameters (bool): Also return every component parameter
             (e.g. Manufacturer_Part_Number). Default False - the output is
-            much larger with parameters.
-        designators (list): Only these designators. Wildcards work and case
-            does not matter, e.g. ["R*", "U1", "C1?"].
+            much larger with them.
+        designators (list): Only these designators. Wildcards work, in any
+            case, e.g. ["R*", "U1", "C1?"].
         sheet (str): Only this sheet, by file name ("Power.SchDoc");
             wildcards work.
-        offset (int): Skip this many matching components.
-        limit (int): At most this many components; 0 for as many as fit.
+        offset (int): Skip this many matching entries.
+        limit (int): At most this many entries; 0: as many as fit.
         parameter_names (list): Return only these parameters, e.g.
             ["Manufacturer_Part_Number"]. Implies include_parameters.
         project_path (str): Full path of the .PrjPcb to compile.
 
     Returns:
         str: JSON with project_path, component_count (the whole project),
-             matched, offset, returned, next_offset and components
-             [{designator, comment, footprint, library_reference, sheet,
+             matched (parts), offset, returned, next_offset (entries)
+             and components [{designators, comment, footprint, library_reference, sheet,
              parameters?}]
     """
     import project_components

@@ -88,7 +88,7 @@ class LiveCompileAfterScriptEditTest(unittest.TestCase):
     def footprints(self):
         parts = json.loads(asyncio.run(main.get_project_components(None, project_path=self.project)))
         self.assertIn("components", parts, parts)
-        return {c["designator"]: c["footprint"] for c in parts["components"]}
+        return {d: c["footprint"] for c in parts["components"] for d in c["designators"]}
 
     def erc(self):
         erc = json.loads(asyncio.run(main.get_erc_violations(None, project_path=self.project)))

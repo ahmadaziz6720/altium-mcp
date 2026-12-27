@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -489,8 +489,8 @@ own words:
 - [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls; 97bb334)
 - [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls; 6afd76a)
 - [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed; 39728de)
-- [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls)
-- [ ] A83: committed
+- [x] A183: committed (started 2026-12-27 15:31; Sonnet, 125k tokens, 7 min, 24 calls; 9162639)
+- [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls)
 - [ ] A72: committed
 - [ ] A67 (a), (b), (d): committed
 - [ ] A87: committed
@@ -1927,19 +1927,6 @@ nothing says what is left out: A167 (a). Not covered: a check finished through
 (f) 575 connections of 125 nets with `max_connections` 5: 1,372, ten nets in `by_net`,
 `net_count` 125 and the note.
 
-### A83 - `get_project_components` returns too much - OPEN 2026-11-23
-
-From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
-point 1): `get_project_components` gave 63k characters of results in one session (7
-calls). A57's fix took the library reads only; the run left this one out.
-
-Proposed: local; a smaller result by default, by the owner's token rule (the intro). Not
-decided.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
-builds): parts alike in every field returned are one entry with their `designators`; `offset` and
-`limit` then count entries. Not taken: column names once and a row per part; no change.
-
 ### A108 - `run_altium_script` takes the script's body only, not a file - OPEN 2026-12-01
 
 Sorted out of the entries of 2026-11-25 ("BOM export", point 5, and (second), point 3),
@@ -2528,3 +2515,43 @@ on a part with none), and twice "{'TYPE': 'Capacitor', 'VALUE': '22nF'} != {'TYP
 '0.1uF'}" (with '1uF' for the build). After, 3 of 3, and `test_live_replace_component` 4,
 `test_live_schematic_data_fields` 4, the offline modules 1,239. `replace_component`'s part of the fix has
 no test that fails without it. Fixed in the commit that moves it here.
+
+### A83 - `get_project_components` returns too much - BUILT 2026-12-27, proof: the scenario test
+
+From Run 2026-11-22, A57's line of 2026-11-22 (`closed_items.md`, A57; findings 2026-11-22,
+point 1): `get_project_components` gave 63k characters of results in one session (7
+calls). A57's fix took the library reads only; the run left this one out.
+
+Proposed: local; a smaller result by default, by the owner's token rule (the intro). Not
+decided.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
+builds): parts alike in every field returned are one entry with their `designators`; `offset` and
+`limit` then count entries. Not taken: column names once and a row per part; no change.
+
+Cause: the reply listed every part on its own, parts alike repeating the same comment, footprint,
+library reference, sheet and parameters.
+
+Fix (`project_components.py`): after the filters, parts alike in every field returned (the
+parameters returned among them) are one entry, `designators` a list in the project's order; a part
+alone has a list of one. `offset`, `limit`, `returned`, `next_offset` count entries,
+`component_count` and `matched` parts. No new tool or argument; the listing is 231,750 characters
+before and after (the description's new words taken out of its old ones). README, and the live test
+that read `designator` (`test_live_compile_refresh`), follow.
+
+Decided 2026-12-27 by the run, not the owner: the order Altium lists parameters in does not tell
+parts apart, because every name and value returned is the same; the entry shows its first part's
+order.
+
+Test: `test_live_project_components` (a copy of SpiritLevel-SL1, the designators over all pages
+against the compiled project's by script). Before: `AssertionError: 117 not less than 117 : no
+parts alike are one entry`, without and with `parameter_names`. After: passes (1 test);
+`LiveCompileAfterScriptEditTest` 7 (2 expected failures), `LiveCompileFolderTest` 2; offline 1,244
+tests, 0 modules failed.
+
+Sizes on copies of Altium's examples, all pages, each designator once, before to after:
+SpiritLevel-SL1 (117 parts, 56 entries) 14,935 to 8,034 characters, with parameters (57 entries)
+80,207 in 2 pages to 39,198 in 1; Mini PC motherboard (1,041 parts, 360 entries) 153,325 in 3
+pages to 57,856 in 1, with parameters 2,086,761 in 36 pages to 687,872 in 12.
+
+Fixed in the commit that moves it here.

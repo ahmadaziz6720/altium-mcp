@@ -3,7 +3,7 @@
 On a large project the whole list does not fit in a tool result: 1,000
 components come to 200 KB, and 3.7 MB with their parameters. A client that
 saves such a reply to a file leaves the model with nothing. So the list is
-filtered and paged here, after Altium returns it: a call takes a few seconds,
+filtered, grouped and paged here, after Altium returns it: a call takes a few seconds,
 and parameters vary too much per component for a fixed page size to be safe.
 """
 import fnmatch
@@ -26,10 +26,26 @@ def compact_json(value) -> str:
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
 
 
+def _grouped(components: list) -> list:
+    """Parts alike in every field but the designator as one entry, its
+    designators in the project's order; an entry stands where its first part
+    did. The order Altium lists parameters in does not tell parts apart."""
+    entries = {}
+    for component in components:
+        fields = {k: v for k, v in component.items() if k != "designator"}
+        key = dict(fields)
+        if "parameters" in key:
+            key["parameters"] = sorted(compact_json(p) for p in key["parameters"])
+        entry = entries.setdefault(json.dumps(key, sort_keys=True), {"designators": [], **fields})
+        entry["designators"].append(component.get("designator", ""))
+    return list(entries.values())
+
+
 def select(data: dict, designators=None, sheet="", offset=0, limit=0, parameter_names=None,
            max_chars=MAX_REPLY_CHARS) -> dict:
-    """The matching components from offset on, as many as limit (0: no limit)
-    and max_chars allow, at least one. next_offset is None on the last page."""
+    """The matching components, grouped, from entry offset on: as many
+    entries as limit (0: no limit) and max_chars allow, at least one.
+    next_offset is None on the last page; matched counts parts."""
     found = data.get("components", [])
     if designators:
         found = [c for c in found if any(_matches(c.get("designator", ""), d) for d in designators)]
@@ -39,9 +55,10 @@ def select(data: dict, designators=None, sheet="", offset=0, limit=0, parameter_
         wanted = {str(n).upper() for n in parameter_names}
         found = [_named_parameters(c, wanted) for c in found]
 
+    entries = _grouped(found)
     offset = max(0, int(offset or 0))
     page, size = [], 0
-    for component in found[offset:]:
+    for component in entries[offset:]:
         size += len(compact_json(component)) + 1
         if page and (size > max_chars or (limit and len(page) >= limit)):
             break
@@ -53,6 +70,6 @@ def select(data: dict, designators=None, sheet="", offset=0, limit=0, parameter_
         "matched": len(found),
         "offset": offset,
         "returned": len(page),
-        "next_offset": end if end < len(found) else None,
+        "next_offset": end if end < len(entries) else None,
         "components": page,
     }

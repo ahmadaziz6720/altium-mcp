@@ -14,8 +14,8 @@ How to use one:
   `<library>`, `<footprint>`, `<pcbkind>`, `<layer>` and `<rule>`: full long paths, and a
   quote inside a value doubled (`'` as `''`). `<kind>` is a schematic object kind,
   `<pcbkind>` a PCB object kind, `<layer>` a layer constant, as the section says. The
-  values of A47's sheet settings and parameters and of A101's free pads (positions, sizes,
-  a net) are named in their sections.
+  values of A47's sheet settings and parameters, of A62's project option and of A101's free
+  pads (positions, sizes, a net) are named in their sections.
 - Call `run_altium_script(script="<the script, filled in>")`. No other argument is needed.
 - A script that removes a schematic object sends `SCHM_PrimitiveRegistration` naming that
   object, one notice for each. Without it the project compile keeps the object, and the
@@ -334,27 +334,77 @@ begin
 end;
 ```
 
-## A62 - a project opened by path (in part: not an option changed)
+## A62 - a project opened by path, and an option of it changed
 
 A project not yet open is opened and compiled by `get_erc_violations(project_path=...)` first;
 a script then only reads it (`DM_DocumentFlattened` of the project found in the workspace),
 with no open and no compile of its own. A script that did both froze Altium once until it was
 ended; the cause is not known (A141).
 
-Where a script must open one itself, use this, not `Client.OpenDocument('PrjPcb', ...)`, which
-left a project out of the workspace. Result: the project's path as Altium has it.
-
-Not covered: changing an option. Sessions saved and closed the project first, edited the
-`.PrjPcb` (Altium writes LF only: add no CR), then opened it again by
-`get_erc_violations(project_path=...)`. No proved script for that close is recorded, and
-this script was not shown to read a file edited while the project was open.
-
-Proved by: the live tests' `open_project` (`server/tests/live_altium.py`).
+**Opened.** Where a script must open one itself, use this, not
+`Client.OpenDocument('PrjPcb', ...)`, which left a project out of the workspace. Result: the
+project's path as Altium has it.
 
 ```pascal
 Obj1 := GetWorkspace.DM_OpenProject('<project>', True);
 ResultText := Obj1.DM_ProjectFullPath;
 ```
+
+**An option changed.** The project must be open; it need not be focused, and it stays open:
+nothing is closed, and the `.PrjPcb` is not edited by hand. `<option>` is
+`AllowSheetEntryNetNames`, `AllowPortNetNames` or `AppendSheetNumberToLocalNets`, `<on>` is
+`True` or `False`. The script sets it and saves the project file, and no other document: a
+sheet with unsaved changes stays open and unsaved. The next compile
+(`get_erc_violations(project_path=...)`) uses it; the project need not be opened again.
+
+Result: `<before>|<after>`, as Altium has the option (`False|True`); read the line
+`<option>=1` or `=0` in the `.PrjPcb` too. `NOT OPEN` when no open project has that path;
+`PROJECT NOT SAVED`, with nothing changed, when the project file has unsaved changes, which
+this save would write with the option: save or drop those first.
+
+```pascal
+var
+    P, Q : IProject;
+    I : Integer;
+    Before : String;
+begin
+P := nil;
+for I := 0 to GetWorkspace.DM_ProjectCount - 1 do
+begin
+    Q := GetWorkspace.DM_Projects(I);
+    if SameText(Q.DM_ProjectFullPath, '<project>') then P := Q;
+end;
+if P = nil then
+    ResultText := 'NOT OPEN'
+else if BoolToStr(Client.GetDocumentByPath(P.DM_ProjectFullPath).Modified, True) = 'True' then
+    ResultText := 'PROJECT NOT SAVED'
+else
+begin
+    Before := BoolToStr(P.DM_Get<option>, True);
+    P.DM_Set<option>(<on>);
+    SaveDoc(P.DM_ProjectFullPath);
+    ResultText := Before + '|' + BoolToStr(P.DM_Get<option>, True);
+end;
+end;
+```
+
+Proved by: `test_live_project_option_recipe`, which runs both as written on a copy of an
+example project of several sheets, its net labels taken off: `NOT OPEN` before it was opened;
+each of the three options the one line changed in the saved file; with `AllowPortNetNames`
+on, the next compile named nets after their ports, and off again gave the old names back; a
+sheet with unsaved changes left as it was; `PROJECT NOT SAVED`; and the options still there
+after the project was closed and opened again. Not shown: a project file that cannot be
+written, and what the two other options do to the nets. Probes switched
+`AllowSheetEntryNetNames` on copies of three examples, and no net was renamed.
+
+Not covered: the other options. A probe also set and saved `P.DM_SetHierarchyMode(2)` (read
+by `P.DM_HierarchyMode`) and `P.DM_SetNetlistSinglePinNets(True)`; AD25 has no
+`DM_SetNameNetsHierarchically` and no `DM_SetPowerPortNamesTakePriority` ("Undeclared
+identifier"). For those, sessions closed the project, edited the `.PrjPcb` and opened it
+again; no script for that close is proved, and one closed another project than the one it
+named: ask the user to set the option in Altium (Project Options) instead. A `.PrjPcb` an
+example shipped with LF line ends had CR LF throughout after AD25 saved it: an edit keeps the
+ends the file has.
 
 ## A34 (f) - stop the resident bridge
 

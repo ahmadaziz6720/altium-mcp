@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import main  # noqa: E402
 import sandbox  # noqa: E402
-from tests import (live_altium, test_live_compile_refresh, test_live_pcblib_from_board,  # noqa: E402
+from tests import (test_live_compile_refresh, test_live_pcblib_from_board,  # noqa: E402
                    test_live_symbol_footprint)
 
 RECIPES = Path(main.__file__).resolve().parent.parent / "docs" / "recipes.md"
@@ -32,7 +32,7 @@ VALUES = {"<project>": r"C:\Work\Example.PrjPcb", "<sheet>": r"C:\Work\Example.S
           "<library>": r"C:\Work\Example.PcbLib", "<footprint>": "R0603", "<pcbkind>": "eRegionObject",
           "<layer>": "eTopOverlay", "<rule>": "Clearance",
           "<x>": "1000", "<y>": "-200.5", "<hole>": "125.98", "<size>": "125.98", "<plated>": "False",
-          "<style>": "eSheetA3", "<titleblock>": "True", "<title>": "Power", "<number>": "DOC-1",
+          "<style>": "eSheetA3", "<titleblock>": "True", "<option>": "AllowPortNetNames", "<on>": "True", "<title>": "Power", "<number>": "DOC-1",
           "<revision>": "A", "<name>": "Project", "<value>": "Example",
           "<net>": "GND", "<x1>": "0", "<y1>": "0", "<x2>": "100", "<y2>": "100", "<dx>": "50", "<dy>": "-25"}
 NOT_RUN = "Proved by: not run yet"
@@ -41,7 +41,8 @@ NOT_RUN = "Proved by: not run yet"
 BUILD = "0.8.0-20261206-133918"
 CHECKED = {"A100 (a), (b)", "A100 (e)", "A100 (g)", "A64 (d)", "A114 (a)", "A114 (b)"}
 # The sections whose live test runs the text read out of the file
-FROM_FILE = {"A47": "test_live_sheet_recipe", "A54": "test_live_netlist_recipe", "A82": "test_live_body_lock", "A101": "test_live_free_pads"}
+FROM_FILE = {"A47": "test_live_sheet_recipe", "A54": "test_live_netlist_recipe",
+             "A62": "test_live_project_option_recipe", "A82": "test_live_body_lock", "A101": "test_live_free_pads"}
 # The values of AD25's TNetScope (what a net scope can be set to)
 NET_SCOPES = {"eNetScope_DifferentNetsOnly", "eNetScope_SameNetOnly", "eNetScope_AnyNet"}
 
@@ -87,7 +88,6 @@ def proved():
         "A52": removal,
         "A55": sent(test_live_pcblib_from_board, "project_state", "<project>"),
         "A56 (b)": sent(test_live_symbol_footprint, "read_models", "<sheet>", "<designator>", in_library=False),
-        "A62": sent(live_altium, "open_project", "<project>"),
     }
 
 

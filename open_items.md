@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A52, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
+**Open: A11, A15, A34, A52, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -436,6 +436,17 @@ A139, which waits for a session that meets another box during `run_drc`.
 
 - The *Lessons* of the runs of 2026-12-01, 2026-12-25, 2026-12-26 and 2026-12-27 (`closed_items.md`)
   hold.
+- `if D.Modified then` reads False in a script whatever the flag is; `BoolToStr(D.Modified, True) = 'True'`
+  reads it right. The run's own `modflag.py` had the first form, so every "modified:" line of
+  `live_leg.ps1`, and the read before a restart, said nothing, in this run and those before; corrected
+  2026-12-28 02:42 and tried on a sheet marked modified.
+- An item past twice the others' median (A62, 19 min against 7): six probes, four of them for an option
+  with no effect on the nets of any example. An option is read for its effect on one case made for it
+  first; if there is none, the next option is tried, not the same one another way.
+- Left for the report, to be filed as items: `render_sheet`'s texts lower than Altium's, bold and
+  harnesses (A144, *Seen beside it*); `QueryModifiedFlag` and `QueryPutModifiedFlag`
+  (`pcb_utils.pas`), which read `Doc.Modified` in a condition, so `query_objects` may leave a board
+  marked modified (read in the code, not tried in Altium).
 
 ### Opening answer
 
@@ -462,8 +473,8 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 - [x] A82: committed (61560f3; started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
 - [x] A144: committed (aa11c73; started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
 - [x] A54: committed (fcbea39; started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
-- [x] A47: committed (started 2026-12-28 02:13; 169k tokens, 7 min, 41 calls)
-- [ ] A62: probed, committed
+- [x] A47: committed (bf645a2; started 2026-12-28 02:13; 169k tokens, 7 min, 41 calls)
+- [x] A62: probed, committed (started 2026-12-28 02:21; 177k tokens, 19 min, 42 calls); by the project's API, no close
 - [ ] A52: both recipes, committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -1408,47 +1419,6 @@ Met again 2026-12-27 (findings 2026-12-27, the third entry, point 10), build
 `0.8.1-20261227-171738`, (c): `SCH:Zoom` with `Action=Selected` still leaves the view. Worked around: the
 case put on a sheet of its own, made small by script (`UseCustomSheet`, `CustomX`, `CustomY`,
 `UpdateDocumentProperties`), and the fitted `document:<name>` capture taken.
-
-### A62 - No tool changes a project option - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
-project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
-`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
-`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
-file Altium writes is LF only; an edit that adds a CR leaves it mixed.
-
-Proposed: local; a tool setting project options by key, closing and reopening the project
-itself. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
-(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
-around it. Missing: a proved script that saves and closes the project without losing
-unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
-scripts discard changes), and a run showing that the reopened project has the option.
-
-Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
-build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
-of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
-'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
-project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
-reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
-its label only. Whether that close keeps unsaved work is still not shown.
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
-project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
-top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
-earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
-(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
-project closed the focused design project instead, the named one left open; no save prompt,
-nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
-What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
-`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
-the run, first through the project's own API without a close, then by closing, editing and opening
-again, the script stopping by itself when another project has the focus or a document is unsaved.
 
 ### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - OPEN 2026-11-22
 
@@ -2407,3 +2377,79 @@ block off, the added one changed and not added twice; the objects as a plain sav
 them. Seen on the way: AD25 gives each `PinUniqueId` parameter a new record id on every
 save, and renumbers the sheet's fonts. Offline: 1274 tests in 64 modules, 0 failed. Fixed
 in the commit that moves it here.
+
+### A62 - No tool changes a project option - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
+project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
+`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
+`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
+file Altium writes is LF only; an edit that adds a CR leaves it mixed.
+
+Proposed: local; a tool setting project options by key, closing and reopening the project
+itself. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
+(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
+around it. Missing: a proved script that saves and closes the project without losing
+unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
+scripts discard changes), and a run showing that the reopened project has the option.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
+build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
+of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
+'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
+project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
+reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
+its label only. Whether that close keeps unsaved work is still not shown.
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
+project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
+top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
+earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
+(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
+project closed the focused design project instead, the named one left open; no save prompt,
+nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
+What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
+`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
+the run, first through the project's own API without a close, then by closing, editing and opening
+again, the script stopping by itself when another project has the focus or a document is unsaved.
+
+Built 2026-12-28 (the run of 2026-12-28). Probed on copies of three examples; the first way held, so
+no project was closed by `WorkspaceManager:CloseObject` and no `.PrjPcb` edited by hand. Cause: no tool
+sets a project option, and the sessions knew no call for it. It is the project's own API:
+`DM_SetAllowSheetEntryNetNames`, `DM_SetAllowPortNetNames`, `DM_SetAppendSheetNumberToLocalNets`
+(each with its `DM_Get...`), then a save of the project document, the project left open. The set alone
+does not mark the project modified. Also set and saved in a probe: `DM_SetHierarchyMode`,
+`DM_SetNetlistSinglePinNets`. Not in AD25 ("Undeclared identifier"):
+`DM_SetNameNetsHierarchically`, `DM_SetPowerPortNamesTakePriority`. Fix: the section of A62 in
+`docs/recipes.md` completed with that script: it takes the project by its path, whichever is focused,
+and stops with `NOT OPEN` or `PROJECT NOT SAVED`. No tool, argument or description changed.
+
+Not as the plan's lines had it: `AllowSheetEntryNetNames` was changed and read from the file, but no
+net got another name by it (on and off on three examples; on one, also with every net label taken off, in
+hierarchy modes 0 to 4, and after a close and reopen). The option seen in the next compile's nets is
+`AllowPortNetNames`. The record above of a session whose nets changed after
+`AllowSheetEntryNetNames=0` was not reproduced. AD25 also saved an example's LF `.PrjPcb` with
+CR LF throughout, so "LF only" is not a rule.
+
+Decided 2026-12-28 by the run, not the owner: the close way is not written, because the plan has it only
+where the API does not serve; an option with no setter is left to the user in Altium. Decided
+2026-12-28 by the run, not the owner: the script stops when the project file itself has unsaved
+changes, because its save would write those too; a sheet with unsaved changes does not stop it,
+because nothing is closed and the sheet is neither saved nor changed.
+
+Found beside it: `if D.Modified then` reads False on a document whose flag is set, typed
+`IServerDocument` too; `BoolToStr(D.Modified, True) = 'True'` reads it right, and the recipe does so.
+
+Test: `test_live_project_option_recipe` (new; a copy of the SpiritLevel example's sheets, the labels
+taken off, 5 tests: not open; the one line changed in the file, the nets renamed after ports by the
+next compile and back again; each of the three options, a sheet with unsaved changes left as it was; a
+project file with unsaved changes refused; the options there after a close and reopen). Before:
+`KeyError: 'A62 (2)'`. After: 5 ran, OK. `test_recipes`: the open script is now read from the
+file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
+moves it here.

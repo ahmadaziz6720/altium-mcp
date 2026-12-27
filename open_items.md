@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185 to A187.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185, A186.**
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
 A85, A107, A83 and A72 held and closed; A67 (a), (b) and (d) held, open for its other parts; A186, new
 (`get_schematic_data` gives only the first placed part of a designator), and A187, new
@@ -531,8 +531,9 @@ own words:
   - Stopped after 9 s by the usage limit (`EXIT 1`, 17:20), nothing tested; resumed once, 19:46, pid 1688,
     1.3 GB free; ended 19:57, 12 min, 112 turns, EXIT 0: A85, A107, A83, A72, A67 (a), (b), (d) held;
     A186 and A187 new, taken; its entry 135a1e5, sorted by a subagent, 112k tokens, 2 min, 15 calls
-- [ ] A186 (started 2026-12-27 20:05, with A187 in one subagent)
-- [ ] A187
+- [ ] A186 (started 2026-12-27 20:09, with A187 in one subagent; its first live leg refused at 418 MB
+  free, Altium restarted, 672 MB, the same subagent going on)
+- [x] A187: committed (started 2026-12-27 20:09; 145k tokens, 3 min, 16 calls, with A186's tests)
 - [ ] Group 1 again (2): tests and release
 - [ ] The report
 
@@ -2058,17 +2059,6 @@ Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule fo
 and in these files, its own test its proof, because the reply leaves out parts that are placed and
 reads as whole.
 
-### A187 - `get_project_components` does not say that a name in `parameter_names` is on no part - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), point 6.
-With a name in `parameter_names` that no matched part has, every entry comes back with
-`"parameters": []` and nothing says that the name is not there, so a wrong name reads as parts without
-a value, reported as success.
-
-Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, its own test its proof, because a misspelt name reads as an answer about the
-parts.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2378,3 +2368,27 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A187 - `get_project_components` does not say that a name in `parameter_names` is on no part - BUILT 2026-12-27, proof: its own offline test, run with the group's tests
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-171738`), point 6.
+With a name in `parameter_names` that no matched part has, every entry comes back with
+`"parameters": []` and nothing says that the name is not there, so a wrong name reads as parts without
+a value, reported as success.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because a misspelt name reads as an answer about the
+parts.
+
+Cause: `select` (`project_components.py`) keeps the parameters whose name was asked for, and a name
+that matches none left `"parameters": []` with nothing said.
+
+Fix: a field `missing_parameters`, the asked names that no matched part has, over the matched parts of
+all pages, in any case, each once in the spelling first asked; it is there only when there is one. A
+parameter a part has with an empty value is not named.
+
+Decided 2026-12-27 by the run, not the owner: no name is listed when no part matched the filters,
+because the names were then looked for in no part, and `matched` 0 already says so. The description and
+the README stay as they are, because nothing in them is untrue; the listing does not grow.
+
+Test before (`test_project_components`, offline): "KeyError: 'missing_parameters'". After: 15 of 15.

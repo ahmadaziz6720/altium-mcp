@@ -123,6 +123,29 @@ class SelectTest(unittest.TestCase):
         self.assertEqual(r["components"][0]["parameters"], [{"name": "MPN", "value": "A"}])
         self.assertEqual(len(data["components"][0]["parameters"]), 2)
 
+    def test_a_parameter_no_matched_part_has_is_named(self):
+        def part(name, sheet="Main.SchDoc", **parameters):
+            return comp(name, sheet, parameters=[{"name": k, "value": v} for k, v in parameters.items()])
+
+        data = {"components": [part("R1", MPN="A"), part("R2", MPN="", Maker="M"), part("C1", "Power.SchDoc", Volt="5")]}
+        # In any case, as asked, once; one that some parts have, or have empty, is not named
+        r = select(data, parameter_names=["mpn", "Manufactuer", "MAKER", "MANUFACTUER", "Tol"])
+        self.assertEqual(r["missing_parameters"], ["Manufactuer", "Tol"])
+        # Over the matched parts of every page, not of this one
+        r = select(data, parameter_names=["Volt", "Tol"], limit=1)
+        self.assertEqual((r["returned"], r["next_offset"], r["missing_parameters"]), (1, 1, ["Tol"]))
+        r = select(data, parameter_names=["Volt", "Tol"], offset=1, limit=1)
+        self.assertEqual(r["missing_parameters"], ["Tol"])
+        # The parts the filters leave alone count
+        self.assertEqual(select(data, sheet="Main*", parameter_names=["Volt"])["missing_parameters"], ["Volt"])
+
+    def test_no_missing_parameters_field_without_one(self):
+        data = {"components": [comp("R1", parameters=[{"name": "MPN", "value": "A"}]), comp("R2", parameters=[])]}
+        self.assertNotIn("missing_parameters", select(data, parameter_names=["mpn"]))
+        self.assertNotIn("missing_parameters", select(data))
+        # No part matched: the name was looked for in none
+        self.assertNotIn("missing_parameters", select(data, designators=["X*"], parameter_names=["Tol"]))
+
 
 if __name__ == "__main__":
     unittest.main()

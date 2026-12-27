@@ -17,7 +17,7 @@ def _matches(text, pattern) -> bool:
     return fnmatch.fnmatchcase(str(text).upper(), str(pattern).upper())
 
 
-def _named_parameters(component: dict, wanted: set) -> dict:
+def _named_parameters(component: dict, wanted) -> dict:
     kept = [p for p in component.get("parameters", []) if str(p.get("name", "")).upper() in wanted]
     return {**component, "parameters": kept}
 
@@ -45,15 +45,24 @@ def select(data: dict, designators=None, sheet="", offset=0, limit=0, parameter_
            max_chars=MAX_REPLY_CHARS) -> dict:
     """The matching components, grouped, from entry offset on: as many
     entries as limit (0: no limit) and max_chars allow, at least one.
-    next_offset is None on the last page; matched counts parts."""
+    next_offset is None on the last page; matched counts parts.
+    missing_parameters, only when there is one: the asked parameters that no
+    matched part has, on any page, so that a wrong name does not read as parts
+    without a value."""
     found = data.get("components", [])
     if designators:
         found = [c for c in found if any(_matches(c.get("designator", ""), d) for d in designators)]
     if sheet:
         found = [c for c in found if _matches(c.get("sheet", ""), sheet)]
+    missing = []
     if parameter_names:
-        wanted = {str(n).upper() for n in parameter_names}
+        wanted = {}
+        for name in parameter_names:
+            wanted.setdefault(str(name).upper(), name)
         found = [_named_parameters(c, wanted) for c in found]
+        if found:
+            had = {str(p["name"]).upper() for c in found for p in c["parameters"]}
+            missing = [name for key, name in wanted.items() if key not in had]
 
     entries = _grouped(found)
     offset = max(0, int(offset or 0))
@@ -71,5 +80,6 @@ def select(data: dict, designators=None, sheet="", offset=0, limit=0, parameter_
         "offset": offset,
         "returned": len(page),
         "next_offset": end if end < len(entries) else None,
+        **({"missing_parameters": missing} if missing else {}),
         "components": page,
     }

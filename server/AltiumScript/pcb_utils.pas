@@ -4428,11 +4428,15 @@ begin
 
                     // Change layer first: flipping mirrors the footprint, so
                     // position and rotation are applied afterwards to keep the
-                    // requested values authoritative
-                    if (LayerStr = 'top') and (Component.Layer = eBottomLayer) then
-                        Component.Layer := eTopLayer
-                    else if (LayerStr = 'bottom') and (Component.Layer = eTopLayer) then
-                        Component.Layer := eBottomLayer;
+                    // requested values authoritative. The flip turns rotation r
+                    // into 180 - r: with none asked, r is put back (A181)
+                    if ((LayerStr = 'top') and (Component.Layer = eBottomLayer)) or
+                       ((LayerStr = 'bottom') and (Component.Layer = eTopLayer)) then
+                    begin
+                        if Rotation < 0 then Rotation := Component.Rotation;
+                        if LayerStr = 'top' then Component.Layer := eTopLayer
+                        else Component.Layer := eBottomLayer;
+                    end;
 
                     Component.MoveToXY(MilsToCoord(NewX) + xorigin, MilsToCoord(NewY) + yorigin);
 

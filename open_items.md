@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A179 to A182.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A179, A180, A182.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -474,7 +474,7 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
   `check_20261227-101910.ps1` and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 10:30,
   9 min, 117 turns, EXIT 0), its outcome sorted: A177, A172, A111, A98, A101 held; A179, A180, A181
   new, taken; A182 new, for the owner
-- [ ] A181: committed
+- [x] A181: committed (started 2026-12-27 10:33; Sonnet, 100k tokens, 5 min, 15 calls)
 - [ ] A180: committed
 - [ ] A179: committed
 - [ ] Group 1 again (2): tests and release (build: )
@@ -2079,24 +2079,6 @@ Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, 
 new point small and in these files, its own test its proof, because it changes
 a routed board's copper, unsaid.
 
-### A181 - `place_components` with `layer` and no `rotation` turns a part at 0 or 180 by 180 degrees - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 6.
-The description says to omit `rotation` to keep the current one. Two parts moved to the other side
-without it went from 180 to 0 and from 0 to 180, in a batch and again alone on the reloaded board;
-parts at 90 and 270 kept theirs. `not_as_asked` was empty, as it compares a rotation only when one
-was asked for. Worked around by giving `rotation` with `layer`.
-
-By the code: `PlaceComponentsFromList` (`pcb_utils.pas`) sets `Component.Layer`, which mirrors the
-part, and sets the rotation after it only when one was given. Not tried: other angles.
-
-Proposed: local; the rotation read before the side is changed and put back after it when none was
-given.
-
-Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
-new point small and in these files, its own test its proof, because the part
-ends turned the other way round, against the description, unsaid.
-
 ### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - OPEN 2026-12-27
 
 Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
@@ -2419,3 +2401,35 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A181 - `place_components` with `layer` and no `rotation` turns a part at 0 or 180 by 180 degrees - BUILT 2026-12-27, proof: its own live test
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 6.
+The description says to omit `rotation` to keep the current one. Two parts moved to the other side
+without it went from 180 to 0 and from 0 to 180, in a batch and again alone on the reloaded board;
+parts at 90 and 270 kept theirs. `not_as_asked` was empty, as it compares a rotation only when one
+was asked for. Worked around by giving `rotation` with `layer`.
+
+By the code: `PlaceComponentsFromList` (`pcb_utils.pas`) sets `Component.Layer`, which mirrors the
+part, and sets the rotation after it only when one was given. Not tried: other angles.
+
+Proposed: local; the rotation read before the side is changed and put back after it when none was
+given.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because the part
+ends turned the other way round, against the description, unsaid.
+
+Cause, probed on a copy of an example board at 0, 90, 180, 270 and 37 degrees, both ways: setting
+`Component.Layer` turns rotation r into 180 - r, so every angle but 90 and 270 changed, not only 0
+and 180. `set_component_position` and `move_components` change no side.
+
+Fix: `PlaceComponentsFromList` reads the rotation before it changes the side and puts it back after,
+when none was asked for; the texts turn with the part, where a call giving that rotation puts them.
+A part already on the side asked is left alone. No description change: "Omit ... to keep the current
+rotation" is now true.
+
+Test (`test_live_layout.py`, `LivePlaceReplyTest`, five parts at those angles, top to bottom and
+back, read by script): before, failed with "0.0 != 180 within 0.001 delta (180.0 difference) : C25
+at 0 degrees, put on bottom, rotation not asked: it reads 180.0"; after, the class 5 of 5 OK,
+offline 1230 tests in 64 modules, none failed. Fixed in the commit that moves it here.

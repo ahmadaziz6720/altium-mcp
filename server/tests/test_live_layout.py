@@ -63,7 +63,8 @@ end;
 C := PCBServer.GetPCBBoardByPath('{board}').GetPcbComponentByRefDes('{designator}');
 ResultText := One('name', C.Name) + One('comment', C.Comment) +
     'name_auto=' + IntToStr(C.NameAutoPosition) + '|comment_auto=' + IntToStr(C.CommentAutoPosition) +
-    '|name_on=' + BoolToStr(C.NameOn, True) + '|comment_on=' + BoolToStr(C.CommentOn, True);""")
+    '|name_on=' + BoolToStr(C.NameOn, True) + '|comment_on=' + BoolToStr(C.CommentOn, True) +
+    '|bottom=' + BoolToStr(C.Layer = eBottomLayer, True);""")
     texts = dict(field.split("=", 1) for field in out.strip().split("|"))
     for k in ("name_on", "comment_on"):
         texts[k] = "1" if texts[k] == "True" else "0"
@@ -183,6 +184,48 @@ ResultText := 'set';""")
             after = texts_by_script(self.board, d)
             self.assertEqual((after["name_on"], after["comment_on"]), (str(int(name_on)), str(int(comment_on))))
             self.assertEqual(rest(after), rest(start))
+
+    def test_a_part_put_on_the_other_side_keeps_its_rotation(self):
+        # A181: Altium turns a part's rotation r into 180 - r when its side is changed
+        before = parts_by_script(self.board)
+        turns = dict(zip(sorted(before)[8:13], (0, 90, 180, 270, 37)))
+
+        def place(side, x_offset, turned):
+            """Put the parts on side, with their rotation asked or not; each one's texts."""
+            out = tool(main.place_components(None, [
+                dict({"designator": d, "x": before[d][0] + x_offset, "y": before[d][1], "layer": side},
+                     **({"rotation": r} if turned else {})) for d, r in turns.items()], board_path=self.board))
+            self.assertEqual(out["result"]["placed_count"], len(turns), out)
+            self.assertEqual(out["result"]["not_as_asked"], [], out)
+            after = parts_by_script(self.board)
+            texts = {d: texts_by_script(self.board, d) for d in turns}
+            for d, r in turns.items():
+                what = f"{d} at {r} degrees, put on {side}, rotation {'asked' if turned else 'not asked'}"
+                self.assertEqual(texts[d]["bottom"], str(side == "bottom"), what)
+                self.assertAlmostEqual(after[d][0], before[d][0] + x_offset, delta=0.001, msg=what)
+                self.assertAlmostEqual(after[d][1], before[d][1], delta=0.001, msg=what)
+                self.assertAlmostEqual((after[d][2] - r + 180) % 360, 180, delta=0.001,
+                                       msg=f"{what}: it reads {after[d][2]}")
+            return texts
+
+        def assert_texts(texts, wanted):
+            """The texts where they are with the rotation asked for, from the part (0.01 mil)."""
+            for d in turns:
+                for key, value in wanted[d].items():
+                    delta = 100 if key.endswith(("_x", "_y")) else 0.001
+                    if key.endswith(("_x", "_y", "_rotation")):
+                        self.assertAlmostEqual(float(texts[d][key].replace(",", ".")),
+                                               float(value.replace(",", ".")), delta=delta, msg=f"{d} {key}")
+                    else:
+                        self.assertEqual(texts[d][key], value, f"{d} {key}")
+
+        place("top", 0, turned=True)
+        bottom = place("bottom", 10, turned=True)
+        top = place("top", 0, turned=True)
+        assert_texts(place("bottom", 10, turned=False), bottom)
+        assert_texts(place("top", 0, turned=False), top)
+        # On that side already: nothing is turned
+        assert_texts(place("top", 0, turned=False), top)
 
     def test_the_list_is_taken_from_a_file(self):
         # A111 (b)

@@ -4437,3 +4437,58 @@ small 2-layer board, of an example board of 115 parts and of one of 28.
    (`rules_not_checked`); without `rules` it gave 0 violations and no note.
 
 Sorted into A179 (2), new; A180 (5), new; A181 (6), new; usage in open_items.md's intro (9). Held: A177 (1); A172 (3); A111 (4); A98 (7); A101 (8).
+
+**2026-12-27 (third): scenario test of the release with fields for a failed build (A85), a placed part's identity (A107), like parts in one entry (A83) and pin name and port overlaps (A72)**
+
+Release `bin\0.8.1-20261227-171738` (build line `0.8.1-ad25-20261227-171738 c3da062`).
+
+1. A85, held. `build_schematic` with one part not in its library: `success` false with `error`,
+   `sheet`, `missing_parts`, `warnings` (the part of a two-part symbol not placed) and the counts
+   each a field of its own, no pin map, no file at `sheet_path`, the project unchanged. One
+   designator twice (once as `R1` and `r1`, once as a two-part symbol's part A by default and by
+   number): refused, both named, no new sheet open and no file. Two `R?` and parts A and B of one
+   designator in one build: built, and `get_schematic_pins` gave the pin map's points. An ordinary
+   build and edit read back right, non-ASCII parameters too. No per-call spec or pin map file was
+   left in the exchange folder. Not tried: two sessions calling at once, (b) and (e).
+2. A107, held. Seven parts of an example design and five placed by `build_schematic` and
+   `edit_schematic` (from a `.SchLib` and an `.IntLib`), against a script or the saved file's
+   records: description, symbol, library, every footprint with its `current` and library, and
+   every parameter the same, two parameters just set and not saved among them. The parameters of
+   a part's simulation model are left out. A183 beside it, held: `Value` set on a part whose
+   simulation model has a `VALUE` became the part's own.
+3. **`get_schematic_data` gives only the first placed part of a designator, and does not say so.**
+   A symbol of three parts, all placed on one sheet, came back as one entry with the place and size
+   of part A; a two-part one the same; two parts both named `R?` as one. By the code the script
+   returns them all and the server takes the first match for each designator asked. The entry has
+   no `part` field, so a caller cannot tell. `get_schematic_pins` does list the parts.
+4. Minor, the same call: `schematic_height` is negative for every part (bottom minus top), and a
+   mirrored part is given its rotation with nothing to say it is mirrored.
+5. A83, held. 117 parts: 56 entries, 8,049 characters; the same in three pages by `limit` 20 and
+   `offset`. 1,041 parts: 360 entries, 57,871 characters, one page; with two `parameter_names`, 360
+   entries in two pages (60,066 and 27,472). Against a script's list: `component_count` parts, none
+   missing, none twice, no two entries alike; comment, footprint, library reference, sheet and the
+   two parameters right for each of the 1,041 parts. Wildcards in either case matched the right
+   number of parts, `offset` and `limit` with them too.
+6. Minor, `get_project_components`: `parameter_names` that no matched part has gives
+   `"parameters": []` on every entry and nothing says that the name is not there, so a wrong name
+   reads as parts without a value (as A107's property case did).
+7. A72, held, no wrong report. A test sheet: two symbols with colliding names, one of them placed
+   twice and one of those turned (one issue a symbol, the right pairs), a ground port over a rail
+   port 300 mil below and one at its very point, one over a part's body, two long names side by
+   side: all reported and seen in Altium's own capture; a roomy symbol, ports 500 mil apart and
+   names with room: not reported and clear there. The 84 example sheets: none of either kind. 29
+   sheets of other real designs: 8 reports, 3 of a ground port over a rail port and 5 of three
+   symbols' pin names; every one is a real overlap, the three symbols and the port pattern looked
+   at in Altium. The two nearest port patterns of the examples, met only with the boxes grown by
+   20 mil, are clear in Altium.
+8. For A72, by its design: two ports alike in net, style, turn and place, one on the other, are
+   not reported. The picture shows one, so nothing says a port is there twice.
+9. A67 (a), (b), (d), held. `place_component` with `rotation` 90 and `mirror` put every pin where
+   "rotated first, then mirrored in x" says, for a three-pin `.SchLib` symbol and for a part from
+   an `.IntLib`, which the build's own probe had left out; the same by `build_schematic`, and by
+   `move_component` with 270. A ground port built with `show_net_name` false showed no name. (a)
+   was read in the description only.
+10. For the next session, A60 met again: `SCH:Zoom` `Action=Selected` still leaves the view. To
+    see a detail in Altium's own drawing, put the case on a sheet of its own made small by script
+    (`UseCustomSheet`, `CustomX`, `CustomY`, `UpdateDocumentProperties`) and take the fitted
+    `document:<name>` capture.

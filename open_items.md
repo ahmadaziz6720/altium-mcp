@@ -505,8 +505,11 @@ own words:
 - [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls; c6a13c8)
 - [x] A67 (a), (b), (d): committed (started 2026-12-27 16:24; Sonnet, 114k tokens, 6 min, 16 calls; A184 filed; 7d276e3)
 - [x] A184: committed (started 2026-12-27 16:31; Sonnet, resumed, 152k tokens, 5 min, 16 calls; bc23007)
-- [x] A87: committed (started 2026-12-27 16:36; Sonnet, 135k tokens, 9 min, 35 calls; A185 filed)
-- [ ] Group 1: tests and release (build: )
+- [x] A87: committed (started 2026-12-27 16:36; Sonnet, 135k tokens, 9 min, 35 calls; A185 filed; af64855)
+- [x] Group 1: tests and release (started 2026-12-27 16:46; build: 20261227-171738; offline 1257 of 1257 in 64
+  modules; live 106 of 106 in 19 modules, 2 of them expected failures, by `live_all.ps1` in the checks
+  folder, one after another, 27 min; the listing 232,270 characters, 100 tools; Altium restarted twice,
+  at 714 and 860 MB free, no file changed)
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -1348,7 +1351,8 @@ builds): the lines of (a), (b) and (d) are written into the descriptions, about 
 
 Built 2026-12-27, (a), (b) and (d), proof: the scenario test (Run 2026-12-27, schematic reads and
 builds). Descriptions only (`server/main.py`), test: "text"; 267 characters on the listing (232,025
-to 232,292). Fixed in the commit that adds this record.
+to 232,292). Fixed in
+`7d276e3`, released in `build-20261227-171738`.
 (a) `get_component_data`: the components of the current PCB board; a schematic's parts by
 `get_schematic_data`. In Altium: with a sheet in front and focused, a part on that sheet came back
 under `missing_designators`, the script reading the board (`GetCurrentPCBBoard`).
@@ -2310,44 +2314,6 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
-### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - BUILT 2026-12-27, proof: its own live test, run whole at the group's tests
-
-Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
-library still installed, `Parts.IntLib` in the test folder `intlib_live_89jw36kt` in `%TEMP%`, so the
-folder cannot be removed, also after a restart of Altium. Read 2026-12-27 by a read-only script
-(`IntegratedLibraryManager.InstalledLibraryPath`): it is one of three installed. Which test installs
-one and leaves it was not looked for.
-
-Proposed: local; the library uninstalled and the folder removed, and the test that leaves it found
-and made to take it out at its end. Not decided, for the owner: may the library be uninstalled and
-the folder removed, as taking it out changes the owner's Altium, which no grant of that run covers;
-and the test found that leaves it.
-
-Decided 2026-12-27 by the owner ("library sisa tes boleh dihapus"): the library is uninstalled and
-its folder removed, in the run of 2026-12-27 on schematic reads and builds; the test that can leave
-one is made to take it out. Read at the plan: the folder's prefix is `test_live_libraries`', and it
-holds that one file, of 2026-12-06.
-
-Done 2026-12-27 in that run, the library's part: uninstalled by its path as Altium lists it, the list
-read back with the other two still there, and the folder removed. The test's part is the next step.
-
-Done 2026-12-27, the test's part. Cause: `compile_intlib` registered its uninstall only after the
-compile returned, and `uninstall` did not read back what it did. `test_live_multipart`, which also
-compiles a library (the plan named one module), had the same gap. Fix, `server/tests/` only:
-`live_altium.uninstall_libraries(folder)` takes out every installed library under the folder, each by
-the path as Altium lists it (long or 8.3 short), reads the list back and fails by name on one still
-there; it is registered before the compile in both modules and before the install in
-`test_live_symbol_footprint`; `compile_intlib` closes its project also when the compile raises. Test
-before, `LiveIntLibCleanupTest`, the compile made to raise after Altium installed the library: "a
-library of the failed set-up is still installed", with its folder `LEFT BEHIND`. After: 1/1, and
-`LiveIntLibTest` 5/5 and the symbol footprint test that installs a library 1/1; the installed list
-read back as before, no test folder left; 2 new offline tests, 1232 in 64 modules, none failed. Seen
-in the same work: the test's own clean-up on the old code passed the path in lower case, and the
-library stayed installed. Not from this change: `test_live_multipart`'s `test_parts_from_an_intlib`
-did not run its build, its guard saying "the focused project is not the test's" (another project
-open in Altium was focused), the same on the code before; its class set-up and clean-up ran without
-error. Fixed in the commit that moves it here.
-
 ### A85 - Small points of `build_schematic` seen by A45 and A46 - BUILT 2026-12-27, proof: the scenario test
 
 From Run 2026-11-22, what A46 and A45 (`closed_items.md`) list as seen and left, by reading
@@ -2396,7 +2362,8 @@ focused, so its two legs ran with a new library in front that was in no project.
 Decided 2026-12-27 by the run, not the owner: designators are compared without regard to case,
 because `r1` and `R1` are one part to Altium's compile and refusing is the check that stays honest.
 
-Fixed in the commit that moves it here.
+Fixed in
+`6afd76a`, released in `build-20261227-171738`.
 
 ### A107 - No read gives a placed part's parameters, description or symbol - BUILT 2026-12-27, proof: the scenario test
 
@@ -2493,39 +2460,8 @@ that name in any case, a model's too. "Value" set on a capacitor with no such pa
 answered `applied` 1 and, read from the saved sheet, had changed its simulation model's `VALUE`; the
 part got none.
 
-Fixed in the commit that moves it here.
-
-### A183 - `set_parameter` changes a simulation model's parameter in place of the part's - BUILT 2026-12-27, proof: its own live test, run whole at the group's tests
-
-Found in the run of 2026-12-27 on schematic reads and builds, in A107's step, live on a copy of an
-example of Altium's: `edit_schematic`'s `set_parameter` takes the first parameter of that name, in any
-case, that the part's iterator gives, and the iterator gives the parameters of the part's models too.
-"Value" set on a capacitor with no such parameter of its own answered `applied` 1 and, read from the
-saved sheet, had changed its simulation model's `VALUE`; the part got none.
-
-Proposed: local; only the part's own parameters are matched, as `get_schematic_data` lists them since
-A107.
-
-Decided 2026-12-27 by the run, not the owner: taken into the run, its own live test its proof, because
-the call reports success while it changes something else in the saved sheet, and the fix is small and in
-the files of A107.
-
-Cause: the places that look a part's parameter up by its name walked the part's iterator without asking
-whose parameter it gave; a simulation model's sit under the model, not the part.
-
-Fix (`schematic_utils.pas`): `IsOwnParameter` (A107's) is asked in `FindSchText` (`set_parameter`,
-`move_text`, a DbLib part's parameters), in `build_schematic`'s `parameters`, in `StyleComponentText`'s
-lookup by name, and in `replace_component`'s noting, giving and listing of the parameters' places. Read
-and left as they were: `FindChildParameter`, `SetSymbolComment` and `AddSymbolPropertiesJSON` asked
-already; `get_project_components` reads the compiled project's parameters, not the iterator.
-`StyleComponentText` still hides every parameter the iterator gives, a model's too, before it shows the
-ones it places; it finds none by name there.
-
-Before, `test_live_model_parameter` 3 of 3 failed: "1 != 0" (`move_text` of "Value" answered `applied` 1
-on a part with none), and twice "{'TYPE': 'Capacitor', 'VALUE': '22nF'} != {'TYPE': 'Capacitor', 'VALUE':
-'0.1uF'}" (with '1uF' for the build). After, 3 of 3, and `test_live_replace_component` 4,
-`test_live_schematic_data_fields` 4, the offline modules 1,239. `replace_component`'s part of the fix has
-no test that fails without it. Fixed in the commit that moves it here.
+Fixed in
+`39728de`, released in `build-20261227-171738`.
 
 ### A83 - `get_project_components` returns too much - BUILT 2026-12-27, proof: the scenario test
 
@@ -2565,7 +2501,8 @@ SpiritLevel-SL1 (117 parts, 56 entries) 14,935 to 8,034 characters, with paramet
 80,207 in 2 pages to 39,198 in 1; Mini PC motherboard (1,041 parts, 360 entries) 153,325 in 3
 pages to 57,856 in 1, with parameters 2,086,761 in 36 pages to 687,872 in 12.
 
-Fixed in the commit that moves it here.
+Fixed in
+`130e335`, released in `build-20261227-171738`.
 
 ### A72 - `check_schematic` misses overlaps a screenshot shows - BUILT 2026-12-27, proof: the scenario test
 
@@ -2636,73 +2573,5 @@ The pictures of 36 port pairs, the 24 bodies and 20 symbols were read as well. B
 cases, drawn on a small sheet, are reported, and `get_screenshot` of it shows them so; a pair of ports
 500 mil apart and a symbol with room are clear in both.
 
-Fixed in the commit that moves it here.
-
-### A184 - `build_schematic` says a ground port's "GND" label cannot be hidden - BUILT 2026-12-27, proof: its own live reading, in the item
-
-Found in the run of 2026-12-27 on schematic reads and builds, in A67's step, live: the description of
-`build_schematic`, and a comment in `schematic_utils.pas`, say that a ground port's "GND" label is
-always drawn and that `ShowNetName` cannot hide it. A `power_ground` port added by `edit_schematic`
-with `show_net_name` false drew no name. Not tried on a port `build_schematic` places.
-
-Proposed: local; tried there, each ground style, and the line made true.
-
-Decided 2026-12-27 by the run, not the owner: taken into the run, its own live reading its proof,
-because the line sends a session to work around a thing Altium does, and the same tools are in it.
-
-Read 2026-12-27 (AD25): `build_schematic` placed, on a project-less sheet, one port of each ground
-style (`power_ground` 4, `signal_ground` 5, `earth` 6) with `show_net_name` false and one with true,
-once named apart and once all named "GND". `ShowNetName` read back by script False and True, and the
-capture of the sheet showed the name only under the ports with true. No style always draws its
-label: the claim was wrong. Cause: the claim stood in the text unread against Altium.
-Fix: the line in `build_schematic`'s description, the comment in `schematic_utils.pas` and the same
-claim in `dev/SCHEMATIC_CONVENTIONS.md` (which the description tells a caller to read) say that
-false hides the name; no code changed, so no failing test. Listing 232,292 to 232,270. Offline 1,256
-tests in 64 modules, 0 failed. Fixed in the commit that moves it here.
-`port_overlap` and `render_sheet` against the same capture: right. Hidden, neither has a name box or
-draws a name. The symbols agree within the line's width (6 mil). Shown, the name of `signal_ground`
-and `earth` is within 4 mil; `power_ground`'s is drawn 14 mil further from the point than the
-server's (224 to 282 against 210 to 270), within the 15 mil A72 held its print to; not changed.
-Decided 2026-12-27 by the run, not the owner: `dev/SCHEMATIC_CONVENTIONS.md` is corrected too and the
-14 mil left, because a caller reads that file before building, and a screen capture (2.5 mil a
-pixel) is coarser than the print A72 measured.
-
-### A87 - Offline tests that reach the real server's folders and Altium's windows - BUILT 2026-12-27, proof: its own test, the offline list run at the group's tests
-
-From Run 2026-11-22, its recipes step (`closed_items.md`, A55): `test_build_info`'s
-`ServerStatusTest` calls the real `get_server_status`, so an offline run looks for Altium's
-windows and may write and prune the resident's folder; `test_symbol_footprint` made and
-removed a temporary file in the real exchange folder, and the server's log grew. The step
-then ran the list with a scratch exchange and data folder. Nine tests of the offline list
-(`InUseTest` 2, `ExchangeLockTest` 2, `test_dblib`'s database tests 4, `ServerStatusTest`
-1) start or stop processes or look for Altium's windows.
-
-Proposed: local; the offline tests given a scratch exchange and data folder by default, and
-those that touch processes or windows marked apart. Not decided.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
-builds): taken, the tests only, the server unchanged.
-
-Built 2026-12-27, tests only, the server's files unchanged. Cause: the test modules import
-`main` as a server does, so an offline run used the real exchange folder and data folder.
-Seen on the old code with an audit hook in the test processes: writes and removals of spec,
-pin-map and symbol-spec files in the exchange folder, 8 removals of `mcp_script_stuck.txt`
-there, 30 writes to the real log (151,710 to 206,394 bytes), and removals tried in the
-user's `snapshots` (`test_sandbox`, through `Sandbox.prune`).
-
-Fix: `server/tests/__init__.py` gives each test process a scratch folder under `%TEMP%`,
-removed at its end: `ALTIUM_MCP_HOME` for the data folder, and for the exchange folder,
-which has no setting, `main` loaded with that one path replaced in its source (an
-`ImportError` if the line is no longer there once). `ALTIUM_LIVE=1` changes nothing.
-`ServerStatusTest` fakes the process and window lookups. `InUseTest`, `ExchangeLockTest`
-and `SearchDatabaseTest` say they start processes of their own; the last is in
-`test_dblib_search`, not `test_dblib` as above, whose database tests fake `run_selects`.
-Not covered: a test file run as a script (`python tests/test_x.py`) or `discover -s tests`,
-which do not import the package before `main`.
-
-Test before: `ScratchFoldersTest`, "AssertionError: True is not false :
-C:\Users\Public\altium_mcp is in the real C:\Users\Public\altium_mcp". After: the
-offline list 1,257 tests OK, three at a time and as `tests.yml`'s one process; both folders
-listed (name, size, time) the same before and after, the audit hook no write in either, no
-scratch folder left; one test alone OK; `test_live_spec_file` 1 test OK on the real folders.
-Fixed in the commit that moves it here.
+Fixed in
+`c6a13c8`, released in `build-20261227-171738`.

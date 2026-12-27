@@ -12,7 +12,9 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185.**
+A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
+the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
 A85, A107, A83 and A72 held and closed; A67 (a), (b) and (d) held, open for its other parts; A186, new
 (`get_schematic_data` gives only the first placed part of a designator), and A187, new
@@ -297,6 +299,176 @@ missing library parts, ERC; a board with its rules and layer stack; placement; r
 DRC; fabrication outputs for an assembly service), not from a session's entry: what the
 flow needs that no tool does (2026-11-12). They are features, not faults.
 
+## Run 2026-12-28
+
+Seven items in one group: three small faults (A185, A82, A144) and four recipes the owner decided on
+2026-11-22 and no run has proved (A54, A47, A62, A52). Phase 2 unattended after the opening answer,
+across as many sessions as it needs, from the first step not ticked below. `upstream/main` has no
+commit `ad25` lacks (fetched 2026-12-28); the four pull requests (#133 to #136) are open, with no
+review.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the run's: the
+  option that keeps the server's checks honest and its results true, the smaller change when two are
+  equal, written into its item as "Decided <date> by the run, not the owner: ..., because ..." and
+  listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The listing is
+  measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the
+  venv): 100 tools, 232,270 characters at `build-20261227-204323`.
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that finds no
+  way, stays Open with what was tried written into it, its partial code in a stash named for it
+  (`git stash push -m "run 2026-12-28 <code>" -- <files>`), and the run goes on. A permission prompt
+  or a dialog nobody answers is the one thing it cannot pass: it writes where it stood below and
+  stops, the steps that need no Altium going on first.
+- **One subagent per item's line**, the main session thin; serial, one at a time in the main tree on
+  `ad25`, never beside a live test or a scenario test. Models: the default model for A144, A62 and
+  the check's sort, Sonnet for the rest. The tests and the release are the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-27-3.md`, read with this run's section, the
+  new session's scratchpad and Altium's state at the start in place of the old ones it names. A
+  figure here that disagrees with the code or Altium: the code and Altium win, and it says so.
+- **Altium** was not running at the plan (968 MB of the host free). The main session alone starts and
+  restarts it, as in the first run of 2026-12-27 (`closed_items.md`, *How it runs*):
+  `restart_altium.ps1` (`-StartOnly` for the first start), when it hangs, when X2 is over 2.5 GB or
+  when the host is under about 450 MB free, `modflag.py` read before; no restart over a modified
+  document that no test made.
+- **The group**: the offline tests in full, split over three processes (`offline.py 3` in the same
+  folder); then the live modules by `live_all.ps1`, one after another: `body_lock`,
+  `compile_refresh`, `project_setup`, `snapshot_paths`, `screenshot_fit`, `symbol_footprint`,
+  `libraries`, and the new ones; the release by `CLAUDE.md`, *Release and run*, steps 1 to 5,
+  registered in every project that registers it; then the check. At most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at the
+  release. No pull request in this run, and no timer.
+
+**A recipe's step**, the same for each: the script is written into `docs/recipes.md` in the form that
+file's top gives, and a live test reads it out of the file, fills it in and runs it by
+`run_altium_script` (`FROM_FILE` of `test_recipes.py`, as `test_live_free_pads` does for A101), on
+copies of Altium's examples in a temporary folder. What it did is read back from the saved file or by
+another call, never from its own result. Its section says what it does not cover, its line under *No
+proved script* goes, and new placeholders go into the file's list and the test's `VALUES`. Test to
+start from: the section asked for by its key, missing today.
+
+### The check
+
+As in the third run of 2026-12-27 (`closed_items.md`, *The check*): a headless session in the test
+project, by the backlog plugin's `skills/run/check.md`. Under 1.5 GB free, Altium is restarted first;
+still under it, the check starts anyway, written on its line. The launcher is
+`%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after `check_20261227-171738.ps1` there
+(its flags, its `-Resume`, its `EXIT <code>` line) with a new session id, started detached by
+`Start-Process`, for which a permission rule stands, the script's path quoted inside one argument
+string (its folder has a space). The last check took 12 minutes.
+
+**The sentence**: `Uji skenario release <v>-<stamp> (A82, A144, A54, A47, A62, A52), menurut
+reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status, get_project_info,
+get_board_summary). A82: check_schematic di salinan sheet yang body part-nya tidak terkunci
+(IsNotAccesible di file tersimpan) harus melaporkannya, di beberapa sheet contoh Altium tidak; lalu
+ikuti saran perbaikannya dan cek ulang. A144: render_sheet di sheet dengan parameter set dan blanket,
+dibandingkan dengan get_screenshot dokumennya: letak, arah dan teksnya. Resep di docs/recipes.md dari
+folder release, dijalankan persis seperti tertulis di salinan contoh: A54 netlist hasil compile
+(jumlah pin dan net dicocokkan dengan compare_netlist, nama pin dengan get_schematic_pins), A47 ukuran
+sheet, title block dan parameter (dibaca balik dari file tersimpan), A62 satu opsi project diubah
+(dibaca balik setelah project dibuka lagi, dan apa yang terjadi kalau ada dokumen belum disimpan), A52
+sheet dikosongkan dan sheet dikeluarkan dari project (file .PrjPcb dan compile sesudahnya).`
+followed by the closing part of `check_20261227-171738.ps1`'s sentence, from `Mesin ini dua monitor` to
+its end. An item that stays Open is left out. A185 is proved by its own test.
+
+What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line; **a
+fix not holding**, back under `## Open`, fixed and checked again while a round is left; **a new point,
+small and in these files**, a new item, its own test its proof; **a new point needing the owner**, a
+new Open item for the owner.
+
+### Items
+
+**Group 1**, in this order:
+
+- **A185** (Sonnet). `Sandbox.prune` takes the read-only mark off before it removes a folder, for the
+  old `*_snapshot` folders beside the runs too, and a folder still there is named in the log. Counted
+  at the plan: 47 folders, 27 past the newest 20, a read-only file in each of the 27. Test to start
+  from: offline, `test_sandbox`, an old snapshot holding a read-only file, still there today. The
+  owner's real folder is not pruned by a test: the released server does it at its next script run.
+  Files: `sandbox.py`, `tests/`.
+- **A82** (Sonnet). `check_schematic` reports a placed part with a body graphic that lacks
+  `IsNotAccesible=T` in the saved sheet: one issue per library symbol, its designators, the fix named
+  (the toggle of `PinsMoveable`, A71). What counts as a body graphic is `GRAPHICS` of
+  `test_live_body_lock.py`; pins, designators and parameters never carry the flag. Counted at the
+  plan on Altium's 84 example sheets: 1,581 parts, every body graphic of every one has it, so the
+  check must report none there. The toggle goes into `docs/recipes.md` as a recipe. Test to start
+  from: offline, a synthetic sheet with one such part, clean today; live, a copied sheet whose flags
+  are taken off in the file, reported, the recipe run, the sheet saved and clean. Files:
+  `schematic_check.py`, `main.py` (one line in the list of kinds), `docs/recipes.md`, `tests/`.
+- **A144** (default model): both are drawn. A parameter set (RECORD 43) as
+  Altium draws it, with its name, turned as it is placed, and a blanket as its outline without hiding
+  what is under it; the blanket's record number is read from a saved sheet first. Counted at the
+  plan on the example sheets: 488 records 43, no blanket found, so the blanket is made by script as
+  findings 2026-12-06 ("net class directives by blanket", 1) tells. What is drawn is held against
+  Altium's own capture before the test is written. Test to start from: offline, `test_render`, a
+  synthetic sheet of each, nothing drawn today. Files: `render.py`, `main.py` (the docstring's list),
+  `tests/`.
+- **A54** (Sonnet), a recipe. The project is compiled first by `get_erc_violations(project_path=...)`;
+  the script then only reads `DM_DocumentFlattened`: net, designator, pin number and pin name, one
+  line a pin, saved to a file (the intro on A141: no open and no compile in the script).
+  `other_utils.pas` walks `DM_Pins` for `get_eco_source`: a start. Read back: the pins and nets
+  against `compare_netlist`'s snapshot of the same project, the pin names against
+  `get_schematic_pins`, a multi-part component among them.
+- **A47** (Sonnet), a recipe: a sheet's size (`SheetStyle`), title block on or off, and document
+  parameters set, one added where the sheet has none of that name, then saved. Names and values by
+  two lists read by index (the item's record). Read back from the saved file by `read_schdoc`; an
+  object on the sheet is where it was.
+- **A62** (default model), a probe first, then a recipe. Tried in this order, on a copy
+  of an example project with only the test's documents touched: the option set through the project's
+  own API and saved, the project left open; else the project closed, its `.PrjPcb` edited (LF only)
+  and opened again. A close goes only when `DM_FocusedProject` is the wanted project and none of its
+  documents is modified, both read by the script itself, which stops and says so otherwise
+  (`WorkspaceManager:CloseObject` acts on the focused project whatever `FileName` it is given). Held:
+  an option changed (`AllowSheetEntryNetNames`), read from the file and seen in the next compile's
+  nets. Not found, or Altium hangs twice: A62 stays Open, what was tried written into it.
+- **A52** (Sonnet), two recipes. One clears a sheet, its parameters and free text notes kept, a
+  notice sent for each object removed (A48 b), read back from the saved file and the next compile.
+  The other takes a sheet out of its project and saves the project (`DM_RemoveSourceDocument`), read
+  back in the `.PrjPcb`: no `[DocumentN]` section left for it, none doubled for another; the file is
+  deleted only by a line of its own, the last, that can be left out.
+
+**Out of this run**: every other open item, A11 parked among them; the pull requests open upstream;
+A139, which waits for a session that meets another box during `run_drc`.
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01, 2026-12-25, 2026-12-26 and 2026-12-27 (`closed_items.md`)
+  hold.
+
+### Opening answer
+
+The owner, 2026-12-28. Before the question, "yap" to the plan's proposal: a run of A185, A82, A144, A54,
+A47, A62 and A52, and A73 closed. Then in one question of four, each choice in the option's own words:
+
+- Grants: "Semua, fase 2 di sesi baru", for one group, one release, one scenario test, at most two
+  rounds: "Commit per langkah, push ad25, folder release + venv, daftar ulang di semua project yang
+  memakai altium-mcp, tag build-*, halaman release di fork, uji headless (boleh di-stop dan
+  di-resume), commit entry ujinya, start/restart Altium kecuali ada dokumen lo yang belum disimpan.
+  Tidak ada PR, tidak ada timer. Jalan tanpa nanya sampai laporan."
+- A144: "Gambar dua-duanya". Not taken: a sentence in the description alone.
+- A62: "Coba dua cara": "Pertama lewat API project tanpa menutupnya. Kalau tidak bisa,
+  tutup-edit-buka, dan skripnya berhenti sendiri kalau project yang aktif salah atau ada dokumen belum
+  disimpan. Dites di salinan contoh. Risikonya Altium macet dan harus di-restart." Not taken: only the
+  way without a close; closed as usage.
+- Extras, none taken: A108 and A110 closed without a fix, recipes for A69 (a), (f) and for A63 (a),
+  (d). The four stay Open as they were.
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [ ] A185: committed
+- [ ] A82: committed
+- [ ] A144: committed
+- [ ] A54: committed
+- [ ] A47: committed
+- [ ] A62: probed, committed
+- [ ] A52: both recipes, committed
+- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] The report
+
 ## Open
 
 ### A64 - No tool edits an existing footprint's primitives, pads or 3D body - OPEN 2026-11-22
@@ -542,6 +714,11 @@ sheets drawn before it or by other means. The flag is not readable from DelphiSc
 
 Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
 toggle named as the fix. Not decided.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
+Decided 2026-12-28 in the plan, not the owner: one issue per library symbol with its designators, not one per
+part, because the fault comes from how a symbol was placed and a sheet can hold many of it; and the
+toggle written as a recipe, because the issue has to name a fix a session can run.
 
 ### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
@@ -1285,6 +1462,10 @@ nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `
 What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
 `ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
 
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
+the run, first through the project's own API without a close, then by closing, editing and opening
+again, the script stopping by itself when another project has the focus or a document is unsaved.
+
 ### A47 - No tool sets a sheet's size, title block or document parameters - OPEN 2026-11-22
 
 Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
@@ -1313,6 +1494,8 @@ sheets by `run_altium_script` (`SheetStyle`, `TitleBlockOn`, document parameters
 Met again 2026-12-01 (findings 2026-12-01, "a second board's project made from the first's library", point
 4), build `0.7.0-20261115-172812`: a sheet's title parameter set by script.
 
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
+
 ### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - OPEN 2026-11-22
 
 Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
@@ -1337,6 +1520,11 @@ of its project and deletes its file (`DM_RemoveSourceDocument`, `DeleteFile`; a 
 script once left two `[DocumentN]` sections, A26).
 
 Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A52: the no-ERC marker removed, the next compile dropping it.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its two missing recipes
+are proved in the run.
+Decided 2026-12-28 in the plan, not the owner: the file's deletion is the last line of the recipe and can be
+left out, because a sheet taken out of a project can be added again and a deleted file cannot.
 
 ### A54 - No tool returns the compiled netlist - OPEN 2026-11-22
 
@@ -1372,6 +1560,8 @@ and pin to net (`"C1-1": "5V"`; 600 pins and 209 nets on a copy of Altium's Spir
 example); its reply gives the changes between two snapshots, not the netlist, and does not
 name the file. That meets the before-and-after compares of the entries. Not met: pin names,
 and the netlist returned or its file named.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
 
 ### A59 - No tool places sheet symbols, sheet entries, harness connectors or signal harnesses - OPEN 2026-11-22
 
@@ -1737,14 +1927,6 @@ run, one sheet, all), about 2.5k tokens each, changed in two or three strings.
 Proposed by the entries: a `script_path` with `defines` to substitute. Not decided; a new
 argument, by the owner's token rule.
 
-### A73 - The tool listing weighs about 41k tokens - OPEN 2026-11-22
-
-The tools' names, descriptions and schemas, as `main.mcp.list_tools()` gives them, were 80 tools and 164,529 characters at `f120b3f` (about 41k tokens). Whether Claude Code sends it in every turn or defers it to tool search was not measured. Written 2026-11-22 by the owner's choice (the opening answer of `## Run 2026-11-22`), for a later run, not that one: measure what a session is sent, then trim the descriptions (examples and repeated advice first) where it is sent.
-
-Decided 2026-12-01 by the owner (the opening answer of the run of 2026-12-01): the measure taken into that run after the update (what a session is sent, deferred or whole); the trim stays for a later run.
-
-Measured 2026-12-05 (Run 2026-12-01), release `0.8.0-20261205-114339` (100 tools, 211,618 characters of names, descriptions and schemas, about 53k tokens if sent whole): `claude -p "Balas: ok" --output-format json`, no tool called, once as registered and once with `--strict-mcp-config` and an empty `--mcp-config`, one turn each. Registered: input 2 + cache creation 20,302 + cache read 14,930 = 35,234 tokens. No server: 2 + 9,189 + 22,050 = 31,241 tokens. Difference 3,993 tokens, the cache split differing with what was cached, so the sums are what compares. **Deferred, not sent whole**: 3,993 tokens is the 100 tool names, not 53k. A session that ran the scenario test of the release (transcript read, not printed): its first request was 2 + 20,746 + 14,805 = 35,553 tokens, the same size as the bare prompt above; it called `ToolSearch` once (23 assistant messages in all), one `select:` query naming 10 `mcp__altium-mcp__` tools, the reply holding 10 `tool_reference` blocks, then called the tools. So what a session pays is about 4k tokens a turn for the names, plus the descriptions and schemas of the tools it loads, in the turn it loads them (about 2k tokens each on average, 53k / 100 by characters; a load of ten is about 5k). For the trim, a later run's: shortening descriptions does not lower the 4k a turn (names only) and lowers only the load of a tool a session uses, so it is worth less than A73 assumed; a session that loads many tools (a design session) pays most. Not measured: the characters per tool, to find the largest descriptions before cutting. Item stays Open.
-
 ### A117 - No DRC read of every rule that writes nothing into the project folder - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-02 ("four boards of one project group read", point 5), build `0.7.0-20261115-172812`.
@@ -1790,6 +1972,8 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): `render_sheet` draws both.
+
 ### A185 - Snapshot folders with a read-only file in them are never pruned - OPEN 2026-12-27
 
 Found in the run of 2026-12-27 on schematic reads and builds, in A87's step: `Sandbox.prune`
@@ -1800,6 +1984,8 @@ folders in place of 20, 27 read-only files in them, 8.7 MB in all.
 
 Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
 does since A87, and a folder still there named in the log. Not decided.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
 
 ## Waiting
 

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A179, A180, A182.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A179, A182.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -474,8 +474,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
   `check_20261227-101910.ps1` and `.out.txt` in `%LOCALAPPDATA%\altium-mcp\checks`; ended 10:30,
   9 min, 117 turns, EXIT 0), its outcome sorted: A177, A172, A111, A98, A101 held; A179, A180, A181
   new, taken; A182 new, for the owner
-- [x] A181: committed (started 2026-12-27 10:33; Sonnet, 100k tokens, 5 min, 15 calls)
-- [ ] A180: committed
+- [x] A181: committed (started 2026-12-27 10:33; Sonnet, 100k tokens, 5 min, 15 calls; d029973)
+- [x] A180: committed (started 2026-12-27 10:39; 143k tokens, 19 min, 27 calls, Altium restarted after)
 - [ ] A179: committed
 - [ ] Group 1 again (2): tests and release (build: )
 - [ ] The report
@@ -2055,30 +2055,6 @@ Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, 
 new point small and in these files, its own test its proof, because the check then
 misses what the DRC reports and does not say so.
 
-### A180 - `place_components` splits the tracks of the nets it touches, and does not say so - OPEN 2026-12-27
-
-Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 5.
-After 80 placements `get_layout` gave 1571 free tracks for 1459; two parts "placed" where they
-already were took an area's 918 tracks to 973. No copper is lost, but a routed board comes back with
-its tracks cut, reported as success. The same fault as A154 (closed), which was in `route_path`, by
-another call.
-
-Cause, seen by script on the board just loaded, nothing moved: `Board.CleanNet` on one net took its
-tracks from 279 to 363, the total length the same (42209.1 mil); a second call added none.
-`CleanMovedNets` (`pcb_utils.pas`) calls it on every net of the parts moved, to bring the ratsnest to
-their new places (A94, closed); its comment says it changes no copper, as counted on A94's board.
-`set_component_position` and `move_components` call it too, so likely the same; not tried.
-
-In A154 the call was `Board.AnalyzeNet`, and `Net.Rebuild` served in its place. Here A94's probe
-found that `Net.Rebuild` leaves the connections of a moved part at the old place.
-
-Proposed: local; the ratsnest brought up to date with no track split, or, if nothing does both, only
-the nets that need it touched and the result saying so.
-
-Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
-new point small and in these files, its own test its proof, because it changes
-a routed board's copper, unsaid.
-
 ### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - OPEN 2026-12-27
 
 Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
@@ -2433,3 +2409,58 @@ Test (`test_live_layout.py`, `LivePlaceReplyTest`, five parts at those angles, t
 back, read by script): before, failed with "0.0 != 180 within 0.001 delta (180.0 difference) : C25
 at 0 degrees, put on bottom, rotation not asked: it reads 180.0"; after, the class 5 of 5 OK,
 offline 1230 tests in 64 modules, none failed. Fixed in the commit that moves it here.
+
+### A180 - `place_components` splits the tracks of the nets it touches, and does not say so - BUILT 2026-12-27, proof: its own live test
+
+Sorted out of the entry of 2026-12-27 (the scenario test of build `0.8.1-20261227-101910`), point 5.
+After 80 placements `get_layout` gave 1571 free tracks for 1459; two parts "placed" where they
+already were took an area's 918 tracks to 973. No copper is lost, but a routed board comes back with
+its tracks cut, reported as success. The same fault as A154 (closed), which was in `route_path`, by
+another call.
+
+Cause, seen by script on the board just loaded, nothing moved: `Board.CleanNet` on one net took its
+tracks from 279 to 363, the total length the same (42209.1 mil); a second call added none.
+`CleanMovedNets` (`pcb_utils.pas`) calls it on every net of the parts moved, to bring the ratsnest to
+their new places (A94, closed); its comment says it changes no copper, as counted on A94's board.
+`set_component_position` and `move_components` call it too, so likely the same; not tried.
+
+In A154 the call was `Board.AnalyzeNet`, and `Net.Rebuild` served in its place. Here A94's probe
+found that `Net.Rebuild` leaves the connections of a moved part at the old place.
+
+Proposed: local; the ratsnest brought up to date with no track split, or, if nothing does both, only
+the nets that need it touched and the result saying so.
+
+Decided 2026-12-27 by the run, not the owner: taken into group 1, second round, by the run's rule for a
+new point small and in these files, its own test its proof, because it changes
+a routed board's copper, unsaid.
+
+Cause, probed on a copy of a routed example board (8229 tracks): the three tools moved the part
+between `PCBM_BeginModify` and `PCBM_EndModify` sent by `PCBServer.SendMessageToRobots`, and Altium
+then kept its connections at the old place, whatever rebuilt the net after it: `Net.Rebuild`,
+`ConnectivelyInValidate` with `ConnectivelyValidateNets`, the notices sent for each pad or by
+`Board.DispatchMessage`, `HideNetConnects` with `ShowNetConnects`, the pads' nets taken off and put
+back. Only `CleanNet` moved them, and it does change copper: run on the nets of a 139-pad part it took
+the board from 8229 tracks to 8347 and their length from 1194753.7 to 1194700.5 mil. Moved between the
+component's own `BeginModify` and `EndModify`, the part's connections go to its pads at once, and no
+track is touched. For the 139-pad part, turned by 90, they were 119, as many as `CleanNet` then gave (7
+of them to another point of the same net).
+
+Fix: `set_component_position`, `move_components` and `place_components` move the part between
+`Component.BeginModify` and `Component.EndModify`, and then run `Net.Rebuild` on its nets in place of
+`Board.CleanNet` (`RebuildMovedNets`, before `CleanMovedNets`, in `pcb_utils.pas`; its comment
+corrected). Nothing is split, so the result has nothing to say; no description changed. Read by script
+too: a part put on the other side, one turned by 33 and locked, and a locked part moved have their
+lines at their pads, and one Undo takes a placement back, where the old code needed two (the first took
+only `CleanNet`'s change back).
+
+Decided 2026-12-27 by the run, not the owner: `Net.Rebuild` is kept after the move, though the lines
+were right without it on the one part tried, because the tools brought the whole net's lines up to date
+before, the ones wrong for another reason too (A3), and it changes no copper.
+
+Test (`test_live_move_ratsnest.py`, new class `LiveMoveKeepsCopperTest`: every track, arc and via of a
+routed board read by script before and after, a part on nets of its own for each tool, and one placed
+where it is): before, 4 of 4 failed, "tracks, arcs, vias or the tracks' length changed": 7703 tracks to
+7711 (`move_components`), 7711 to 7734 (`place_components`), 7734 to 7818 (placed where it is), 7818 to
+7824 (`set_component_position`). After: the module 8 of 8 OK, A94's four among them;
+`test_live_layout` 7 of 7; offline 1230 tests in 64 modules, none failed. Fixed in the commit that
+moves it here.

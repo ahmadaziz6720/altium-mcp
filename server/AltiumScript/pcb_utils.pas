@@ -3439,18 +3439,19 @@ begin
     Component.GroupIterator_Destroy(GIt);
 end;
 
-// Bring the connection lines of the nets a move touched to the pads (A94).
-// A part moved by MoveToXY or MoveByXY between PCBM_BeginModify and
-// PCBM_EndModify kept its connections at its old place, and Net.Rebuild,
-// Board.ConnectivelyValidateNets and PCB:UpdateConnectivity left them there;
-// Board.CleanNet moves them, changes no copper and keeps open connections.
-// Called after PCBServer.PostProcess.
-procedure CleanMovedNets(Board: IPCB_Board; Nets: TStringList);
+// Bring the connection lines of the nets a move touched up to date (A94), with
+// the board's copper as it was (A180). The part must have been moved between
+// its own BeginModify and EndModify: moved between PCBM_BeginModify and
+// PCBM_EndModify sent by PCBServer.SendMessageToRobots, it kept its lines at
+// its old place, and Net.Rebuild made them there again. Not Board.CleanNet,
+// which brings them to the pads too: it splits the net's tracks (a ground
+// net's 279 into 363). Called after PCBServer.PostProcess.
+procedure RebuildMovedNets(Nets: TStringList);
 var
     i : Integer;
 begin
     for i := 0 to Nets.Count - 1 do
-        Board.CleanNet(Nets.Objects[i]);
+        Nets.Objects[i].Rebuild;
 end;
 
 // Set absolute position of a single component
@@ -3484,7 +3485,7 @@ begin
     Nets := TStringList.Create;
     try
         PCBServer.PreProcess;
-        PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
+        Component.BeginModify;
         
         // Set absolute position using MoveToXY
         // Add origin back since input coordinates are relative to origin
@@ -3494,10 +3495,10 @@ begin
         if (Rotation >= 0) then
             Component.Rotation := Rotation;
         
-        PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+        Component.EndModify;
         PCBServer.PostProcess;
         AddComponentNets(Component, Nets);
-        CleanMovedNets(Board, Nets);
+        RebuildMovedNets(Nets);
         
         Client.SendMessage('PCB:Zoom', 'Action=Redraw', 255, Client.CurrentView);
         
@@ -3764,7 +3765,7 @@ begin
             if (Component <> Nil) then
             begin
                 // Begin modify
-                PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
+                Component.BeginModify;
                 
                 // Move the component by the specified offsets
                 Component.MoveByXY(XOffset, YOffset);
@@ -3774,7 +3775,7 @@ begin
                     Component.Rotation := Rotation;
                 
                 // End modify
-                PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+                Component.EndModify;
                 AddComponentNets(Component, Nets);
                 
                 MovedCount := MovedCount + 1;
@@ -3788,7 +3789,7 @@ begin
         
         // End transaction
         PCBServer.PostProcess;
-        CleanMovedNets(Board, Nets);
+        RebuildMovedNets(Nets);
         
         // Update PCB document
         Client.SendMessage('PCB:Zoom', 'Action=Redraw', 255, Client.CurrentView);
@@ -4424,7 +4425,7 @@ begin
 
                 if (Component <> nil) then
                 begin
-                    PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
+                    Component.BeginModify;
 
                     // Change layer first: flipping mirrors the footprint, so
                     // position and rotation are applied afterwards to keep the
@@ -4448,7 +4449,7 @@ begin
                     else if LockStr = '0' then
                         Component.Moveable := True;
 
-                    PCBServer.SendMessageToRobots(Component.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+                    Component.EndModify;
                     AddComponentNets(Component, Nets);
 
                     // Designator and comment text, when given (get_layout's form)
@@ -4479,7 +4480,7 @@ begin
         end;
 
         PCBServer.PostProcess;
-        CleanMovedNets(Board, Nets);
+        RebuildMovedNets(Nets);
 
         // Rebuild the stroke geometry of every text placed: batch DRC checks a
         // cached copy that scripted moves leave stale (see PlaceDesignatorsFromList)

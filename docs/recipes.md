@@ -299,15 +299,17 @@ ResultText := 'changed ' + IntToStr(Changed) + ', added ' + IntToStr(Added);
 end;
 ```
 
-## A52 - an object removed from a sheet, the compile told (in part)
+## A52 - an object removed, a sheet cleared, a sheet taken out of its project
 
-Changes the sheet. It removes the **last** object of `<kind>` in the iterator's order, not
-one you choose, and one per call. `<kind>` is `eNoERC` or `eSchComponent`, the two proved,
-and the sheet must hold one: the script was never run on a sheet with none. It
-saves nothing, but it marks the sheet modified (its flag is set, and `unsaved_in_altium`
-lists it): save it, or leave it unsaved on purpose.
+Three scripts: one object removed, a whole sheet cleared, a sheet taken out of its project. No
+tool does them. To build a sheet again in place, clear it and place the parts again
+(`edit_schematic`): `build_schematic` takes no existing path.
 
-Not covered: a whole sheet cleared, a sheet taken out of its project, its file deleted.
+**One object removed.** Changes the sheet. It removes the **last** object of `<kind>` in the
+iterator's order, not one you choose, and one per call. `<kind>` is `eNoERC` or
+`eSchComponent`, the two proved, and the sheet must hold one: the script was never run on a
+sheet with none. It saves nothing, but it marks the sheet modified (its flag is set, and
+`unsaved_in_altium` lists it): save it, or leave it unsaved on purpose.
 
 Proved by: `test_live_compile_refresh` (`remove_by_script`, with the notice): the next
 compile held neither the marker nor the part.
@@ -333,6 +335,125 @@ begin
   ResultText := 'removed';
 end;
 ```
+
+**A sheet cleared.** Changes the sheet and **saves it**, with whatever else in it was
+unsaved. `<sheet>` is its full path; it need not be open. Removes every object of the sheet
+but its parameters (the title block's values), its free text (text strings, notes, text
+frames) and its template: parts, wires, buses, net labels, ports, power ports, no-ERC
+markers, sheet symbols, directives and drawn shapes and images all go. The sheet's size and
+title block stay as they are.
+
+Result: `removed <count>`, the sheet's own objects removed (a part counts once, its pins and
+texts with it). Read it back from the saved sheet; `get_erc_violations` compiles the project
+without what was removed.
+
+```pascal
+var
+    Doc, It, O : IDispatch;
+    Gone : TInterfaceList;
+    I : Integer;
+begin
+Doc := OpenSchDoc('<sheet>');
+Gone := TInterfaceList.Create;
+It := Doc.SchIterator_Create;
+It.SetState_IterationDepth(eIterateFirstLevel);
+O := It.FirstSchObject;
+while O <> nil do
+begin
+  if (O.ObjectId <> eParameter) and (O.ObjectId <> eLabel) and (O.ObjectId <> eNote) and
+     (O.ObjectId <> eTextFrame) and (O.ObjectId <> eTemplate) then
+    Gone.Add(O);
+  O := It.NextSchObject;
+end;
+Doc.SchIterator_Destroy(It);
+SchServer.ProcessControl.PreProcess(Doc, '');
+for I := 0 to Gone.Count - 1 do
+begin
+  O := Gone.Items[I];
+  Doc.RemoveSchObject(O);
+  SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress, c_BroadCast, SCHM_PrimitiveRegistration, O.I_ObjectAddress);
+end;
+SchServer.ProcessControl.PostProcess(Doc, '');
+SaveDoc('<sheet>');
+ResultText := 'removed ' + IntToStr(Gone.Count);
+Gone.Free;
+end;
+```
+
+Proved by: `test_live_sheet_clear_recipe`, which runs it as written on a copy of an example
+sheet with parts, wires, power ports, junctions, a net label, text strings and a note: in the
+saved file only the parameters, texts, note and template were left, texts and places as
+before; the next compile held none of its parts; then `edit_schematic` placed a part on it,
+and the compile after that held that part. Not shown: a multi-part component, sheet symbols,
+harnesses, buses, images, hidden or locked objects, a sheet with no template, Undo.
+
+**A sheet taken out of its project.** Changes the project and **saves the project file**, and
+no other document. The project must be open (A62 opens it); it need not be focused.
+`<project>` and `<sheet>` are full paths. The sheet's file is not written or deleted, and a
+sheet open in Altium stays open, unsaved changes and all. **The script alone is not enough**:
+the step after it is part of the recipe.
+
+Result: `removed`. `NOT OPEN` when no open project has that path, `PROJECT NOT SAVED`, with
+nothing changed, when the project file has unsaved changes, which this save would write with
+the removal: save or drop those first. `NOT IN PROJECT` when the project lists no document of
+that path.
+
+```pascal
+var
+    P, Q : IProject;
+    I : Integer;
+    Listed : Boolean;
+begin
+P := nil;
+for I := 0 to GetWorkspace.DM_ProjectCount - 1 do
+begin
+    Q := GetWorkspace.DM_Projects(I);
+    if SameText(Q.DM_ProjectFullPath, '<project>') then P := Q;
+end;
+if P = nil then
+    ResultText := 'NOT OPEN'
+else if BoolToStr(Client.GetDocumentByPath(P.DM_ProjectFullPath).Modified, True) = 'True' then
+    ResultText := 'PROJECT NOT SAVED'
+else
+begin
+    Listed := False;
+    for I := 0 to P.DM_LogicalDocumentCount - 1 do
+        if SameText(P.DM_LogicalDocuments(I).DM_FullPath, '<sheet>') then Listed := True;
+    if not Listed then
+        ResultText := 'NOT IN PROJECT'
+    else
+    begin
+        P.DM_RemoveSourceDocument('<sheet>');
+        SaveDoc(P.DM_ProjectFullPath);
+        ResultText := 'removed';
+    end;
+end;
+end;
+```
+
+**Then, after `removed`, with your own tools**: delete the highest-numbered `[DocumentN]`
+section of the `.PrjPcb` (its heading and its lines, up to the next line that starts with
+`[`), keeping the file's line ends. AD25's save writes the sections from 1 up to the documents
+it still has and leaves the old last one in the file: the removed sheet's own section if it
+was the last, so that the sheet is back when the project is opened again, otherwise a second
+section for another document. Check before deleting: its `DocumentPath` is the removed
+sheet's, or also stands in a lower section; if neither, delete nothing. The project stays
+open; then no section names the sheet and none is doubled. One removal, one section: do this
+before the next.
+
+Proved by: `test_live_sheet_clear_recipe`, which runs it as written on a copy of an example
+project of several sheets: `NOT OPEN`, `PROJECT NOT SAVED` and `NOT IN PROJECT` with the
+project file unchanged; then a sheet from the middle of the list, open and unsaved, and after
+it the sheet listed last, each taken out and its stale section deleted: the sheet's section
+gone, every other document listed once, the sections numbered from 1 with no gap, the sheet's
+file not written and still unsaved, the next compile without its parts, and the same after a
+file was deleted and the project opened again. Not shown: a sheet under a sheet symbol of
+another, the last sheet of a project, a board or library taken out, a multi-channel project,
+a project file whose sections are not numbered from 1 without a gap.
+
+The sheet's file is not deleted here: `run_altium_script` refuses a script that deletes a
+file. Last, and only if the file is wanted gone (a sheet taken out can be added again, a
+deleted file cannot): delete it with your own tools, or leave it.
 
 ## A62 - a project opened by path, and an option of it changed
 

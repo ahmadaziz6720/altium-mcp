@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A52, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -446,7 +446,8 @@ A139, which waits for a session that meets another box during `run_drc`.
 - Left for the report, to be filed as items: `render_sheet`'s texts lower than Altium's, bold and
   harnesses (A144, *Seen beside it*); `QueryModifiedFlag` and `QueryPutModifiedFlag`
   (`pcb_utils.pas`), which read `Doc.Modified` in a condition, so `query_objects` may leave a board
-  marked modified (read in the code, not tried in Altium).
+  marked modified (read in the code, not tried in Altium); `add_project_document`'s detach from another
+  project, which saves nothing there (A52, *Seen beside it*, read in the code, not tried).
 
 ### Opening answer
 
@@ -474,8 +475,8 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 - [x] A144: committed (aa11c73; started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
 - [x] A54: committed (fcbea39; started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
 - [x] A47: committed (bf645a2; started 2026-12-28 02:13; 169k tokens, 7 min, 41 calls)
-- [x] A62: probed, committed (started 2026-12-28 02:21; 177k tokens, 19 min, 42 calls); by the project's API, no close
-- [ ] A52: both recipes, committed
+- [x] A62: probed, committed (dbca63d; started 2026-12-28 02:21; 177k tokens, 19 min, 42 calls); by the project's API, no close
+- [x] A52: both recipes, committed (started 2026-12-28 02:41; 178k tokens, 10 min, 40 calls)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
@@ -1419,36 +1420,6 @@ Met again 2026-12-27 (findings 2026-12-27, the third entry, point 10), build
 `0.8.1-20261227-171738`, (c): `SCH:Zoom` with `Action=Selected` still leaves the view. Worked around: the
 case put on a sheet of its own, made small by script (`UseCustomSheet`, `CustomX`, `CustomY`,
 `UpdateDocumentProperties`), and the fitted `document:<name>` capture taken.
-
-### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
-point 3. No tool removes a document from a project or deletes its file: a sheet rebuilt from
-scratch needed `run_altium_script` (`DM_RemoveSourceDocument`, `DeleteFile`) 3 times, and a
-removal by script once left two `[DocumentN]` sections for one sheet (A26's line of
-2026-11-18). `build_schematic` refuses an existing path; the workaround held: every object
-removed by script (title block parameters and notes kept), then the sheet placed again by one
-`edit_schematic` call of 209 operations.
-
-Proposed: local; `build_schematic` with `replace: true` on a sheet of the project, keeping
-its sheet style and parameters, and a remove in `add_project_document`. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the one removal script
-proved, `remove_by_script` of `test_live_compile_refresh` with its
-`SCHM_PrimitiveRegistration` (A48 b): the last no-ERC marker or part of a sheet, one per
-call. Missing, each with only its calls in the record: a script that clears a whole sheet
-keeping its parameters and notes (the workaround that held), and one that takes a sheet out
-of its project and deletes its file (`DM_RemoveSourceDocument`, `DeleteFile`; a removal by
-script once left two `[DocumentN]` sections, A26).
-
-Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A52: the no-ERC marker removed, the next compile dropping it.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its two missing recipes
-are proved in the run.
-Decided 2026-12-28 in the plan, not the owner: the file's deletion is the last line of the recipe and can be
-left out, because a sheet taken out of a project can be added again and a deleted file cannot.
 
 ### A59 - No tool places sheet symbols, sheet entries, harness connectors or signal harnesses - OPEN 2026-11-22
 
@@ -2453,3 +2424,64 @@ project file with unsaved changes refused; the options there after a close and r
 `KeyError: 'A62 (2)'`. After: 5 ran, OK. `test_recipes`: the open script is now read from the
 file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
 moves it here.
+
+### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
+point 3. No tool removes a document from a project or deletes its file: a sheet rebuilt from
+scratch needed `run_altium_script` (`DM_RemoveSourceDocument`, `DeleteFile`) 3 times, and a
+removal by script once left two `[DocumentN]` sections for one sheet (A26's line of
+2026-11-18). `build_schematic` refuses an existing path; the workaround held: every object
+removed by script (title block parameters and notes kept), then the sheet placed again by one
+`edit_schematic` call of 209 operations.
+
+Proposed: local; `build_schematic` with `replace: true` on a sheet of the project, keeping
+its sheet style and parameters, and a remove in `add_project_document`. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: `docs/recipes.md` has the one removal script
+proved, `remove_by_script` of `test_live_compile_refresh` with its
+`SCHM_PrimitiveRegistration` (A48 b): the last no-ERC marker or part of a sheet, one per
+call. Missing, each with only its calls in the record: a script that clears a whole sheet
+keeping its parameters and notes (the workaround that held), and one that takes a sheet out
+of its project and deletes its file (`DM_RemoveSourceDocument`, `DeleteFile`; a removal by
+script once left two `[DocumentN]` sections, A26).
+
+Checked 2026-11-23 by the run's check: its recipe in docs/recipes.md ran as written in the scenario test of build 0.7.0-20261123-103915 (findings 2026-11-23, the group 2 entry, point 10): A52: the no-ERC marker removed, the next compile dropping it.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its two missing recipes
+are proved in the run.
+Decided 2026-12-28 in the plan, not the owner: the file's deletion is the last line of the recipe and can be
+left out, because a sheet taken out of a project can be added again and a deleted file cannot.
+
+Written 2026-12-28 in the run: `docs/recipes.md`'s A52 section now holds three scripts, the one
+object removed as before, a sheet cleared, and a sheet taken out of its project. Cause of the two
+`[DocumentN]` sections (A26's line), found in this run: after `DM_RemoveSourceDocument` AD25's save
+rewrites the sections from 1 up to the documents left and keeps the old last one. A sheet listed last
+is then still in the file and is back when the project is opened again; any other leaves a second
+section for another document. `DoFileSave('PrjPcb')` and a compile before the save changed nothing.
+The planned script alone therefore does not hold: the section adds a step, the session deleting the
+highest-numbered section of the `.PrjPcb` with its own tools, the project left open (no dialog seen,
+compile, save and reopen held).
+
+Test `test_live_sheet_clear_recipe`, before: `KeyError: 'A52 (3)'`; with the script alone as planned,
+test_4 failed `Lists differ` (the removed sheet's section still in the file). After: 4 of 4 live, 14 of
+14 `test_recipes`, offline 1,274 tests in 64 modules, 0 failed. `test_recipes` now holds the one-object
+script to `test_live_compile_refresh`'s as `A52 (1)`. Fixed in the commit that moves it here.
+
+Seen beside it, read in the code, not tried: `add_project_document`'s detach from another project
+(`other_utils.pas`, `Other.DM_RemoveSourceDocument`) saves nothing, so that project's file still
+lists the document, and a later save there would leave the stale last section.
+
+Decided 2026-12-28 by the run, not the owner: the stale section is deleted by the session, not by
+the script, because `run_altium_script` refuses a script that writes a file and no API call tried
+drops the section.
+Decided 2026-12-28 by the run, not the owner: the file's deletion is not in the script; the section's
+last lines leave it to the session, because `run_altium_script` refuses `DeleteFile` unless the owner
+allows it.
+Decided 2026-12-28 by the run, not the owner: the clear keeps text strings, notes, text frames, the
+parameters and the sheet's template and removes every other object, drawn shapes and images too,
+because those are what "parameters and free text notes" and the title block need.
+Decided 2026-12-28 by the run, not the owner: the clear saves the sheet, as the A47 recipe does,
+because what it did is read back from the saved file.

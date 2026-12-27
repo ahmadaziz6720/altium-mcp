@@ -41,7 +41,7 @@ NOT_RUN = "Proved by: not run yet"
 BUILD = "0.8.0-20261206-133918"
 CHECKED = {"A100 (a), (b)", "A100 (e)", "A100 (g)", "A64 (d)", "A114 (a)", "A114 (b)"}
 # The sections whose live test runs the text read out of the file
-FROM_FILE = {"A47": "test_live_sheet_recipe", "A54": "test_live_netlist_recipe",
+FROM_FILE = {"A47": "test_live_sheet_recipe", "A52": "test_live_sheet_clear_recipe", "A54": "test_live_netlist_recipe",
              "A62": "test_live_project_option_recipe", "A82": "test_live_body_lock", "A101": "test_live_free_pads"}
 # The values of AD25's TNetScope (what a net scope can be set to)
 NET_SCOPES = {"eNetScope_DifferentNetsOnly", "eNetScope_SameNetOnly", "eNetScope_AnyNet"}
@@ -85,7 +85,7 @@ def proved():
     test_live_compile_refresh.LiveCompileAfterScriptEditTest.remove_by_script(case, "<kind>", notice=True)
     removal = case.run_on_sheet.call_args[0][0].replace("{sheet}", "<sheet>").strip()
     return {
-        "A52": removal,
+        "A52 (1)": removal,
         "A55": sent(test_live_pcblib_from_board, "project_state", "<project>"),
         "A56 (b)": sent(test_live_symbol_footprint, "read_models", "<sheet>", "<designator>", in_library=False),
     }
@@ -111,9 +111,10 @@ class DescriptionTest(unittest.TestCase):
 
 class RecipesTest(unittest.TestCase):
     def test_each_script_is_the_one_its_proof_ran(self):
+        ran = proved()
         ran_by_test = {k: s for k, s in scripts().items()
-                       if k not in not_run() | CHECKED and k.split(" (")[0] not in FROM_FILE}
-        self.assertEqual(ran_by_test, proved())
+                       if k not in not_run() | CHECKED and (k.split(" (")[0] not in FROM_FILE or k in ran)}
+        self.assertEqual(ran_by_test, ran)
 
     def test_a_script_a_live_test_reads_from_the_file_names_that_test(self):
         by_key = dict(sections())

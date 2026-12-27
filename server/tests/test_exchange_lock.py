@@ -48,6 +48,7 @@ class ExchangeLockTest(unittest.TestCase):
     def test_release_without_acquire_is_harmless(self):
         ExchangeLock(self.path).release()
 
+    # The two tests below start a process of their own and end it
     def _holder(self):
         p = subprocess.Popen([sys.executable, "-c", HOLDER, str(self.path), SERVER_DIR],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)

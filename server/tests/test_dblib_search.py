@@ -188,6 +188,7 @@ class MaxRowsTest(unittest.TestCase):
 @unittest.skipUnless(ace_installed(), "needs the Access database engine (Microsoft.ACE.OLEDB.12.0)")
 class SearchDatabaseTest(unittest.TestCase):
     """A DbLib on CSV files: parts#csv enabled, raw#csv not."""
+    # Each test starts PowerShell processes of its own, which end with their query
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

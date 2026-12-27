@@ -90,6 +90,8 @@ class PruneTest(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "nt", "process image paths are read with Windows APIs")
 class InUseTest(unittest.TestCase):
+    # Starts and stops a process of its own, and reads the machine's process list
+
     def test_finds_a_venv_a_process_runs_from(self):
         # A copied system executable stands in for a venv's python.exe. The
         # temp folder's path is often a short (8.3) one, as it can be in use.

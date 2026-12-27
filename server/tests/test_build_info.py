@@ -65,6 +65,19 @@ class BuildInfoTest(unittest.TestCase):
         self.assertEqual(build_info.manifest_version(), build_info.manifest_version(build_info.ROOT))
 
 
+class ScratchFoldersTest(unittest.TestCase):
+    @unittest.skipIf(os.environ.get("ALTIUM_LIVE") == "1", "a live run uses the real folders")
+    def test_an_offline_run_uses_folders_of_its_own(self):
+        import main
+
+        real = (Path("C:/Users/Public/altium_mcp"), Path.home() / ".altium-mcp")
+        for path in (main.EXCHANGE_DIR, main.STUCK_MARKER, main.RESIDENT_ROOT, main.SANDBOX_RUNS,
+                     main.altium_bridge._exchange_lock.path, main._data_dir(), main.LOG_FILE,
+                     main.CONFIG_FILE, main.SANDBOX_SNAPSHOTS):
+            for folder in real:
+                self.assertFalse(Path(path).is_relative_to(folder), f"{path} is in the real {folder}")
+
+
 class ServerStatusTest(unittest.TestCase):
     def test_status_reports_version_and_build(self):
         import asyncio
@@ -74,12 +87,17 @@ class ServerStatusTest(unittest.TestCase):
         import main
 
         fake = {"version": "9.9.9", "build": "9.9.9-ad25-1 abc"}
+        # No look for Altium's process or for the residents' windows (A87)
         with mock.patch.object(main.altium_bridge.config, "discover_altium", return_value=False), \
-                mock.patch.object(main.build_info, "build_info", return_value=fake):
+                mock.patch.object(main.build_info, "build_info", return_value=fake), \
+                mock.patch.object(main.win_processes, "pids_by_name", return_value=[]), \
+                mock.patch.object(main.resident, "windows", return_value=[]):
             status = json.loads(asyncio.run(main.get_server_status(None)))
         self.assertEqual(status["version"], "9.9.9")
         self.assertEqual(status["build"], "9.9.9-ad25-1 abc")
         self.assertIn("script_path", status)
+        self.assertIsNone(status["altium_responding"])
+        self.assertEqual(status["resident_bridge"]["windows"], [])
 
 
 if __name__ == "__main__":

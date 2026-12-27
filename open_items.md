@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A73, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -504,8 +504,8 @@ own words:
 - [x] A83: committed (started 2026-12-27 15:37; Sonnet, 117k tokens, 9 min, 27 calls; 130e335)
 - [x] A72: committed (started 2026-12-27 15:47; 311k tokens, 37 min, 85 calls; c6a13c8)
 - [x] A67 (a), (b), (d): committed (started 2026-12-27 16:24; Sonnet, 114k tokens, 6 min, 16 calls; A184 filed; 7d276e3)
-- [x] A184: committed (started 2026-12-27 16:31; Sonnet, resumed, 152k tokens, 5 min, 16 calls)
-- [ ] A87: committed
+- [x] A184: committed (started 2026-12-27 16:31; Sonnet, resumed, 152k tokens, 5 min, 16 calls; bc23007)
+- [x] A87: committed (started 2026-12-27 16:36; Sonnet, 135k tokens, 9 min, 35 calls; A185 filed)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
@@ -931,22 +931,6 @@ a modal dialog; `list_open_documents` failed "Altium did not start the command",
 question cannot see it, and "Don't Save" cannot be pressed through the server. Workaround:
 `dismiss_dialog` (its close box, Cancel), then the sheet's flag cleared by script and the
 window closed again. Near A29.
-
-### A87 - Offline tests that reach the real server's folders and Altium's windows - OPEN 2026-11-23
-
-From Run 2026-11-22, its recipes step (`closed_items.md`, A55): `test_build_info`'s
-`ServerStatusTest` calls the real `get_server_status`, so an offline run looks for Altium's
-windows and may write and prune the resident's folder; `test_symbol_footprint` made and
-removed a temporary file in the real exchange folder, and the server's log grew. The step
-then ran the list with a scratch exchange and data folder. Nine tests of the offline list
-(`InUseTest` 2, `ExchangeLockTest` 2, `test_dblib`'s database tests 4, `ServerStatusTest`
-1) start or stop processes or look for Altium's windows.
-
-Proposed: local; the offline tests given a scratch exchange and data folder by default, and
-those that touch processes or windows marked apart. Not decided.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
-builds): taken, the tests only, the server unchanged.
 
 ### A95 - `run_drc` cannot check placement or silkscreen on an unrouted board - OPEN 2026-12-01
 
@@ -2005,6 +1989,17 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
+### A185 - Snapshot folders with a read-only file in them are never pruned - OPEN 2026-12-27
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A87's step: `Sandbox.prune`
+(`server/sandbox.py`) keeps the newest 20 snapshot folders and removes the older ones by
+`shutil.rmtree(old, ignore_errors=True)`. A copy of a read-only file is read-only too, Windows does not
+delete it, and the failure is not said. Counted that day in `%USERPROFILE%\.altium-mcp\snapshots`: 42
+folders in place of 20, 27 read-only files in them, 8.7 MB in all.
+
+Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
+does since A87, and a folder still there named in the log. Not decided.
+
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2671,3 +2666,43 @@ server's (224 to 282 against 210 to 270), within the 15 mil A72 held its print t
 Decided 2026-12-27 by the run, not the owner: `dev/SCHEMATIC_CONVENTIONS.md` is corrected too and the
 14 mil left, because a caller reads that file before building, and a screen capture (2.5 mil a
 pixel) is coarser than the print A72 measured.
+
+### A87 - Offline tests that reach the real server's folders and Altium's windows - BUILT 2026-12-27, proof: its own test, the offline list run at the group's tests
+
+From Run 2026-11-22, its recipes step (`closed_items.md`, A55): `test_build_info`'s
+`ServerStatusTest` calls the real `get_server_status`, so an offline run looks for Altium's
+windows and may write and prune the resident's folder; `test_symbol_footprint` made and
+removed a temporary file in the real exchange folder, and the server's log grew. The step
+then ran the list with a scratch exchange and data folder. Nine tests of the offline list
+(`InUseTest` 2, `ExchangeLockTest` 2, `test_dblib`'s database tests 4, `ServerStatusTest`
+1) start or stop processes or look for Altium's windows.
+
+Proposed: local; the offline tests given a scratch exchange and data folder by default, and
+those that touch processes or windows marked apart. Not decided.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
+builds): taken, the tests only, the server unchanged.
+
+Built 2026-12-27, tests only, the server's files unchanged. Cause: the test modules import
+`main` as a server does, so an offline run used the real exchange folder and data folder.
+Seen on the old code with an audit hook in the test processes: writes and removals of spec,
+pin-map and symbol-spec files in the exchange folder, 8 removals of `mcp_script_stuck.txt`
+there, 30 writes to the real log (151,710 to 206,394 bytes), and removals tried in the
+user's `snapshots` (`test_sandbox`, through `Sandbox.prune`).
+
+Fix: `server/tests/__init__.py` gives each test process a scratch folder under `%TEMP%`,
+removed at its end: `ALTIUM_MCP_HOME` for the data folder, and for the exchange folder,
+which has no setting, `main` loaded with that one path replaced in its source (an
+`ImportError` if the line is no longer there once). `ALTIUM_LIVE=1` changes nothing.
+`ServerStatusTest` fakes the process and window lookups. `InUseTest`, `ExchangeLockTest`
+and `SearchDatabaseTest` say they start processes of their own; the last is in
+`test_dblib_search`, not `test_dblib` as above, whose database tests fake `run_selects`.
+Not covered: a test file run as a script (`python tests/test_x.py`) or `discover -s tests`,
+which do not import the package before `main`.
+
+Test before: `ScratchFoldersTest`, "AssertionError: True is not false :
+C:\Users\Public\altium_mcp is in the real C:\Users\Public\altium_mcp". After: the
+offline list 1,257 tests OK, three at a time and as `tests.yml`'s one process; both folders
+listed (name, size, time) the same before and after, the audit hook no write in either, no
+scratch folder left; one test alone OK; `test_live_spec_file` 1 test OK on the real folders.
+Fixed in the commit that moves it here.

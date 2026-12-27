@@ -478,7 +478,8 @@ own words:
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A182: the library uninstalled, the folder removed
+- [x] A182: the library uninstalled, the folder removed (started 2026-12-27 14:38; the list read back:
+  the other two libraries still installed; Altium let the file go some seconds after)
 - [ ] A182, the test: committed
 - [ ] A85 (a), (b), (c), (e): committed
 - [ ] A107: probed, committed
@@ -2101,6 +2102,9 @@ Decided 2026-12-27 by the owner ("library sisa tes boleh dihapus"): the library 
 its folder removed, in the run of 2026-12-27 on schematic reads and builds; the test that can leave
 one is made to take it out. Read at the plan: the folder's prefix is `test_live_libraries`', and it
 holds that one file, of 2026-12-06.
+
+Done 2026-12-27 in that run, the library's part: uninstalled by its path as Altium lists it, the list
+read back with the other two still there, and the folder removed. The test's part is the next step.
 
 ## Waiting
 

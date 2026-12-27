@@ -39,7 +39,7 @@ NOT_RUN = "Proved by: not run yet"
 BUILD = "0.8.0-20261206-133918"
 CHECKED = {"A100 (a), (b)", "A100 (e)", "A100 (g)", "A64 (d)", "A114 (a)", "A114 (b)"}
 # The sections whose live test runs the text read out of the file
-FROM_FILE = {"A82": "test_live_body_lock", "A101": "test_live_free_pads"}
+FROM_FILE = {"A54": "test_live_netlist_recipe", "A82": "test_live_body_lock", "A101": "test_live_free_pads"}
 # The values of AD25's TNetScope (what a net scope can be set to)
 NET_SCOPES = {"eNetScope_DifferentNetsOnly", "eNetScope_SameNetOnly", "eNetScope_AnyNet"}
 

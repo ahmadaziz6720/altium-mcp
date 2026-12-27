@@ -27,6 +27,69 @@ How to use one:
 - An object added to a board is taken back by Undo only when that board was in front at
   `PreProcess`.
 
+## A54 - the compiled netlist, pin by pin
+
+Compile first: `get_erc_violations(project_path=...)`, which opens the project if needed; a
+script's edit needs that compile again (A48). The script then only reads: it opens and
+compiles nothing, and takes the project of that path among the open ones, whichever is
+focused. Changes nothing.
+
+Result: a first line `pins <count>`, then one line a pin, `net|designator|pin|name`, every
+pin of every part of the compiled project (all the parts of a multi-part component under
+its one designator; a single-pin net has a name too). `NOT OPEN` when no open project has
+that path, `NOT COMPILED` when the project has no compiled netlist. The script cannot save
+it: `run_altium_script` refuses a script that writes a file, so save the result with your
+own tools. `compare_netlist` gives what changed between two compiles; this gives the
+netlist itself, with the pin names.
+
+Proved by: `test_live_netlist_recipe`, which runs it as written on a copy of an example
+project of one sheet and two multi-part components: `NOT OPEN` before the compile opened
+it; after it, with the project not focused, every pin and net equal to `compare_netlist`'s
+snapshot and every pin name equal to `get_schematic_pins`'. Not shown: `NOT COMPILED`
+(AD25 had a netlist for every project opened, one with no sheet read `pins 0`), several
+sheets, a multi-channel project, variants with alternate parts (left out, as
+`compare_netlist` does), a name holding `|`, a large project.
+
+```pascal
+var
+    P, Q : IProject;
+    Flat : IDocument;
+    C : IComponent;
+    Pin : IPin;
+    I, J : Integer;
+begin
+P := nil;
+for I := 0 to GetWorkspace.DM_ProjectCount - 1 do
+begin
+    Q := GetWorkspace.DM_Projects(I);
+    if SameText(Q.DM_ProjectFullPath, '<project>') then P := Q;
+end;
+if P = nil then
+    ResultText := 'NOT OPEN'
+else
+begin
+    Flat := P.DM_DocumentFlattened;
+    if Flat = nil then
+        ResultText := 'NOT COMPILED'
+    else
+    begin
+        for I := 0 to Flat.DM_ComponentCount - 1 do
+        begin
+            C := Flat.DM_Components(I);
+            if Pos('@', C.DM_UniqueId) = 0 then
+                for J := 0 to C.DM_PinCount - 1 do
+                begin
+                    Pin := C.DM_Pins(J);
+                    List1.Add(Pin.DM_FlattenedNetName + '|' + C.DM_PhysicalDesignator + '|' +
+                              Pin.DM_PinNumber + '|' + Pin.DM_PinName);
+                end;
+        end;
+        ResultText := 'pins ' + IntToStr(List1.Count) + #13#10 + List1.Text;
+    end;
+end;
+end;
+```
+
 ## A55 - a project's documents and unsaved flag, by path
 
 The project must be open in Altium (A62 opens it); it need not be focused. Reads only.
@@ -783,8 +846,8 @@ pad on one layer, and solder mask or paste settings, which stay the pad's defaul
 
 ## No proved script
 
-A47 (sheet size, title block, parameters), A54 (the netlist), A59 (sheet symbols, ports,
-harnesses), A63 (library parts copied, deleted, extracted), A64 (a footprint edited, except
-(d)), A65 (a symbol's colours, Comment, pins) and A69 (a) to (c). `open_items.md` keeps the
-calls sessions named for each, and what is missing. A script written from those calls is not
+A47 (sheet size, title block, parameters), A59 (sheet symbols, ports, harnesses), A63
+(library parts copied, deleted, extracted), A64 (a footprint edited, except (d)), A65 (a
+symbol's colours, Comment, pins) and A69 (a) to (c). `open_items.md` keeps the calls
+sessions named for each, and what is missing. A script written from those calls is not
 proved: read its result back, from the saved file where it saves one.

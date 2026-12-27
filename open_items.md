@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
+**Open: A11, A15, A34, A47, A52, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -460,8 +460,8 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 - [x] Phase 1: the opening question asked and answered
 - [x] A185: committed (d5f9a6f; started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
 - [x] A82: committed (61560f3; started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
-- [x] A144: committed (started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
-- [ ] A54: committed
+- [x] A144: committed (aa11c73; started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
+- [x] A54: committed (started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
 - [ ] A47: committed
 - [ ] A62: probed, committed
 - [ ] A52: both recipes, committed
@@ -1510,43 +1510,6 @@ are proved in the run.
 Decided 2026-12-28 in the plan, not the owner: the file's deletion is the last line of the recipe and can be
 left out, because a sheet taken out of a project can be added again and a deleted file cannot.
 
-### A54 - No tool returns the compiled netlist - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-18 (second), point 12, and 2026-11-19 (first), point 3:
-checking a drawn schematic against its source table needed the nets with pin number and
-name, done in each session by `run_altium_script` (`DM_Compile`, `DM_DocumentFlattened`,
-`DM_Nets`, `DM_Pins`) saved to a file.
-
-Proposed: local; a read of the flattened netlist (net, designator, pin number, pin name), to
-a file when large. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls. Missing: the script that walks `DM_Nets` and `DM_Pins` (pin number and name, saved
-to a file), with how it brings a stale compile up to date first: a script's own
-`DM_Compile` reads stale after a script's edit (A48). `test_live_multipart`'s compile
-script lists designators only.
-
-Met again 2026-11-25 (findings 2026-11-25 (second), point 5), build `0.7.0-20261115-172812`:
-the compiled netlist read by the usual `DM_Nets` / `DM_Pins` script for a before and after
-compare of three projects in one run.
-
-Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 1; "a board's
-nets named", its closing lines), build `0.7.0-20261115-172812`: the compiled netlist read by a read-only script on four
-boards (932, 76, 79 and 143 pins), and before and after a sheet edit; `get_all_nets` and
-`get_net_connections` read the board only. Upstream's `compare_netlist` is merged in `ad25`,
-not released: R1 says what it meets.
-
-Checked 2026-12-05 after the update (R1): upstream's `compare_netlist` compiles the project and
-saves its netlist as a JSON file under the server's exchange folder (`netlists\`), designator
-and pin to net (`"C1-1": "5V"`; 600 pins and 209 nets on a copy of Altium's SpiritLevel-SL1
-example); its reply gives the changes between two snapshots, not the netlist, and does not
-name the file. That meets the before-and-after compares of the entries. Not met: pin names,
-and the netlist returned or its file named.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
-
 ### A59 - No tool places sheet symbols, sheet entries, harness connectors or signal harnesses - OPEN 2026-11-22
 
 2026-11-19 (second), point 1, and (fourteenth), point 3: making a schematic hierarchical
@@ -2365,3 +2328,59 @@ both ways, 2/2, the offline list 1,274 OK; the 84 example sheets are all drawn w
 Seen beside it, not changed: `render_sheet` draws a text anchored at its bottom (net labels,
 parameters) 10 mil lower than Altium does, and one anchored at its middle 5 mil, as it takes a
 line's height for one em; it leaves out bold; and harness connectors and signal harnesses are not drawn.
+
+### A54 - No tool returns the compiled netlist - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entries of 2026-11-18 (second), point 12, and 2026-11-19 (first), point 3:
+checking a drawn schematic against its source table needed the nets with pin number and
+name, done in each session by `run_altium_script` (`DM_Compile`, `DM_DocumentFlattened`,
+`DM_Nets`, `DM_Pins`) saved to a file.
+
+Proposed: local; a read of the flattened netlist (net, designator, pin number, pin name), to
+a file when large. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only the
+calls. Missing: the script that walks `DM_Nets` and `DM_Pins` (pin number and name, saved
+to a file), with how it brings a stale compile up to date first: a script's own
+`DM_Compile` reads stale after a script's edit (A48). `test_live_multipart`'s compile
+script lists designators only.
+
+Met again 2026-11-25 (findings 2026-11-25 (second), point 5), build `0.7.0-20261115-172812`:
+the compiled netlist read by the usual `DM_Nets` / `DM_Pins` script for a before and after
+compare of three projects in one run.
+
+Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 1; "a board's
+nets named", its closing lines), build `0.7.0-20261115-172812`: the compiled netlist read by a read-only script on four
+boards (932, 76, 79 and 143 pins), and before and after a sheet edit; `get_all_nets` and
+`get_net_connections` read the board only. Upstream's `compare_netlist` is merged in `ad25`,
+not released: R1 says what it meets.
+
+Checked 2026-12-05 after the update (R1): upstream's `compare_netlist` compiles the project and
+saves its netlist as a JSON file under the server's exchange folder (`netlists\`), designator
+and pin to net (`"C1-1": "5V"`; 600 pins and 209 nets on a copy of Altium's SpiritLevel-SL1
+example); its reply gives the changes between two snapshots, not the netlist, and does not
+name the file. That meets the before-and-after compares of the entries. Not met: pin names,
+and the netlist returned or its file named.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
+
+Built 2026-12-28 (the run of 2026-12-28). Cause: no tool gives the netlist with pin names, and
+`docs/recipes.md` held no script a session had proved. Fix: its section there, one script that
+takes the project by its path among the open ones, only reads `DM_DocumentFlattened` (every pin of
+every component, alternate parts left out as `compare_netlist` does) and returns `pins <count>` and
+one `net|designator|pin|name` line a pin; its line under *No proved script* is gone. No tool,
+argument or description changed. On AD25 a multi-part component is one compiled component holding
+the pins of all its parts. `NOT COMPILED` (a nil flattened document) was not provoked: every project
+opened had one, a project with no sheet reading `pins 0`, so the compile the section asks for first
+is what makes the netlist current.
+
+Decided 2026-12-28 by the run, not the owner: the script returns the netlist in `ResultText` and
+saves no file, because `run_altium_script` refuses a script that writes one unless the owner sets
+`ALTIUM_MCP_SCRIPT_HOST_ACCESS`; the session saves the result with its own tools.
+
+Test: `test_live_netlist_recipe` (new; a copy of the WiFi example, 2 tests: not open; every pin and
+net equal to `compare_netlist`'s snapshot, every name to `get_schematic_pins`', two multi-part
+components among them, the project not focused). Before: both failed, `KeyError: 'A54'`. After:
+2 ran, OK. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that moves it here.

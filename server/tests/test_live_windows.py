@@ -472,12 +472,26 @@ class MessageOpenBeforeTest(_MessageCase):
         self.launch("MessageDlg('altium-mcp A33 live test', mtWarning, MkSet(mbOK), 0);", 1)
         self.check_closed_named_and_free(["Warning"])
 
-    def test_the_busy_box_over_it_is_closed_first(self):
+    def closed_topmost_first(self, order):
+        """Both boxes open, put in order (topmost first) by Win32: which of
+        the two Altium leaves on top differs from session to session (A178)."""
         self.launch("MessageDlg('altium-mcp A33 live test', mtWarning, MkSet(mbOK), 0);", 1)
-        # Refused while the first script waits: Altium's busy box, over the message
+        # Refused while the first script waits: Altium's busy box
         self.launch("ResultText := 'not reached';", 2)
-        self.assertEqual([t for _, t in message_windows()], ["Information", "Warning"])
-        self.check_closed_named_and_free(["Information", "Warning"])
+        boxes = {title: hwnd for hwnd, title in message_windows()}
+        self.assertEqual(sorted(boxes), sorted(order), message_windows())
+        upper, lower = (boxes[title] for title in order)
+        # The lower one goes right behind the upper one; no move, size or focus
+        win32gui.SetWindowPos(lower, upper, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+        time.sleep(0.5)
+        self.assertEqual([t for _, t in message_windows()], order)
+        self.check_closed_named_and_free(order)
+
+    def test_the_busy_box_over_it_is_closed_first(self):
+        self.closed_topmost_first(["Information", "Warning"])
+
+    def test_it_over_the_busy_box_is_closed_first(self):
+        self.closed_topmost_first(["Warning", "Information"])
 
 
 if __name__ == "__main__":

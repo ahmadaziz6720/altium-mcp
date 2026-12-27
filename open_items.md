@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A178.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -429,8 +429,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A172: probed, committed (started 2026-12-27 09:15; 141k tokens, 13 min, 31 calls; ac618d8)
 - [x] A111: committed (started 2026-12-27 09:29; Sonnet, 112k tokens, 7 min, 23 calls; 2087b0d)
 - [x] A98: committed (started 2026-12-27 09:36; Sonnet, 98k tokens, 4 min, 20 calls; c6b6f77)
-- [x] A101: committed (started 2026-12-27 09:40; Sonnet, 155k tokens, 10 min, 34 calls)
-- [ ] A178: committed
+- [x] A101: committed (started 2026-12-27 09:40; Sonnet, 155k tokens, 10 min, 34 calls; 3fc6aae)
+- [x] A178: committed (started 2026-12-27 09:51; Sonnet, 83k tokens, 3 min, 11 calls)
 - [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
   was open: 40 removed; `intlib_live_89jw36kt` holds an `.IntLib` another process has open, tried
   again after Altium's next restart)
@@ -1992,22 +1992,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A178 - The order of two Altium boxes open before a call can be the other way round, not tested - OPEN 2026-12-27
-
-Met in the live pass of the run of 2026-12-27, second round. `test_the_busy_box_over_it_is_closed_first`
-(`test_live_windows.py`) opens a script's message and then Altium's busy box, and expects the busy
-box on top. In one Altium session, about 35 minutes old and after some twenty other tests, the
-message lay on top instead: 4 of 4, on the code of the release before too; after a restart of Altium
-the test passed. The test stops at that point, before it calls the server, so nothing is known of
-what the server does with the boxes in that order. The cause of the order was not looked for.
-
-Proposed: local; the test takes either order, and checks that both boxes are closed and named and
-that the next call runs. Not decided: met after the run's last check, for the next run.
-
-Decided 2026-12-27 in the plan, not the owner: the test makes both orders itself, by putting one box
-over the other through Win32, because waiting for Altium to give the other order proves nothing. If
-the server fails in one order, that is fixed in the same step.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2515,4 +2499,31 @@ a section with several scripts, and one whose live test reads its text out of th
 
 Test before (`test_live_free_pads`, a copy of the Mini PC WiFi example, with no section):
 `KeyError: 'A101 (1)'`. After: its 4 tests pass; offline 1230 tests in 64 modules, none failed.
+Fixed in the commit that moves it here.
+
+### A178 - The order of two Altium boxes open before a call can be the other way round, not tested - BUILT 2026-12-27, proof: its own live test
+
+Met in the live pass of the run of 2026-12-27, second round. `test_the_busy_box_over_it_is_closed_first`
+(`test_live_windows.py`) opens a script's message and then Altium's busy box, and expects the busy
+box on top. In one Altium session, about 35 minutes old and after some twenty other tests, the
+message lay on top instead: 4 of 4, on the code of the release before too; after a restart of Altium
+the test passed. The test stops at that point, before it calls the server, so nothing is known of
+what the server does with the boxes in that order. The cause of the order was not looked for.
+
+Proposed: local; the test takes either order, and checks that both boxes are closed and named and
+that the next call runs. Not decided: met after the run's last check, for the next run.
+
+Decided 2026-12-27 in the plan, not the owner: the test makes both orders itself, by putting one box
+over the other through Win32, because waiting for Altium to give the other order proves nothing. If
+the server fails in one order, that is fixed in the same step.
+
+Cause of the gap: the test took the order Altium gave, and stopped before the server was called
+when it was the other one. The cause of that order was still not looked for.
+
+Fix, in the test alone: two cases, `test_the_busy_box_over_it_is_closed_first` and
+`test_it_over_the_busy_box_is_closed_first`, each putting one box behind the other with
+`SetWindowPos` and reading the order back by `EnumWindows` before the call. The server held in both
+orders (the new case, message over busy box, passed on the server as it was, so there is no failing
+run): both boxes closed and named, the topmost first, and the next call run. No server file is
+changed. `MessageOpenBeforeTest` 3 of 3 (35.5 s), offline 1230 tests in 64 modules, none failed.
 Fixed in the commit that moves it here.

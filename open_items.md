@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A110, A117, A118, A144, A178.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100 to A105, A107 to A110, A117, A118, A144, A178.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -427,8 +427,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] Phase 1: the opening question asked and answered
 - [x] A177: committed (started 2026-12-27 09:03; Sonnet, 122k tokens, 13 min, 33 calls; ba58a21)
 - [x] A172: probed, committed (started 2026-12-27 09:15; 141k tokens, 13 min, 31 calls; ac618d8)
-- [x] A111: committed (started 2026-12-27 09:29; Sonnet, 112k tokens, 7 min, 23 calls)
-- [ ] A98: committed
+- [x] A111: committed (started 2026-12-27 09:29; Sonnet, 112k tokens, 7 min, 23 calls; 2087b0d)
+- [x] A98: committed (started 2026-12-27 09:36; Sonnet, 98k tokens, 4 min, 20 calls)
 - [ ] A101: committed
 - [ ] A178: committed
 - [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
@@ -896,37 +896,6 @@ then ran the list with a scratch exchange and data folder. Nine tests of the off
 
 Proposed: local; the offline tests given a scratch exchange and data folder by default, and
 those that touch processes or windows marked apart. Not decided.
-
-### A98 - No read gives a placed part's box against its origin - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 4), 2026-11-25
-(fifth), point 6; (sixth), point 2; (eighth), point 1; (eleventh), point 8; 2026-11-30
-("placement of 115 parts", point 1), build `0.7.0-20261115-172812`: met in six sessions,
-each placement run. `get_component_data` gives `width` and `height` only, `get_layout`'s
-components x, y and rotation, `get_component_primitives` no coordinates; connectors, module
-sockets and SOT-223 are far off-centre, so edge placement, corner and hole clearance were
-estimated, worked out from `check_placement`'s overlap figures, or read by eye from
-`get_footprint_primitives` (four calls of 3 to 8 KB, the rotation worked by hand). Done by
-one `run_altium_script` for all parts: the variable typed `IPCB_Component` and
-`BoundingRectangleNoNameComment` read into a `TCoordRect` (the lint lets the typed form
-through and refuses the same read through an `IDispatch` variable, A53); `BoundingRectangle`
-includes the designator (a 463 mil body read 485 mil wide). A placement computed outside
-from that dump had exactly the violations `check_placement` then gave.
-
-Proposed by the entries: the box `[x1, y1, x2, y2]` from the origin at the placed rotation
-(the one `check_placement` uses, or the courtyard) in `get_layout`'s components or
-`get_component_data`. Not decided.
-
-Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 3), build `0.7.0-20261115-172812`:
-`get_component_primitives` on five diodes gave pads and overlay tracks with no coordinates, so
-a polarity mark against pad 1 could not be checked; a script with a `GroupIterator` reading
-X/Y served.
-
-Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): taken,
-`get_component_data` gives the box. In the plan, not the owner: the key is `box`, `[x1, y1, x2, y2]`
-in mils from the board origin at the placed rotation, from the `BoundingRectangleNoNameComment` that
-`width` and `height` are read from, which stay, because callers read them; not in `get_layout`,
-because its result is larger already.
 
 ### A95 - `run_drc` cannot check placement or silkscreen on an unrouted board - OPEN 2026-12-01
 
@@ -2492,3 +2461,46 @@ character. After: `test_live_layout` 6 tests and `test_live_move_ratsnest` 4 tes
 so the test compares each text's anchor from the part's.
 Fixed in the commit that moves it here.
 
+### A98 - No read gives a placed part's box against its origin - BUILT 2026-12-27, proof: the scenario test
+
+Sorted out of the entries of 2026-11-23 ("placing about 270 parts", point 4), 2026-11-25
+(fifth), point 6; (sixth), point 2; (eighth), point 1; (eleventh), point 8; 2026-11-30
+("placement of 115 parts", point 1), build `0.7.0-20261115-172812`: met in six sessions,
+each placement run. `get_component_data` gives `width` and `height` only, `get_layout`'s
+components x, y and rotation, `get_component_primitives` no coordinates; connectors, module
+sockets and SOT-223 are far off-centre, so edge placement, corner and hole clearance were
+estimated, worked out from `check_placement`'s overlap figures, or read by eye from
+`get_footprint_primitives` (four calls of 3 to 8 KB, the rotation worked by hand). Done by
+one `run_altium_script` for all parts: the variable typed `IPCB_Component` and
+`BoundingRectangleNoNameComment` read into a `TCoordRect` (the lint lets the typed form
+through and refuses the same read through an `IDispatch` variable, A53); `BoundingRectangle`
+includes the designator (a 463 mil body read 485 mil wide). A placement computed outside
+from that dump had exactly the violations `check_placement` then gave.
+
+Proposed by the entries: the box `[x1, y1, x2, y2]` from the origin at the placed rotation
+(the one `check_placement` uses, or the courtyard) in `get_layout`'s components or
+`get_component_data`. Not decided.
+
+Met again 2026-12-02 (findings 2026-12-02, "four boards of one project group read", point 3), build `0.7.0-20261115-172812`:
+`get_component_primitives` on five diodes gave pads and overlay tracks with no coordinates, so
+a polarity mark against pad 1 could not be checked; a script with a `GroupIterator` reading
+X/Y served.
+
+Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): taken,
+`get_component_data` gives the box. In the plan, not the owner: the key is `box`, `[x1, y1, x2, y2]`
+in mils from the board origin at the placed rotation, from the `BoundingRectangleNoNameComment` that
+`width` and `height` are read from, which stay, because callers read them; not in `get_layout`,
+because its result is larger already.
+
+Cause: `GetAllComponentData` read `BoundingRectangleNoNameComment` and gave only its two sides,
+not where it lies against the part.
+
+Fix: `get_component_data` gives `box`, `[x1, y1, x2, y2]` in mils from the board origin, from that
+rectangle; `width` and `height` stay, `get_layout` is unchanged. `get_all_component_property_names`
+and `get_component_property_values`, which share the export, leave `box` out, so they give what they
+gave. The description gains 69 characters (listing 231,472 to 231,541).
+
+Test before (`test_live_component_box`, a copy of the Mini PC WiFi example, four rotated, bottom-side
+or off-centre parts): `AssertionError: 'box' not found in {'designator': 'U1', ...}`. After: its 2
+tests pass, each box equal to the rectangle read by script, its sides equal to `width` and `height`.
+Offline: 1229 tests in 64 modules, none failed. Fixed in the commit that moves it here.

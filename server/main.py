@@ -1499,10 +1499,12 @@ async def get_all_component_property_names(ctx: Context) -> str:
         else:
             components_list = components_data
             
-        # Extract all unique property names from all components
+        # Extract all unique property names from all components; box is
+        # get_component_data's alone
         property_names = set()
         for component in components_list:
             property_names.update(component.keys())
+        property_names.discard("box")
         
         # Convert set to sorted list for consistent output
         property_list = sorted(list(property_names))
@@ -1554,6 +1556,9 @@ async def get_component_property_values(ctx: Context, property_name: str) -> str
         else:
             components_list = components_data
             
+        # box is get_component_data's alone
+        components_list = [{k: v for k, v in c.items() if k != "box"} for c in components_list]
+
         # Extract the property values along with designators
         property_values = []
         for component in components_list:
@@ -2060,7 +2065,8 @@ async def get_component_data(ctx: Context, cmp_designators: list) -> str:
         cmp_designators (list): List of designators of the components (e.g., ["R1", "C5", "U3"])
     
     Returns:
-        str: JSON object with all component data for requested designators
+        str: JSON object with all component data for requested designators;
+             box is [x1, y1, x2, y2] in mils from the board origin
     """
     logger.info(f"Getting data for components: {cmp_designators}")
     

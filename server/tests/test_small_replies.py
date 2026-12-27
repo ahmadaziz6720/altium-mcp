@@ -32,6 +32,22 @@ def placed(placements, parts, missing=()):
                                         "components": parts}, placements)["result"]
 
 
+class ComponentBoxIsNotAPropertyTest(unittest.TestCase):
+    """box is get_component_data's alone (A98): the tools sharing its export
+    give what they gave."""
+
+    PARTS = [{"designator": "R1", "x": 10, "y": 20, "box": [1, 2, 3, 4]}]
+
+    def test_get_component_data_gives_it(self):
+        out = call(main.get_component_data, self.PARTS, ["R1"])
+        self.assertEqual(out["components"][0]["box"], [1, 2, 3, 4])
+
+    def test_the_property_tools_do_not(self):
+        self.assertEqual(call(main.get_all_component_property_names, self.PARTS), ["designator", "x", "y"])
+        out = call(main.get_component_property_values, self.PARTS, "box")
+        self.assertEqual((out["values"], out["board_properties"]), ([], ["designator", "x", "y"]))
+
+
 class PlaceComponentsReplyTest(unittest.TestCase):
     def test_parts_placed_as_asked_are_only_counted(self):
         asked = [{"designator": f"r{i}", "x": 100.00004 * i, "y": 50, "rotation": 360, "layer": "top"}

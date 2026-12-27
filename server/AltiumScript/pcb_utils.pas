@@ -3123,6 +3123,12 @@ begin
                     AddJSONNumber(ComponentProps, 'width', CoordToMils(Rect.Right - Rect.Left));
                     AddJSONNumber(ComponentProps, 'height', CoordToMils(Rect.Top - Rect.Bottom));
                     AddJSONNumber(ComponentProps, 'rotation', Component.Rotation);
+                    // x1, y1, x2, y2 of the same rectangle, from the board origin
+                    AddJSONProperty(ComponentProps, 'box', '[' +
+                        StringReplace(FloatToStr(CoordToMils(Rect.Left - xorigin)), ',', '.', REPLACEALL) + ', ' +
+                        StringReplace(FloatToStr(CoordToMils(Rect.Bottom - yorigin)), ',', '.', REPLACEALL) + ', ' +
+                        StringReplace(FloatToStr(CoordToMils(Rect.Right - xorigin)), ',', '.', REPLACEALL) + ', ' +
+                        StringReplace(FloatToStr(CoordToMils(Rect.Top - yorigin)), ',', '.', REPLACEALL) + ']', False);
 
                     // Add to components array
                     ComponentsArray.Add(BuildJSONObject(ComponentProps, 1));

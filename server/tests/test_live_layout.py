@@ -49,6 +49,27 @@ ResultText := S;""")
     return {r[0]: (float(r[1]), float(r[2]), float(r[3])) for r in rows}
 
 
+def texts_by_script(board, designator):
+    """A part's two texts as Altium has them, in its own units, each anchor from
+    the part's: a part placed where it is may move by a few units."""
+    out = script(f"""var
+    C : IPCB_Component;
+function One(Key : String; T : IPCB_Text) : String;
+begin
+    Result := Key + '_x=' + IntToStr(T.XLocation - C.X) + '|' + Key + '_y=' + IntToStr(T.YLocation - C.Y) + '|' +
+              Key + '_size=' + IntToStr(T.Size) + '|' + Key + '_width=' + IntToStr(T.Width) + '|' +
+              Key + '_rotation=' + FloatToStr(T.Rotation) + '|';
+end;
+C := PCBServer.GetPCBBoardByPath('{board}').GetPcbComponentByRefDes('{designator}');
+ResultText := One('name', C.Name) + One('comment', C.Comment) +
+    'name_auto=' + IntToStr(C.NameAutoPosition) + '|comment_auto=' + IntToStr(C.CommentAutoPosition) +
+    '|name_on=' + BoolToStr(C.NameOn, True) + '|comment_on=' + BoolToStr(C.CommentOn, True);""")
+    texts = dict(field.split("=", 1) for field in out.strip().split("|"))
+    for k in ("name_on", "comment_on"):
+        texts[k] = "1" if texts[k] == "True" else "0"
+    return texts
+
+
 def _square(x1, y1, x2, y2):
     return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
 
@@ -133,6 +154,50 @@ class LivePlaceReplyTest(unittest.TestCase):
         self.assertEqual(result.get("given_twice"), [d], out)
         self.assertEqual(result["placed_count"], 1, out)
         self.assertEqual(result["not_as_asked"], [], out)
+
+    def test_visible_alone_shows_or_hides_a_text_and_changes_nothing_else(self):
+        # A111 (a). Both texts autopositioned first: that has to stay too
+        before = parts_by_script(self.board)
+        d = sorted(before)[-2]
+        script(f"""var
+    C : IPCB_Component;
+C := PCBServer.GetPCBBoardByPath('{self.board}').GetPcbComponentByRefDes('{d}');
+C.BeginModify;
+C.NameOn := True;
+C.CommentOn := False;
+C.NameAutoPosition := eAutoPos_TopLeft;
+C.CommentAutoPosition := eAutoPos_BottomRight;
+C.EndModify;
+ResultText := 'set';""")
+        start = texts_by_script(self.board, d)
+
+        def rest(texts):
+            return {k: v for k, v in texts.items() if not k.endswith("_on")}
+
+        for name_on, comment_on in ((False, True), (True, False)):
+            out = tool(main.place_components(None, [{"designator": d, "x": before[d][0], "y": before[d][1],
+                                                     "designator_text": {"visible": name_on},
+                                                     "comment_text": {"visible": comment_on}}],
+                                             board_path=self.board))
+            self.assertTrue(out["success"], out)
+            after = texts_by_script(self.board, d)
+            self.assertEqual((after["name_on"], after["comment_on"]), (str(int(name_on)), str(int(comment_on))))
+            self.assertEqual(rest(after), rest(start))
+
+    def test_the_list_is_taken_from_a_file(self):
+        # A111 (b)
+        before = parts_by_script(self.board)
+        names = sorted(before)[3:8]
+        path = Path(self.board).with_name("placements.json")
+        path.write_text(json.dumps([{"designator": d, "x": before[d][0], "y": before[d][1] + 15}
+                                    for d in names]), encoding="utf-16")
+        out = tool(main.place_components(None, str(path), board_path=self.board))
+        self.assertTrue(out["success"], out)
+        after = parts_by_script(self.board)
+        for d in names:
+            self.assertAlmostEqual(after[d][1], before[d][1] + 15, delta=0.001)
+        self.assertEqual(out["result"]["placed_count"], len(names), out)
+        self.assertEqual(out["result"]["not_as_asked"], [], out)
 
 
 if __name__ == "__main__":

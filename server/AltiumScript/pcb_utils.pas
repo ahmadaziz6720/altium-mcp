@@ -4296,7 +4296,8 @@ end;
 // anchor, as Altium stores it. The text is placed manually positioned, or
 // Altium would move it while placing it; a non-zero autoposition is set
 // back afterwards. The text is added to Moved, whose stroke geometry is
-// rebuilt afterwards.
+// rebuilt afterwards. A Spec with no x gives visible alone: only that is
+// set, the rest of the text stays as it is (A111).
 procedure PlaceComponentText(Comp: IPCB_Component; IsName: Boolean; Spec: String; XO, YO: TCoord; Moved: TStringList);
 var
     Txt    : IPCB_Text;
@@ -4311,16 +4312,17 @@ begin
         if IsName then Txt := Comp.Name else Txt := Comp.Comment;
         PCBServer.SendMessageToRobots(Comp.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
         PCBServer.SendMessageToRobots(Txt.I_ObjectAddress, c_Broadcast, PCBM_BeginModify, c_NoEventData);
-        if IsName then
+        if IsName then Comp.NameOn := Parts[5] = '1'
+        else Comp.CommentOn := Parts[5] = '1';
+        if Parts[0] = '' then
         begin
-            Comp.NameOn := Parts[5] = '1';
-            Comp.NameAutoPosition := eAutoPos_Manual;
-        end
-        else
-        begin
-            Comp.CommentOn := Parts[5] = '1';
-            Comp.CommentAutoPosition := eAutoPos_Manual;
+            PCBServer.SendMessageToRobots(Txt.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+            PCBServer.SendMessageToRobots(Comp.I_ObjectAddress, c_Broadcast, PCBM_EndModify, c_NoEventData);
+            Moved.AddObject(Comp.Name.Text, Txt);
+            Exit;
         end;
+        if IsName then Comp.NameAutoPosition := eAutoPos_Manual
+        else Comp.CommentAutoPosition := eAutoPos_Manual;
         Txt.Size := MilsToCoord(SafeStrToFloat(Parts[3]));
         Txt.Width := MilsToCoord(SafeStrToFloat(Parts[4]));
         Txt.Rotation := SafeStrToFloat(Parts[2]);

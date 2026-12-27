@@ -44,16 +44,24 @@ def resolve(path: str, tool, inline: dict, required: tuple) -> tuple:
     return args, ""
 
 
-def _read(path: str) -> tuple:
-    """(the file's object, "") when fine, else ({}, the error)."""
+def read_json(path: str, what: str) -> tuple:
+    """(what the file at path holds, "") when fine, else (None, the error,
+    which names the argument what)."""
     # A relative path would be read from the server's folder, not the caller's
     if not os.path.isabs(path):
-        return {}, f"spec_file must be a full path: {path}"
+        return None, f"{what} must be a full path: {path}"
     try:
         # From bytes: json tells UTF-8 and UTF-16, with or without a byte-order mark
-        given = json.loads(Path(path).read_bytes())
+        return json.loads(Path(path).read_bytes()), ""
     except (OSError, ValueError) as e:
-        return {}, f"could not read spec_file {path} as JSON: {e}"
+        return None, f"could not read {what} {path} as JSON: {e}"
+
+
+def _read(path: str) -> tuple:
+    """(the file's object, "") when fine, else ({}, the error)."""
+    given, error = read_json(path, "spec_file")
+    if error:
+        return {}, error
     if not isinstance(given, dict):
         return {}, f"spec_file must hold a JSON object of the call's arguments: {path}"
     return given, ""

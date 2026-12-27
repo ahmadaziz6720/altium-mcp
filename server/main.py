@@ -4686,7 +4686,7 @@ def _placement_reply(result, asked):
 
 
 @_tool()
-async def place_components(ctx: Context, placements: list, board_path: str = "") -> str:
+async def place_components(ctx: Context, placements: list | str, board_path: str = "") -> str:
     """
     Place multiple components at absolute positions in a single Altium transaction.
 
@@ -4696,7 +4696,8 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
     x/y are mils from the board origin, rotation degrees CCW.
 
     Args:
-        placements (list): One dict per component:
+        placements (list or str): One dict per component, or the full path
+            of a JSON file (UTF-8 or UTF-16) holding that list:
             - designator (str, required): e.g. "R1"
             - x (float, required): absolute X position in mils
             - y (float, required): absolute Y position in mils
@@ -4712,7 +4713,8 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
               reports it), rotation, height, stroke_width, visible,
               autoposition ("manual" by default, or top_left ... bottom_right
               as get_layout reports it)} after the move. Omit to let it move
-              with the part. (set_designator_positions places by centre.)
+              with the part. {visible} alone only shows or hides it.
+              (set_designator_positions places by centre.)
         board_path (str): Full path of the .PcbDoc; empty for the focused
             board, or the one the PCB tools last used. Give it whenever more
             than one board is open, so the parts move on the right one.
@@ -4727,6 +4729,13 @@ async def place_components(ctx: Context, placements: list, board_path: str = "")
              locked (locked parts not asked to be), given_twice (the last
              entry holds)
     """
+    if isinstance(placements, str):
+        path = placements
+        placements, error = spec_args.read_json(path, "placements")
+        if not error and not isinstance(placements, list):
+            error = f"placements file must hold a JSON list: {path}"
+        if error:
+            return json.dumps({"success": False, "error": error})
     logger.info(f"Placing {len(placements)} components")
 
     # Flatten each placement into a pipe-delimited string

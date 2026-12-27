@@ -390,11 +390,16 @@ def label_connections(pads, conns, area=None, tolerance=0.5):
 
 def text_spec(t, what):
     """place_components' field for a designator or comment text dict
-    {x, y, rotation, height, stroke_width, visible} (get_layout's form)."""
+    {x, y, rotation, height, stroke_width, visible} (get_layout's form).
+    visible alone leaves the other fields empty: only that is set (A111)."""
     if t is None:
         return ""
     if not isinstance(t, dict):
         raise LayoutError(f"{what} must be an object {{x, y, rotation, height, stroke_width, visible}}")
+    if set(t) == {"visible"}:
+        if not isinstance(t["visible"], bool):
+            raise LayoutError(f"{what}: visible must be true or false")
+        return ";;;;;1" if t["visible"] else ";;;;;0"
     vals = []
     for k in ("x", "y", "rotation", "height", "stroke_width"):
         try:

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A178.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A110, A117, A118, A144, A178.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -426,8 +426,8 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 
 - [x] Phase 1: the opening question asked and answered
 - [x] A177: committed (started 2026-12-27 09:03; Sonnet, 122k tokens, 13 min, 33 calls; ba58a21)
-- [x] A172: probed, committed (started 2026-12-27 09:15; 141k tokens, 13 min, 31 calls)
-- [ ] A111: committed
+- [x] A172: probed, committed (started 2026-12-27 09:15; 141k tokens, 13 min, 31 calls; ac618d8)
+- [x] A111: committed (started 2026-12-27 09:29; Sonnet, 112k tokens, 7 min, 23 calls)
 - [ ] A98: committed
 - [ ] A101: committed
 - [ ] A178: committed
@@ -1015,36 +1015,6 @@ tracks; `place_copper` takes no pad).
 Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): a recipe in
 `docs/recipes.md` that places, moves and reads back free pads, proved by a live test. Not taken: a
 `pads` argument in `place_copper`, as an argument is sent in every turn.
-
-### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - OPEN 2026-12-01
-
-Sorted out of the entries of 2026-11-30 ("placement of 115 parts", point 1; "a placement of
-138 parts", point 1; "a placement of about 300 parts", point 1), build
-`0.7.0-20261115-172812`.
-(a) `designator_text: {"visible": false}` alone was refused, "placements[31] designator_text
-needs x", the whole batch of 81 with it, sent again whole; the description lists `visible`
-as a key of its own, and `set_designator_positions` takes it alone. Nothing placed, and said
-so.
-(b) The list goes only inline, so 115 parts are sent in the call and all come back (A105
-(a)); two sessions moved 92 and 337 parts by a script reading a file instead, one not
-finding `place_components` at all (it looked at `move_components` and
-`set_component_position`).
-
-Proposed by the entries: `visible` alone taken, and an `in_file`. Not decided.
-
-(b) met again 2026-12-01 (findings 2026-12-01, "an existing four-layer board of about 260 parts", point 3),
-build `0.7.0-20261115-172812`: a session looking for a tool to place 258 parts at absolute positions with rotations
-found `set_component_position` (one part a call) and `move_components`, which by its
-description leaves the rotation alone when given 0, so a part cannot be turned to 0 with it
-(two were, by script); `place_components` was not found. Done by a CSV read by one script,
-checked by `get_layout(out_file)`.
-
-Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): (b)
-`placements` takes the list or the full path of a JSON file that holds it; no new argument. Not
-taken: a `spec_file` argument as `build_schematic` has; (a) alone. In the plan, not the owner: (a)
-`designator_text` or `comment_text` with `visible` alone shows or hides that text and changes nothing
-else of it, because `set_designator_positions` already reads it so; with any other key all the
-fields are needed as now.
 
 ### A69 - `edit_schematic` has no op for notes, a part's Comment, a block moved or a part swapped in place - OPEN 2026-11-22
 
@@ -2478,3 +2448,47 @@ Altium cannot compile is still refused), `test_live_region_kind` and `test_live_
 offline 1224 in 64 modules.
 
 Fixed in the commit that moves it here.
+
+### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - BUILT 2026-12-27, proof: the scenario test
+
+Sorted out of the entries of 2026-11-30 ("placement of 115 parts", point 1; "a placement of
+138 parts", point 1; "a placement of about 300 parts", point 1), build
+`0.7.0-20261115-172812`.
+(a) `designator_text: {"visible": false}` alone was refused, "placements[31] designator_text
+needs x", the whole batch of 81 with it, sent again whole; the description lists `visible`
+as a key of its own, and `set_designator_positions` takes it alone. Nothing placed, and said
+so.
+(b) The list goes only inline, so 115 parts are sent in the call and all come back (A105
+(a)); two sessions moved 92 and 337 parts by a script reading a file instead, one not
+finding `place_components` at all (it looked at `move_components` and
+`set_component_position`).
+
+Proposed by the entries: `visible` alone taken, and an `in_file`. Not decided.
+
+(b) met again 2026-12-01 (findings 2026-12-01, "an existing four-layer board of about 260 parts", point 3),
+build `0.7.0-20261115-172812`: a session looking for a tool to place 258 parts at absolute positions with rotations
+found `set_component_position` (one part a call) and `move_components`, which by its
+description leaves the rotation alone when given 0, so a part cannot be turned to 0 with it
+(two were, by script); `place_components` was not found. Done by a CSV read by one script,
+checked by `get_layout(out_file)`.
+
+Decided 2026-12-27 by the owner (the opening answer of the second run of 2026-12-27): (b)
+`placements` takes the list or the full path of a JSON file that holds it; no new argument. Not
+taken: a `spec_file` argument as `build_schematic` has; (a) alone. In the plan, not the owner: (a)
+`designator_text` or `comment_text` with `visible` alone shows or hides that text and changes nothing
+else of it, because `set_designator_positions` already reads it so; with any other key all the
+fields are needed as now.
+
+Built 2026-12-27. Cause: `text_spec` asked every dict for x, y, rotation, height and stroke_width,
+and `placements` was typed as a list alone. Fix: a text dict with `visible` alone (true or false) is
+sent with the other fields empty, and `PlaceComponentText` then sets `NameOn` or `CommentOn` only;
+`placements` also takes the full path of a JSON file holding the list, read by `spec_args`' reader
+(`read_json`), a relative path, a missing file, not JSON or not a list refused with nothing placed.
+The listing grew 177 characters (231,295 to 231,472). Tests before, in Altium Designer 25 on a copy
+of an example board, `tests/test_live_layout.py`, both failed: "placements[0] designator_text needs
+x", and a path given as `placements` answered "placements[0] must be an object; ..." once per
+character. After: `test_live_layout` 6 tests and `test_live_move_ratsnest` 4 tests pass; offline
+1227 tests in 64 modules pass. A part placed at the position read from it moved by about 0.0003 mil,
+so the test compares each text's anchor from the part's.
+Fixed in the commit that moves it here.
+

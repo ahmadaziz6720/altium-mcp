@@ -120,6 +120,16 @@ class ErrorTest(unittest.TestCase):
                                        "visible": False, "autoposition": "center"}, "t"), "1.0;2.0;90.0;30.0;5.0;0;5")
         self.assertEqual(pl.text_spec(None, "t"), "")
 
+    def test_visible_alone_is_the_only_field_sent(self):
+        # A111 (a): nothing else of the text is changed
+        self.assertEqual(pl.text_spec({"visible": False}, "t"), ";;;;;0")
+        self.assertEqual(pl.text_spec({"visible": True}, "t"), ";;;;;1")
+        for value in ("false", 0, None):
+            with self.assertRaises(pl.LayoutError):
+                pl.text_spec({"visible": value}, "t")
+        with self.assertRaisesRegex(pl.LayoutError, "needs x"):
+            pl.text_spec({"visible": False, "autoposition": "center"}, "t")
+
 
 class UnroutedTest(unittest.TestCase):
     def test_label_connections(self):

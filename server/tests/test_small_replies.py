@@ -4,7 +4,9 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -109,6 +111,53 @@ class NegativeRotationTest(unittest.TestCase):
 
         self.assertEqual([turn(r) for r in (-90, 270, 90)], [270, 270, 90])
         self.assertEqual([turn(), turn(-1)], [-1, -1], "not given")
+
+
+class PlacementsFileTest(unittest.TestCase):
+    """A111 (b): placements is the list or a JSON file that holds it. Called
+    through the server, which checks the argument's type."""
+
+    LIST = [{"designator": "R1", "x": 1, "y": 2, "rotation": 90},
+            {"designator": "C\u00b51", "x": 3, "y": 4, "designator_text": {"visible": False}}]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.sent = []
+
+    def place(self, placements):
+        async def bridge(command, params):
+            self.sent.append(params["placements"])
+            return {"success": True, "result": {}}
+
+        with mock.patch.object(main.altium_bridge, "execute_command", bridge):
+            out = asyncio.run(main.mcp.call_tool("place_components", {"placements": placements}))
+        content = out[0] if isinstance(out, tuple) else out
+        return json.loads(content[0].text)
+
+    def file(self, text, name="p.json", encoding="utf-8"):
+        path = self.folder / name
+        path.write_bytes(text.encode(encoding))
+        return str(path)
+
+    def test_a_file_is_sent_as_the_list_inline_is(self):
+        self.assertTrue(self.place(self.LIST)["success"])
+        for encoding in ("utf-8", "utf-8-sig", "utf-16"):
+            out = self.place(self.file(json.dumps(self.LIST, ensure_ascii=False), encoding=encoding))
+            self.assertTrue(out["success"], out)
+        self.assertEqual(self.sent, [self.sent[0]] * 4)
+        self.assertEqual(len(self.sent[0]), 2)
+
+    def test_a_file_that_does_not_hold_a_list_places_nothing(self):
+        for path, said in ((str(self.folder / "none.json"), "could not read"),
+                           (self.file("[{", "bad.json"), "could not read"),
+                           (self.file('{"placements": []}', "object.json"), "must hold a JSON list"),
+                           ("p.json", "must be a full path")):
+            out = self.place(path)
+            self.assertFalse(out["success"], out)
+            self.assertIn(said, out["error"])
+        self.assertEqual(self.sent, [])
 
 
 class ComponentPinsReplyTest(unittest.TestCase):

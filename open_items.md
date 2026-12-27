@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144, A182.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -480,7 +480,7 @@ own words:
 - [x] Phase 1: the opening question asked and answered
 - [x] A182: the library uninstalled, the folder removed (started 2026-12-27 14:38; the list read back:
   the other two libraries still installed; Altium let the file go some seconds after)
-- [ ] A182, the test: committed
+- [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls)
 - [ ] A85 (a), (b), (c), (e): committed
 - [ ] A107: probed, committed
 - [ ] A83: committed
@@ -2085,27 +2085,6 @@ of the document (A143 (b)).
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
 
-### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - OPEN 2026-12-27
-
-Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
-library still installed, `Parts.IntLib` in the test folder `intlib_live_89jw36kt` in `%TEMP%`, so the
-folder cannot be removed, also after a restart of Altium. Read 2026-12-27 by a read-only script
-(`IntegratedLibraryManager.InstalledLibraryPath`): it is one of three installed. Which test installs
-one and leaves it was not looked for.
-
-Proposed: local; the library uninstalled and the folder removed, and the test that leaves it found
-and made to take it out at its end. Not decided, for the owner: may the library be uninstalled and
-the folder removed, as taking it out changes the owner's Altium, which no grant of that run covers;
-and the test found that leaves it.
-
-Decided 2026-12-27 by the owner ("library sisa tes boleh dihapus"): the library is uninstalled and
-its folder removed, in the run of 2026-12-27 on schematic reads and builds; the test that can leave
-one is made to take it out. Read at the plan: the folder's prefix is `test_live_libraries`', and it
-holds that one file, of 2026-12-06.
-
-Done 2026-12-27 in that run, the library's part: uninstalled by its path as Altium lists it, the list
-read back with the other two still there, and the folder removed. The test's part is the next step.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2415,3 +2394,41 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A182 - A live test's library is left installed in Altium, so its folder cannot be removed - BUILT 2026-12-27, proof: its own live test, run whole at the group's tests
+
+Met in the second run of 2026-12-27, at its step on the old test folders. Altium has a live test's
+library still installed, `Parts.IntLib` in the test folder `intlib_live_89jw36kt` in `%TEMP%`, so the
+folder cannot be removed, also after a restart of Altium. Read 2026-12-27 by a read-only script
+(`IntegratedLibraryManager.InstalledLibraryPath`): it is one of three installed. Which test installs
+one and leaves it was not looked for.
+
+Proposed: local; the library uninstalled and the folder removed, and the test that leaves it found
+and made to take it out at its end. Not decided, for the owner: may the library be uninstalled and
+the folder removed, as taking it out changes the owner's Altium, which no grant of that run covers;
+and the test found that leaves it.
+
+Decided 2026-12-27 by the owner ("library sisa tes boleh dihapus"): the library is uninstalled and
+its folder removed, in the run of 2026-12-27 on schematic reads and builds; the test that can leave
+one is made to take it out. Read at the plan: the folder's prefix is `test_live_libraries`', and it
+holds that one file, of 2026-12-06.
+
+Done 2026-12-27 in that run, the library's part: uninstalled by its path as Altium lists it, the list
+read back with the other two still there, and the folder removed. The test's part is the next step.
+
+Done 2026-12-27, the test's part. Cause: `compile_intlib` registered its uninstall only after the
+compile returned, and `uninstall` did not read back what it did. `test_live_multipart`, which also
+compiles a library (the plan named one module), had the same gap. Fix, `server/tests/` only:
+`live_altium.uninstall_libraries(folder)` takes out every installed library under the folder, each by
+the path as Altium lists it (long or 8.3 short), reads the list back and fails by name on one still
+there; it is registered before the compile in both modules and before the install in
+`test_live_symbol_footprint`; `compile_intlib` closes its project also when the compile raises. Test
+before, `LiveIntLibCleanupTest`, the compile made to raise after Altium installed the library: "a
+library of the failed set-up is still installed", with its folder `LEFT BEHIND`. After: 1/1, and
+`LiveIntLibTest` 5/5 and the symbol footprint test that installs a library 1/1; the installed list
+read back as before, no test folder left; 2 new offline tests, 1232 in 64 modules, none failed. Seen
+in the same work: the test's own clean-up on the old code passed the path in lower case, and the
+library stayed installed. Not from this change: `test_live_multipart`'s `test_parts_from_an_intlib`
+did not run its build, its guard saying "the focused project is not the test's" (another project
+open in Altium was focused), the same on the code before; its class set-up and clean-up ran without
+error. Fixed in the commit that moves it here.

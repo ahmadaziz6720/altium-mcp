@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               remove_folder, script, tool)
+                               installed_libraries, remove_folder, script, tool, uninstall_libraries)
 
 if LIVE:
     import main
@@ -35,14 +35,6 @@ JUMPER = "Jumper, 2-Pin"
 PINS = ["1|A|eElectricPassive|eRotate180|0|0", "2|B|eElectricPassive|eRotate0|600|0"]
 # A footprint name no library holds
 NOWHERE = "FPTEST_NO_SUCH_FOOTPRINT"
-
-
-def installed_libraries():
-    """The libraries Altium has installed, read through Altium, in its order."""
-    out = script("IntMan := IntegratedLibraryManager;\nS1 := '';\n"
-                 "for I1 := 0 to IntMan.InstalledLibraryCount - 1 do\n"
-                 "    S1 := S1 + IntMan.InstalledLibraryPath(I1) + '|';\nResultText := S1;")
-    return [p for p in out.strip().split("|") if p]
 
 
 def open_library(path):
@@ -149,12 +141,11 @@ class _Temp(unittest.TestCase):
             if lib.lower().endswith(".pcblib") and Path(lib).is_file():
                 if pcblib_file.holds_footprint(lib, "HDR1X2") or pcblib_file.holds_footprint(lib, NOWHERE):
                     self.skipTest("an installed library holds the test's footprint name")
-        script(f"IntMan := IntegratedLibraryManager;\nIntMan.InstallLibrary('{path}');\nResultText := 'done';")
-
         def put_back():
-            script(f"IntMan := IntegratedLibraryManager;\nIntMan.UninstallLibrary('{path}');\nResultText := 'done';")
+            uninstall_libraries(self.tmp)
             self.assertEqual(installed_libraries(), before, "the installed libraries were not put back")
         self.addCleanup(put_back)
+        script(f"IntMan := IntegratedLibraryManager;\nIntMan.InstallLibrary('{path}');\nResultText := 'done';")
         self.assertIn(str(path).lower(), [p.lower() for p in installed_libraries()], "could not install the library")
 
     def pcb_models(self, models):

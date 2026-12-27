@@ -79,6 +79,38 @@ class RemoveFolderTest(unittest.TestCase):
                 removed.assert_not_called()
 
 
+class UninstallLibrariesTest(unittest.TestCase):
+    """uninstall_libraries takes out what is installed from the folder alone,
+    and reads the list back."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp(prefix="cleanup_"))
+        self.addCleanup(live_altium.shutil.rmtree, self.folder, ignore_errors=True)
+        self.other = "C:\\Libs\\Own.IntLib"
+        self.near = f"{self.folder}2\\Near.IntLib"
+        self.mine = str(self.folder / "Out" / "Parts.IntLib").upper()
+
+    def uninstall(self, installed, stuck=()):
+        def script(body):
+            if "UninstallLibrary" in body:
+                path = body.split("UninstallLibrary('")[1].split("');")[0]
+                if path in installed and path not in stuck:
+                    installed.remove(path)
+            return "|".join(installed) + "|"
+
+        with mock.patch.object(live_altium, "script", script):
+            live_altium.uninstall_libraries(self.folder)
+
+    def test_only_the_folders_libraries_are_taken_out(self):
+        installed = [self.other, self.mine, self.near]
+        self.uninstall(installed)
+        self.assertEqual(installed, [self.other, self.near])
+
+    def test_a_library_still_listed_fails_by_name(self):
+        with self.assertRaisesRegex(AssertionError, "still installed in Altium.*PARTS.INTLIB"):
+            self.uninstall([self.other, self.mine], stuck=[self.mine])
+
+
 class NewDocumentTest(unittest.TestCase):
     """new_document's own documents alone are closed at the module's end."""
 

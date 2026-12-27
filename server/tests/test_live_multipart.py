@@ -18,14 +18,13 @@ from pathlib import Path
 from unittest import mock
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               remove_folder, script, tool)
+                               remove_folder, script, tool, uninstall_libraries)
 
 if LIVE:
     import main
     import win32api
     from schdoc_reader import read_schdoc
     from schematic_check import Sheet
-    from tests.test_live_libraries import uninstall
     from tests.test_live_symbol_footprint import save_library
 
 SCHLIB = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\SpiritLevel-SL1\Libraries\SpiritLevel_2E.SchLib")
@@ -110,11 +109,12 @@ class LiveMultiPartTest(unittest.TestCase):
         pkg = cls.tmp / "Multi.LibPkg"
         pkg.write_text("[Design]\r\nVersion=1.0\r\n\r\n[Document1]\r\nDocumentPath=Multi.SchLib\r\n",
                        encoding="ascii")
+        cls.addClassCleanup(uninstall_libraries, cls.tmp)
         output = script(f"Obj1 := GetWorkspace.DM_OpenProject('{pkg}', True);\n"
                         "Obj1.DM_Compile;\nResultText := Obj1.DM_GetOutputPath;").strip()
         cls.intlib = Path(output) / "Multi.IntLib"
         # Altium installs a library it compiles
-        uninstall(cls.intlib)
+        uninstall_libraries(cls.tmp)
         close_all_under(str(cls.tmp))
         if not cls.intlib.is_file():
             raise AssertionError(f"Altium compiled no integrated library from {pkg}")

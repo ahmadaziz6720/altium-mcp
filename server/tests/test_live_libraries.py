@@ -10,18 +10,20 @@ See tests/live_altium.py for how to run it. Everything is made in a
 temporary folder and closed unsaved at the end. The integrated library is
 compiled there from copies of the libraries of the "SpiritLevel-SL1" example
 Altium installs (Altium installs a library it compiles; the test uninstalls
-it again), and a copy of the "Atmel QTouch" integrated library Altium ships
+it again, also when the set-up fails), and a copy of the "Atmel QTouch" integrated library Altium ships
 is used as it comes (skipped when they are not there).
 """
 import json
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under,
-                               remove_folder, script, tool)
+                               installed_libraries, remove_folder, script, tool, uninstall_libraries)
 
 if LIVE:
     import main
@@ -37,31 +39,27 @@ JUMPER = "Jumper, 2-Pin"
 
 
 def installed():
-    """The libraries Altium has installed, read through Altium, lower case."""
-    out = script("IntMan := IntegratedLibraryManager;\nS1 := '';\n"
-                 "for I1 := 0 to IntMan.InstalledLibraryCount - 1 do\n"
-                 "    S1 := S1 + IntMan.InstalledLibraryPath(I1) + '|';\nResultText := S1;")
-    return [p.lower() for p in out.strip().split("|") if p]
-
-
-def uninstall(path):
-    script(f"IntMan := IntegratedLibraryManager;\nIntMan.UninstallLibrary('{path}');\nResultText := 'done';")
+    """installed_libraries(), lower case."""
+    return [p.lower() for p in installed_libraries()]
 
 
 def compile_intlib(folder):
     """An .IntLib compiled by Altium from copies of the example's symbol and
-    footprint libraries, uninstalled again; returns its path."""
+    footprint libraries, uninstalled again; returns its path. The caller has
+    registered uninstall_libraries(folder), for a compile that raises."""
     shutil.copyfile(SCHLIB, folder / "Parts.SchLib")
     shutil.copyfile(PCBLIB, folder / "Parts.PcbLib")
     pkg = folder / "Parts.LibPkg"
     pkg.write_text("[Design]\r\nVersion=1.0\r\n\r\n[Document1]\r\nDocumentPath=Parts.SchLib\r\n\r\n"
                    "[Document2]\r\nDocumentPath=Parts.PcbLib\r\n", encoding="ascii")
-    out = script(f"Obj1 := GetWorkspace.DM_OpenProject('{pkg}', True);\n"
-                 "Obj1.DM_Compile;\nResultText := Obj1.DM_GetOutputPath;").strip()
-    intlib = Path(out) / "Parts.IntLib"
-    uninstall(intlib)
-    script(f"Obj1 := GetWorkspace.DM_GetProjectFromPath('{pkg}');\n"
-           "if Obj1 <> nil then GetWorkspace.DM_CloseProject(Obj1.DM_ProjectFullPath);\nResultText := 'closed';")
+    try:
+        out = script(f"Obj1 := GetWorkspace.DM_OpenProject('{pkg}', True);\n"
+                     "Obj1.DM_Compile;\nResultText := Obj1.DM_GetOutputPath;").strip()
+        intlib = Path(out) / "Parts.IntLib"
+        uninstall_libraries(folder)
+    finally:
+        script(f"Obj1 := GetWorkspace.DM_GetProjectFromPath('{pkg}');\n"
+               "if Obj1 <> nil then GetWorkspace.DM_CloseProject(Obj1.DM_ProjectFullPath);\nResultText := 'closed';")
     if not intlib.is_file():
         raise AssertionError(f"Altium compiled no integrated library from {pkg}")
     return intlib
@@ -118,8 +116,8 @@ class LiveIntLibTest(unittest.TestCase):
         # Altium is given the long path: the one it reports back
         cls.tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="intlib_live_")))
         cls.addClassCleanup(remove_folder, cls.tmp)
+        cls.addClassCleanup(uninstall_libraries, cls.tmp)
         cls.intlib = compile_intlib(cls.tmp)
-        cls.addClassCleanup(uninstall, cls.intlib)
         cls.qtouch = cls.tmp / "QTouch.IntLib"
         shutil.copyfile(QTOUCH, cls.qtouch)
         cls.schlib = cls.tmp / "Parts.SchLib"
@@ -249,16 +247,50 @@ end;""").strip()
     def test_get_installed_libraries(self):
         self.assertNotIn(str(self.qtouch).lower(), installed())
         script(f"IntMan := IntegratedLibraryManager;\nIntMan.InstallLibrary('{self.qtouch}');\nResultText := 'done';")
-        self.addCleanup(uninstall, self.qtouch)
+        self.addCleanup(uninstall_libraries, self.tmp)
         self.assertIn(str(self.qtouch).lower(), installed(), "the test could not install the library")
         out = tool(main.get_installed_libraries(None))
         self.assertTrue(out.get("success"), out)
         listed = {lib["path"].lower(): lib for lib in out["installed"]}
         self.assertEqual(sorted(listed), sorted(installed()))
         self.assertEqual(listed[str(self.qtouch).lower()]["kind"], "IntLib")
-        uninstall(self.qtouch)
+        uninstall_libraries(self.tmp)
         out = tool(main.get_installed_libraries(None))
         self.assertNotIn(str(self.qtouch).lower(), [lib["path"].lower() for lib in out["installed"]])
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class LiveIntLibCleanupTest(unittest.TestCase):
+    """A182: a set-up that fails after Altium installed the library it compiled
+    leaves none installed."""
+
+    def test_a_compile_that_raises_leaves_no_library_installed(self):
+        check_scripts_are_this_checkouts()
+        before = installed()
+        with_it = []
+        real = script
+
+        def raises_after_the_compile(body):
+            out = real(body)
+            if "DM_Compile" in body:
+                with_it.extend(p for p in installed() if p not in before)
+                raise AssertionError("made to raise after the compile")
+            return out
+
+        def take_out_what_stayed():
+            if hasattr(LiveIntLibTest, "tmp"):
+                uninstall_libraries(LiveIntLibTest.tmp)
+                remove_folder(LiveIntLibTest.tmp)
+        self.addCleanup(take_out_what_stayed)
+        result = unittest.TestResult()
+        with mock.patch.object(sys.modules[__name__], "script", raises_after_the_compile):
+            unittest.TestSuite([LiveIntLibTest("test_get_installed_libraries")]).run(result)
+        self.assertTrue(with_it, f"the compile installed no library: {result.errors} {result.skipped}")
+        self.assertEqual(len(result.errors), 1, result.errors)
+        self.assertIn("made to raise after the compile", result.errors[0][1])
+        self.assertEqual([p for p in installed() if p not in before], [],
+                         "a library of the failed set-up is still installed")
+        self.assertEqual(installed(), before)
 
 
 if __name__ == "__main__":

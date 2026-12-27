@@ -8,7 +8,9 @@ They are not in the offline set CI runs. With Altium open, from server/:
 Each test runs this checkout's scripts (no "script_path" may be set in the
 config), works on boards of its own and closes them unsaved; the documents
 already open in Altium are not touched. A test's folder goes by
-remove_folder(), registered as its first cleanup, so that it runs last.
+remove_folder(), registered as its first cleanup, so that it runs last. A test
+that compiles or installs a library there registers uninstall_libraries() for
+the folder before it does.
 """
 import asyncio
 import json
@@ -203,8 +205,8 @@ def close_all_under(folder):
 
 
 def _open_under(folder, names):
-    """Of names, the ones in folder, whichever way Altium has the path: long,
-    short (8.3) or as a file:/// name."""
+    """Of names (documents, libraries), the ones in folder, whichever way
+    Altium has the path: long, short (8.3) or as a file:/// name."""
     forms = {str(folder)}
     if LIVE and Path(folder).exists():
         import win32api
@@ -227,6 +229,27 @@ def _close_exactly(names):
            "      Client.CloseDocument(D);\n"
            "    end;\n  end;\nend;\n"
            "ResultText := 'closed';\nend;")
+
+
+def installed_libraries():
+    """The libraries Altium has installed, read through Altium, in its order."""
+    out = script("IntMan := IntegratedLibraryManager;\nS1 := '';\n"
+                 "for I1 := 0 to IntMan.InstalledLibraryCount - 1 do\n"
+                 "    S1 := S1 + IntMan.InstalledLibraryPath(I1) + '|';\nResultText := S1;")
+    return [p for p in out.strip().split("|") if p]
+
+
+def uninstall_libraries(folder):
+    """Take out of Altium every installed library under a test's folder, each
+    by the path as Altium lists it, and read the list back: one still there
+    fails the clean-up by name. Registered before the call that installs, so
+    that it runs also when that call raises."""
+    for path in _open_under(folder, installed_libraries()):
+        script("IntMan := IntegratedLibraryManager;\nIntMan.UninstallLibrary('{}');\n"
+               "ResultText := 'done';".format(path.replace("'", "''")))
+    left = _open_under(folder, installed_libraries())
+    if left:
+        raise AssertionError(f"still installed in Altium from {folder}: {', '.join(left)}")
 
 
 def remove_folder(folder, seconds=10):

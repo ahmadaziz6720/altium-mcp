@@ -111,7 +111,7 @@ class LiveBuildFocusTest(unittest.TestCase):
         self.focus()
         out = tool(main.build_schematic(None, [{"designator": "R1", "symbol_library": str(self.lib),
                                                "symbol": symbol, "x": 1000, "y": 1000}], **args))
-        # A failure's details are JSON inside its error text
+        # The sheet's unsaved name, of a success or of a build with a part missing
         name = re.search(r'"sheet": *"([^"\\/]+)"', json.dumps(out).replace('\\"', '"'))
         if name:
             self.addCleanup(drop_unsaved, name.group(1))

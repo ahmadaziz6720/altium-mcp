@@ -2208,7 +2208,7 @@ begin
     Comp.DesignItemID := ItemID;
 end;
 
-function BuildCircuitFromSpec(SpecPath: String; PlacementPath: String): String;
+function BuildCircuitFromSpec(SpecPath: String; PlacementPath: String; PinMapPath: String): String;
 var
     Spec, Placement, PinMap, Warnings : TStringList;
     TargetDoc, LibDoc : ISch_Document;
@@ -2586,7 +2586,7 @@ begin
         Prim := Iter.NextSchObject;
     end;
     TargetDoc.SchIterator_Destroy(Iter);
-    PinMap.SaveToFile('C:\Users\Public\altium_mcp\pin_map.txt');
+    PinMap.SaveToFile(PinMapPath);
     PinMap.Free;
 
     if (Missing = '') then Ok := 'true' else Ok := 'false';
@@ -2610,7 +2610,7 @@ end;
 
 // BuildCircuitFromSpec, with the .SchLib files it opened itself closed again,
 // also where the build failed (A170). The sheet stays open.
-function BuildCircuit(SpecPath: String; PlacementPath: String): String;
+function BuildCircuit(SpecPath: String; PlacementPath: String; PinMapPath: String): String;
 var
     Spec, OpenedLibs : TStringList;
     i                : Integer;
@@ -2626,7 +2626,7 @@ begin
                 LibPath := GetFieldFromPipeString(Spec[i], 2);
                 if not IsIntLibPath(LibPath) then NoteClosedLibrary(LibPath, OpenedLibs);
             end;
-        Result := BuildCircuitFromSpec(SpecPath, PlacementPath);
+        Result := BuildCircuitFromSpec(SpecPath, PlacementPath, PinMapPath);
     finally
         CloseNotedLibraries(OpenedLibs);
         OpenedLibs.Free;

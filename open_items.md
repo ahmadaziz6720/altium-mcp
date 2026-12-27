@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -480,8 +480,8 @@ own words:
 - [x] Phase 1: the opening question asked and answered
 - [x] A182: the library uninstalled, the folder removed (started 2026-12-27 14:38; the list read back:
   the other two libraries still installed; Altium let the file go some seconds after)
-- [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls)
-- [ ] A85 (a), (b), (c), (e): committed
+- [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls; 97bb334)
+- [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls)
 - [ ] A107: probed, committed
 - [ ] A83: committed
 - [ ] A72: committed
@@ -929,32 +929,6 @@ a modal dialog; `list_open_documents` failed "Altium did not start the command",
 question cannot see it, and "Don't Save" cannot be pressed through the server. Workaround:
 `dismiss_dialog` (its close box, Cancel), then the sheet's flag cleared by script and the
 window closed again. Near A29.
-
-### A85 - Small points of `build_schematic` seen by A45 and A46 - OPEN 2026-11-23
-
-From Run 2026-11-22, what A46 and A45 (`closed_items.md`) list as seen and left, by reading
-the code, not tested: (a) a build with a missing part comes back as the error text, with no
-pin map, and a failed build's warnings are inside that text; (b) `pin_map.txt` in the
-exchange folder is read after the bridge's lock is released, so two sessions building at
-once could read each other's map; (c) the same part given twice under one designator is
-placed twice, unreported; (d) text placement by `param_placement.txt` measures the body
-over all of a symbol's parts, not the part placed.
-
-Proposed: local; each confirmed by a test first. Not decided.
-
-(e) Found at the plan of 2026-12-27, by reading the code, not tested: (b) is wider than the pin map.
-`build_schematic` writes `circuit_spec.txt` and `edit_schematic` writes `sch_edit_spec.txt`, each
-under one fixed name, before the exchange lock is held, so of two sessions calling at once the first
-can build, or edit its sheet, from the second's spec, reported as success.
-
-Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
-builds): (c) is refused before anything is drawn, the designators named, one not numbered yet (`R?`)
-still free to repeat; (d) is not taken: the text placement runs only where `param_placement.txt` was
-made by hand with the script in `dev/`, no tool writes it, and it was never met.
-
-Decided 2026-12-27 in the plan, not the owner: (b) and (e) by a file name of each call's own, as
-`place_copper` has, because a longer lock would hold the bridge for work that needs no Altium; (a) as
-fields of the reply with no pin map, because the sheet is built again anyway.
 
 ### A87 - Offline tests that reach the real server's folders and Altium's windows - OPEN 2026-11-23
 
@@ -2432,3 +2406,53 @@ library stayed installed. Not from this change: `test_live_multipart`'s `test_pa
 did not run its build, its guard saying "the focused project is not the test's" (another project
 open in Altium was focused), the same on the code before; its class set-up and clean-up ran without
 error. Fixed in the commit that moves it here.
+
+### A85 - Small points of `build_schematic` seen by A45 and A46 - BUILT 2026-12-27, proof: the scenario test
+
+From Run 2026-11-22, what A46 and A45 (`closed_items.md`) list as seen and left, by reading
+the code, not tested: (a) a build with a missing part comes back as the error text, with no
+pin map, and a failed build's warnings are inside that text; (b) `pin_map.txt` in the
+exchange folder is read after the bridge's lock is released, so two sessions building at
+once could read each other's map; (c) the same part given twice under one designator is
+placed twice, unreported; (d) text placement by `param_placement.txt` measures the body
+over all of a symbol's parts, not the part placed.
+
+Proposed: local; each confirmed by a test first. Not decided.
+
+(e) Found at the plan of 2026-12-27, by reading the code, not tested: (b) is wider than the pin map.
+`build_schematic` writes `circuit_spec.txt` and `edit_schematic` writes `sch_edit_spec.txt`, each
+under one fixed name, before the exchange lock is held, so of two sessions calling at once the first
+can build, or edit its sheet, from the second's spec, reported as success.
+
+Decided 2026-12-27 by the owner (the opening answer of the run of 2026-12-27 on schematic reads and
+builds): (c) is refused before anything is drawn, the designators named, one not numbered yet (`R?`)
+still free to repeat; (d) is not taken: the text placement runs only where `param_placement.txt` was
+made by hand with the script in `dev/`, no tool writes it, and it was never met.
+
+Decided 2026-12-27 in the plan, not the owner: (b) and (e) by a file name of each call's own, as
+`place_copper` has, because a longer lock would hold the bridge for work that needs no Altium; (a) as
+fields of the reply with no pin map, because the sheet is built again anyway.
+
+Built 2026-12-27, (a), (b), (c) and (e); (d) is not taken (the owner, above), and the item moves
+whole. The causes were as read above. Fix: each `build_schematic` call writes its spec to
+`circuit_spec_*.txt` and has its pin map written to `pin_map_*.txt`, each `edit_schematic` call its
+spec to `sch_edit_spec_*.txt`, the names passed to the script (`spec_file`, `pin_map_file`) and the
+files removed after, also when the call fails; a build with parts missing answers as its fields
+(`success` false, `error`, `sheet`, `missing_parts`, `warnings`, the counts, no pin map,
+`_lift_failed_result` unchanged; the `project_note` no reply could reach is gone); the same part
+given twice under one designator is refused before Altium is called, every one named. The listing
+grew 135 characters (231,537 to 231,672); no tool or argument added.
+
+Test before, offline (`test_spec_args.CallsAtOnceTest`, a faked bridge that waits for both calls):
+"built from the other call's spec" for two builds, and "'ONE' not found in 'LABEL|0|0|0|0|TWO'" for
+two edits. Live, `test_part_missing_from_an_intlib_is_reported` on the old code: "AssertionError:
+0 != 1", the reply `success` and the error text only, no `missing_parts`. After: offline 1239 tests
+in 64 modules, 0 failed; live, Altium Designer 25: intlib libraries 5, pin map 2, spec file 1, build
+focus 5, multi-part 9, edit nothing applied and the build into a project 5, replace wires 14, the
+placed part's footprint 1, all passed. The multi-part class refuses to run while another's project is
+focused, so its two legs ran with a new library in front that was in no project.
+
+Decided 2026-12-27 by the run, not the owner: designators are compared without regard to case,
+because `r1` and `R1` are one part to Altium's compile and refusing is the check that stays honest.
+
+Fixed in the commit that moves it here.

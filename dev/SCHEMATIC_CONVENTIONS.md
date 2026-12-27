@@ -247,5 +247,5 @@ that collides with nothing. Run it after every drawing pass.
   recovery by running a probe rather than assuming.
 - Nil is not guarded for you. `GetSchDocumentByPath` returns nil for a document
   that belongs to the project but is not open; the next call kills the script.
-- Do not predict a rotated symbol's pin coordinates. Place, dump `pin_map.txt`,
+- Do not predict a rotated symbol's pin coordinates. Place, read the returned `pin_map`,
   then route from the measured values.

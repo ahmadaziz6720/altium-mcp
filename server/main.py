@@ -3532,6 +3532,26 @@ async def make_pcblib_from_board(ctx: Context, board_path: str, library_path: st
 MUTATING_COMMANDS.add("make_pcblib_from_board")
 
 
+@contextlib.contextmanager
+def _call_files(*prefixes):
+    """A file in the exchange folder for each prefix, under a name of this
+    call's own, removed after. Under one fixed name, of two sessions calling
+    at once one built from, or was answered with, the other's (A85)."""
+    paths = []
+    try:
+        for prefix in prefixes:
+            fd, path = tempfile.mkstemp(prefix=prefix, suffix=".txt", dir=EXCHANGE_DIR)
+            os.close(fd)
+            paths.append(path)
+        yield paths
+    finally:
+        for path in paths:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
 @_tool()
 async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
                           junctions: list = None, net_labels: list = None,
@@ -3576,7 +3596,8 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
             footprint model name: the part's only current footprint, the
             library's own mark moved to it), parameters ({name: value}), part
             (of a multi-part symbol: "B" or 2; A when not given; one entry per
-            part, the designator repeated).
+            part, the designator repeated; the same part twice is refused
+            unless the designator ends in "?").
             A part from an .IntLib is placed by Altium as from its Components
             panel: linked to the library by its Design Item ID (the library
             reference unless design_item_id is given), with the footprints
@@ -3613,7 +3634,8 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
         With project_path also sheet_path and project: add_project_document's
         result (the project's documents read back from Altium, and whether
         the saved project file lists the sheet). A sheet with missing parts
-        is not saved: it stays a free document, named in the error.
+        is not saved: it stays a free document (sheet), with success false,
+        error, missing_parts and no pin map.
     """
     import sch_edit
 
@@ -3645,6 +3667,7 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
         return str(int(round(float(v) * 10000)))
 
     lines = []
+    given, twice = set(), []
     for p in parts:
         for key in ("designator", "symbol_library", "symbol", "x", "y"):
             if key not in p:
@@ -3654,6 +3677,16 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
             part = sch_edit.part_number(p.get("part")) or 1
         except sch_edit.OpError as e:
             return json.dumps({"success": False, "error": f"{p['designator']}: {e}"})
+        # One not numbered yet ("R?") may repeat (A85)
+        designator = str(p["designator"])
+        if not designator.endswith("?"):
+            key = (designator.upper(), part)
+            if key in given:
+                letter = chr(64 + part) if part <= 26 else str(part)
+                name = designator.upper() + (f" part {letter}" if part > 1 else "")
+                if name not in twice:
+                    twice.append(name)
+            given.add(key)
         lines.append("PART|{}|{}|{}|{}|{}|{}|{}|{}|{}".format(
             p["designator"], p["symbol_library"], p["symbol"],
             p.get("design_item_id", ""), c(p["x"]), c(p["y"]),
@@ -3666,6 +3699,12 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
             lines.append(f"DESCRIPTION|{p['description']}")
         for name, val in (p.get("parameters") or {}).items():
             lines.append(f"PARAM|{name}|{val}")
+
+    if twice:
+        return json.dumps({"success": False,
+                           "error": "Nothing was built: given more than once: " + ", ".join(twice) +
+                                    ". Give each part of a designator once; only one not numbered "
+                                    "yet (R?) may repeat."})
 
     # Asked to open a path that does not exist Altium creates an empty
     # library of that name instead - which used to give an empty sheet
@@ -3694,51 +3733,46 @@ async def build_schematic(ctx: Context, parts: list = None, wires: list = None,
     for nt in (notes or []):
         lines.append(f"NOTE|{c(nt['x'])}|{c(nt['y'])}|{nt['text']}")
 
-    spec_path = Path("C:/Users/Public/altium_mcp/circuit_spec.txt")
-    spec_path.parent.mkdir(parents=True, exist_ok=True)
-    # Part descriptions carry characters that are not plain ASCII
-    write_altium_text(spec_path, "\n".join(lines) + "\n")
+    with _call_files("circuit_spec_", "pin_map_") as (spec_path, pin_map_path):
+        # Part descriptions carry characters that are not plain ASCII
+        write_altium_text(spec_path, "\n".join(lines) + "\n")
+        response = await altium_bridge.execute_command(
+            "build_circuit", {"spec_file": spec_path, "pin_map_file": pin_map_path})
+        result = response.get("result", {})
+        if not response.get("success", False):
+            # A build with parts missing is answered as its fields (A85): no
+            # pin map, the sheet is built again anyway
+            if isinstance(result, dict) and "missing_parts" in result:
+                return json.dumps(result, separators=(",", ":"))
+            return json.dumps({"success": False,
+                               "error": response.get("error", "unknown error")})
+        # The measured pin map, empty when the script wrote none
+        pins = pin_map.parse(read_altium_text(pin_map_path))
 
-    response = await altium_bridge.execute_command("build_circuit", {})
-    if not response.get("success", False):
-        return json.dumps({"success": False,
-                           "error": response.get("error", "unknown error")})
-
-    result = response.get("result", {})
     if isinstance(result, str):
         try:
             result = json.loads(result)
         except ValueError:
             return result
 
-    # The measured pin map. Read before anything else goes to Altium: the
-    # next build's script writes over the file
-    pins = {}
-    pm = Path("C:/Users/Public/altium_mcp/pin_map.txt")
-    if pm.is_file():
-        pins = pin_map.parse(read_altium_text(pm))
     built_sheet = result.get("sheet", "")
     if project_path:
-        if not result.get("success"):
-            result["project_note"] = ("Not saved into the project: parts were missing. The sheet is "
-                                      "open unsaved; fix the parts and build again.")
+        added = await _add_to_project(project_path, sheet_path, source_document=result.get("sheet", ""))
+        result["sheet_path"] = sheet_path
+        result["project"] = added
+        # One detached_from, whichever of the two calls took the sheet out
+        detached = added.pop("detached_from", "")
+        if detached:
+            result["detached_from"] = detached
+        if added.get("success"):
+            built_sheet = result["sheet"] = sheet_path
+            # Taken out of the target and added to it again: not detached (A80)
+            import project_setup
+            if project_setup.same_path(result.get("detached_from") or "", project_path):
+                result.pop("detached_from", None)
         else:
-            added = await _add_to_project(project_path, sheet_path, source_document=result.get("sheet", ""))
-            result["sheet_path"] = sheet_path
-            result["project"] = added
-            # One detached_from, whichever of the two calls took the sheet out
-            detached = added.pop("detached_from", "")
-            if detached:
-                result["detached_from"] = detached
-            if added.get("success"):
-                built_sheet = result["sheet"] = sheet_path
-                # Taken out of the target and added to it again: not detached (A80)
-                import project_setup
-                if project_setup.same_path(result.get("detached_from") or "", project_path):
-                    result.pop("detached_from", None)
-            else:
-                result["success"] = False
-                result["error"] = f"The sheet was built but not saved into the project: {added.get('error')}"
+            result["success"] = False
+            result["error"] = f"The sheet was built but not saved into the project: {added.get('error')}"
 
     # A call with wires has its coordinates already: it gets the map as a file
     path = error = ""
@@ -4049,8 +4083,6 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
                 logger.info(f"Restored the minimized editor window holding {sheet_path}")
         except Exception as e:
             logger.warning(f"Could not look for a minimized editor window: {e}")
-    # Part names and parameter values may hold text that is not plain ASCII
-    write_altium_text(EXCHANGE_DIR / "sch_edit_spec.txt", "\n".join(lines) + "\n")
     snap_dir = snapshot = None
     only_dry_runs = all(isinstance(op, dict) and op.get("op") == "replace_component" and op.get("dry_run")
                         for op in operations)
@@ -4067,8 +4099,11 @@ async def edit_schematic(ctx: Context, sheet_path: str = None, operations: list 
             except OSError as e:
                 logger.warning(f"could not snapshot {sheet_path}: {e}")
                 snap_dir = None
-    response = await altium_bridge.execute_command("edit_schematic", {
-        "sheet_path": sheet_path, "save": bool(save)})
+    with _call_files("sch_edit_spec_") as (spec_path,):
+        # Part names and parameter values may hold text that is not plain ASCII
+        write_altium_text(spec_path, "\n".join(lines) + "\n")
+        response = await altium_bridge.execute_command("edit_schematic", {
+            "sheet_path": sheet_path, "save": bool(save), "spec_file": spec_path})
     if snap_dir is not None:
         try:
             sandbox.record_run_end(snap_dir, [])

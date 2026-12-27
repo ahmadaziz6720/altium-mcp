@@ -68,7 +68,7 @@ begin
     end;
 end;
 
-// edit_schematic: sheet_path and save; the edits are in sch_edit_spec.txt
+// edit_schematic: sheet_path, save and spec_file, the file with the edits
 function ExecuteEditSchematic(RequestData: TStringList): String;
 var
     i         : Integer;
@@ -87,7 +87,7 @@ begin
         Result := 'ERROR: edit_schematic needs sheet_path';
         Exit;
     end;
-    Result := EditSchematic(SheetPath, ROOT_DIR + 'sch_edit_spec.txt', Save);
+    Result := EditSchematic(SheetPath, RequestText(RequestData, 'spec_file', ''), Save);
 end;
 
 // Extract the create net class logic
@@ -2036,7 +2036,8 @@ begin
             Result := GetSchematicPins(RequestText(RequestData, 'sheet_path', ''),
                                        RequestText(RequestData, 'designators', ''));
         'build_circuit':
-            Result := BuildCircuit(ROOT_DIR + 'circuit_spec.txt', ROOT_DIR + 'param_placement.txt');
+            Result := BuildCircuit(RequestText(RequestData, 'spec_file', ''), ROOT_DIR + 'param_placement.txt',
+                                   RequestText(RequestData, 'pin_map_file', ''));
         'get_footprint_primitives':
             Result := ExecuteGetFootprintPrimitives(RequestData);
         'create_footprints_batch':

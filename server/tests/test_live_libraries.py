@@ -161,15 +161,17 @@ class LiveIntLibTest(unittest.TestCase):
                   "x": 1000, "y": 1000},
                  {"designator": "J1", "symbol_library": str(self.intlib), "symbol": JUMPER, "x": 2000, "y": 1000}]
         out = tool(main.build_schematic(None, parts))
-        # The bridge's failure comes back as the error text, the build's
-        # result in it, as for a part missing from a .SchLib
-        text = json.dumps(out).replace('\\"', '"')
-        sheet = re.search(r'"sheet": "([^"]+)"', text)
+        # A build with parts missing answers as fields (A85), no pin map; the
+        # sheet stays open unsaved, closed here also when an assert fails
+        sheet = re.search(r'"sheet": *"([^"]+)"', json.dumps(out).replace('\\"', '"'))
         if sheet:
             self.addCleanup(close, sheet.group(1))
         self.assertFalse(out.get("success"), out)
-        self.assertRegex(text, r'"missing_parts": \["U1: NO_SUCH_PART not found in ', out)
-        self.assertIn('"parts": 1,', text, out)
+        self.assertIn("Parts were missing", out["error"])
+        self.assertEqual(len(out.get("missing_parts", [])), 1, out)
+        self.assertRegex(out["missing_parts"][0], "^U1: NO_SUCH_PART not found in ")
+        self.assertEqual((out["parts"], out["sheet"]), (1, sheet.group(1)), out)
+        self.assertNotIn("pin_map", out)
         # an IntLib that is not there is refused before Altium is called
         out = tool(main.build_schematic(None, [dict(parts[1], symbol_library=str(self.tmp / "None.IntLib"))]))
         self.assertFalse(out.get("success"), out)

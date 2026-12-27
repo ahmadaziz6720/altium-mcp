@@ -21,7 +21,7 @@ M = 10000  # Altium's coords per mil
 
 
 def line(part, number, x, y, name):
-    """A line of the bridge's pin_map.txt."""
+    """A line of the bridge's pin map file."""
     return f"PIN|{part}|{number}|{x * M}|{y * M}|{name}"
 
 

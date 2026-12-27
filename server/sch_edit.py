@@ -1,7 +1,7 @@
 """Checking and encoding edit_schematic's operations for Altium.
 
 Each operation becomes one pipe-delimited line of the spec file the bridge
-reads (sch_edit_spec.txt). Coordinates are given in mil or mm, absolute on
+reads (sch_edit_spec_*.txt, one per call). Coordinates are given in mil or mm, absolute on
 the sheet with Altium's origin at the bottom left, and sent in internal
 units, so a metric sheet keeps its exact positions.
 

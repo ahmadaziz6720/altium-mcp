@@ -60,7 +60,8 @@ class SpecFileTest(unittest.TestCase):
         sent = []
 
         async def bridge(command, params):
-            sent.append((command, params))
+            # The exchange files are named per call (A85): left out of what is compared
+            sent.append((command, {k: v for k, v in params.items() if k not in ("spec_file", "pin_map_file")}))
             return {"success": True, "result": {"success": True, "sheet": "Sheet1.SchDoc"}}
 
         async def add(*where, **more):
@@ -69,7 +70,8 @@ class SpecFileTest(unittest.TestCase):
 
         with mock.patch.object(main.altium_bridge, "execute_command", bridge), \
                 mock.patch.object(main, "_add_to_project", add), \
-                mock.patch.object(main, "write_altium_text", lambda path, text: sent.append((Path(path).name, text))), \
+                mock.patch.object(main, "write_altium_text",
+                                  lambda path, text: sent.append((Path(path).name.split("_spec")[0], text))), \
                 mock.patch.object(main, "read_altium_text", return_value=""), \
                 mock.patch.object(main, "_data_dir", return_value=self.tmp / "data"):
             try:
@@ -158,6 +160,115 @@ class SpecFileTest(unittest.TestCase):
         self.refused("build_schematic", {"spec_file": self.spec({"wires": self.build["wires"]})}, "parts")
         self.refused("edit_schematic", {}, "sheet_path", "operations")
         self.refused("edit_schematic", {"sheet_path": self.edit["sheet_path"]}, "operations")
+
+
+class CallsAtOnceTest(unittest.TestCase):
+    """Each call's spec and pin map are its own (A85 (b), (e)); a build with
+    parts missing answers as fields (a); a part given twice is refused (c)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(main.long_path(tmp.name))
+        self.lib = self.tmp / "Parts.SchLib"
+        self.lib.write_bytes(b"")
+        self.exchange = self.tmp / "exchange"
+        self.exchange.mkdir()
+        patch = mock.patch.object(main, "EXCHANGE_DIR", self.exchange)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def part(self, designator, **more):
+        return dict({"designator": designator, "symbol_library": str(self.lib), "symbol": "RES",
+                     "x": 0, "y": 0}, **more)
+
+    def at_once(self, calls, fail=False):
+        """Run the calls together over a bridge that answers only once all of
+        them have written their specs, then reads the spec it was sent. The
+        replies, and each spec as read."""
+        read = []
+
+        async def run():
+            waiting, together = [], asyncio.Event()
+
+            async def bridge(command, params):
+                waiting.append(command)
+                if len(waiting) == len(calls):
+                    together.set()
+                await asyncio.wait_for(together.wait(), 10)
+                name = "circuit_spec.txt" if command == "build_circuit" else "sch_edit_spec.txt"
+                spec = Path(params.get("spec_file") or main.EXCHANGE_DIR / name).read_text("utf-8-sig")
+                read.append(spec)
+                if fail:
+                    raise RuntimeError("the bridge failed")
+                if command == "build_circuit":
+                    pins = [f"PIN|{row.split('|')[1]}|1|0|0|1" for row in spec.splitlines()
+                            if row.startswith("PART|")]
+                    Path(params.get("pin_map_file") or main.EXCHANGE_DIR / "pin_map.txt").write_text(
+                        "\n".join(pins) + "\n", "utf-8-sig")
+                return {"success": True, "result": {"success": True, "sheet": "Sheet1.SchDoc", "spec": spec}}
+
+            with mock.patch.object(main.altium_bridge, "execute_command", bridge):
+                return await asyncio.gather(*(call() for call in calls), return_exceptions=True)
+
+        return asyncio.run(run()), read
+
+    def test_two_builds_at_once_each_build_their_own(self):
+        replies, _ = self.at_once([lambda d=d: main.build_schematic(None, [self.part(d)]) for d in ("R1", "R2")])
+        for reply, designator in zip(replies, ("R1", "R2")):
+            out = json.loads(reply)
+            self.assertIn(f"PART|{designator}|", out["spec"], "built from the other call's spec")
+            self.assertEqual(list(out["pin_map"]), [designator], "the other call's pin map")
+        self.assertEqual(list(self.exchange.iterdir()), [])
+
+    def test_two_edits_at_once_each_edit_their_own(self):
+        ops = [[{"op": "add_net_label", "x": 0, "y": 0, "text": text}] for text in ("ONE", "TWO")]
+        replies, _ = self.at_once([lambda o=o: main.edit_schematic(None, str(self.tmp / "S.SchDoc"), o)
+                                   for o in ops])
+        for reply, text in zip(replies, ("ONE", "TWO")):
+            self.assertIn(text, json.loads(reply)["spec"], "edited from the other call's spec")
+        self.assertEqual(list(self.exchange.iterdir()), [])
+
+    def test_the_files_go_when_the_call_fails(self):
+        _, read = self.at_once([lambda: main.build_schematic(None, [self.part("R1")]),
+                                lambda: main.edit_schematic(None, str(self.tmp / "S.SchDoc"),
+                                                            [{"op": "add_no_erc", "x": 0, "y": 0}])], fail=True)
+        self.assertEqual(len(read), 2)
+        self.assertEqual(list(self.exchange.iterdir()), [])
+
+    def reply(self, parts, result, **more):
+        response = main._lift_failed_result({"success": True, "result": result})
+        with mock.patch.object(main.altium_bridge, "execute_command",
+                               mock.AsyncMock(return_value=response)) as sent:
+            return json.loads(asyncio.run(main.build_schematic(None, parts, **more))), sent
+
+    def test_a_build_with_parts_missing_answers_as_fields(self):
+        result = {"success": False, "error": "Parts were missing: fix them.", "detached_from": "",
+                  "sheet": "Sheet3.SchDoc", "parts": 1, "graphics": 0, "pins": 2,
+                  "missing_parts": ["U1: NO_SUCH_PART not found"], "warnings": ["U2 has parts B not placed"]}
+        for wires in (None, [[0, 0, 100, 0]]):
+            out, _ = self.reply([self.part("U1")], dict(result), wires=wires)
+            self.assertEqual(out, result)
+
+    def test_another_failure_is_the_error(self):
+        out, _ = self.reply([self.part("R1")], {"success": False, "error": "spec file not found"})
+        self.assertEqual(out, {"success": False, "error": "spec file not found"})
+
+    def test_a_part_given_twice_is_refused_before_altium(self):
+        parts = [self.part("R1"), self.part("r1", part="A"), self.part("R1", part=1),
+                 self.part("U2", part="B"), self.part("U2", part=2), self.part("C1")]
+        out, sent = self.reply(parts, {"success": True})
+        self.assertFalse(out["success"], out)
+        for word in ("R1", "U2 part B"):
+            self.assertIn(word, out["error"])
+        self.assertNotIn("C1", out["error"])
+        sent.assert_not_called()
+
+    def test_unnumbered_designators_and_other_parts_may_repeat(self):
+        parts = [self.part("R?"), self.part("R?"), self.part("U1"), self.part("U1", part="B")]
+        out, sent = self.reply(parts, {"success": True, "sheet": "Sheet1.SchDoc"})
+        self.assertTrue(out["success"], out)
+        sent.assert_called_once()
 
 
 if __name__ == "__main__":

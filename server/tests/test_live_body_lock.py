@@ -20,6 +20,7 @@ from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close_all_under, remove_folder,
                                script, tool)
+from tests.test_recipes import scripts as recipe_scripts
 
 if LIVE:
     import main
@@ -40,14 +41,15 @@ BODY = {EIGHT: ["line", "rectangle"], TWO: ["arc"] * 4}
 
 def bodies(sheet):
     """The body graphics of each part of a saved sheet, by designator:
-    {designator: [(graphic, locked)]}, sorted."""
+    {designator: [(graphic, locked)]}, sorted; two parts of one name
+    together."""
     records = read_schdoc(sheet)[1:]
     designator = {r["OWNERINDEX"]: r.get("TEXT", "") for r in records
                   if r and r.get("RECORD") == "34" and "OWNERINDEX" in r}
     found = {}
     for i, r in enumerate(records):
         if r and r.get("RECORD") == "1":
-            found[designator.get(str(i), f"record {i}")] = []
+            found.setdefault(designator.get(str(i), f"record {i}"), [])
     for r in records:
         if r and r.get("RECORD") in GRAPHICS and r.get("OWNERINDEX") in designator:
             found[designator[r["OWNERINDEX"]]].append((GRAPHICS[r["RECORD"]], r.get("ISNOTACCESIBLE") == "T"))
@@ -168,3 +170,46 @@ end;""").strip()
             self.assertTrue(out.get("success"), out)
             self.assertEqual(out.get("applied"), 2, out)
         self.assert_locked(bodies(sheet), placed)
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+@unittest.skipUnless(SHEET.exists(), f"Altium's examples are not at {EXAMPLES}")
+class LiveBodyFlagReportTest(unittest.TestCase):
+    """check_schematic on a copy of an example sheet whose flags are taken off
+    in the file (A82), and the recipe it names, read out of docs/recipes.md."""
+
+    def reported(self, sheet):
+        issues = tool(main.check_schematic(None, str(sheet)))["results"][0]["issues"]
+        return [i for i in issues if i["type"] == "body_not_locked"]
+
+    def test_unlocked_bodies_are_reported_and_the_recipe_locks_them(self):
+        check_scripts_are_this_checkouts()
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="bodyflag_live_")))
+        self.addCleanup(remove_folder, tmp)
+        sheet = tmp / "Flags.SchDoc"
+        # "=F" for "=T": the records keep their lengths, so the file stays whole
+        data = SHEET.read_bytes()
+        self.assertIn(b"ISNOTACCESIBLE=T", data)
+        sheet.write_bytes(data.replace(b"ISNOTACCESIBLE=T", b"ISNOTACCESIBLE=F"))
+
+        def unlocked():
+            return sorted(d for d, graphics in bodies(sheet).items() if not all(locked for _, locked in graphics))
+
+        parts = unlocked()
+        self.assertEqual(parts, sorted(d for d, graphics in bodies(SHEET).items() if graphics))
+        self.assertTrue(parts)
+
+        issues = self.reported(sheet)
+        self.assertEqual(sorted({d for i in issues for d in i["designators"]}), parts,
+                         f"{len(parts)} parts have an unlocked body in the file; reported: {issues}")
+        self.assertEqual(len(issues), len({(i["symbol"], i.get("library")) for i in issues}))
+
+        # Altium's own open and save does not set the flag: what follows is the recipe's doing
+        save = f"SaveDoc('{sheet}');" + chr(10) + "ResultText := 'saved';"
+        script(f"Obj1 := OpenSchDoc('{sheet}');" + chr(10) + save)
+        self.assertEqual(unlocked(), parts)
+
+        script(recipe_scripts()["A82"].replace("<sheet>", str(sheet)))
+        script(save)
+        self.assertEqual(unlocked(), [])
+        self.assertEqual(self.reported(sheet), [])

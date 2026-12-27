@@ -105,6 +105,57 @@ ResultText := S;
 end;
 ```
 
+## A82 - a part's body locked again
+
+Changes the sheet. It is the fix for `check_schematic`'s `body_not_locked`: a part whose
+body graphics lack `IsNotAccesible=T`, so a click on the body selects the graphic. The flag
+cannot be read or set by script; Altium sets it on a part's graphics when `PinsMoveable`
+(Lock Primitives) changes. The script changes it and sets it back on **every** part of the
+sheet, so one call serves all the sheet's issues. It saves nothing: save the sheet
+(`SaveDoc('<sheet>');` in a script) before `check_schematic`, which reads the saved file.
+
+Result: `locked <count>`, the parts it went over, not those that lacked the flag.
+
+Proved by: `test_live_body_lock` (`LiveBodyFlagReportTest`), which runs it as written on a
+copy of an example sheet with the flags taken off in the file: opened and saved without it
+the flags stayed off; after it and `SaveDoc` every body graphic of every part had the flag
+and `check_schematic` reported none. Not shown: a multi-part or `.IntLib` part, a part
+saved with movable pins, Undo.
+
+```pascal
+var
+    Doc, It, C : IDispatch;
+    Parts : TInterfaceList;
+    I : Integer;
+    Moveable : Boolean;
+begin
+Doc := OpenSchDoc('<sheet>');
+Parts := TInterfaceList.Create;
+It := Doc.SchIterator_Create;
+It.AddFilter_ObjectSet(MkSet(eSchComponent));
+C := It.FirstSchObject;
+while C <> nil do
+begin
+  Parts.Add(C);
+  C := It.NextSchObject;
+end;
+Doc.SchIterator_Destroy(It);
+SchServer.ProcessControl.PreProcess(Doc, '');
+for I := 0 to Parts.Count - 1 do
+begin
+  C := Parts.Items[I];
+  Moveable := C.PinsMoveable;
+  SchServer.RobotManager.SendMessage(C.I_ObjectAddress, c_BroadCast, SCHM_BeginModify, c_NoEventData);
+  C.PinsMoveable := not Moveable;
+  C.PinsMoveable := Moveable;
+  SchServer.RobotManager.SendMessage(C.I_ObjectAddress, c_BroadCast, SCHM_EndModify, c_NoEventData);
+end;
+SchServer.ProcessControl.PostProcess(Doc, '');
+ResultText := 'locked ' + IntToStr(Parts.Count);
+Parts.Free;
+end;
+```
+
 ## A52 - an object removed from a sheet, the compile told (in part)
 
 Changes the sheet. It removes the **last** object of `<kind>` in the iterator's order, not

@@ -4180,6 +4180,8 @@ async def check_schematic(ctx: Context, path: str, max_issues_per_sheet: int = 1
         its symbol over a part's body.
       * pin_name_overlap - pin names of one part over each other: one issue
         per library symbol (first pairs, pair_count), to fix in its library.
+      * body_not_locked - a click on a part's body selects the graphic, not
+        the part: one issue per library symbol, fix by recipe A82.
 
     Coordinates are in the sheet's units ("unit": mm for a metric grid,
     otherwise mil) with Altium's origin at the bottom left.

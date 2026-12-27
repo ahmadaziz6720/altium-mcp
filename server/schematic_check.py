@@ -23,6 +23,8 @@ The sheet is read with schdoc_reader and every check works on its geometry:
                       port, or its symbol a component's body
   pin_name_overlap    the names of two pins of a component overlapping, one
                       issue per library symbol
+  body_not_locked     a part with a body graphic that lacks the flag locking it,
+                      so a click selects the graphic, one issue per library symbol
 
 Text extents are measured with the sheet's own fonts through Windows GDI where
 available, so overlap tests follow what Altium draws closely; elsewhere an
@@ -326,6 +328,9 @@ def pin_name_box(base, orient, width, em, inset, across):
 
 
 BODY_RECORDS = {"5", "6", "7", "8", "10", "11", "12", "13", "14"}
+# The children of a part that carry IsNotAccesible=T: the body records, a label
+# and a pie. Pins, designators and parameters never do (A71, A82)
+LOCKED_RECORDS = BODY_RECORDS | {"4", "9"}
 
 
 class Sheet:
@@ -391,7 +396,7 @@ class Sheet:
                     "mode": int(r.get("DISPLAYMODE", 0) or 0),
                     "orientation": int(r.get("ORIENTATION", 0) or 0),
                     "location": (coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")),
-                    "body": None, "outlines": [], "pins": [], "texts": [],
+                    "body": None, "outlines": [], "pins": [], "texts": [], "unlocked": False,
                 }
 
         def visible_child(r, comp):
@@ -405,6 +410,10 @@ class Sheet:
             kind = r.get("RECORD")
             owner = self._owner_chain(i)
             comp = self.components.get(owner) if owner is not None else None
+
+            # every graphic of the part, of its other parts and display modes too
+            if kind in LOCKED_RECORDS and comp is not None and r.get("ISNOTACCESIBLE") != "T":
+                comp["unlocked"] = True
 
             if kind == "2" and comp is not None:
                 if not visible_child(r, comp):
@@ -1064,6 +1073,22 @@ class Checker:
                      designators=list(s["designators"]), pairs=list(s["pairs"])[:PAIRS_LISTED],
                      pair_count=len(s["pairs"]))
 
+    def check_body_locks(self):
+        """A part whose body graphics lack the flag that locks them: a click on
+        the body selects the graphic, not the part. It comes from how a symbol
+        was placed, so the issue is the library symbol's."""
+        symbols = {}
+        for c in self.s.components.values():
+            if c["unlocked"]:
+                s = symbols.setdefault((c["lib"], c["library"]), {"at": c["location"], "designators": {}})
+                s["designators"][c["designator"]] = True
+        for (symbol, library), s in symbols.items():
+            self.add("body_not_locked", s["at"],
+                     f"a click on the body of {symbol} selects its graphic, not the part; fix: "
+                     "recipe A82 of docs/recipes.md (PinsMoveable toggled), then save",
+                     symbol=symbol, **({"library": library} if library not in ("", "*") else {}),
+                     designators=list(s["designators"]))
+
     def _suggest_text(self, c):
         """Try standard text arrangements around the part and attach the first
         one that collides with nothing to that part's text_overlap issues."""
@@ -1189,9 +1214,11 @@ class Checker:
         self.check_ports()
         self.check_pin_names()
         self.check_sheet_symbols()
+        self.check_body_locks()
         order = ["pin_tap", "label_not_at_end", "label_justification", "label_orientation", "label_off_wire",
                  "dangling_wire", "pin_off_grid", "slanted_wire", "wire_through_body", "sheet_entry_margin",
-                 "sheet_symbol_text", "text_overlap", "port_overlap", "pin_name_overlap"]
+                 "sheet_symbol_text", "text_overlap", "port_overlap", "pin_name_overlap",
+                 "body_not_locked"]
         self.issues.sort(key=lambda i: (order.index(i["type"]), -i["at"][1], i["at"][0]))
         return self.issues
 

@@ -107,7 +107,7 @@ def scene():
          **at(1000, 900), "DESIGNATOR": "1"},
         {"RECORD": 2, "OWNERINDEX": 1, "OWNERPARTID": 1, "PINCONGLOMERATE": 3, "PINLENGTH": 10,
          **at(1000, 800), "DESIGNATOR": "2"},
-        {"RECORD": 14, "OWNERINDEX": 1, "OWNERPARTID": 1, **at(960, 800), **at(1040, 900, "CORNER.")},
+        {"RECORD": 14, "OWNERINDEX": 1, "OWNERPARTID": 1, **at(960, 800), **at(1040, 900, "CORNER."), "ISNOTACCESIBLE": "T"},
         {"RECORD": 34, "OWNERINDEX": 1, **at(1050, 960), "TEXT": "C1", "NAME": "Designator", "FONTID": 1},
         {"RECORD": 41, "OWNERINDEX": 1, **at(1050, 720), "TEXT": "100nF", "NAME": "Value", "FONTID": 1},
         # rail across C1's top pin, held at both ends by ports
@@ -435,6 +435,30 @@ class PinNameOverlapTest(unittest.TestCase):
         self.assertAlmostEqual((box.l + box.r) / 2, 3000)
         # the same on a part placed at 90 degrees: along the pin again
         self.assertBox(self.box(1, own(3, 100), turned=1), top=5380, left=2970, right=3030)
+
+
+class BodyLockTest(unittest.TestCase):
+    def part(self, designator, x, owner, locked, ref="AMP"):
+        recs = part_records(owner, ref, designator, x, 5000, [(x, 5700, 2, "IN")], body=(x + 900, 6000),
+                            SOURCELIBRARYNAME="Parts.SchLib")
+        line = {"RECORD": 13, "OWNERINDEX": owner, "OWNERPARTID": 1, **at(x, 5500), **at(x + 900, 5500, "CORNER.")}
+        for r in (recs[2], line):
+            if locked:
+                r["ISNOTACCESIBLE"] = "T"
+        return recs + [line]
+
+    def test_one_issue_per_symbol_for_parts_with_a_body_graphic_not_locked(self):
+        parts = []
+        for designator, locked, ref in (("U1", False, "AMP"), ("U2", True, "AMP"), ("U3", False, "AMP"),
+                                        ("U4", False, "BUF"), ("U5", True, "CMP")):
+            parts += self.part(designator, 2000 * len(parts), 1 + len(parts), locked, ref)
+        issues = issues_of("body_not_locked", parts)
+        self.assertEqual([(i["symbol"], i["library"], i["designators"]) for i in issues],
+                         [("AMP", "Parts.SchLib", ["U1", "U3"]), ("BUF", "Parts.SchLib", ["U4"])])
+        self.assertIn("A82", issues[0]["message"])
+
+    def test_locked_bodies_and_the_pins_and_texts_that_never_carry_the_flag_are_not_reported(self):
+        self.assertEqual(issues_of("body_not_locked", self.part("U1", 3000, 1, True)), [])
 
 
 class PortOverlapTest(unittest.TestCase):

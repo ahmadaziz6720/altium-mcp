@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -458,8 +458,8 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] A185: committed (started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
-- [ ] A82: committed
+- [x] A185: committed (d5f9a6f; started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
+- [x] A82: committed (started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
 - [ ] A144: committed
 - [ ] A54: committed
 - [ ] A47: committed
@@ -703,22 +703,6 @@ source's. The match (e)'s trap needs, the same in both: the footprint's `Data` s
 `MODELID` matched to the record order (`|ID=`) in `Library/Models/Data`, then
 `Library/Models/<n>` zlib-inflated; the STEP's own header names the part, a check. A recipe
 candidate for (c) and (e); neither entry gives the script.
-
-### A82 - `check_schematic` does not report a part that lacks its body lock flag - OPEN 2026-11-23
-
-From Run 2026-11-22, the part of A71 its plan left out (`closed_items.md`, A71): a placed
-part whose children lack the flag that locks its body (`IsNotAccesible=T` in the saved file)
-passes `check_schematic` unreported. A71's toggle fixed the tools' own placements, not
-sheets drawn before it or by other means. The flag is not readable from DelphiScript
-("Undeclared identifier: IsNotAccesible"), only from the saved file.
-
-Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
-toggle named as the fix. Not decided.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
-Decided 2026-12-28 in the plan, not the owner: one issue per library symbol with its designators, not one per
-part, because the fault comes from how a symbol was placed and a sheet can hold many of it; and the
-toggle written as a recipe, because the issue has to name a fix a session can run.
 
 ### A100 - `run_altium_script`: pitfalls of DelphiScript on AD25 that its description does not name - OPEN 2026-12-01
 
@@ -2308,3 +2292,39 @@ logs of level WARNING or higher triggered on AltiumMCPServer`; after, both pass,
 modules in full, 1,264 tests in 64 modules, none failed. The owner's snapshot folder was not pruned
 by a test: the released server does it at its next script run. Fixed in the commit that moves it
 here.
+
+### A82 - `check_schematic` does not report a part that lacks its body lock flag - BUILT 2026-12-28, proof: the scenario test
+
+From Run 2026-11-22, the part of A71 its plan left out (`closed_items.md`, A71): a placed
+part whose children lack the flag that locks its body (`IsNotAccesible=T` in the saved file)
+passes `check_schematic` unreported. A71's toggle fixed the tools' own placements, not
+sheets drawn before it or by other means. The flag is not readable from DelphiScript
+("Undeclared identifier: IsNotAccesible"), only from the saved file.
+
+Proposed: local; `check_schematic` reads the saved sheet and reports such a part, A71's
+toggle named as the fix. Not decided.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
+Decided 2026-12-28 in the plan, not the owner: one issue per library symbol with its designators, not one per
+part, because the fault comes from how a symbol was placed and a sheet can hold many of it; and the
+toggle written as a recipe, because the issue has to name a fix a session can run.
+Decided 2026-12-28 by the run, not the owner: the recipe goes over every part of the sheet, not the
+issue's designators alone, because one call then serves every issue of a sheet and the value set
+back changes nothing on a part that had the flag.
+Decided 2026-12-28 by the run, not the owner: the recipe saves nothing and says to save, as the other
+recipes do, because a save would take the sheet's other unsaved edits with it.
+
+Cause: `check_schematic` never read `IsNotAccesible` (`schematic_check.py` had no check of it).
+
+Fixed in the commit that moves it here: a new kind `body_not_locked`, one issue per library symbol
+with its designators, for a part with any body graphic (record types 4 to 14 of `GRAPHICS`, its
+other parts' and display modes' too) without `IsNotAccesible=T`; recipe A82 in `docs/recipes.md`
+toggles `PinsMoveable` on every part of a sheet. The tool listing 232,270 to 232,415 characters.
+
+Test: `test_schematic_check` (`BodyLockTest`) and `test_live_body_lock` (`LiveBodyFlagReportTest`:
+a copy of `Connector_WiFi.SchDoc` with its flags turned off in the file; an open and save without
+the recipe leaves them off; after the recipe and a save every body graphic has the flag and none is
+reported). Before: offline "Lists differ: [] != [('AMP', 'Parts.SchLib', ['U1', 'U3']), ('BUF',
+'Parts.SchLib', ['U4'])]"; live "Lists differ: [] != ['C10', 'C11', 'C12', ...]". After: the new
+live test 1/1, `LiveBodyLockTest` 2/2, the offline list 1,266 OK. The check, offline, over Altium's
+84 example sheets: 1,581 parts, none reported, as counted at the plan.

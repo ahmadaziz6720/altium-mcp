@@ -475,8 +475,11 @@ ResultText := Obj1.DM_ProjectFullPath;
 nothing is closed, and the `.PrjPcb` is not edited by hand. `<option>` is
 `AllowSheetEntryNetNames`, `AllowPortNetNames` or `AppendSheetNumberToLocalNets`, `<on>` is
 `True` or `False`. The script sets it and saves the project file, and no other document: a
-sheet with unsaved changes stays open and unsaved. The next compile
-(`get_erc_violations(project_path=...)`) uses it; the project need not be opened again.
+sheet with unsaved changes stays open and unsaved. The project need not be opened again: the
+next call of `get_erc_violations`, `get_project_components`, `compare_netlist` or
+`preview_eco` with `project_path` compiles with the option, whether or not a sheet is open.
+**A script's own `DM_Compile` does not**: it keeps the old net names and says nothing. Call
+one of the four first, then read by script.
 
 Result: `<before>|<after>`, as Altium has the option (`False|True`); read the line
 `<option>=1` or `=0` in the `.PrjPcb` too. `NOT OPEN` when no open project has that path;
@@ -514,7 +517,9 @@ example project of several sheets, its net labels taken off: `NOT OPEN` before i
 each of the three options the one line changed in the saved file; with `AllowPortNetNames`
 on, the next compile named nets after their ports, and off again gave the old names back; a
 sheet with unsaved changes left as it was; `PROJECT NOT SAVED`; and the options still there
-after the project was closed and opened again. Not shown: a project file that cannot be
+after the project was closed and opened again. `test_live_compile_option` runs it before each
+of the four tools, with no sheet open, one with nothing on it, and all: the new names each
+time. Not shown: a project file that cannot be
 written, and what the two other options do to the nets. Probes switched
 `AllowSheetEntryNetNames` on copies of three examples, and no net was renamed.
 

@@ -2825,7 +2825,8 @@ end;
 // is re-announced first: an end-of-change notice for the sheet and each of
 // its objects, inside a process. With no begin-of-change notice nothing goes
 // into the sheet's undo history; the notices set the modified flag, which is
-// put back as found. A sheet not open is compiled from its file.
+// put back as found. A sheet not open is compiled from its file
+// (CompileProject, below, calls this).
 // An object a script removed without a notice naming it cannot be named here:
 // the compile keeps it. Do not add DoFileLoad for that: it loses unsaved edits
 // and on AD25 doubled the objects of a sheet edited and saved in the session.
@@ -2873,6 +2874,49 @@ begin
     end;
 end;
 
+// Compile Project so that its result is of now: every compile of the server
+// goes through here. DM_Compile keeps its last result until something tells it
+// of a change, and a project option changed and saved does not: the next
+// compile gave the old net names as a success (DM_NeedsCompile says False;
+// DM_CompileEx, DM_ScrapCompile and DM_ResetLastCompileTimeForAllDocuments
+// did not help). What does: a compile, which takes the option in, then the
+// schematic server loading a sheet of the project, then a compile, which
+// names the nets again. One sheet does for all, whatever is on it.
+// LoadSchDocumentByPath reads the file only: it opens no document in Altium
+// and nothing is shown or modified. For a sheet that is open it gives that
+// one and tells the compile nothing, so with every sheet open it is
+// RefreshOpenSheets that does.
+// Do not take the last compile off as one too many: after the load Altium
+// also compiles in the background, and right after the second compile the
+// project's violations read none, some or all, or gave objects that are no
+// violations and stopped the script (DM_InCompilation says False all the
+// while). After the third they were whole every time.
+procedure CompileProject(Project: IProject);
+var
+    I    : Integer;
+    Doc  : IDocument;
+    Path : String;
+begin
+    Project.DM_Compile;
+    if SchServer = nil then Exit;
+    RefreshOpenSheets(Project);
+    for I := 0 to Project.DM_LogicalDocumentCount - 1 do
+    begin
+        Doc := Project.DM_LogicalDocuments(I);
+        if Doc.DM_DocumentKind = 'SCH' then
+        begin
+            Path := Doc.DM_FullPath;
+            if (Client.GetDocumentByPath(Path) = nil) and FileExists(Path) then
+            begin
+                SchServer.LoadSchDocumentByPath(Path);
+                Break;
+            end;
+        end;
+    end;
+    Project.DM_Compile;
+    Project.DM_Compile;
+end;
+
 // The project's compiler violations. The compiled project keeps the ones a
 // No ERC directive suppresses too (Altium's Messages panel leaves them out):
 // they are counted in "suppressed" and listed only when asked for, marked.
@@ -2896,11 +2940,7 @@ begin
         Exit;
     end;
 
-    if DoCompile then
-    begin
-        RefreshOpenSheets(Project);
-        Project.DM_Compile;
-    end;
+    if DoCompile then CompileProject(Project);
 
     NFatal := 0; NError := 0; NWarning := 0; NSuppressed := 0;
 
@@ -2979,8 +3019,7 @@ begin
         Result := 'ERROR: ' + Err;
         Exit;
     end;
-    RefreshOpenSheets(Project);
-    Project.DM_Compile;
+    CompileProject(Project);
     Flat := Project.DM_DocumentFlattened;
     if Flat = Nil then
     begin
@@ -3062,7 +3101,7 @@ begin
         Result := 'ERROR: ' + Err;
         Exit;
     end;
-    Project.DM_Compile;
+    CompileProject(Project);
     Flat := Project.DM_DocumentFlattened;
     if Flat = nil then
     begin

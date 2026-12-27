@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A188 to A195.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A189 to A195.**
 A run is in progress (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-28, the entry of 2026-12-28 (the scenario test of `build-20261228-031400`): A82, A144,
@@ -475,6 +475,10 @@ A139, which waits for a session that meets another box during `run_drc`.
 - An item past twice the others' median (A62, 19 min against 7): six probes, four of them for an option
   with no effect on the nets of any example. An option is read for its effect on one case made for it
   first; if there is none, the next option is tried, not the same one another way.
+- A62 again and A188, 58 min against 9: 44 of them live legs, 15 to 20 avoidable. Before any cure is tried,
+  the first probe shows one case that gives the right result and one that gives the wrong one, by the item's
+  own steps, and every later trial starts from that same reset state. A cure is judged on all the tool
+  returns (here net names and violation counts), over about 20 repeats, before it goes into the server.
 
 ### Opening answer
 
@@ -514,10 +518,11 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
   - 03:16 to 03:30, 14 min, 155 turns, EXIT 0, not stopped: A82, A144, A54, A47 and A52 held; A62 held in
     part, the compile after the change stale with no sheet open, taken again; A188 to A192 new, taken; its
     entry 5f1d8de; A193 to A195, the run's own leftovers, filed for the owner
-- [ ] A62 again (2) and A188: committed (started 2026-12-28 03:34)
-- [ ] A189: committed
+- [x] A62 again (2) and A188: committed (started 2026-12-28 03:34; 263k tokens, 58 min, 86 calls); its last
+  four live modules left to the group's tests, X2 being over 2.5 GB; Altium restarted 04:35, 1252 files the same
+- [ ] A189: committed (started 2026-12-28 04:37)
 - [ ] A190: committed
-- [ ] A191: committed
+- [ ] A191: committed (started 2026-12-28 04:37)
 - [ ] A192: committed
 - [ ] Group 1 again (2): tests and release (build: )
 - [ ] Group 1 again (2): check (session id: ), its outcome sorted
@@ -1862,120 +1867,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A62 - No tool changes a project option - OPEN 2026-12-28
-
-Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
-project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
-`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
-`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
-file Altium writes is LF only; an edit that adds a CR leaves it mixed.
-
-Proposed: local; a tool setting project options by key, closing and reopening the project
-itself. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
-(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
-around it. Missing: a proved script that saves and closes the project without losing
-unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
-scripts discard changes), and a run showing that the reopened project has the option.
-
-Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
-build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
-of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
-'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
-project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
-reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
-its label only. Whether that close keeps unsaved work is still not shown.
-
-Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
-project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
-top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
-earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
-(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
-project closed the focused design project instead, the named one left open; no save prompt,
-nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
-What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
-`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
-the run, first through the project's own API without a close, then by closing, editing and opening
-again, the script stopping by itself when another project has the focus or a document is unsaved.
-
-Built 2026-12-28 (the run of 2026-12-28). Probed on copies of three examples; the first way held, so
-no project was closed by `WorkspaceManager:CloseObject` and no `.PrjPcb` edited by hand. Cause: no tool
-sets a project option, and the sessions knew no call for it. It is the project's own API:
-`DM_SetAllowSheetEntryNetNames`, `DM_SetAllowPortNetNames`, `DM_SetAppendSheetNumberToLocalNets`
-(each with its `DM_Get...`), then a save of the project document, the project left open. The set alone
-does not mark the project modified. Also set and saved in a probe: `DM_SetHierarchyMode`,
-`DM_SetNetlistSinglePinNets`. Not in AD25 ("Undeclared identifier"):
-`DM_SetNameNetsHierarchically`, `DM_SetPowerPortNamesTakePriority`. Fix: the section of A62 in
-`docs/recipes.md` completed with that script: it takes the project by its path, whichever is focused,
-and stops with `NOT OPEN` or `PROJECT NOT SAVED`. No tool, argument or description changed.
-
-Not as the plan's lines had it: `AllowSheetEntryNetNames` was changed and read from the file, but no
-net got another name by it (on and off on three examples; on one, also with every net label taken off, in
-hierarchy modes 0 to 4, and after a close and reopen). The option seen in the next compile's nets is
-`AllowPortNetNames`. The record above of a session whose nets changed after
-`AllowSheetEntryNetNames=0` was not reproduced. AD25 also saved an example's LF `.PrjPcb` with
-CR LF throughout, so "LF only" is not a rule.
-
-Decided 2026-12-28 by the run, not the owner: the close way is not written, because the plan has it only
-where the API does not serve; an option with no setter is left to the user in Altium. Decided
-2026-12-28 by the run, not the owner: the script stops when the project file itself has unsaved
-changes, because its save would write those too; a sheet with unsaved changes does not stop it,
-because nothing is closed and the sheet is neither saved nor changed.
-
-Found beside it: `if D.Modified then` reads False on a document whose flag is set, typed
-`IServerDocument` too; `BoolToStr(D.Modified, True) = 'True'` reads it right, and the recipe does so.
-
-Test: `test_live_project_option_recipe` (new; a copy of the SpiritLevel example's sheets, the labels
-taken off, 5 tests: not open; the one line changed in the file, the nets renamed after ports by the
-next compile and back again; each of the three options, a sheet with unsaved changes left as it was; a
-project file with unsaved changes refused; the options there after a close and reopen). Before:
-`KeyError: 'A62 (2)'`. After: 5 ran, OK. `test_recipes`: the open script is now read from the
-file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
-moves it here.
-
-Fixed in `dbca63d`, released in `build-20261228-031400`.
-
-Held 2026-12-28: the scenario test of build-20261228-031400 (findings 2026-12-28, point 8), in part:
-`<before>|<after>` right, the option's line in the file, a sheet with unsaved changes left unsaved,
-`PROJECT NOT SAVED` with nothing changed, and the option and its net names still there after the project
-was closed and opened again.
-
-Failed 2026-12-28 on build-20261228-031400 (findings 2026-12-28, point 9 (a)): the recipe's own next step
-does not always use the option, and reports success. Two nets named by nothing but their port: with no
-sheet of the project open in Altium, `get_erc_violations(project_path=...)` after the change left the old
-names; with one sheet open (unmodified, not one of the two nets') the same call gave the new ones. The
-recipe says that the next compile uses the option. Read in the code: `GetERCViolations` announces the
-project's open sheets again (`RefreshOpenSheets`) before `DM_Compile`; with none open nothing is
-announced, and `DM_Compile` then seems to keep its last result. Worked around: one sheet of the project
-opened, then `get_erc_violations`, then the read. The class is shared with A188: a compile that nothing
-told of the change keeps its last result.
-
-Decided 2026-12-28 by the run, not the owner: taken again into the run, with A188 in one step, its proof
-the scenario test, because the fix did not hold in the recipe's own next step and a round is left.
-
-### A188 - `compare_netlist` compares a stale compile after a project option was changed - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 9 (b).
-Right after a project option was changed by recipe A62, `compare_netlist` said "The netlist is the same",
-twice in a row, with sheets of the project open, though two nets had new names; after one
-`get_erc_violations` it listed the renames. Reported as success. Worked around: one sheet of the project
-open, `get_erc_violations`, then `compare_netlist`.
-
-The class, shared with A62: a compile that nothing told of the change keeps its last result. Read in the
-code: of the three functions that call `DM_Compile` (`other_utils.pas`), `GetERCViolations` and
-`GetProjectComponents` call `RefreshOpenSheets` before it, and `GetEcoSource`, which `compare_netlist`
-and `preview_eco` read, does not. With no sheet open the first two have nothing to announce either
-(A62), so the missing call alone does not cover the class. `preview_eco` was not tried.
-
-Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, with A62 in one step, its proof the scenario test, because the reply says that nothing
-changed when it did, and the tool is the safety net for an edit.
-
 ### A189 - A pin with no net is listed under the net `?`, by `compare_netlist` and by recipe A54 - OPEN 2026-12-28
 
 Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 7. A
@@ -2381,3 +2272,176 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A62 - No tool changes a project option - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entries of 2026-11-19 (second), point 9, and (fourteenth), point 5: the
+project closed by script (`WorkspaceManager:CloseObject`, ObjectKind Project), its
+`.PrjPcb` edited, and reopened by `get_erc_violations(project_path)`;
+`Client.OpenDocument('PrjPcb', path)` in a script did not put it back in the workspace. The
+file Altium writes is LF only; an edit that adds a CR leaves it mixed.
+
+Proposed: local; a tool setting project options by key, closing and reopening the project
+itself. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Written in part 2026-11-23, still Open: `docs/recipes.md` has the proved open by path
+(`DM_OpenProject`, `open_project` of `server/tests/live_altium.py`) and the record's steps
+around it. Missing: a proved script that saves and closes the project without losing
+unsaved work (the record names `WorkspaceManager:CloseObject` only; the live tests' closing
+scripts discard changes), and a run showing that the reopened project has the option.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 5),
+build `0.7.0-20261115-172812`, with a close the record lacked: `Client.ShowDocument` of one
+of the project's sheets, then `ResetParameters`, `AddStringParameter('ObjectKind',
+'FocusedProject')`, `RunProcess('WorkspaceManager:CloseObject')`; no save prompt, the
+project gone from `DM_Projects`. `AllowSheetEntryNetNames=0` edited in the `.PrjPcb`,
+reopened by `get_erc_violations(project_path)`; held: the compile after named each net by
+its label only. Whether that close keeps unsaved work is still not shown.
+
+Met again 2026-12-01 and 2026-12-02, build `0.7.0-20261115-172812`, two traps in the close. (findings 2026-12-01, "a second board's
+project made from the first's library", point 1) The close above (`Client.ShowDocument` of the
+top sheet, `ObjectKind=FocusedProject`, `WorkspaceManager:CloseObject`), which held in an
+earlier session, hung `run_altium_script` until the owner freed Altium by hand (A112).
+(findings 2026-12-02, "a borrowed footprint", point 1) `ObjectKind=Project` with `FileName` naming another
+project closed the focused design project instead, the named one left open; no save prompt,
+nothing lost, reopened by `WorkspaceManager:OpenObject` (`ObjectKind=Project`, `FileName`).
+What held there: a document of the wanted project shown, `DM_FocusedProject` checked, then
+`ObjectKind=FocusedProject`. Asked by the entry: a tool closing a project by path.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is probed in
+the run, first through the project's own API without a close, then by closing, editing and opening
+again, the script stopping by itself when another project has the focus or a document is unsaved.
+
+Built 2026-12-28 (the run of 2026-12-28). Probed on copies of three examples; the first way held, so
+no project was closed by `WorkspaceManager:CloseObject` and no `.PrjPcb` edited by hand. Cause: no tool
+sets a project option, and the sessions knew no call for it. It is the project's own API:
+`DM_SetAllowSheetEntryNetNames`, `DM_SetAllowPortNetNames`, `DM_SetAppendSheetNumberToLocalNets`
+(each with its `DM_Get...`), then a save of the project document, the project left open. The set alone
+does not mark the project modified. Also set and saved in a probe: `DM_SetHierarchyMode`,
+`DM_SetNetlistSinglePinNets`. Not in AD25 ("Undeclared identifier"):
+`DM_SetNameNetsHierarchically`, `DM_SetPowerPortNamesTakePriority`. Fix: the section of A62 in
+`docs/recipes.md` completed with that script: it takes the project by its path, whichever is focused,
+and stops with `NOT OPEN` or `PROJECT NOT SAVED`. No tool, argument or description changed.
+
+Not as the plan's lines had it: `AllowSheetEntryNetNames` was changed and read from the file, but no
+net got another name by it (on and off on three examples; on one, also with every net label taken off, in
+hierarchy modes 0 to 4, and after a close and reopen). The option seen in the next compile's nets is
+`AllowPortNetNames`. The record above of a session whose nets changed after
+`AllowSheetEntryNetNames=0` was not reproduced. AD25 also saved an example's LF `.PrjPcb` with
+CR LF throughout, so "LF only" is not a rule.
+
+Decided 2026-12-28 by the run, not the owner: the close way is not written, because the plan has it only
+where the API does not serve; an option with no setter is left to the user in Altium. Decided
+2026-12-28 by the run, not the owner: the script stops when the project file itself has unsaved
+changes, because its save would write those too; a sheet with unsaved changes does not stop it,
+because nothing is closed and the sheet is neither saved nor changed.
+
+Found beside it: `if D.Modified then` reads False on a document whose flag is set, typed
+`IServerDocument` too; `BoolToStr(D.Modified, True) = 'True'` reads it right, and the recipe does so.
+
+Test: `test_live_project_option_recipe` (new; a copy of the SpiritLevel example's sheets, the labels
+taken off, 5 tests: not open; the one line changed in the file, the nets renamed after ports by the
+next compile and back again; each of the three options, a sheet with unsaved changes left as it was; a
+project file with unsaved changes refused; the options there after a close and reopen). Before:
+`KeyError: 'A62 (2)'`. After: 5 ran, OK. `test_recipes`: the open script is now read from the
+file by that live test too. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that
+moves it here.
+
+Fixed in `dbca63d`, released in `build-20261228-031400`.
+
+Held 2026-12-28: the scenario test of build-20261228-031400 (findings 2026-12-28, point 8), in part:
+`<before>|<after>` right, the option's line in the file, a sheet with unsaved changes left unsaved,
+`PROJECT NOT SAVED` with nothing changed, and the option and its net names still there after the project
+was closed and opened again.
+
+Failed 2026-12-28 on build-20261228-031400 (findings 2026-12-28, point 9 (a)): the recipe's own next step
+does not always use the option, and reports success. Two nets named by nothing but their port: with no
+sheet of the project open in Altium, `get_erc_violations(project_path=...)` after the change left the old
+names; with one sheet open (unmodified, not one of the two nets') the same call gave the new ones. The
+recipe says that the next compile uses the option. Read in the code: `GetERCViolations` announces the
+project's open sheets again (`RefreshOpenSheets`) before `DM_Compile`; with none open nothing is
+announced, and `DM_Compile` then seems to keep its last result. Worked around: one sheet of the project
+opened, then `get_erc_violations`, then the read. The class is shared with A188: a compile that nothing
+told of the change keeps its last result.
+
+Decided 2026-12-28 by the run, not the owner: taken again into the run, with A188 in one step, its proof
+the scenario test, because the fix did not hold in the recipe's own next step and a round is left.
+
+Built again 2026-12-28 (the run of 2026-12-28, its second round), with A188, one fix for the class.
+Cause: `DM_Compile` keeps its last result until something tells it of a change, and an option changed
+and saved does not (`DM_NeedsCompile` reads False). `RefreshOpenSheets` told it by the sheets open in
+Altium, so with none open, or only one with next to nothing on it, `DM_Compile` gave the old net names.
+Every compile a script of its own makes does so still.
+
+Fix, in the server: `CompileProject` (`other_utils.pas`), which all three functions that compile now
+call: `DM_Compile`, the open sheets announced as before (A48), one sheet not open in Altium read by
+`SchServer.LoadSchDocumentByPath`, `DM_Compile` twice. The read opens, shows and modifies nothing.
+
+Probed on a copy of an example with its labels taken off, the option changed before each. Old names:
+`DM_Compile` alone, `DM_CompileEx(True)` and `(False)`, `DM_CompileProjectOrDocument(nil)`,
+`DM_LoadAllLogicalDocuments`, `DM_UpdateDateModified`, `SCHM_ProcessStart` and `SCHM_ProcessEnd` with
+nothing between, the hierarchy mode toggled, `DM_ScrapCompile(True)` of every sheet; with
+`DM_ResetLastCompileTimeForAllDocuments` before it, new names once and old ones after. An option set
+and not saved is used by no compile. The load and one compile: new names or old by the sheet loaded, an
+empty one failing; with a compile before the load, new names from any sheet, 6 of 6. A sheet opened and
+closed again (the findings' workaround) held too, at 1.1 s and with a document opened.
+
+Found on the way, in the first form of the fix, which had one compile after the load: Altium compiles in
+the background too, and right after that compile the violations read none, some or all of them, and 1 call
+of 20 to 35 stopped with "Undeclared identifier: DM_ErrorLevel". With one more compile: 250 calls of
+`get_erc_violations` in a row gave the same counts.
+
+Time of a call, five sheets, none open: `get_erc_violations` 0.22 s before, 0.37 s after. With the first
+form, one cached compile (about 0.05 s) short of the final one: `compare_netlist` 0.56 to 0.69 s, with all
+five open 0.65 to 1.8 s, as it announces them now; 15 sheets, `get_erc_violations` 0.52 to 0.56 s,
+`compare_netlist` 0.43 to 0.57 s, all open 0.57 to 1.87 s. Altium's memory grew by 100 MB over the 250 calls.
+
+Decided 2026-12-28 by the run, not the owner: a sheet not open is read on every compile, not only when
+none is open, because an open sheet with little on it tells the compile nothing and no call shows that it
+did not. Decided 2026-12-28 by the run, not the owner: a sheet is read, not opened and closed, because
+that shows nothing on the owner's screen and is quicker.
+
+Test: `test_live_compile_option` (new; a copy of the example, its labels off and one sheet cleared; the
+recipe's script as written, then each of `get_erc_violations`, `get_project_components`,
+`compare_netlist` and `preview_eco` as the first call after it, with no sheet open, only the cleared one,
+and all, one of them modified; the names held against the project closed and opened again; the documents
+open, their modified flags, the one in front and the focused project as before; the violation count the
+same over many calls). Before: 8 of 12 cases failed, all four tools with no sheet open and the last two
+in each state: "28 pins have the net names from before the change", and `compare_netlist` "0 not greater
+than or equal to 2 : The netlist is the same." After: 4 ran, OK. `test_live_compile_refresh` 7 ran, OK (2
+expected failures); `test_live_project_option_recipe` 5 and `test_live_project_components` 1, OK. Not run
+again after the fix, as Altium had passed the run's memory limit: `test_live_erc`,
+`test_live_netlist_recipe`, `test_live_sheet_clear_recipe`, `test_live_replace_wires`. Offline: 1274 tests
+in 64 modules, 0 failed. The recipe's section says which calls use the option, and that a script's own
+`DM_Compile` does not. No tool, argument or description changed. Fixed in the commit that moves it here.
+
+### A188 - `compare_netlist` compares a stale compile after a project option was changed - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 9 (b).
+Right after a project option was changed by recipe A62, `compare_netlist` said "The netlist is the same",
+twice in a row, with sheets of the project open, though two nets had new names; after one
+`get_erc_violations` it listed the renames. Reported as success. Worked around: one sheet of the project
+open, `get_erc_violations`, then `compare_netlist`.
+
+The class, shared with A62: a compile that nothing told of the change keeps its last result. Read in the
+code: of the three functions that call `DM_Compile` (`other_utils.pas`), `GetERCViolations` and
+`GetProjectComponents` call `RefreshOpenSheets` before it, and `GetEcoSource`, which `compare_netlist`
+and `preview_eco` read, does not. With no sheet open the first two have nothing to announce either
+(A62), so the missing call alone does not cover the class. `preview_eco` was not tried.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, with A62 in one step, its proof the scenario test, because the reply says that nothing
+changed when it did, and the tool is the safety net for an edit.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round), with A62, whose text has the cause, the
+probes, the times and the tests. `GetEcoSource`, which `compare_netlist` and `preview_eco` read, called
+`DM_Compile` with nothing before it, so with sheets open or not it gave the last result; it now goes
+through `CompileProject` like the other two. So a sheet a script edited without notices (A48) reaches
+these two tools as well, by the same call; that was not tested on them.
+
+Test before (`test_live_compile_option`, new): `compare_netlist` right after the option was changed, with
+no sheet, one sheet and every sheet open: "0 not greater than or equal to 2 : The netlist is the same.";
+`preview_eco`, reproduced too: "28 pins have the net names from before the change". After: 4 ran, OK. Fixed
+in the commit that moves it here.

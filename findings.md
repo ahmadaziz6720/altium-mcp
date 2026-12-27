@@ -4494,3 +4494,72 @@ Release `bin\0.8.1-20261227-171738` (build line `0.8.1-ad25-20261227-171738 c3da
     `document:<name>` capture.
 
 Sorted into A186 (3, 4), new; A187 (6), new; A60 (10), met again. Held: A85 (1); A107 (2); A183 (2), closed; A83 (5); A72 (7); A67 (9), in part. Not filed (8): by A72's design, two ports alike at one point are drawn as one and are one net.
+
+**2026-12-28: scenario test of the release that reports unlocked part bodies (A82), draws parameter sets and blankets (A144) and has the recipes for a compiled netlist (A54), a sheet's settings (A47), a project option (A62) and a sheet cleared or taken out (A52)**
+
+Release `bin\0.8.1-20261228-031400` (build line `0.8.1-ad25-20261228-031400 0203306`).
+
+1. A82, held. Two copies of example sheets with the flag taken off in the file (once `=F`, once
+   the field gone): every part reported, one issue a library symbol, a three-part symbol as one;
+   the untouched copy and the five sheets of an example project: none. Seven sheets of real designs
+   lacked it on their own, on 1 to 6 graphics of one or two parts: all reported, no other part.
+   Recipe A82 as written on four sheets, then saved: no graphic without the flag and no report; a
+   sheet only opened and saved kept its fault. So a multi-part symbol is covered now. The recipe
+   also locks the pins that were not (0x20 of `PINCONGLOMERATE`, 22 pins on two sheets); its
+   section does not say so. A part saved with `PinsMoveable` true and its body locked is not
+   reported.
+2. Minor, `check_schematic`: `body_not_locked` comes last in a sheet's list, so with
+   `max_issues_per_sheet` 25 a sheet of 37 issues showed 3 of its 15, and one of 147 showed none.
+   The counts are complete; there is no way to ask for one type.
+3. A144, held. Parameter sets at the four turns, large, tiny and pair, their names, a visible
+   parameter with and without its name, one upright, a six-cornered blanket and a dotted one, and
+   the pairs of an example sheet: place, turn and text as in Altium's own capture.
+4. **`render_sheet` puts a collapsed blanket in the wrong place when it is low.** Nine collapsed
+   rectangles: the four 150 mil high have their box at the bottom right in Altium, about 60 x 60
+   mil and 20 mil in from the edges, whatever the width (300 to 800) and the first corner; the five
+   200 or 300 mil high have it at the top left, 100 x 100. `render_sheet` draws 100 x 100 at the
+   top left for all. The triangle of an open blanket moves the same way (150 against 200 mil
+   high). It may be the rule A144 did not find for a cut corner (not tried).
+5. Minor, `render_sheet`: a parameter `DifferentialPair` that is not hidden is drawn
+   ("DifferentialPair: True", "... False"); Altium does not show it. A visible `ClassName` on a
+   pair is shown by both.
+6. A54, held, on a project of five sheets with a three-part symbol of 208 pins: `NOT OPEN` before
+   the compile, then 600 pins and 209 nets, every pin's net equal to `compare_netlist`'s snapshot,
+   and the 356 pin names of two sheets equal to `get_schematic_pins`'.
+7. **A pin with no net is given the net `?`, by `compare_netlist` and by recipe A54, as if it were
+   a net.** A hidden pin with no net name reads `?`; so do the pins of a multi-part component's
+   parts that are not placed. With one part of three placed, `compare_netlist` listed `?` as a net
+   of 197 pins that "gained" 196, and it counts in `nets`. Neither says that `?` is no net, so
+   those pins read as joined.
+8. A62, held in part. `<before>|<after>` right, the option's line in the file, a sheet with unsaved
+   changes left unsaved, `PROJECT NOT SAVED` with nothing changed, and the option and its net names
+   still there after the project was closed and opened again.
+9. **A62: the next compile does not always use the option, and the tools report success.** Two nets
+   named by nothing but their port. (a) With no sheet of the project open in Altium,
+   `get_erc_violations(project_path=...)` after the change, the recipe's own step, left the old
+   names; with one sheet open (unmodified, not one of the two nets') the same call gave the new
+   ones. (b) `compare_netlist` right after the change said "The netlist is the same", twice in a
+   row, with sheets open; after one `get_erc_violations` it listed the renames. By the code,
+   `get_erc_violations` re-announces the open sheets before `DM_Compile` (`RefreshOpenSheets`) and
+   the function `compare_netlist` appears to read from does not; with no sheet open there is
+   nothing to announce, and `DM_Compile` seems to keep its last result. Workaround: open one sheet
+   of the project, then `get_erc_violations`, then read.
+10. A62 and A52, to be said in their sections: the first save of a `.PrjPcb` last saved by an older
+    Altium rewrites much more than the option's line ("the one line changed" held from the second
+    save on). On one example 21 levels of `[Electrical Rules Check]` went from 1 or 2 to 0; the
+    ERC's result stayed the same there. A plain `SaveDoc` of the same file does the same, so it is
+    Altium's, not the recipe's; a newer example lost no level.
+11. A47, held, on a sheet in a project, size B to A3 with the title block on: three parameters
+    changed and one added, quotes and non-ASCII too, no object moved, the netlist and the ERC
+    counts the same; and on a sheet of custom size to A4. To add to the section: a sheet with a
+    template keeps the template's drawing at the old size, so its frame and its own title block
+    stay inside the new sheet, over Altium's title block, and still say the old size.
+12. A52, held. A sheet with a three-part symbol, buses, ports, no-ERC markers and wires cleared
+    (615 objects), and one with sheet symbols (257): only parameters, texts, note and template
+    left; the compile without its 208 pins; a part placed on it after. A sheet taken out of the
+    middle of the list, open and unsaved: its file unchanged, the last section doubled as the
+    recipe says and deleted by its step; then the last one listed, its own section left over and
+    deleted. After the project was closed and opened again both were gone and the rest listed once.
+    Both sat under a sheet symbol of the top sheet, which the section calls not shown: the symbol
+    stays, and the ERC then gives "Missing child sheet for sheet symbol" and an error for each of
+    its entries.

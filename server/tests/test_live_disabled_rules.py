@@ -282,18 +282,22 @@ class LiveDisabledRulesTest(unittest.TestCase):
         self.switch("True", False)
         tracks = [tuple(t.strip().split("~")) for t in script(TRACKS % (self.board, "LIVE_0")).split("^") if t.strip()]
         self.assertTrue(tracks)
-        a, b = "IsTrack And InNet('LIVE_0')", "IsTrack And InNet('LIVE_1')"
         with self.subTest("query_objects"):
-            out = tool(main.query_objects(None, a, board_path=self.board))
+            out = tool(main.query_objects(None, "IsTrack And InNet('LIVE_0')", board_path=self.board))
             self.assertEqual(sorted((o["kind"], o["net"], str(round(o["left"]))) for o in out["objects"]),
                              sorted(tracks), out)
         with self.subTest("a net that is not there"):
             out = tool(main.query_objects(None, "InNet('LIVE_NONE')", board_path=self.board))
             self.assertEqual(out["matched"], 0, out)
-        with self.subTest("which_rule"):
-            out = tool(main.which_rule(None, a, b, board_path=self.board))
-            self.assertTrue(out.get("success"), out)
-            self.assertEqual((out["object_a"]["net"], out["object_b"]["net"]), ("LIVE_0", "LIVE_1"), out)
+        # The vias, one a net: test_6 routes a second track of LIVE_0. No area,
+        # which would leave out the object given too many
+        for attempt in range(5):
+            with self.subTest("which_rule", attempt=attempt):
+                out = tool(main.which_rule(None, "IsVia And InNet('LIVE_0')", "IsVia And InNet('LIVE_1')",
+                                           board_path=self.board))
+                self.assertTrue(out.get("success"), out)
+                self.assertEqual([(out[o]["kind"], out[o]["net"]) for o in ("object_a", "object_b")],
+                                 [("via", "LIVE_0"), ("via", "LIVE_1")], out)
         with self.subTest("a name Altium does not know is still refused"):
             out = tool(main.query_objects(None, "InPad('Z')", board_path=self.board))
             self.assertIn("InPad", out.get("error", ""), out)

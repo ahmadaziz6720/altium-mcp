@@ -430,11 +430,11 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 - [x] A111: committed (started 2026-12-27 09:29; Sonnet, 112k tokens, 7 min, 23 calls; 2087b0d)
 - [x] A98: committed (started 2026-12-27 09:36; Sonnet, 98k tokens, 4 min, 20 calls; c6b6f77)
 - [x] A101: committed (started 2026-12-27 09:40; Sonnet, 155k tokens, 10 min, 34 calls; 3fc6aae)
-- [x] A178: committed (started 2026-12-27 09:51; Sonnet, 83k tokens, 3 min, 11 calls)
+- [x] A178: committed (started 2026-12-27 09:51; Sonnet, 83k tokens, 3 min, 11 calls; 01b876c)
 - [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
   was open: 40 removed; `intlib_live_89jw36kt` holds an `.IntLib` another process has open, tried
   again after Altium's next restart)
-- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: tests and release (started 2026-12-27 09:54; build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2363,16 +2363,23 @@ inferred. All that ask by the temporary rule had it: `query_objects` gave one ob
 whatever it is: by the code only, as this board's is mm.
 
 Fix: `QueryAddRule` (`pcb_utils.pas`) asks the new rule one question, about itself, and does not
-use the answer. No filter over the engine's answers, no tool or description changed.
+use the answer. No filter over the engine's answers, no tool or description changed. Whether one
+question is always enough was counted, every rule off, one board opening: 24 `which_rule` and 48
+`query_objects` calls, 96 rules, each with the objects a script reads.
+
+Decided 2026-12-27 by the run, not the owner: the one question stays, with no loop until two
+answers agree, because none of the 96 was wrong after it.
 
 Test: `test_7` and `test_8` in `test_live_disabled_rules`, every rule off, the net's tracks read by
-script. Before: `[('arc', '', '474'), ('track', 'LIVE_0', '2176')] != [('track', 'LIVE_0',
-'2176')]`, `1 != 0` for a net that is not there, `which_rule` refused, `'1' != '0'` in
-`scope_matches`. After: 2 of 2, and the class's six others; `LiveRuleScopeTest` 7 of 7 (a scope
-Altium cannot compile is still refused), `test_live_region_kind` and `test_live_pcb_rules` 5 of 5;
-offline 1224 in 64 modules.
+script, `which_rule` asked five times about two vias. Without the fix: `[('arc', '', '474'), ...] !=
+[('track', 'LIVE_0', '2166'), ('track', 'LIVE_0', '2176')]`, `1 != 0` for a net that is not there,
+"object_a matched 2 and object_b 2" five times of five, `'1' != '0'` in `scope_matches`. The first
+form of `test_7` failed in the group's pass ("matched 2 and object_b 1") by its own fault, not the
+fix's: it asked for the one track of a net to which `test_6` routes a second. After: the class whole
+in one leg 8 of 8; `LiveRuleScopeTest` 7 of 7 (a scope Altium cannot compile is still refused),
+`test_live_region_kind` and `test_live_pcb_rules` 5 of 5; offline 1230 in 64 modules.
 
-Fixed in the commit that moves it here.
+Fixed in `ac618d8`, its test corrected in the commit after.
 
 ### A111 - `place_components` refuses `designator_text` with `visible` alone, and takes its list only inline - BUILT 2026-12-27, proof: the scenario test
 

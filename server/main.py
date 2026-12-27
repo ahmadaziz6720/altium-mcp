@@ -1895,7 +1895,8 @@ async def get_schematic_data(ctx: Context, cmp_designators: list) -> str:
     
     Returns:
         str: JSON object: project_path (the project read), then the data of
-             the requested designators
+             the requested designators: place, description, symbol, library,
+             footprints and parameters
     """
     logger.info(f"Getting schematic data for components: {cmp_designators}")
     

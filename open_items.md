@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A87, A95, A100, A102 to A105, A107 to A110, A117, A118, A144.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A87, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A183.**
 Sorted 2026-12-27, the second entry of 2026-12-27 (the scenario test of `build-20261227-101910`):
 A177, A172, A111, A98 and A101 held and closed; A179, new (`check_silkscreen` does not ask the mask
 rule about tracks and pours), A180, new (`place_components` splits the tracks of the nets it
@@ -409,6 +409,12 @@ new Open item for the owner.
   own `FootprintLibrary`), an empty value left out; the description gains a few words. Test to start
   from: live, those fields against the saved sheet's records. Files: `schematic_utils.pas`,
   `main.py`, `tests/`.
+- **A183** (Sonnet), found in A107's step and taken by the run, not the owner: `set_parameter` in
+  `edit_schematic` takes a part's own parameter only, as `GetSchematicData` now lists them
+  (`IsOwnParameter`); a part without one of that name gets it, as before. The other actions of
+  `edit_schematic` and `build_schematic` that find a parameter by its name are read for the same.
+  Test to start from: live, "Value" set on a part whose simulation model alone has a `VALUE`, the
+  saved sheet's records read. Its own test is its proof. Files: `schematic_utils.pas`, `tests/`.
 - **A83** (Sonnet). Parts alike in every field returned are one entry, `designators` a list in the
   project's order, the fields as now; with parameters, alike in those returned too. `offset`,
   `limit`, `returned` and `next_offset` count entries; `component_count` and `matched` count parts.
@@ -481,8 +487,9 @@ own words:
 - [x] A182: the library uninstalled, the folder removed (started 2026-12-27 14:38; the list read back:
   the other two libraries still installed; Altium let the file go some seconds after)
 - [x] A182, the test: committed (started 2026-12-27 14:40; Sonnet, 117k tokens, 11 min, 40 calls; 97bb334)
-- [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls)
-- [ ] A107: probed, committed
+- [x] A85 (a), (b), (c), (e): committed (started 2026-12-27 14:52; Sonnet, 190k tokens, 21 min, 58 calls; 6afd76a)
+- [x] A107: probed, committed (started 2026-12-27 15:15; 191k tokens, 14 min, 39 calls; A183 filed)
+- [ ] A183: committed
 - [ ] A83: committed
 - [ ] A72: committed
 - [ ] A67 (a), (b), (d): committed
@@ -1605,70 +1612,6 @@ texts placed) and `edit_sheet_entry` (an existing entry moved, renamed or retype
 and the edits of existing sheet symbols and entries. Not met: placing a sheet symbol or a
 sheet entry, harness connectors and their entries, and signal harnesses.
 
-### A107 - No read gives a placed part's parameters, description or symbol - OPEN 2026-12-01
-
-Sorted out of the entry of 2026-11-25, point 3, build `0.7.0-20261115-172812`, A67 (a)
-beside it. `get_schematic_data` gives a placed part's position and only `Designator_Prefix`
-and `Comment`, not its other parameters (manufacturer part number, a distributor code),
-description, symbol name or footprint link; `get_component_data` reads the board. Four
-scripts in one session to read them.
-
-Proposed: local; `get_schematic_data` lists every parameter, the description, the symbol and
-library, and the footprint models with their library path. Not decided.
-
-Met again 2026-12-02 (findings 2026-12-02, "a board updated from its schematic", point 2), build `0.7.0-20261115-172812`:
-`get_component_property_values('LCSC')` returned `[]` as success where the placed parts carry
-that parameter, set the same day; its description does not say whether it reads the board or
-the sheets, and `get_component_data` gives no parameters either.
-
-Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): in part:
-`get_component_property_values` says that it read the board and which properties it has. The
-rest, `get_schematic_data`'s, is not in that run.
-
-Built 2026-12-26, the property values' part; `get_schematic_data`'s stays open. Cause:
-`get_component_property_values` listed only the parts that had the property, so a property
-no part has gave `[]`, with nothing to say that the board was read and not the sheets. Fix:
-in that case it answers `read` (the PCB board's parts, not the schematic sheets), the
-`property`, `values` [] and `board_properties`; its description says it reads the board (125
-characters longer). A property some part has is answered as before. Test before
-(`tests.test_bridge_json`, the bridge faked): `AssertionError: [] == []`. After: it passes;
-offline 1,085 OK. Proof: the scenario test of
-`build-20261226-124120`.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
-7): the property values' part only; the item stays open for `get_schematic_data`'s and for
-the property's case, below.
-
-The property's name, a new part (findings 2026-12-26, point 7), build
-`0.8.1-20261226-124120`: `get_component_property_values` matches it by case, so "Footprint"
-answers that no part has the property, beside a `board_properties` list holding "footprint".
-
-Decided 2026-12-26 by the run, not the owner: this part taken into group 2, by the run's rule
-"a new point, small and in these files, a new item", with A161: the property's name is
-matched without regard to case, because the answer names the property and denies it at once.
-`get_schematic_data`'s part stays out of the run.
-
-Built 2026-12-26, the property's case. Cause: `get_component_property_values` looked the name
-up as written. Fix: a part's property is taken by that name, else by the same name in another
-case. Test before (`tests.test_bridge_json`, the bridge faked): "Footprint" answered
-`{'read': ..., 'board_properties': [...]}` `!= [{'designator': 'R1', 'value': '0603'}]`.
-After: it passes; offline 1,129 OK. Proof: the scenario test of `build-20261226-185127`.
-
-Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
-11): the property's case only; the item stays open for `get_schematic_data`'s part.
-"Footprint", "footprint", "ROTATION" and "Rotation" give the values; a misspelt name still
-answers what was read and which properties there are.
-
-Checked 2026-12-27 at the plan of the run on schematic reads and builds, code: `GetSchematicData`
-lists every parameter the component's iterator gives, and did before the build of the entry that
-found two only, so why it found two is not known. `get_project_components` gives the symbol's name,
-the footprint's name and, asked for, the parameters.
-
-Decided 2026-12-27 by the owner ("gas" to the plan's proposal, which named this part):
-`get_schematic_data`'s part is taken. In the plan, not the owner: a probe of the parameters first,
-then `description`, `symbol`, `library` and `footprints` for the parts asked for, an empty value left
-out, because a result carries only what it has.
-
 ### A110 - `place_copper` checks no clearance before placing - OPEN 2026-12-01
 
 Sorted out of the entry of 2026-11-30 ("a four-layer board routed", point 7), build
@@ -2058,6 +2001,21 @@ of the document (A143 (b)).
 
 Proposed by the sort: local; `render_sheet` draws both, or its description says it leaves
 them out. Not decided.
+
+### A183 - `set_parameter` changes a simulation model's parameter in place of the part's - OPEN 2026-12-27
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A107's step, live on a copy of an
+example of Altium's: `edit_schematic`'s `set_parameter` takes the first parameter of that name, in any
+case, that the part's iterator gives, and the iterator gives the parameters of the part's models too.
+"Value" set on a capacitor with no such parameter of its own answered `applied` 1 and, read from the
+saved sheet, had changed its simulation model's `VALUE`; the part got none.
+
+Proposed: local; only the part's own parameters are matched, as `get_schematic_data` lists them since
+A107.
+
+Decided 2026-12-27 by the run, not the owner: taken into the run, its own live test its proof, because
+the call reports success while it changes something else in the saved sheet, and the fix is small and in
+the files of A107.
 
 ## Waiting
 
@@ -2454,5 +2412,102 @@ focused, so its two legs ran with a new library in front that was in no project.
 
 Decided 2026-12-27 by the run, not the owner: designators are compared without regard to case,
 because `r1` and `R1` are one part to Altium's compile and refusing is the check that stays honest.
+
+Fixed in the commit that moves it here.
+
+### A107 - No read gives a placed part's parameters, description or symbol - BUILT 2026-12-27, proof: the scenario test
+
+Sorted out of the entry of 2026-11-25, point 3, build `0.7.0-20261115-172812`, A67 (a)
+beside it. `get_schematic_data` gives a placed part's position and only `Designator_Prefix`
+and `Comment`, not its other parameters (manufacturer part number, a distributor code),
+description, symbol name or footprint link; `get_component_data` reads the board. Four
+scripts in one session to read them.
+
+Proposed: local; `get_schematic_data` lists every parameter, the description, the symbol and
+library, and the footprint models with their library path. Not decided.
+
+Met again 2026-12-02 (findings 2026-12-02, "a board updated from its schematic", point 2), build `0.7.0-20261115-172812`:
+`get_component_property_values('LCSC')` returned `[]` as success where the placed parts carry
+that parameter, set the same day; its description does not say whether it reads the board or
+the sheets, and `get_component_data` gives no parameters either.
+
+Decided 2026-12-26 by the owner (the opening answer of the run of 2026-12-26): in part:
+`get_component_property_values` says that it read the board and which properties it has. The
+rest, `get_schematic_data`'s, is not in that run.
+
+Built 2026-12-26, the property values' part; `get_schematic_data`'s stays open. Cause:
+`get_component_property_values` listed only the parts that had the property, so a property
+no part has gave `[]`, with nothing to say that the board was read and not the sheets. Fix:
+in that case it answers `read` (the PCB board's parts, not the schematic sheets), the
+`property`, `values` [] and `board_properties`; its description says it reads the board (125
+characters longer). A property some part has is answered as before. Test before
+(`tests.test_bridge_json`, the bridge faked): `AssertionError: [] == []`. After: it passes;
+offline 1,085 OK. Proof: the scenario test of
+`build-20261226-124120`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-124120 (findings 2026-12-26, point
+7): the property values' part only; the item stays open for `get_schematic_data`'s and for
+the property's case, below.
+
+The property's name, a new part (findings 2026-12-26, point 7), build
+`0.8.1-20261226-124120`: `get_component_property_values` matches it by case, so "Footprint"
+answers that no part has the property, beside a `board_properties` list holding "footprint".
+
+Decided 2026-12-26 by the run, not the owner: this part taken into group 2, by the run's rule
+"a new point, small and in these files, a new item", with A161: the property's name is
+matched without regard to case, because the answer names the property and denies it at once.
+`get_schematic_data`'s part stays out of the run.
+
+Built 2026-12-26, the property's case. Cause: `get_component_property_values` looked the name
+up as written. Fix: a part's property is taken by that name, else by the same name in another
+case. Test before (`tests.test_bridge_json`, the bridge faked): "Footprint" answered
+`{'read': ..., 'board_properties': [...]}` `!= [{'designator': 'R1', 'value': '0603'}]`.
+After: it passes; offline 1,129 OK. Proof: the scenario test of `build-20261226-185127`.
+
+Held 2026-12-26: the scenario test of build 0.8.1-20261226-185127 (findings 2026-12-26, point
+11): the property's case only; the item stays open for `get_schematic_data`'s part.
+"Footprint", "footprint", "ROTATION" and "Rotation" give the values; a misspelt name still
+answers what was read and which properties there are.
+
+Checked 2026-12-27 at the plan of the run on schematic reads and builds, code: `GetSchematicData`
+lists every parameter the component's iterator gives, and did before the build of the entry that
+found two only, so why it found two is not known. `get_project_components` gives the symbol's name,
+the footprint's name and, asked for, the parameters.
+
+Decided 2026-12-27 by the owner ("gas" to the plan's proposal, which named this part):
+`get_schematic_data`'s part is taken. In the plan, not the owner: a probe of the parameters first,
+then `description`, `symbol`, `library` and `footprints` for the parts asked for, an empty value left
+out, because a result carries only what it has.
+
+Probed 2026-12-27, live, on copies of the SpiritLevel-SL1 example, against the saved sheets' records:
+no parameter is missing, for the 69 designators of three sheets as they come, for a part given two
+parameters by `edit_schematic` and not saved, and for a part `build_schematic` placed with two. Why
+the entry of 2026-11-25 found two only stays unknown. The other way round it was wrong: Altium's
+iterator also returns the parameters of the part's models, so a capacitor with a simulation model
+listed the model's `TYPE` and `VALUE` as its own, and a diode `Netlist`, `Kind` and more.
+
+Built 2026-12-27, `get_schematic_data`'s part. Fix, in `GetSchematicData`: a parameter is listed only
+when it is the part's own (`IsOwnParameter`, as the symbol dump does), and each part gains
+`description`, `symbol`, `library` and `footprints` (`name`, `current`, `library`), an empty value
+left out. No tool or argument added; the description names the fields, the listing 78 characters
+longer (231,672 to 231,750). One part's reply, compact, without the new fields and with them: a
+resistor with eight footprints 402 to 877 characters, a part with one footprint 823 to 1,064; all 69
+22,247 to 43,346.
+
+Test before (`tests.test_live_schematic_data_fields`, new): "AssertionError: {} != {'description':
+'A resistor, 1%', 'symbol'..." for the built part, the same for the 69, and `'TYPE': 'Capacitor',
+'VALUE': '0.1uF'` in a part's parameters where the saved sheet has none. After: its 4 tests pass in
+one process; `test_live_schematic_data_message` 4 and the read half of `test_live_front_document` 4
+pass; offline 1,239 tests in 64 modules, 0 failed. Proof: the scenario test.
+
+Decided 2026-12-27 by the run, not the owner: a model's parameters are left out, because the reply
+says they are the part's; `library` is the source library's name as the part holds it, not a path,
+because the example's saved parts hold no path; `current` is given on every footprint, true or false,
+because the plan names it.
+
+Seen beside it, not fixed, as it is `edit_schematic`'s: `set_parameter` takes the first parameter of
+that name in any case, a model's too. "Value" set on a capacitor with no such parameter of its own
+answered `applied` 1 and, read from the saved sheet, had changed its simulation model's `VALUE`; the
+part got none.
 
 Fixed in the commit that moves it here.

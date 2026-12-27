@@ -1574,6 +1574,53 @@ begin
     end;
 end;
 
+// A property left out when it has no value
+procedure AddFilledProperty(Props: TStringList; Name, Value: String);
+begin
+    if Value <> '' then AddJSONProperty(Props, Name, Value);
+end;
+
+// What a placed part is: its description, symbol and library, and its
+// footprint models with the library each is linked to (none for a model
+// linked by name alone). A value it does not have is left out (A107).
+procedure AddPartIdentity(Props: TStringList; Comp: ISch_Component);
+var
+    Iter    : ISch_Iterator;
+    Impl    : ISch_Implementation;
+    Items   : TStringList;
+    FpProps : TStringList;
+begin
+    AddFilledProperty(Props, 'description', Comp.ComponentDescription);
+    AddFilledProperty(Props, 'symbol', Comp.LibReference);
+    AddFilledProperty(Props, 'library', Comp.SourceLibraryName);
+    Items := TStringList.Create;
+    try
+        Iter := Comp.SchIterator_Create;
+        Iter.AddFilter_ObjectSet(MkSet(eImplementation));
+        Impl := Iter.FirstSchObject;
+        while Impl <> nil do
+        begin
+            if IsFootprintModel(Impl) then
+            begin
+                FpProps := TStringList.Create;
+                try
+                    AddJSONProperty(FpProps, 'name', Impl.ModelName);
+                    AddJSONBoolean(FpProps, 'current', FootprintIsCurrent(Impl));
+                    AddFilledProperty(FpProps, 'library', FootprintLibrary(Impl));
+                    Items.Add(BuildJSONObject(FpProps, 3));
+                finally
+                    FpProps.Free;
+                end;
+            end;
+            Impl := Iter.NextSchObject;
+        end;
+        Comp.SchIterator_Destroy(Iter);
+        if Items.Count > 0 then Props.Add(BuildJSONArray(Items, 'footprints', 2));
+    finally
+        Items.Free;
+    end;
+end;
+
 // Function to get all schematic component data
 function GetSchematicData(ROOT_DIR: String): String;
 var
@@ -1589,7 +1636,7 @@ var
     CompProps   : TStringList;
     ParamsProps : TStringList;
     OutputLines : TStringList;
-    Designator, Sheet, ParameterName, ParameterValue : String;
+    Designator, Sheet : String;
     x, y, width, height, rotation : String;
     left, right, top, bottom : String;
     i : Integer;
@@ -1686,7 +1733,8 @@ begin
                             AddJSONNumber(CompProps, 'schematic_width', StrToFloat(width));
                             AddJSONNumber(CompProps, 'schematic_height', StrToFloat(height));
                             AddJSONNumber(CompProps, 'schematic_rotation', StrToFloat(rotation));
-                            
+                            AddPartIdentity(CompProps, Component);
+
                             // Get parameters
                             ParamsProps := TStringList.Create;
                             try
@@ -1699,13 +1747,12 @@ begin
                                 // Process all parameters
                                 while (Parameter <> nil) do
                                 begin
-                                    // Get this parameter's info
-                                    ParameterName := Parameter.Name;
-                                    ParameterValue := Parameter.Text;
+                                    // The iterator returns the parameters of the
+                                    // part's models too (a simulation model's
+                                    // VALUE), which are not the part's (A107)
+                                    if IsOwnParameter(Parameter, Component) then
+                                        AddJSONProperty(ParamsProps, Parameter.Name, Parameter.Text);
 
-                                    // Add parameter to the list
-                                    AddJSONProperty(ParamsProps, ParameterName, ParameterValue);
-                                    
                                     // Move to next parameter
                                     Parameter := PIterator.NextSchObject;
                                 end;

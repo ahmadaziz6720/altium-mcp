@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144, A185.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A82, A95, A100, A102 to A105, A108 to A110, A117, A118, A144.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -458,7 +458,7 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A185: committed
+- [x] A185: committed (started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
 - [ ] A82: committed
 - [ ] A144: committed
 - [ ] A54: committed
@@ -1974,19 +1974,6 @@ them out. Not decided.
 
 Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): `render_sheet` draws both.
 
-### A185 - Snapshot folders with a read-only file in them are never pruned - OPEN 2026-12-27
-
-Found in the run of 2026-12-27 on schematic reads and builds, in A87's step: `Sandbox.prune`
-(`server/sandbox.py`) keeps the newest 20 snapshot folders and removes the older ones by
-`shutil.rmtree(old, ignore_errors=True)`. A copy of a read-only file is read-only too, Windows does not
-delete it, and the failure is not said. Counted that day in `%USERPROFILE%\.altium-mcp\snapshots`: 42
-folders in place of 20, 27 read-only files in them, 8.7 MB in all.
-
-Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
-does since A87, and a folder still there named in the log. Not decided.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
-
 ## Waiting
 
 ### A1 - `get_server_status` reports no version or commit - BUILT 2026-11-12, proof: upstream PR #136
@@ -2296,3 +2283,28 @@ failed: a route taken off changed the net's copper from 375 objects to 459, a pl
 changed four of its tracks, and a via with hole = diameter from the rule was placed.
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
+
+### A185 - Snapshot folders with a read-only file in them are never pruned - BUILT 2026-12-28, proof: its own test (offline, test_sandbox), in the group's build
+
+Found in the run of 2026-12-27 on schematic reads and builds, in A87's step: `Sandbox.prune`
+(`server/sandbox.py`) keeps the newest 20 snapshot folders and removes the older ones by
+`shutil.rmtree(old, ignore_errors=True)`. A copy of a read-only file is read-only too, Windows does not
+delete it, and the failure is not said. Counted that day in `%USERPROFILE%\.altium-mcp\snapshots`: 42
+folders in place of 20, 27 read-only files in them, 8.7 MB in all.
+
+Proposed: local; the read-only mark taken off before the removal, as the offline tests' own clean-up
+does since A87, and a folder still there named in the log. Not decided.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): taken into the run as proposed.
+
+Fixed (2026-12-28). Cause: as above, `shutil.rmtree(..., ignore_errors=True)` on a folder holding a
+read-only copy left the file and the folder and said nothing. Fix: `_remove_folder` (`sandbox.py`)
+takes the read-only mark off every file under the folder before the removal, for the snapshot folders
+past the newest 20 and the old `*_snapshot` folders beside the runs, and a folder still there is named
+in the log as a warning. A kept snapshot keeps its marks. Tests (`tests/test_sandbox.py`):
+`test_prune_removes_a_snapshot_with_a_read_only_file`, before the fix `AssertionError: Lists differ:
+['Sbx_0', 'Sbx_1'] != ['Sbx_1']`, and `test_prune_names_a_folder_it_could_not_remove`, before `no
+logs of level WARNING or higher triggered on AltiumMCPServer`; after, both pass, and the offline
+modules in full, 1,264 tests in 64 modules, none failed. The owner's snapshot folder was not pruned
+by a test: the released server does it at its next script run. Fixed in the commit that moves it
+here.

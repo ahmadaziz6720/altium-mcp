@@ -1382,6 +1382,42 @@ class SnapshotTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in snaps.iterdir()), ["Sbx_1", "Sbx_2"])
             self.assertFalse((runs / "Sbx_0_snapshot").exists())
 
+    def test_prune_removes_a_snapshot_with_a_read_only_file(self):
+        import stat
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            runs, snaps = Path(d) / "runs", Path(d) / "snaps"
+            sb = sandbox.Sandbox("x", Path(d) / "t.pas", runs, keep_runs=1, snapshots_dir=snaps)
+            t = time.time() - 100
+            copies = []
+            # an old run's snapshot, one in the old place beside the runs, and the newest
+            for n, folder in enumerate((snaps / "Sbx_0", runs / "Sbx_0_snapshot", snaps / "Sbx_1")):
+                folder.mkdir(parents=True)
+                copies.append(folder / "A.SchDoc")
+                copies[-1].write_text("x")
+                os.chmod(copies[-1], stat.S_IREAD)  # as a copy of a read-only document is
+                os.utime(folder, (t + n, t + n))
+            try:
+                sb.prune()
+                self.assertEqual(sorted(p.name for p in snaps.iterdir()), ["Sbx_1"])
+                self.assertEqual(list(runs.iterdir()), [])
+                self.assertFalse(os.access(copies[2], os.W_OK), "a kept snapshot keeps its mark")
+            finally:
+                for copy in copies:
+                    if copy.exists():
+                        os.chmod(copy, stat.S_IWRITE)
+
+    def test_prune_names_a_folder_it_could_not_remove(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            snaps = Path(d) / "snaps"
+            sb = sandbox.Sandbox("x", Path(d) / "t.pas", Path(d) / "runs", keep_runs=0, snapshots_dir=snaps)
+            (snaps / "Sbx_0").mkdir(parents=True)
+            with mock.patch.object(sandbox.shutil, "rmtree"), self.assertLogs("AltiumMCPServer", "WARNING") as logged:
+                sb.prune()
+            self.assertIn(str(snaps / "Sbx_0"), logged.output[0])
+
 
 class HelperDialogTest(unittest.TestCase):
     def test_only_new_dialogs_closed_and_listed_once(self):

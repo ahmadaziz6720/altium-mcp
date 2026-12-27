@@ -58,9 +58,11 @@ import ctypes
 import hashlib
 import itertools
 import json
+import logging
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -70,6 +72,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 import foreground
 from altium_files import read_altium_text
+
+logger = logging.getLogger("AltiumMCPServer")
 
 BODY_BEGIN = "// === BEGIN EXPERIMENT"
 BODY_END = "// === END EXPERIMENT"
@@ -981,6 +985,20 @@ def map_error_line(built: BuiltScript, message: str) -> Optional[dict]:
 
 # --------------------------------------------------------------------------- snapshots
 
+def _remove_folder(folder: Path) -> None:
+    """Remove a folder of copied documents. The copy of a read-only document is
+    read-only too, and Windows deletes no such file, so the mark is taken off
+    first. A folder still there is named in the log."""
+    for parent, _, files in os.walk(folder):
+        for name in files:
+            try:
+                os.chmod(os.path.join(parent, name), stat.S_IWRITE)
+            except OSError:
+                pass
+    shutil.rmtree(folder, ignore_errors=True)
+    if folder.exists():
+        logger.warning(f"Could not remove the old snapshot folder {folder}")
+
 # Documents a script may change, and the kind Client.OpenDocument takes for
 # each when a rollback opens it again (a project is opened as a project)
 DOC_KINDS = {".schdoc": "SCH", ".pcbdoc": "PCB", ".schlib": "SCHLIB", ".pcblib": "PCBLIB",
@@ -1828,7 +1846,7 @@ class Sandbox:
                         pass
             # Snapshots used to be kept beside the run files, readable by every account
             for old in self.runs_dir.glob("*_snapshot"):
-                shutil.rmtree(old, ignore_errors=True)
+                _remove_folder(old)
         except OSError:
             pass
         if self.snapshots_dir is None:
@@ -1836,6 +1854,6 @@ class Sandbox:
         try:
             snaps = newest_first([p for p in self.snapshots_dir.iterdir() if p.is_dir()])
             for old in snaps[self.keep_runs:]:
-                shutil.rmtree(old, ignore_errors=True)
+                _remove_folder(old)
         except OSError:
             pass

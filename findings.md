@@ -4385,3 +4385,53 @@ Release `bin\0.8.1-20261227-030900` (build line `0.8.1-ad25-20261227-030900 0951
     this time; doing it once more did.
 
 Sorted into A173 (2), new; A174 (3), new; A175 (8), new; A176 (9), new; usage in open_items.md's intro (12). Held: A171 (1); A145 (5); A140 (6); A143 (7); A31 (10); A141 (11). Not filed (4): Altium's own, one violation listed twice by the first DRC after a rule was switched off.
+
+**2026-12-27: scenario test of the release with the wider silk reach (A177), the query rule asked once first (A172), a placements file (A111), a part's box (A98) and the free pad recipes (A101)**
+
+Release `bin\0.8.1-20261227-101910` (build line `0.8.1-ad25-20261227-101910 882ff35`). Copies of a
+small 2-layer board, of an example board of 115 parts and of one of 28.
+
+1. A177, held. Silk-to-silk at 100 mil: `check_silkscreen` and `run_drc` both 6, the same pairs and
+   distances (29.6 to 54.2 mil); at 29.8 mil both 1; at 20 mil both 0. Then every designator shown,
+   a 100 mil silk rule and a 60 mil silk-to-mask rule on the designators: 62 silk pairs in both, the
+   farthest 96 mil (the DRC lists the 8 text to text ones twice), and the same 40 pads and vias.
+   Not tried: a label block's line.
+2. **`check_silkscreen` does not ask silk to solder mask about copper tracks and pours, which the
+   DRC reports.** In the last state of 1, the mask rule's second scope `All`, the DRC had 71
+   silk-to-mask violations and the check 40: the other 31 were 16 tracks and 15 poured regions on
+   the copper layer under the text, 5 of them collisions and 15 within 30 mil, so the reach is not
+   the cause. By the code only pads, vias and objects on the mask layer are asked. Nothing in the
+   result says so (`drc_not_checked` names only the board edge). A board whose mask rule is scoped
+   to pads does not show it. Not looked into: why Altium counts copper with no mask opening.
+3. A172, held. `IsTrack And InNet('<net>')` for nets of 13, 52 and 1 tracks and one that is not
+   there, first with all 41 rules off by `DRCEnabled`, then with all on: 13, 52, 1 and 0 both times,
+   the same objects, only tracks of that net, each box equal to the one a script read.
+4. A111, held. 80 placements from a JSON file whose name has a space: `placed_count` 80, x, y and
+   the rotations and sides asked for right by `get_layout`, the other 35 parts unchanged. A UTF-16
+   file was taken. Refused, the layout the same after: a missing file, an object, a string, broken
+   JSON, a relative path, `visible` not a boolean, `visible` with `height` alone. `{"visible":
+   false}` alone on five parts (designators manual, top left and bottom right) and `{"visible":
+   true}` alone on two comments (bottom left) changed `visible` only; on ten parts moved in the
+   same call, one in three turned, the text went with its part.
+5. **`place_components` splits the tracks of every net it touches, and does not say so (A154's fault
+   by another call).** After the 80 placements `get_layout` gave 1571 free tracks for 1459; two
+   parts "placed" where they already were took an area's 918 tracks to 973. Cause, by script on the
+   board just loaded, nothing moved: `Board.CleanNet` on one net took its tracks from 279 to 363,
+   the total length the same (42209.1 mil); a second call added none. It is the call `CleanMovedNets`
+   (`pcb_utils.pas`) makes for A94, whose comment says it changes no copper. The other tools that
+   call it were not tried. No copper is lost, but a routed board comes back with its tracks cut.
+6. **`place_components` with `layer` and no `rotation` turns a part at 0 or 180 by 180 degrees**,
+   where its description says to omit `rotation` to keep it. Two parts, 180 to 0 and 0 to 180, in
+   the batch and again alone on the reloaded board; parts at 90 and 270 kept theirs. `not_as_asked`
+   was empty. Worked around by giving `rotation` with `layer`.
+7. A98, held. `box` for 12 parts, at 0, 30, 45, 90, 180 and 270 degrees, five on the bottom side
+   and some far off-centre: equal to `BoundingRectangleNoNameComment` read by script, within
+   0.001 mil of rounding.
+8. A101, held. Place and list and move run as written, another board in front before the first: a
+   plated pad with a net, an unplated one without; one moved alone by a small box, then both by a
+   large one; read back right, no component's pad listed; the same after a save and reopen, and in
+   `get_layout(include_pads)`. A net that is not there gave NOT FOUND (that branch only, the
+   placing part left out of the script).
+9. For the next session: the DRC of neither example board checks the silk kinds, so a comparison of
+   `check_silkscreen` with the DRC needs a board whose DRC does. `run_drc` with `rules` said so
+   (`rules_not_checked`); without `rules` it gave 0 violations and no note.

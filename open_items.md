@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
+**Open: A11, A15, A34, A52, A59, A60, A62 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118.**
 A run is planned (2026-12-28): its section is below, before the open items. A73 closed the same day on
 the owner's word.
 Sorted 2026-12-27, the third entry of 2026-12-27 (the scenario test of `build-20261227-171738`):
@@ -461,8 +461,8 @@ A47, A62 and A52, and A73 closed. Then in one question of four, each choice in t
 - [x] A185: committed (d5f9a6f; started 2026-12-28 01:38; 84k tokens, 3 min, 18 calls)
 - [x] A82: committed (61560f3; started 2026-12-28 01:43; 162k tokens, 7 min, 34 calls)
 - [x] A144: committed (aa11c73; started 2026-12-28 01:50; 249k tokens, 16 min, 59 calls)
-- [x] A54: committed (started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
-- [ ] A47: committed
+- [x] A54: committed (fcbea39; started 2026-12-28 02:06; 159k tokens, 7 min, 34 calls)
+- [x] A47: committed (started 2026-12-28 02:13; 169k tokens, 7 min, 41 calls)
 - [ ] A62: probed, committed
 - [ ] A52: both recipes, committed
 - [ ] Group 1: tests and release (build: )
@@ -1450,36 +1450,6 @@ Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): i
 the run, first through the project's own API without a close, then by closing, editing and opening
 again, the script stopping by itself when another project has the focus or a document is unsaved.
 
-### A47 - No tool sets a sheet's size, title block or document parameters - OPEN 2026-11-22
-
-Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
-5. `build_schematic` makes the sheet in Altium's default size; the size (`SheetStyle`) and
-the document parameters (Title, DocumentNumber, Revision) went through `run_altium_script`,
-one call per sheet (9 in one session). A lesson met on the way: names and values read from
-one `TStringList` (`Names`, `ValueFromIndex`) failed with "Could not convert variant of type
-(OleStr) into type (Double)"; two lists by index worked.
-
-Proposed: local; `sheet_style` and `parameters` on `build_schematic`, and an
-`edit_schematic` op for an existing sheet. Not decided.
-
-Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
-
-Not written 2026-11-23, still Open: the record holds no script a session proved, only the
-calls (`SheetStyle`, the parameters by an iterator, two lists by index). Missing: the
-script that sets a style and the parameters, run and read back from the saved sheet.
-`test_live_compile_refresh` has a script setting `UseCustomSheet` and `CustomX/Y` to 2000,
-not taken as a recipe: it sets no style and no parameter, saves nothing, and its check
-(over 100 objects out of bounds) passes whatever unit the 2000 is in.
-
-Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 6),
-build `0.7.0-20261115-172812`: A3, title block on and the title-block parameters of eight
-sheets by `run_altium_script` (`SheetStyle`, `TitleBlockOn`, document parameters).
-
-Met again 2026-12-01 (findings 2026-12-01, "a second board's project made from the first's library", point
-4), build `0.7.0-20261115-172812`: a sheet's title parameter set by script.
-
-Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
-
 ### A52 - No tool takes a sheet out of a project, so a sheet cannot be built again in place - OPEN 2026-11-22
 
 Sorted out of the entries of 2026-11-18 (second), point 10, and 2026-11-19 (thirteenth),
@@ -2384,3 +2354,56 @@ Test: `test_live_netlist_recipe` (new; a copy of the WiFi example, 2 tests: not 
 net equal to `compare_netlist`'s snapshot, every name to `get_schematic_pins`', two multi-part
 components among them, the project not focused). Before: both failed, `KeyError: 'A54'`. After:
 2 ran, OK. Offline: 1274 tests in 64 modules, 0 failed. Fixed in the commit that moves it here.
+
+### A47 - No tool sets a sheet's size, title block or document parameters - BUILT 2026-12-28, proof: the scenario test
+
+Sorted out of the entries of 2026-11-18 (second), point 5, and 2026-11-19 (twelfth), point
+5. `build_schematic` makes the sheet in Altium's default size; the size (`SheetStyle`) and
+the document parameters (Title, DocumentNumber, Revision) went through `run_altium_script`,
+one call per sheet (9 in one session). A lesson met on the way: names and values read from
+one `TStringList` (`Names`, `ValueFromIndex`) failed with "Could not convert variant of type
+(OleStr) into type (Double)"; two lists by index worked.
+
+Proposed: local; `sheet_style` and `parameters` on `build_schematic`, and an
+`edit_schematic` op for an existing sheet. Not decided.
+
+Decided 2026-11-22 by the owner (the opening answer of `## Run 2026-11-22`): no tool; written as a recipe in `docs/recipes.md` (a DelphiScript a session proved, with its `run_altium_script` call), pointed to by one line of `run_altium_script`'s description, and closed as usage once the scenario test held for the file. A record with no proven script leaves the item Open.
+
+Not written 2026-11-23, still Open: the record holds no script a session proved, only the
+calls (`SheetStyle`, the parameters by an iterator, two lists by index). Missing: the
+script that sets a style and the parameters, run and read back from the saved sheet.
+`test_live_compile_refresh` has a script setting `UseCustomSheet` and `CustomX/Y` to 2000,
+not taken as a recipe: it sets no style and no parameter, saves nothing, and its check
+(over 100 objects out of bounds) passes whatever unit the 2000 is in.
+
+Met again 2026-11-23 (findings 2026-11-23, "a second board's project library", point 6),
+build `0.7.0-20261115-172812`: A3, title block on and the title-block parameters of eight
+sheets by `run_altium_script` (`SheetStyle`, `TitleBlockOn`, document parameters).
+
+Met again 2026-12-01 (findings 2026-12-01, "a second board's project made from the first's library", point
+4), build `0.7.0-20261115-172812`: a sheet's title parameter set by script.
+
+Decided 2026-12-28 by the owner (the opening answer of the run of 2026-12-28): its recipe is proved in the run.
+
+Cause: no tool sets these, and no session had left a script that was run and read back from
+the saved sheet.
+
+Fix: the recipe "A47" in `docs/recipes.md`, no tool: `SheetStyle` (a custom size turned
+off) and `TitleBlockOn` between the sheet object's notices, the sheet's own parameters by
+two lists read by index, one the sheet lacks added by `SchObjectFactory(eParameter)`, then
+`SaveDoc`. Its line under *No proved script* is gone; `test_recipes` counts an added object
+among those a `SCHM_PrimitiveRegistration` tells.
+
+Decided 2026-12-28 by the run, not the owner: a parameter the script adds is hidden, as a
+new sheet's own are, because a shown one would be drawn at the sheet's corner.
+
+Decided 2026-12-28 by the run, not the owner: the recipe turns a custom size off, because
+the standard size it names would otherwise not apply.
+
+Test before: `tests/test_live_sheet_recipe.py` (new), on the file without the recipe:
+`KeyError: 'A47'`. After: 1 ran, OK, on a copy of an example sheet of size B: the saved file
+reads A3, the title block on, three parameters set and one added; the second call A4, the
+block off, the added one changed and not added twice; the objects as a plain save writes
+them. Seen on the way: AD25 gives each `PinUniqueId` parameter a new record id on every
+save, and renumbers the sheet's fonts. Offline: 1274 tests in 64 modules, 0 failed. Fixed
+in the commit that moves it here.

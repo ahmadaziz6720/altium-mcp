@@ -14,7 +14,8 @@ How to use one:
   `<library>`, `<footprint>`, `<pcbkind>`, `<layer>` and `<rule>`: full long paths, and a
   quote inside a value doubled (`'` as `''`). `<kind>` is a schematic object kind,
   `<pcbkind>` a PCB object kind, `<layer>` a layer constant, as the section says. The
-  values of A101's free pads (positions, sizes, a net) are named in its section.
+  values of A47's sheet settings and parameters and of A101's free pads (positions, sizes,
+  a net) are named in their sections.
 - Call `run_altium_script(script="<the script, filled in>")`. No other argument is needed.
 - A script that removes a schematic object sends `SCHM_PrimitiveRegistration` naming that
   object, one notice for each. Without it the project compile keeps the object, and the
@@ -216,6 +217,85 @@ end;
 SchServer.ProcessControl.PostProcess(Doc, '');
 ResultText := 'locked ' + IntToStr(Parts.Count);
 Parts.Free;
+end;
+```
+
+## A47 - a sheet's size, title block and document parameters
+
+Changes the sheet and **saves it**, with whatever else in it was unsaved. No tool sets these.
+`<sheet>` is the sheet's full path; it need not be open (the script opens it). `<style>` is
+a standard size, e.g. `eSheetA4`, `eSheetA3` (the two proved), and a custom size is turned
+off. `<titleblock>` is `True` or `False`, Altium's own title block. Each pair of `List1.Add`
+and `List2.Add` lines is one parameter of the sheet (not of a part), its name and its value:
+repeat the pair for more, leave one out for fewer, and give a name once. A name the sheet
+has (case ignored) gets the value; one it lacks is added, hidden. The names and values are
+two lists read by index: from one list's `Names` and `ValueFromIndex` the script stopped
+with "Could not convert variant of type (OleStr) into type (Double)".
+
+Result: `changed <count>, added <count>`, of the parameters. Read it back from the saved
+sheet; `get_erc_violations` checks the objects against the new size.
+
+Proved by: `test_live_sheet_recipe`, which runs it as written twice on a copy of an example
+sheet of size B in no project: A3 with the title block on, then A4 with it off; three
+parameters of the sheet set, one with a quote, and one it lacked added with a value outside
+ASCII, changed and not added again by the second call; the objects in the saved file, their
+places too, as a plain save had written them. Not shown: a custom size before the call, a
+sheet in a project, what a sheet's template draws, the compile after it, Undo.
+
+```pascal
+var
+    Doc, It, P, Found : IDispatch;
+    I, Changed, Added : Integer;
+begin
+List1.Add('Title');          List2.Add('<title>');
+List1.Add('DocumentNumber'); List2.Add('<number>');
+List1.Add('Revision');       List2.Add('<revision>');
+List1.Add('<name>');         List2.Add('<value>');
+Doc := OpenSchDoc('<sheet>');
+SchServer.ProcessControl.PreProcess(Doc, '');
+SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress, c_BroadCast, SCHM_BeginModify, c_NoEventData);
+Doc.UseCustomSheet := False;
+Doc.SheetStyle := <style>;
+Doc.TitleBlockOn := <titleblock>;
+Doc.SetState_xSizeySize;
+SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress, c_BroadCast, SCHM_EndModify, c_NoEventData);
+Changed := 0;
+Added := 0;
+for I := 0 to List1.Count - 1 do
+begin
+  Found := nil;
+  It := Doc.SchIterator_Create;
+  It.SetState_IterationDepth(eIterateFirstLevel);
+  It.AddFilter_ObjectSet(MkSet(eParameter));
+  P := It.FirstSchObject;
+  while P <> nil do
+  begin
+    if SameText(P.Name, List1.Strings[I]) then Found := P;
+    P := It.NextSchObject;
+  end;
+  Doc.SchIterator_Destroy(It);
+  if Found = nil then
+  begin
+    P := SchServer.SchObjectFactory(eParameter, eCreate_Default);
+    P.ParamType := eParameterType_String;
+    P.Name := List1.Strings[I];
+    P.Text := List2.Strings[I];
+    P.IsHidden := True;
+    Doc.RegisterSchObjectInContainer(P);
+    SchServer.RobotManager.SendMessage(Doc.I_ObjectAddress, c_BroadCast, SCHM_PrimitiveRegistration, P.I_ObjectAddress);
+    Added := Added + 1;
+  end
+  else
+  begin
+    SchServer.RobotManager.SendMessage(Found.I_ObjectAddress, c_BroadCast, SCHM_BeginModify, c_NoEventData);
+    Found.Text := List2.Strings[I];
+    SchServer.RobotManager.SendMessage(Found.I_ObjectAddress, c_BroadCast, SCHM_EndModify, c_NoEventData);
+    Changed := Changed + 1;
+  end;
+end;
+SchServer.ProcessControl.PostProcess(Doc, '');
+SaveDoc('<sheet>');
+ResultText := 'changed ' + IntToStr(Changed) + ', added ' + IntToStr(Added);
 end;
 ```
 
@@ -846,8 +926,7 @@ pad on one layer, and solder mask or paste settings, which stay the pad's defaul
 
 ## No proved script
 
-A47 (sheet size, title block, parameters), A59 (sheet symbols, ports, harnesses), A63
-(library parts copied, deleted, extracted), A64 (a footprint edited, except (d)), A65 (a
-symbol's colours, Comment, pins) and A69 (a) to (c). `open_items.md` keeps the calls
-sessions named for each, and what is missing. A script written from those calls is not
+A59 (sheet symbols, ports, harnesses), A63 (library parts copied, deleted, extracted), A64
+(a footprint edited, except (d)), A65 (a symbol's colours, Comment, pins) and A69 (a) to
+(c). `open_items.md` keeps the calls sessions named for each, and what is missing. A script written from those calls is not
 proved: read its result back, from the saved file where it saves one.

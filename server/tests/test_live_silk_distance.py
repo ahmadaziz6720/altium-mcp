@@ -16,6 +16,8 @@ edge. What the figures should be is read by script from the violations a
 batch DRC leaves on the board, not from a tool; the edge's is known from
 where the designator was put, as that DRC lists none for it.
 """
+import asyncio
+import json
 import re
 import shutil
 import tempfile
@@ -96,6 +98,51 @@ MoveName('%(edge)s', X + O.Right - MilsToCoord(3) - R.Right, (O.Bottom + O.Top) 
 
 PCBServer.PostProcess;
 Board.ViewManager_FullUpdate;
+end;"""
+
+# Objects 60 to 102 mil from the stroke designator's box: a silk track, a pad,
+# and a pad whose copper is just over 100 mil away, its mask opening within it
+FAR = """var
+  Board : IPCB_Board;
+  R     : TCoordRect;
+  T     : IPCB_Track;
+
+procedure AddPad(CX, CY : Integer);
+var
+  P : IPCB_Pad;
+begin
+  P := PCBServer.PCBObjectFactory(ePadObject, eNoDimension, eCreate_Default);
+  P.Layer := eTopLayer; P.TopShape := eRectangular; P.HoleSize := 0;
+  P.TopXSize := MilsToCoord(6); P.TopYSize := MilsToCoord(6);
+  P.x := CX; P.y := CY;
+  Board.AddPCBObject(P);
+end;
+
+begin
+Board := PCBServer.GetPCBBoardByPath('%(board)s');
+R := Board.GetPcbComponentByRefDes('%(stroke)s').Name.BoundingRectangle;
+PCBServer.PreProcess;
+T := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
+T.Layer := eTopOverlay; T.Width := MilsToCoord(4);
+T.x1 := R.Left - MilsToCoord(62); T.y1 := R.Bottom; T.x2 := T.x1; T.y2 := R.Top;
+Board.AddPCBObject(T);
+AddPad(R.Right + MilsToCoord(73), (R.Bottom + R.Top) div 2);
+AddPad((R.Left + R.Right) div 2, R.Bottom - MilsToCoord(105));
+PCBServer.PostProcess;
+Board.ViewManager_FullUpdate;
+end;"""
+
+# A designator's box, mils from the board origin
+BOX = """var
+  Board : IPCB_Board;
+  R     : TCoordRect;
+begin
+Board := PCBServer.GetPCBBoardByPath('%(board)s');
+R := Board.GetPcbComponentByRefDes('%(text)s').Name.BoundingRectangle;
+ResultText := IntToStr(Round(CoordToMils(R.Left - Board.XOrigin))) + ' ' +
+  IntToStr(Round(CoordToMils(R.Bottom - Board.YOrigin))) + ' ' +
+  IntToStr(Round(CoordToMils(R.Right - Board.XOrigin))) + ' ' +
+  IntToStr(Round(CoordToMils(R.Top - Board.YOrigin)));
 end;"""
 
 # The descriptor of each violation on the board
@@ -217,6 +264,37 @@ class LiveSilkDistanceTest(unittest.TestCase):
             expected = self.drc("Silk To Silk", text)
             self.assertEqual(len(expected), count, self.found)
             self.assertEqual(self.silk(text, "silk_to_silk"), expected)
+
+    def test_6_pairs_beyond_30_mil(self):
+        # The limits set here, so the test stands without test_5
+        for text in (self.stroke, self.truetype):
+            self.rule("silk_to_silk", "Live_Silk_" + text, 100, f"InComponent('{text}')")
+        # The text alone: with all of its part in scope, the mask pairs fill the
+        # DRC's limit of violations and it lists no silk pair
+        self.rule("silk_to_solder_mask", "Live_Mask", 100, f"IsDesignator And InComponent('{self.stroke}')")
+        script(FAR % {"board": self.board, "stroke": self.stroke})
+        self.read_drc()
+        silk = self.drc("Silk To Silk", self.stroke)
+        mask = self.drc("Silk To Solder Mask", self.stroke)
+        self.assertTrue(any(f and 30 < f < 100 for f in silk), self.found)
+        self.assertTrue(any(f and 30 < f < 100 for f in mask), self.found)
+        self.assertEqual(self.silk(self.stroke, "silk_to_silk"), silk)
+        self.assertEqual(len(self.silk(self.stroke, "silk_to_mask")), len(mask), (mask, self.found))
+        # A label block's line, 60 mil above the same designator
+        x1, _, x2, y2 = self.text_box(self.stroke)
+        out = main.altium_bridge.execute_command("edit_silk_graphics", {
+            "items": [f"+T|T|{x1}|{y2 + 62}|{x2}|{y2 + 62}|4"], "board": self.board.replace("\\", "/")})
+        out = asyncio.run(out)
+        self.assertTrue(out.get("success"), out)
+        result = out["result"]
+        result = json.loads(result) if isinstance(result, str) else result
+        self.assertEqual(result["created_count"], 1, result)
+        self.assertIn(("silk_to_silk", self.stroke),
+                      [(v["rule"], v["detail"]) for v in result["violations"]], result)
+
+    def text_box(self, text):
+        """A designator's box, mils from the board origin."""
+        return [float(v) for v in script(BOX % {"board": self.board, "text": text}).split()]
 
 
 if __name__ == "__main__":

@@ -5054,6 +5054,41 @@ begin
     end;
 end;
 
+// How far around a silk object's box the checks below look: the largest
+// enabled silk-to-silk or silk-to-solder-mask limit, so that no pair a DRC
+// can report is left out, and never under 30 mil. A pad's box holds its mask
+// opening.
+function SilkReach(Board: IPCB_Board): Integer;
+var
+    Iterator : IPCB_BoardIterator;
+    Rule     : IPCB_Rule;
+begin
+    Result := MilsToCoord(30);
+    Iterator := Board.BoardIterator_Create;
+    Iterator.AddFilter_ObjectSet(MkSet(eRuleObject));
+    Iterator.AddFilter_LayerSet(AllLayers);
+    Iterator.AddFilter_Method(eProcessAll);
+    Rule := Iterator.FirstPCBObject;
+    while (Rule <> nil) do
+    begin
+        if Rule.DRCEnabled then
+        begin
+            if (Rule.RuleKind = eRule_SilkToSilkClearance) then
+            begin
+                if (Rule.SilkToSilkClearance > Result) then
+                    Result := Rule.SilkToSilkClearance;
+            end
+            else if (Rule.RuleKind = eRule_SilkToSolderMaskClearance) then
+            begin
+                if (Rule.SilkToMaskGap > Result) then
+                    Result := Rule.SilkToMaskGap;
+            end;
+        end;
+        Rule := Iterator.NextPCBObject;
+    end;
+    Board.BoardIterator_Destroy(Iterator);
+end;
+
 // Verify designator silkscreen with Altium's own rule engine. Each visible
 // designator in the list (all visible designators when the list is empty) is
 // tested against nearby silk with the Silk To Silk Clearance rule and against
@@ -5102,8 +5137,7 @@ begin
 
     XO := Board.XOrigin;
     YO := Board.YOrigin;
-    // Search radius around each text box; larger than any sane silk clearance
-    Margin := MilsToCoord(30);
+    Margin := SilkReach(Board);
     HiddenCount := 0;
     CheckedCount := 0;
     DirtyCount := 0;
@@ -5293,13 +5327,12 @@ end;
 // Check one free silk primitive (a label-block link) with Altium's silk
 // rules, as CheckSilkscreen does for designators: one JSON violation per
 // problem, tagged with the request item it came from.
-procedure SilkGraphicViolations(Board: IPCB_Board; Prim: IPCB_Primitive; ItemIndex: Integer; ViolationsArray: TStringList);
+procedure SilkGraphicViolations(Board: IPCB_Board; Prim: IPCB_Primitive; ItemIndex: Integer; Margin: Integer; ViolationsArray: TStringList);
 var
     SIter       : IPCB_SpatialIterator;
     Other       : IPCB_Primitive;
     Rule        : IPCB_Rule;
     R           : TCoordRect;
-    Margin      : Integer;
     MaskLayer   : Integer;
     CopperLayer : Integer;
     RuleName    : String;
@@ -5318,7 +5351,6 @@ begin
         MaskLayer := eBottomSolder;
         CopperLayer := eBottomLayer;
     end;
-    Margin := MilsToCoord(30);
     R := Prim.BoundingRectangle;
     SIter := Board.SpatialIterator_Create;
     SIter.AddFilter_ObjectSet(MkSet(eTrackObject, eArcObject, eTextObject, eFillObject,
@@ -5511,6 +5543,7 @@ var
     XO, YO          : Integer;
     TX, TY          : Integer;
     R               : TCoordRect;
+    Margin          : Integer;
     i               : Integer;
 begin
     Board := GetBoardSafe(0);
@@ -5632,8 +5665,9 @@ begin
         end;
         Board.ViewManager_FullUpdate;
 
+        Margin := SilkReach(Board);
         for i := 0 to CreatedList.Count - 1 do
-            SilkGraphicViolations(Board, CreatedList.Objects[i], StrToInt(CreatedList[i]), ViolationsArray);
+            SilkGraphicViolations(Board, CreatedList.Objects[i], StrToInt(CreatedList[i]), Margin, ViolationsArray);
 
         AddJSONInteger(ResultProps, 'created_count', CreatedList.Count);
         AddJSONInteger(ResultProps, 'removed_count', RemoveList.Count);

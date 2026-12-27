@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A177, A178.**
+**Open: A11, A15, A34, A47, A52, A54, A59, A60, A62 to A65, A67, A69, A72, A73, A82, A83, A85, A87, A95, A98, A100 to A105, A107 to A111, A117, A118, A144, A172, A178.**
 Sorted 2026-12-27, the entry of 2026-12-27 (the scenario test of `build-20261227-030900`): A171,
 A145, A140, A143, A31 and A141 held and closed; A173, new (`run_drc` with `rules` leaves a
 silk-to-silk rule's report rows out), A174, new (`check_silkscreen`'s distance is not the DRC's),
@@ -425,13 +425,15 @@ The owner, 2026-12-27, in one question of four, each choice in the option's own 
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] A177: committed
+- [x] A177: committed (started 2026-12-27 09:03; Sonnet, 122k tokens, 13 min, 33 calls)
 - [ ] A172: probed, committed
 - [ ] A111: committed
 - [ ] A98: committed
 - [ ] A101: committed
 - [ ] A178: committed
-- [ ] The 41 old test folders: removed
+- [ ] The 41 old test folders: removed (started 2026-12-27 09:01, out of turn, as nothing of them
+  was open: 40 removed; `intlib_live_89jw36kt` holds an `.IntLib` another process has open, tried
+  again after Altium's next restart)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
@@ -2093,22 +2095,6 @@ the PCB filter in Altium selects. Not decided.
 Decided 2026-12-27 in the plan, not the owner: probed first, because the cause is not known and the
 tool asks Altium's own engine. Named by the owner for the second run of 2026-12-27.
 
-### A177 - `check_silkscreen` looks only 30 mil around a text, so a larger silk limit gives fewer violations than the DRC - OPEN 2026-12-27
-
-Seen in the run of 2026-12-27 while A174 was built: `check_silkscreen` tests a text against the
-objects within 30 mil of its box. Under a silk-to-silk rule with a larger limit (100 mil was
-tried) it lists fewer violations than `run_drc` on the same board, and does not say so. Cost: a
-label can read as clean that the DRC reports. A limit above 30 mil is rare for silk.
-
-Proposed: local; the reach is the largest enabled silk limit on the board, which the silkscreen
-tools already read (A171), or 30 mil when that is smaller. Not decided: seen after the run's
-last check, for the next run.
-
-Decided 2026-12-27 in the plan, not the owner: the reach is the largest enabled silk-to-silk or
-silk-to-solder-mask limit on the board, and never under 30 mil, because the check then sees every
-pair the DRC can report. Both places that look 30 mil around take it: the designators' check and the
-one of a label block's line (`CheckSilkscreen` and `SilkGraphicViolations`, `pcb_utils.pas`).
-
 ### A178 - The order of two Altium boxes open before a call can be the other way round, not tested - OPEN 2026-12-27
 
 Met in the live pass of the run of 2026-12-27, second round. `test_the_busy_box_over_it_is_closed_first`
@@ -2435,3 +2421,33 @@ changed four of its tracks, and a via with hole = diameter from the rule was pla
 Left out, and named in the PR: upstream's two other calls of `Board.AnalyzeNet`, in
 `pcb_layout.pas`, already gone on `ad25`.
 
+### A177 - `check_silkscreen` looks only 30 mil around a text, so a larger silk limit gives fewer violations than the DRC - BUILT 2026-12-27, proof: the scenario test
+
+Seen in the run of 2026-12-27 while A174 was built: `check_silkscreen` tests a text against the
+objects within 30 mil of its box. Under a silk-to-silk rule with a larger limit (100 mil was
+tried) it lists fewer violations than `run_drc` on the same board, and does not say so. Cost: a
+label can read as clean that the DRC reports. A limit above 30 mil is rare for silk.
+
+Proposed: local; the reach is the largest enabled silk limit on the board, which the silkscreen
+tools already read (A171), or 30 mil when that is smaller. Not decided: seen after the run's
+last check, for the next run.
+
+Decided 2026-12-27 in the plan, not the owner: the reach is the largest enabled silk-to-silk or
+silk-to-solder-mask limit on the board, and never under 30 mil, because the check then sees every
+pair the DRC can report. Both places that look 30 mil around take it: the designators' check and the
+one of a label block's line (`CheckSilkscreen` and `SilkGraphicViolations`, `pcb_utils.pas`).
+
+Cause: both checks searched a fixed 30 mil around the text's box. Fix: `SilkReach`
+(`pcb_utils.pas`) gives the largest enabled silk limit, never under 30 mil; `CheckSilkscreen`
+reads it once per call, `EditSilkGraphics` once before its lines and passes it to
+`SilkGraphicViolations`. A pad's bounding box already holds its mask opening (14 mil for a 6 mil
+pad with 4 mil expansion, read by script), so nothing is added to the limit.
+
+Test: `test_6_pairs_beyond_30_mil` (`test_live_silk_distance.py`): a track and two pads 62 to
+105 mil from a designator under 100 mil limits, `check_silkscreen` against the DRC's violations,
+and a label block's line 62 mil above it. Before: "Lists differ: [6.97, 13.98, 19.96, 25.98] !=
+[6.97, 13.98, 19.96, 25.98, 61.97]". After: the module 6 of 6 (tests 1 to 4, under limits of
+30 mil, unchanged); `test_live_silk_vias` 5 of 5, `test_live_disabled_rules` 6 of 6,
+`test_live_designator_visibility` 2 of 2; offline 1224 in 64 modules.
+
+Fixed in the commit that moves it here.

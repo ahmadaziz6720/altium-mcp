@@ -1885,17 +1885,6 @@ Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule fo
 and in these files, its own test its proof, because the picture shows a blanket where Altium has none
 and a text that Altium does not show.
 
-### A191 - `check_schematic` cuts `body_not_locked` off first when a sheet has many issues - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 2.
-`body_not_locked` comes last in a sheet's list, which `max_issues_per_sheet` cuts at its end: with 25, a
-sheet of 37 issues showed 3 of its 15, and one of 147 showed none. The counts are complete and
-`truncated` is set, but there is no way to ask for one kind.
-
-Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
-and in these files, its own test its proof, because an issue that is counted and not listed cannot be
-acted on: its designators are only in the list.
-
 ### A192 - The sections of recipes A82, A62, A52 and A47 do not say what the scenario test saw - OPEN 2026-12-28
 
 Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), points 1 and
@@ -2463,3 +2452,30 @@ Test before (offline, new): `test_netlist_diff` "Lists differ: ['?', 'GND', 'VCC
 "Tuples differ: (3, 2) != (3, 1)"; `test_eco_preview` "Tuples differ: ('?', '?') != ('GND', '')". After:
 both modules with `test_recipes` 60 ran, OK; `test_live_netlist_recipe` 2 ran, OK. Fixed in the commit
 that moves it here.
+
+### A191 - `check_schematic` cuts `body_not_locked` off first when a sheet has many issues - BUILT 2026-12-28, proof: its own test
+
+Sorted out of the entry of 2026-12-28 (the scenario test of build `0.8.1-20261228-031400`), point 2.
+`body_not_locked` comes last in a sheet's list, which `max_issues_per_sheet` cuts at its end: with 25, a
+sheet of 37 issues showed 3 of its 15, and one of 147 showed none. The counts are complete and
+`truncated` is set, but there is no way to ask for one kind.
+
+Decided 2026-12-28 by the run, not the owner: taken into the run, by its rule for a new point, small
+and in these files, its own test its proof, because an issue that is counted and not listed cannot be
+acted on: its designators are only in the list.
+
+Built 2026-12-28 (the run of 2026-12-28, its second round). The cause: `check_schematic` cut the list,
+which is in the order of the types, at its end. `cap_issues` (`schematic_check.py`) now keeps the first
+issue of each type, then the second of each, and so on up to the cap; what stays is in the order it had.
+A cut sheet gains `cut`, the number left out per type; `issue_counts` and `truncated` are as before, and a
+list within the cap is unchanged. The tool's description gained ", shared among the types" (24
+characters).
+
+Decided 2026-12-28 by the run, not the owner: every type takes turns, and no type is favoured, because it
+keeps every type listed wherever the cap is at least the number of types, with no new argument; under
+that the first types of the order are listed. `body_not_locked` needs no rule of its own: one issue
+already holds all a library symbol's designators.
+
+Test before (offline, `test_schematic_check`, new): "{'pin_tap': 3, 'text_overlap': 20,
+'pin_name_overlap': 2} != {'pin_tap': 3, 'text_overlap': 10, 'pin_name_overlap': 2, 'body_not_locked':
+10}". After: 37 ran, OK. Fixed in the commit that moves it here.

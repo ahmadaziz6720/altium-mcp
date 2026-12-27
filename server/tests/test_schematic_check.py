@@ -2,11 +2,15 @@
 
 Run from server/:  python -m unittest tests.test_schematic_check -v
 """
+import asyncio
+import json
 import os
 import struct
 import sys
 import tempfile
 import unittest
+from collections import Counter
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -459,6 +463,49 @@ class BodyLockTest(unittest.TestCase):
 
     def test_locked_bodies_and_the_pins_and_texts_that_never_carry_the_flag_are_not_reported(self):
         self.assertEqual(issues_of("body_not_locked", self.part("U1", 3000, 1, True)), [])
+
+
+class CutListTest(unittest.TestCase):
+    """check_schematic's list cut by max_issues_per_sheet, check_sheet faked."""
+
+    # in the order check_sheet lists them: the late types last
+    KINDS = [("pin_tap", 3), ("text_overlap", 20), ("pin_name_overlap", 2), ("body_not_locked", 15)]
+
+    def issues(self):
+        return [{"type": kind, "n": n} for kind, count in self.KINDS for n in range(count)]
+
+    def call(self, cap):
+        import main
+        result = {"sheet": "s", "issue_counts": dict(self.KINDS), "issues": self.issues()}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "s.SchDoc")
+            open(path, "w").close()
+            with mock.patch.object(sc, "check_sheet", lambda p: result):
+                reply = json.loads(asyncio.run(main.check_schematic(None, path, max_issues_per_sheet=cap)))
+        self.assertEqual(reply["issue_counts"], dict(self.KINDS))
+        return reply["results"][0]
+
+    def listed(self, r):
+        return dict(Counter(i["type"] for i in r["issues"]))
+
+    def test_every_type_stays_in_a_cut_list_in_its_order(self):
+        r = self.call(25)
+        self.assertEqual(self.listed(r), {"pin_tap": 3, "text_overlap": 10, "pin_name_overlap": 2,
+                                          "body_not_locked": 10})
+        self.assertEqual(r["issues"], [i for i in self.issues() if i["n"] < 10])
+        self.assertEqual((r["truncated"], r["cut"]), (True, {"text_overlap": 10, "body_not_locked": 5}))
+
+    def test_a_cap_below_the_number_of_types_keeps_the_first_types(self):
+        r = self.call(3)
+        self.assertEqual(self.listed(r), {"pin_tap": 1, "text_overlap": 1, "pin_name_overlap": 1})
+        self.assertEqual(r["cut"], {"pin_tap": 2, "text_overlap": 19, "pin_name_overlap": 1,
+                                    "body_not_locked": 15})
+
+    def test_a_list_under_the_cap_is_as_it_was(self):
+        for cap in (40, 150):
+            r = self.call(cap)
+            self.assertEqual(r["issues"], self.issues())
+            self.assertEqual(sorted(r), ["issue_counts", "issues", "sheet"])
 
 
 class PortOverlapTest(unittest.TestCase):

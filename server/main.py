@@ -4189,8 +4189,8 @@ async def check_schematic(ctx: Context, path: str, max_issues_per_sheet: int = 1
     Args:
         path: a .SchDoc, a .PrjPcb (every sheet it lists), or a folder (every
             .SchDoc in it, not recursive).
-        max_issues_per_sheet: cap on issues listed per sheet; counts are
-            always complete.
+        max_issues_per_sheet: cap on issues listed per sheet, shared among
+            the types; counts are always complete.
 
     Returns:
         JSON: per sheet, the issue counts and the issues.
@@ -4221,9 +4221,7 @@ async def check_schematic(ctx: Context, path: str, max_issues_per_sheet: int = 1
             continue
         for k, v in r["issue_counts"].items():
             totals[k] = totals.get(k, 0) + v
-        if len(r["issues"]) > max_issues_per_sheet:
-            r["issues"] = r["issues"][:max_issues_per_sheet]
-            r["truncated"] = True
+        schematic_check.cap_issues(r, max_issues_per_sheet)
         results.append(r)
     return json.dumps({"success": True, "sheets": len(sheets), "issue_counts": totals,
                        "results": results}, indent=1)

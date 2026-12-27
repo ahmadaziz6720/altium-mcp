@@ -1234,6 +1234,28 @@ def check_sheet(path) -> dict:
             "components": len(sheet.components), "issue_counts": dict(counts), "issues": issues}
 
 
+def cap_issues(result, limit):
+    """Cut a sheet's issue list to limit entries, every type taking its turn:
+    the first of each type, then the second of each, and so on, so that a
+    type listed late is not cut off whole. What stays keeps its order; "cut"
+    counts what was left out, per type."""
+    issues = result["issues"]
+    if len(issues) <= limit:
+        return
+    seen, ranked = defaultdict(int), []
+    for i, issue in enumerate(issues):
+        ranked.append((seen[issue["type"]], i))
+        seen[issue["type"]] += 1
+    keep = {i for _, i in sorted(ranked)[:max(limit, 0)]}
+    left_out = defaultdict(int)
+    for i, issue in enumerate(issues):
+        if i not in keep:
+            left_out[issue["type"]] += 1
+    result["issues"] = [issue for i, issue in enumerate(issues) if i in keep]
+    result["truncated"] = True
+    result["cut"] = dict(left_out)
+
+
 def project_sheets(prjpcb) -> list:
     """The .SchDoc files a .PrjPcb lists, as absolute paths."""
     prj = Path(prjpcb)

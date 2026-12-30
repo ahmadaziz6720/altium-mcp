@@ -1287,6 +1287,48 @@ class SnapshotTest(unittest.TestCase):
             self.assertEqual(sandbox.changed_since_run(entries), [str(b)])
         self.assertIsNone(sandbox.read_manifest(Path(d) / "gone"))
 
+    def test_the_time_of_a_sheet_closed_unsaved_is_moved(self):
+        import os
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock
+        import main
+        # name: (state before the run, after it, saved by it, time moved)
+        cases = {"unsaved.SchDoc": ("unsaved", "closed", False, True),
+                 "unmarked.SCHDOC": ("open", "closed", False, True),
+                 "saved.SchDoc": ("unsaved", "closed", True, False),
+                 "open.SchDoc": ("unsaved", "open", False, False),
+                 "read.SchDoc": ("closed", "closed", False, False),
+                 "board.PcbDoc": ("unsaved", "closed", False, False),
+                 "died.SchDoc": ("unsaved", None, False, False)}
+        with tempfile.TemporaryDirectory() as d:
+            paths = {name: Path(d) / name for name in cases}
+            for path in paths.values():
+                path.write_bytes(b"as it was")
+            snap = Path(d) / "snap"
+            sandbox.take_snapshot(snap, [str(p) for p in paths.values()])
+            log = Path(d) / "log.txt"
+            log.write_text("\n".join([f"DOC STATE: {cases[n][0]}|{p}" for n, p in paths.items()]
+                                     + [f"DOC AFTER: {cases[n][1]}|{p}" for n, p in paths.items() if cases[n][1]]),
+                           encoding="utf-8")
+            paths["saved.SchDoc"].write_bytes(b"saved by the run")
+            for path in paths.values():
+                os.utime(path, (1_000_000_000, 1_000_000_000))
+
+            def settle():
+                run = main._ScriptRun(None, SimpleNamespace(log=log), SimpleNamespace(text=""),
+                                      {"snapshot": {"files": [str(p) for p in paths.values()]}}, snap, 5, 5)
+                run._settle()
+                return run.report
+            with mock.patch.object(main.os, "utime", side_effect=PermissionError("read-only")):
+                warned = settle()["warnings"]
+            self.assertEqual(["unsaved.SchDoc" in warned[0], "unmarked.SCHDOC" in warned[1], len(warned)],
+                             [True, True, 2], warned)
+            self.assertNotIn("warnings", settle())
+            self.assertEqual({n: p.stat().st_mtime != 1_000_000_000 for n, p in paths.items()},
+                             {n: case[3] for n, case in cases.items()})
+            self.assertEqual(paths["unsaved.SchDoc"].read_bytes(), b"as it was")
+
     def test_unique_paths_normalised(self):
         norm = lambda p: p.replace("/", "\\")
         self.assertEqual(sandbox.unique_paths(["C:/p/A.SchDoc", "c:\\P\\a.schdoc", "C:\\p\\B.PcbDoc"], norm),

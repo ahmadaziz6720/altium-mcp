@@ -2882,10 +2882,14 @@ end;
 // did not help). What does: a compile, which takes the option in, then the
 // schematic server loading a sheet of the project, then a compile, which
 // names the nets again. One sheet does for all, whatever is on it.
-// LoadSchDocumentByPath reads the file only: it opens no document in Altium
-// and nothing is shown or modified. For a sheet that is open it gives that
-// one and tells the compile nothing, so with every sheet open it is
-// RefreshOpenSheets that does.
+// LoadSchDocumentByPath opens no document in Altium and nothing is shown or
+// modified. For a sheet that is open it gives that one and tells the compile
+// nothing, so with every sheet open it is RefreshOpenSheets that does.
+// For a closed sheet Altium still has in memory it gives that copy, edits
+// dropped at the close too, not the file: run_altium_script moves the time of
+// such a sheet's file, and the compile then reads it (A196). Do not load every
+// closed sheet for that: it does not help without the moved time, and the
+// violations read after it were wrong again, as below.
 // Do not take the last compile off as one too many: after the load Altium
 // also compiles in the background, and right after the second compile the
 // project's violations read none, some or all, or gave objects that are no

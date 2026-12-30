@@ -1287,6 +1287,17 @@ def record_run_end(directory: Path, log_lines: List[str]) -> List[dict]:
     return entries
 
 
+def sheets_closed_unsaved(entries: List[dict]) -> List[str]:
+    """The snapshotted schematic sheets the run closed, their files as they
+    were: Altium keeps such a sheet of an open project in memory, edits and
+    all, until its file's time changes (A196). Not marked modified before the
+    run counts too: a script's edit may not set the mark, and the run itself
+    may have made the edit."""
+    return [e["path"] for e in entries
+            if e["path"].lower().endswith(".schdoc") and e.get("state_before") in ("open", "unsaved")
+            and e.get("state_after") == "closed" and e.get("sha256_after") == e["sha256"]]
+
+
 def changed_since_run(entries: List[dict]) -> List[str]:
     """Snapshotted files whose content on disk differs from when the run ended
     (or whose end state was never recorded)."""

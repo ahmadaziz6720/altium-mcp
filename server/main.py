@@ -2598,10 +2598,19 @@ class _ScriptRun:
                  if files.log.exists() else [])
         if snap_dir is not None:
             # What the run left on disk, so a rollback can tell later saves apart
+            entries = []
             try:
-                sandbox.record_run_end(snap_dir, steps)
+                entries = sandbox.record_run_end(snap_dir, steps)
             except OSError as e:
                 logger.warning(f"could not record the snapshot's end state: {e}")
+            for path in sandbox.sheets_closed_unsaved(entries):
+                # Its content stays; the next compile then reads the file
+                try:
+                    os.utime(path)
+                except OSError as e:
+                    report.setdefault("warnings", []).append(
+                        f"{path} was closed unsaved, but its file's time could not be moved ({e}): a compile "
+                        "of its project may still have the dropped changes")
             unsaved = [p for p in report["snapshot"]["files"]
                        if sandbox.doc_states(steps).get(p.lower()) == "unsaved"]
             if unsaved:

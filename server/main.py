@@ -8123,7 +8123,9 @@ async def render_sheet(ctx: Context, sheet_path: str, bbox: list = None, dpi: fl
     """
     Draw a schematic sheet, or part of it, as a picture: wires, buses,
     junctions, component bodies with pins, net labels, power ports, ports,
-    sheet symbols, visible texts, parameter sets and blankets (outline only).
+    sheet symbols, visible texts, parameter sets, blankets (outline only),
+    harness connectors and signal harnesses. Not drawn: sheet entries, text
+    frames, notes, and a port's pointed ends.
 
     Read from the .SchDoc file, so Altium need not have it open and nothing
     in Altium changes; changes not yet saved in Altium are not shown.

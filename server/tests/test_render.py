@@ -2,6 +2,7 @@
 
 Run from server/:  python -m unittest tests.test_render -v
 """
+import math
 import os
 import sys
 import unittest
@@ -450,6 +451,159 @@ class SheetTest(unittest.TestCase):
             # across it, the letters stand on the middle rule's line
             across, stands = (got[2], 500 + line / 2 - descent) if upright else (got[1], 500 - line / 2 + descent)
             self.assertAlmostEqual(across, stands, delta=2, msg=f"style {style}")
+
+    # A harness's objects are in the file's second stream, whose OWNERINDEX
+    # counts from its own first record
+    PAPER, ENTRY = render.SCH_BACKGROUND, (0, 58, 112)
+
+    def harness(self, *more, box=(0, 0, 1000, 1000), main=()):
+        """A picture, a pixel a mil, of the second stream's records."""
+        font = {"RECORD": "31", "FONTIDCOUNT": "2", "SIZE1": "10", "FONTNAME1": "Times New Roman", "SIZE2": "20",
+                "FONTNAME2": "Times New Roman"}
+        return render.render_sheet([font, *main], list(box), 1000, [None, *more])[0]
+
+    def over(self, under, colour):
+        """A harness's colour, half see-through, over another."""
+        return tuple(u + (c - u) * 125 / 255 for u, c in zip(under, colour))
+
+    def near(self, image, x, y, colour, msg=""):
+        got = px(image, (0, 0, 1000, 1000), x, y, 1000)
+        self.assertLessEqual(max(abs(a - b) for a, b in zip(got, colour)), 2, f"{msg} {(x, y)}: {got}, not {colour}")
+
+    def test_a_harness_connector_on_each_side(self):
+        # 300 deep, 400 along, its primary 100 along: the bracket's arcs have a
+        # radius of 50, and its tip is on the side HARNESSCONNECTORSIDE names
+        r = 50 * math.sqrt(0.5)
+        for side in range(4):
+            w, h = (300, 400) if side < 2 else (400, 300)
+            more = {"HARNESSCONNECTORSIDE": str(side)} if side else {}        # the file leaves a 0 out
+            image = self.harness({"RECORD": "215", "LOCATION.X": "30", "LOCATION.Y": "70", "XSIZE": str(w // 10),
+                                  "YSIZE": str(h // 10), "LINEWIDTH": "1", "COLOR": "255", "AREACOLOR": "16711680",
+                                  "PRIMARYCONNECTIONPOSITION": "10", **more})
+
+            def at(u, v):
+                """u from the side across from the tip, v from the top or the left."""
+                return ((600 - u, 700 - v), (300 + u, 700 - v), (300 + v, 400 + u), (300 + v, 700 - u))[side]
+            for u, v in ((297, 100), (250, 250), (250, 340), (200 + r, 50 - r), (200 + r, 350 + r), (300 - r, 50 + r),
+                         (300 - r, 150 - r)):
+                self.near(image, *at(u, v), self.RED, f"side {side}, bracket")
+            for u, v in ((10, 10), (190, 390), (240, 200), (270, 100)):
+                self.near(image, *at(u, v), self.over(self.PAPER, (0, 0, 255)), f"side {side}, fill")
+            for u, v in ((-4, 200), (296, 10), (270, 200), (290, 60), (290, 140), (310, 100)):
+                self.near(image, *at(u, v), self.PAPER, f"side {side}, outside")
+
+    def test_a_brackets_radius_width_and_default_colour(self):
+        # Half the shorter part, at most 100, however shallow the connector
+        for (w, h, primary), radius in (((300, 200, 50), 25), ((500, 700, 200), 100), ((300, 400, 380), 10),
+                                        ((100, 400, 200), 100)):
+            for line, wide in ((None, 1), ("1", 10), ("2", 30), ("3", 50)):
+                # No COLOR in the file is black
+                image = self.harness({"RECORD": "215", "LOCATION.X": "30", "LOCATION.Y": "90", "XSIZE": str(w // 10),
+                                      "YSIZE": str(h // 10), "HARNESSCONNECTORSIDE": "1", "AREACOLOR": "16777215",
+                                      "PRIMARYCONNECTIONPOSITION": str(primary // 10),
+                                      **({} if line is None else {"LINEWIDTH": line})})
+                l, t, r, b = image.convert("L").point([255] * 60 + [0] * 196).getbbox() or (0, 0, 0, 0)
+                tip = 300 + w
+                for got, want in ((l, tip - 2 * radius - wide / 2), (r, tip + wide / 2), (t, 100 - wide / 2),
+                                  (b, 100 + h + wide / 2)):
+                    self.assertAlmostEqual(got, want, delta=2, msg=f"{w} x {h}, {primary}, LINEWIDTH {line}")
+
+    def test_harness_entries_are_on_their_sides(self):
+        body = {"RECORD": "215", "LOCATION.X": "30", "LOCATION.Y": "70", "XSIZE": "40", "YSIZE": "40", "COLOR": "255",
+                "AREACOLOR": "16777215", "PRIMARYCONNECTIONPOSITION": "20"}
+        # The tip is on the other side than the entries
+        for side, tip in ((0, "1"), (1, None), (2, "3"), (3, "2")):
+            entry = {"RECORD": "216", "OWNERINDEX": "1", "DISTANCEFROMTOP": "1", "NAME": "HH", "TEXTFONTID": "1",
+                     "COLOR": "255", "TEXTCOLOR": "7354880", **({"SIDE": str(side)} if side else {})}
+            image = self.harness({"RECORD": "217", "ISHIDDEN": "T", "TEXT": "HH", "LOCATION.X": "10", "LOCATION.Y": "10"},
+                                 {**body, **({"HARNESSCONNECTORSIDE": tip} if tip else {})}, entry,
+                                 {**entry, "DISTANCEFROMTOP": "2", "DISTANCEFROMTOP_FRAC1": "500000", "NAME": ""})
+            x, y = ((300, 600), (700, 600), (400, 700), (400, 300))[side]
+            for dx, dy in ((0, 0), (8, 0), (-8, 0), (0, 8), (0, -8)):
+                self.near(image, x + dx, y + dy, self.ENTRY, f"side {side}, dot")
+            self.near(image, *((x, 450) if side < 2 else (550, y)), self.ENTRY, f"side {side}, the dot at 250")
+            # The name, 50 in, upwards on the top and the bottom
+            l, b, r, t = ((320, 540, 500, 660), (500, 540, 680, 660), (340, 500, 460, 680), (340, 320, 460, 500))[side]
+            part = image.crop((l, 1000 - t, r, 1000 - b))
+            ink = ImageChops.invert(ImageChops.difference(part, Image.new("RGB", part.size, self.ENTRY)).convert("L"))
+            x1, y1, x2, y2 = ink.point([0] * 253 + [255] * 3).getbbox()
+            got = [l + x1, t - y2, l + x2, t - y1]
+            place = (got[0] - 350, 650 - got[2], 650 - got[3], got[1] - 350)[side]
+            self.assertAlmostEqual(place, 0, delta=3, msg=f"side {side}: {got}")
+            # Across, the letters stand 30.5 under the middle
+            self.assertAlmostEqual(got[1] if side < 2 else got[2], 569.5 if side < 2 else 430.5, delta=2,
+                                   msg=f"side {side}: {got}")
+
+    def test_a_harness_type_is_drawn_where_it_is_and_not_when_hidden(self):
+        name = {"RECORD": "217", "LOCATION.X": "50", "LOCATION.Y": "50", "TEXT": "HH", "FONTID": "2", "COLOR": "255",
+                "NOTAUTOPOSITION": "T"}
+        self.assertEqual(self.harness({**name, "ISHIDDEN": "T"}).getcolors(), [(1000 * 1000, self.PAPER)])
+        self.assertGreater(len(self.harness(name).getcolors(1 << 20)), 1, "nothing is drawn")
+        got = [v + 500 for v in self.box(self.harness(name, box=(0, 0, 2000, 2000)), self.RED)]
+        for have, want in zip(got, (3, 39, 257, 159)):
+            self.assertAlmostEqual(have, want, delta=4, msg=got)
+        turned = self.harness({**name, "ORIENTATION": "1", "JUSTIFICATION": "2"}, box=(0, 0, 2000, 2000))
+        got = [v + 500 for v in self.box(turned, self.RED)]
+        self.assertAlmostEqual(got[2], -39, delta=2)
+        self.assertAlmostEqual(got[3], 0, delta=2)
+
+    def test_a_signal_harness_by_width_and_colour(self):
+        # The band is lighter than the colour, by 90 in a dark one, by 30 else
+        lighter = {(255, 0, 0): (255, 90, 90), (0, 128, 0): (90, 218, 90), (173, 188, 231): (203, 218, 255),
+                   (100, 100, 100): (130, 130, 130), (90, 90, 90): (180, 180, 180), (255, 60, 0): (255, 90, 30),
+                   (0, 0, 0): (90, 90, 90)}
+        for width, wide in ((None, 20), (1, 30), (2, 50), (3, 70)):
+            for colour, light in lighter.items():
+                more = {} if width is None else {"LINEWIDTH": str(width)}
+                if any(colour):                                          # the file leaves black out
+                    more["COLOR"] = str(colour[0] + 256 * colour[1] + 65536 * colour[2])
+                image = self.harness({"RECORD": "218", "LOCATIONCOUNT": "2", "X1": "20", "Y1": "50", "X2": "80",
+                                      "Y2": "50", **more})
+                msg, band = f"LINEWIDTH {width}, {colour}", self.over(self.PAPER, light)
+                self.near(image, 200 - wide / 2 + 2, 500, band, msg)
+                self.near(image, 290, 500 + wide / 2 - 2, band, msg)
+                for y in (500 + wide / 2 + 2, 500 - wide / 2 - 2):
+                    self.near(image, 290, y, self.PAPER, msg)
+                line = self.over(band, colour)
+                self.near(image, 290, 500, line, msg)
+                # The end has one more disc of each, the start none
+                self.near(image, 800 + wide / 2 - 2, 500, self.over(band, light), msg)
+                self.near(image, 800, 500, self.over(self.over(line, light), colour), msg)
+
+    def test_a_signal_harnesss_ticks(self):
+        # One each 100, from 20 to 60 along (40 to 80 on a slant), counted from
+        # the left end, or the lower one: down to the right, whichever way it runs
+        band = self.over(self.PAPER, (255, 90, 90))
+        tick, s = self.over(band, self.RED), math.sqrt(0.5)
+        wire = {"RECORD": "218", "LOCATIONCOUNT": "2", "LINEWIDTH": "2", "COLOR": "255"}
+        for (x, y), first, u, n in (((25, 0), 20, (1, 0), (0, 1)), ((0, 25), 20, (0, 1), (1, 0)),
+                                    ((18, 18), 40, (s, s), (-s, s)), ((18, -18), 40, (s, -s), (s, s))):
+            for a, b in (((50, 50), (50 + x, 50 + y)), ((50 + x, 50 + y), (50, 50))):
+                image = self.harness({**wire, "X1": str(a[0]), "Y1": str(a[1]), "X2": str(b[0]), "Y2": str(b[1])})
+                for i in (100, 0):
+                    for along, across, want in ((first + i, 17, tick), (first + 40 + i, -17, tick),
+                                                (first + 5 + i, -17, band), (first + 40 + i, 17, band)):
+                        self.near(image, 500 + along * u[0] + across * n[0], 500 + along * u[1] + across * n[1], want,
+                                  f"{a} to {b}, {along} along, {across} across")
+        # None that would not end on it
+        image = self.harness({**wire, "X1": "20", "Y1": "50", "X2": "25", "Y2": "50"})
+        self.near(image, 221, 517, band)
+
+    def test_harnesses_in_the_sheets_order_and_in_its_bounds(self):
+        wire = {"RECORD": "27", "LOCATIONCOUNT": "2", "X1": "50", "Y1": "30", "X2": "50", "Y2": "70", "INDEXINSHEET": "7"}
+        unplaced = {"RECORD": "29", "INDEXINSHEET": "-1", "LOCATION.X": "10", "LOCATION.Y": "10"}
+        harness = {"RECORD": "218", "LOCATIONCOUNT": "2", "LINEWIDTH": "2", "COLOR": "255", "X1": "20", "Y1": "50",
+                   "X2": "80", "Y2": "50"}
+        for at, wire_on_top in (("6", True), ("8", False)):
+            image = self.harness({**harness, "INDEXINSHEET": at}, main=(wire, unplaced))
+            got = px(image, (0, 0, 1000, 1000), 500, 515, 1000)
+            self.assertNotEqual(got, self.PAPER)
+            self.assertEqual(got == render.WIRE, wire_on_top, at)
+        _, info = render.render_sheet([{"RECORD": "31"}], additional=[None, {
+            "RECORD": "215", "LOCATION.X": "30", "LOCATION.Y": "70", "XSIZE": "40", "YSIZE": "20",
+            "PRIMARYCONNECTIONPOSITION": "10"}, harness])
+        l, b, r, t = info["bbox"]
+        self.assertTrue(l <= 200 and b <= 500 and r >= 800 and t >= 700, info["bbox"])
 
     BLANKET = {"RECORD": "225", "LOCATIONCOUNT": "5", "X1": "10", "Y1": "10", "X2": "50", "Y2": "10", "X3": "50",
                "Y3": "20", "X4": "40", "Y4": "30", "X5": "10", "Y5": "30", "AREACOLOR": "255"}

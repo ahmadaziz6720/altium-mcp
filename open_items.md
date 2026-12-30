@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A200 to A205.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A200 to A205.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -554,8 +554,9 @@ the rest in one question of four, each choice in the option's own words:
   Not reproduced, closed; its live test made to look at the file; c9bf62c
 - [x] A193, the texts: committed (2026-12-31, 06:29 to 07:18; 293k and 189k tokens, 45 min, 127 calls; 1323 offline
   tests in 66 modules). Altium's captures taken once on the owner's desktop by the main session, 06:51 to 07:00,
-  the display asleep at first; kept in `%LOCALAPPDATA%\altium-mcp\checks\A193`. A204, A205 found
-- [ ] A193, the harnesses: committed
+  the display asleep at first; kept in `%LOCALAPPDATA%\altium-mcp\checks\A193`. A204, A205 found; 97c5e28
+- [x] A193, the harnesses: committed (the same subagent, 2026-12-31, 07:20 to 07:35; 342k tokens; 1330 offline
+  tests in 66 modules)
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
@@ -1899,66 +1900,6 @@ Met again 2026-12-06 (findings 2026-12-06, "net class directives by blanket", po
 build `0.8.0-20261206-133918`: the paste of a solder jumper's pads read by script (`PasteMaskExpansionMode` 1,
 the rule).
 
-### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - OPEN 2026-12-28
-
-Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
-a session: a text anchored at its bottom (net labels, parameters) is drawn 10 mil lower than Altium does,
-and one anchored at its middle 5 mil, as `render_sheet` takes a line's height for one em; bold is left
-out; harness connectors and signal harnesses are not drawn.
-
-Proposed by the run: local; the texts' height and bold put right against Altium's capture, the harnesses
-drawn or named in the description as left out.
-
-Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
-into the run of 2026-12-30.
-
-The texts: fixed 2026-12-31 in the commit that writes this. Left: the harnesses.
-
-Cause: `text()` in `render.py` took a line for one em, with the letters at its top; Altium's line is the font's
-ascent and descent (1.107 em in Times New Roman, 1.117 in Arial, 1.133 in Courier New), and the letters stand on the
-descent. The font's bold and italic were not read from the sheet's header, Courier New was drawn as Arial, a text at
-180 was drawn upright, a pin's number 5 mil off its pin and centred on it, and a port's name 20 mil in from its left
-end whatever its alignment, level on an upright port too.
-
-Fix, local: `text()` puts the letters where Altium does at every anchor and turn, in the font's own face; a text
-centred or set to the right counts up to where its ink ends. A pin's number stands on the pin, starting 80 mil off
-the body (on a pin to the left or down it ends there). A port's name is in the middle, or 100 mil off the end
-ALIGNMENT names, off the left or the lower end on an autosized port, and reads upwards on an upright port. An upright
-power port's name starts at the symbol's end, no longer 20 mil past it, and the power ground's is 10 mil further out.
-The correction the parameter sets had for their own two texts is gone: `text()` does it now. No tool, argument or
-description changed.
-
-Measured on sheets made for it, against Altium's own print of them (PDF, the rules read from it) and captures of
-Altium's screen: how far the middle of a text's ink is from Altium's, across the text, in mils, before and now
-(minus is too low):
-
-| Text | Before | Now |
-|---|---|---|
-| net label, anchored at the bottom | -8.2 | +0.7 |
-| net label, anchored at the middle | -4.3 | +0.7 |
-| net label at 180, label at 180 | +23.0, +19.3 | 0.0, -1.1 |
-| label anchored at the bottom, 8 to 20 pt | -6.7 to -15.8 | -0.7 to +1.6 |
-| parameter, designator, comment | -8.3, -13.6, -11.1 | 0.0, 0.0, 0.0 |
-| sheet name, file name | -13.3, -11.9 | +0.1, -1.5 |
-| pin name, pin number | -3.5, -5.9 | +1.5, +1.0 |
-| port name, level | -5.5 | 0.0 |
-| power port name, level, upright | -6.2, -20.2 to +7.3 | +0.1, -1.4 to +1.2 |
-
-A pixel of those captures is 1.1 to 1.5 mil. Bold labels had 0.65 of Altium's ink, now 0.98. An upright port's name,
-drawn level before, is 3.3 mil to the left of Altium's on the screen, and in its place in the print. The 84 sheets of
-Altium's examples are drawn without an error, 49 s for all (47 before).
-
-Decided 2026-12-31 by the run, not the owner: the pin numbers' place along the pin, the port names' alignment and the
-ink's end are in this commit, because they are the same few lines and the comparison showed them wrong.
-
-Not seen: a pin number on a pin that is not 200 mil long, or of more than two digits. Left as it is: the renderer's
-library kerns and Altium does not, about 3 mil on "11".
-
-Tests: five in `test_render` (the anchor at 9 justifications, 4 turns, 3 fonts and 2 sizes; 180; the ink's end; the 12
-faces; pin numbers, port and power port names), all five failing on the old code. `test_live_render_directives`
-compares with a capture and needs the screen: skipped on the hidden desktop, so not run. `ScreenshotThereTest`, whose
-canvas `render_sheet` draws: 8 of 8. Offline 1323 tests, none failed.
-
 ### A200 - `run_drc` does not find Altium's report when the board's name holds a dot - OPEN 2026-12-31
 
 Findings 2026-12-30 (the hidden desktop), point 5. On a board named `<name> 1.02.PcbDoc`, `run_drc` gave
@@ -2038,7 +1979,7 @@ Found by the run of 2026-12-30 while probing A197.
 Seen against Altium's own captures and print while A193's texts were measured; the counts are on the 84 sheets of
 Altium's examples:
 
-- **Not drawn at all, and not said**: sheet entries (record 16, 418 on 8 sheets), text frames (28, 62 on 15), notes
+- **Not drawn at all**: sheet entries (record 16, 418 on 8 sheets), text frames (28, 62 on 15), notes
   (209, 2 on 2). A block diagram's sheet symbols come out as empty boxes. Measured for them: an entry's name starts
   200 mil in from its side, anchored at its middle, and reads upwards on the top and bottom sides, in TEXTCOLOR; its
   arrow has a port's shapes. A frame's text starts at its left edge, a line each 1.107 em, cut at the frame; a note's
@@ -2059,8 +2000,8 @@ its bottom, by half of it at both ends at the middle, and at the bottom of one a
 then hang out of the box. `power_port_text_box` has an upright port's name 20 mil further out than Altium, and a power
 ground's 10 mil nearer when level. Not changed with A193, as it moves what those tools report.
 
-Proposed: local. First what is not drawn, then the ports and the colours; until then the description names what is left
-out. `text_box` in a step of its own, with `check_schematic`'s results on the examples before and after.
+Proposed: local. First what is not drawn, then the ports and the colours (the description names what is left out since
+A193). `text_box` in a step of its own, with `check_schematic`'s results on the examples before and after.
 
 Found by the run of 2026-12-30 while measuring A193.
 
@@ -2441,3 +2382,103 @@ after, 1 OK, the 52 pins of part 3 and no component added or removed. `test_live
 `test_live_compile_option` 4 OK, both of which call `preview_eco`.
 
 Fixed in the commit that moves it here.
+
+### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - BUILT 2026-12-31, proof: the scenario test of the next release
+
+Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
+a session: a text anchored at its bottom (net labels, parameters) is drawn 10 mil lower than Altium does,
+and one anchored at its middle 5 mil, as `render_sheet` takes a line's height for one em; bold is left
+out; harness connectors and signal harnesses are not drawn.
+
+Proposed by the run: local; the texts' height and bold put right against Altium's capture, the harnesses
+drawn or named in the description as left out.
+
+Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
+into the run of 2026-12-30.
+
+**The texts**, fixed 2026-12-31 in 97c5e28. Cause: `text()` in `render.py` took a line for one em, with the letters
+at its top; Altium's line is the font's ascent and descent (1.107 em in Times New Roman, 1.117 in Arial, 1.133 in
+Courier New), and the letters stand on the descent. The font's bold and italic were not read from the sheet's
+header, Courier New was drawn as Arial, a text at 180 was drawn upright, a pin's number 5 mil off its pin and
+centred on it, and a port's name 20 mil in from its left end whatever its alignment, level on an upright port too.
+
+Fix, local: `text()` puts the letters where Altium does at every anchor and turn, in the font's own face; a text
+centred or set to the right counts up to where its ink ends. A pin's number stands on the pin, starting 80 mil off
+the body (on a pin to the left or down it ends there). A port's name is in the middle, or 100 mil off the end
+ALIGNMENT names, off the left or the lower end on an autosized port, and reads upwards on an upright port. An upright
+power port's name starts at the symbol's end, no longer 20 mil past it, and the power ground's is 10 mil further out.
+The correction the parameter sets had for their own two texts is gone: `text()` does it now. No tool, argument or
+description changed.
+
+Measured on sheets made for it, against Altium's own print of them (PDF, the rules read from it) and captures of
+Altium's screen: how far the middle of a text's ink is from Altium's, across the text, in mils, before and now
+(minus is too low):
+
+| Text | Before | Now |
+|---|---|---|
+| net label, anchored at the bottom | -8.2 | +0.7 |
+| net label, anchored at the middle | -4.3 | +0.7 |
+| net label at 180, label at 180 | +23.0, +19.3 | 0.0, -1.1 |
+| label anchored at the bottom, 8 to 20 pt | -6.7 to -15.8 | -0.7 to +1.6 |
+| parameter, designator, comment | -8.3, -13.6, -11.1 | 0.0, 0.0, 0.0 |
+| sheet name, file name | -13.3, -11.9 | +0.1, -1.5 |
+| pin name, pin number | -3.5, -5.9 | +1.5, +1.0 |
+| port name, level | -5.5 | 0.0 |
+| power port name, level, upright | -6.2, -20.2 to +7.3 | +0.1, -1.4 to +1.2 |
+
+A pixel of those captures is 1.1 to 1.5 mil. Bold labels had 0.65 of Altium's ink, now 0.98. An upright port's name,
+drawn level before, is 3.3 mil to the left of Altium's on the screen, and in its place in the print. The 84 sheets of
+Altium's examples are drawn without an error, 49 s for all (47 before).
+
+Decided 2026-12-31 by the run, not the owner: the pin numbers' place along the pin, the port names' alignment and the
+ink's end are in this commit, because they are the same few lines and the comparison showed them wrong.
+
+Not seen: a pin number on a pin that is not 200 mil long, or of more than two digits. Left as it is: the renderer's
+library kerns and Altium does not, about 3 mil on "11".
+
+Tests: five in `test_render` (the anchor at 9 justifications, 4 turns, 3 fonts and 2 sizes; 180; the ink's end; the 12
+faces; pin numbers, port and power port names), all five failing on the old code. `test_live_render_directives`
+compares with a capture and needs the screen: skipped on the hidden desktop, so not run. `ScreenshotThereTest`, whose
+canvas `render_sheet` draws: 8 of 8. Offline 1323 tests, none failed.
+
+**The harnesses**, fixed 2026-12-31 in the commit that moves this here. Cause: they are in the file's second stream,
+from which `render_sheet` took only the blankets.
+
+Now drawn, local, from the records (a colour or a width left out is black, or 0): a connector's fill, half
+see-through, and its bracket, with the tip on the side HARNESSCONNECTORSIDE names and its arcs half the shorter part
+beside the tip, at most 100 mil; its entries, a dot on their side and the name 50 mil in, upwards on the top and the
+bottom; its type where the file has it, not when hidden; a signal harness, a band 20, 30, 50 or 70 mil wide by
+LINEWIDTH in a lighter colour, with a line and slanted ticks in its own, all half see-through. They come in the
+sheet's order (INDEXINSHEET counts through both streams), so a harness lies over an older wire and under a newer
+one. No argument changed; the description and `README.md` name the harnesses, and what is left out (119 and 102
+characters more).
+
+Measured on three sheets of harnesses made for it, in Altium's own print, and on eight captures of its screen (four
+of those sheets, four areas of Altium's examples). Where the two differ the screen counts: the fill is 0.49 opaque
+there, 0.32 in the print. How far ours is from the captures, in mils (a pixel is 1.2 to 1.5):
+
+| Part | Measured | Worst | Mean |
+|---|---|---|---|
+| bracket, the edges of its box | 6 | 3.0 | 1.8 |
+| entry's dot | 33 | 3.4 | 1.2 |
+| entry's name | 29 | 4.9 | 2.0 |
+| type | 6 | 7.8 | 4.2 |
+| signal harness, its line and ticks | 12 | 1.4 | 1.3 |
+
+The names 3.5 to 4.9 off are the upright ones: like an upright port's, they are in their place in the print and a
+little to the left on the screen. The types are off because of kerning ("Ty"), as said above for "11". Across the
+harnesses of the examples it is 3.5 mil at most, but for two that cross a wire or a sheet symbol, where the measure
+takes that in (seen on the overlay to agree). The eight overlays were looked at.
+
+Seen in the print only, not on the screen: a connector whose tip is off the middle at the top or bottom, one with
+LINEWIDTH 0, arcs under 50 mil, how the ticks run on a harness drawn to the left or upwards, and the lighter colour
+of most colours (90 more in each of red, green and blue up to a mean of 90, 30 more from 100; between the two not
+seen, taken at 95). Not seen at all: an entry whose TEXTSTYLE is not Full, drawn as if it were.
+
+Tests: seven in `test_render` (the four sides; radius, width and default colour of a bracket; entries; the type,
+turned and hidden; a signal harness by width and colour; its ticks in eight directions; order and bounds), all seven
+failing before ("nothing is drawn"). Offline 1330 tests, none failed; the 84 sheets of Altium's examples drawn without
+an error, 55 s (51 before). Live, `LiveRenderHarnessTest` in `test_live_render_directives`: an example's harness area
+against Altium's capture of it. It needs the screen and was skipped on the hidden desktop. Its comparison passes on
+the capture stored from the user's desktop, and fails there on the old code; its steps in Altium ran on the hidden
+desktop.

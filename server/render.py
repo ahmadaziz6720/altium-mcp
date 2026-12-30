@@ -353,6 +353,14 @@ SCH_ARIAL = (("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"), 0.905, 0
 PORT_NAME_INSET = 100              # a port's name off the end its alignment names
 PIN_NUMBER_INSET = 80              # a pin's number off the body
 LINE_WIDTHS = {0: 0, 1: 10, 2: 30, 3: 50}      # LINEWIDTH in mils; 0 is one pixel
+# Harnesses, measured on Altium's own print and screen, in mils
+HARNESS_ALPHA = 125                # of 255: a connector's fill, all of a signal harness
+BRACKET_RADIUS = 100               # at most: half the shorter part beside the tip
+HARNESS_DOT = 10                   # radius of an entry's dot
+HARNESS_NAME_INSET = 50            # an entry's name off its side
+BAND_WIDTHS = {0: 20, 1: 30, 2: 50, 3: 70}     # a signal harness, by LINEWIDTH
+HARNESS_LINE = 10                  # the line along its middle
+TICK_WIDTH, TICK_PITCH, TICK_LENGTH = 15, 100, 40
 
 
 def _colour(value, default):
@@ -367,6 +375,87 @@ def _colour(value, default):
 def _turned(x, y, d, points):
     """Points (u, v) of a symbol at (x, y) that points along d, on the sheet."""
     return [(x + u * d[0] - v * d[1], y + u * d[1] + v * d[0]) for u, v in points]
+
+
+def _blend(cv: Canvas, colour, *paths):
+    """Paint paths [(points, width)] half see-through over the picture, round
+    at their ends, as one coat: where they overlap is no darker."""
+    r = max(w for _, w in paths) / 2 + 2 / cv.k
+    xs, ys = [q[0] for path, _ in paths for q in path], [q[1] for path, _ in paths for q in path]
+    l, t = cv.p(min(xs) - r, max(ys) + r)
+    right, b = cv.p(max(xs) + r, min(ys) - r)
+    l, t = max(0, int(l)), max(0, int(t))
+    size = (min(cv.size[0], int(right) + 1) - l, min(cv.size[1], int(b) + 1) - t)
+    if min(size) <= 0:
+        return
+    mask = Image.new("L", size, 0)
+    _round_paths(ImageDraw.Draw(mask), cv, paths, HARNESS_ALPHA, (l, t))
+    cv.image.paste(colour, (l, t), mask)
+
+
+def _round_paths(draw, cv: Canvas, paths, fill, origin=(0, 0)):
+    """Lines [(points, width)] with round ends; one point is a disc."""
+    for path, width in paths:
+        w = max(1, int(round(cv.d(width))))
+        at = [(x - origin[0], y - origin[1]) for x, y in (cv.p(*q) for q in path)]
+        if len(at) > 1:
+            draw.line(at, fill=fill, width=w, joint="curve")
+        if w > 2:
+            for x, y in (at[0], at[-1]):
+                draw.ellipse([x - w / 2, y - w / 2, x + w / 2 - 1, y + w / 2 - 1], fill=fill)
+
+
+def _harness_bracket(r, coord):
+    """(outline, bracket) of a harness connector: the points of its fill, and
+    of its bracket alone. The tip is on the side HARNESSCONNECTORSIDE names
+    (0 left, 1 right, 2 top, 3 bottom), PRIMARYCONNECTIONPOSITION from the top
+    or from the left; two quarter circles lead to it on either side."""
+    x, y, w, h = (coord(r, k) for k in ("LOCATION.X", "LOCATION.Y", "XSIZE", "YSIZE"))
+    side, tip = int(r.get("HARNESSCONNECTORSIDE", 0) or 0), coord(r, "PRIMARYCONNECTIONPOSITION")
+    deep, long = (w, h) if side < 2 else (h, w)
+    radius = max(0, min(BRACKET_RADIUS, tip / 2, (long - tip) / 2))
+    back = deep - 2 * radius
+
+    # u counts from the side across from the tip, v from the top or the left
+    def quarter(u, v, start):
+        return [(u + radius * math.cos(math.radians(a)), v + radius * math.sin(math.radians(a)))
+                for a in range(start, start + 91, 6)]
+    # From the one shoulder to the tip, and from the tip to the other
+    bracket = (quarter(back, radius, -90) + quarter(deep, tip - radius, 90)[::-1]
+               + quarter(deep, tip + radius, 180)[::-1] + quarter(back, long - radius, 0))
+
+    def at(u, v):
+        return ((x + w - u, y - v), (x + u, y - v), (x + v, y - h + u), (x + v, y - u))[side]
+    return [at(*q) for q in [(0, 0), *bracket, (0, long)]], [at(*q) for q in bracket]
+
+
+def _signal_harness(cv: Canvas, points, width, colour):
+    """A signal harness: per segment a band in a lighter colour, slanted ticks
+    and a line in its own, each half see-through; one more disc of the band
+    and the line at its last point."""
+    add = 90 if sum(colour) < 285 else 30              # measured: 90 up to a mean of 90, 30 from 100
+    light = tuple(min(255, c + add) for c in colour)
+    rise = (width - TICK_WIDTH) / 2
+    for a, b in zip(points, points[1:]):
+        _blend(cv, light, ([a, b], width))
+        # Ticks go down to the right, counted from the left end or the lower one
+        (x0, y0), (x1, y1) = sorted((a, b))
+        long = math.hypot(x1 - x0, y1 - y0)
+        if long:
+            c, n = (x1 - x0) / long, (y1 - y0) / long
+            up = -rise if x0 == x1 else rise
+            first = TICK_PITCH * 0.2 if x0 == x1 or y0 == y1 else TICK_PITCH * 0.4
+            ticks = []
+            while first + TICK_LENGTH <= long:
+                ticks.append(([(x0 + u * c - v * n, y0 + u * n + v * c)
+                               for u, v in ((first, up), (first + TICK_LENGTH, -up))], TICK_WIDTH))
+                first += TICK_PITCH
+            if ticks:
+                _blend(cv, colour, *ticks)
+        _blend(cv, colour, ([a, b], HARNESS_LINE))
+    if points:
+        _blend(cv, light, ([points[-1]], width))
+        _blend(cv, colour, ([points[-1]], HARNESS_LINE))
 
 
 def _dashes(points, on, off):
@@ -437,7 +526,8 @@ def _outline(draw, cv: Canvas, points, width, style, colour):
 def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()) -> Tuple[Image.Image, dict]:
     """Draw a sheet's records inside bbox [x1, y1, x2, y2] in mils, or the
     whole drawing. records and additional are the file's two streams
-    (schdoc_reader.read_schdoc_streams); the blankets are in the second."""
+    (schdoc_reader.read_schdoc_streams); the blankets and the harnesses are in
+    the second."""
     from schdoc_reader import coord
     from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap)
 
@@ -490,6 +580,26 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
 
     items = [(i, r) for i, r in enumerate(records) if r and i not in skip and visible(r)
              and r.get("RECORD") not in ("31", "39", "1") and r.get("ISHIDDEN") != "T" and not never_shown(r)]
+    # The harnesses in the order Altium draws: INDEXINSHEET counts through both
+    # streams (-1 and what belongs to another record aside). A connector's
+    # entries and type come with it
+    additional = list(additional)
+    begun = [0]                    # the highest number up to each record
+    for r in records:
+        begun.append(max(begun[-1], int(r.get("INDEXINSHEET", 0) or 0)) if r and "OWNERINDEX" not in r else begun[-1])
+    harnesses = sorted((int(r.get("INDEXINSHEET", 0) or 0), n) for n, r in enumerate(additional)
+                       if r and r.get("RECORD") in ("215", "218"))
+    order, items = items, []
+    for i, r in order:
+        while harnesses and harnesses[0][0] < begun[i + 1]:
+            items.append((None, additional[harnesses.pop(0)[1]]))
+        items.append((i, r))
+    items += [(None, additional[n]) for _, n in harnesses]
+    entries: Dict[int, List[dict]] = {}
+    for r in additional:
+        if r and r.get("RECORD") == "216":
+            entries.setdefault(int(r.get("OWNERINDEX", 0) or 0) + 1, []).append(r)
+    items += [(None, r) for r in additional if r and r.get("RECORD") == "217" and r.get("ISHIDDEN") != "T"]
     # The blankets last: Altium has their outlines over the rest
     items += [(None, r) for r in additional if r and r.get("RECORD") == "225"]
     auto = bbox is None
@@ -502,7 +612,7 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
                 found.append((x, y))
                 if "CORNER.X" in r or "CORNER.Y" in r:
                     found.append((coord(r, "CORNER.X"), coord(r, "CORNER.Y")))
-                if r.get("RECORD") == "15":
+                if r.get("RECORD") in ("15", "215"):
                     found.append((x + coord(r, "XSIZE"), y - coord(r, "YSIZE")))
                 if r.get("RECORD") == "18":
                     found.append((x + (coord(r, "WIDTH") or 300), y))
@@ -512,7 +622,7 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
                     name = 0 if i in pairs or r.get("STYLE") == "1" else 60 * len(r.get("NAME", ""))
                     far, side = (100, max(110, name / 2)) if o % 2 else (max(20, name), 110)
                     found += _turned(x, y, PIN_DIR[o], [(SET_NAME_AT + far, side), (SET_NAME_AT + far, -side)])
-                if r.get("TEXT") and r.get("RECORD") in ("4", "25", "17", "34", "41"):
+                if r.get("TEXT") and r.get("RECORD") in ("4", "25", "17", "34", "41", "217"):
                     # Room for the text itself, either side of its anchor
                     # (justification decides which): about 60 mil a character
                     reach = 60 * len(shown(r))
@@ -583,6 +693,24 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
                 (centre, "i", SET_LETTER_FONT, 4),
                 (name_at, r.get("NAME", ""), fonts.get(system_font, SET_LETTER_FONT), {0: 3, 1: 1, 2: 5, 3: 7}[o])):
             text(px, py, s, justification=just, colour=ink, font=font)
+
+    def connector(r, x, y):
+        outline, bracket = _harness_bracket(r, coord)
+        mask = Image.new("L", cv.size, 0)
+        ImageDraw.Draw(mask).polygon([cv.p(*q) for q in outline], fill=HARNESS_ALPHA)
+        cv.image.paste(_colour(r.get("AREACOLOR", 0), TEXT), (0, 0), mask)
+        _round_paths(draw, cv, [(bracket, LINE_WIDTHS.get(int(r.get("LINEWIDTH", 0) or 0), 0))],
+                     _colour(r.get("COLOR", 0), TEXT))
+        w, h = coord(r, "XSIZE"), coord(r, "YSIZE")
+        number = next(n for n, other in enumerate(additional) if other is r)
+        for e in entries.get(number, []):
+            side, ink = int(e.get("SIDE", 0) or 0), _colour(e.get("TEXTCOLOR", 0), TEXT)
+            along = (int(e.get("DISTANCEFROMTOP", 0) or 0) + int(e.get("DISTANCEFROMTOP_FRAC1", 0) or 0) / 1e6) * 100
+            ex, ey = ((x, y - along), (x + w, y - along), (x + along, y), (x + along, y - h))[side]
+            _round_paths(draw, cv, [([(ex, ey)], 2 * HARNESS_DOT)], ink)
+            dx, dy = ((1, 0), (-1, 0), (0, -1), (0, 1))[side]
+            text(ex + dx * HARNESS_NAME_INSET, ey + dy * HARNESS_NAME_INSET, e.get("NAME", ""), e.get("TEXTFONTID", 1),
+                 side // 2, 3 if side in (0, 3) else 5, ink)
 
     for i, r in items:
         k = r.get("RECORD")
@@ -693,6 +821,14 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
             draw.line([*cv.p(x - rr, y + rr), *cv.p(x + rr, y - rr)], fill=(255, 0, 0), width=lw)
         elif k == "43":                                    # parameter set (a directive)
             parameter_set(i, r, x, y)
+        elif k == "215":                                   # harness connector, with its entries
+            connector(r, x, y)
+        elif k == "217" and r.get("TEXT"):                 # harness type
+            text(x, y, r["TEXT"], r.get("FONTID", 1), int(r.get("ORIENTATION", 0) or 0),
+                 int(r.get("JUSTIFICATION", 0) or 0), _colour(r.get("COLOR", 0), TEXT))
+        elif k == "218":                                   # signal harness
+            _signal_harness(cv, pts(r), BAND_WIDTHS.get(int(r.get("LINEWIDTH", 0) or 0), 20),
+                            _colour(r.get("COLOR", 0), TEXT))
         elif k == "225":                                   # blanket, without its fill
             # Dash-dot is in LINESTYLEEXT alone
             _outline(draw, cv, pts(r), LINE_WIDTHS.get(int(r.get("LINEWIDTH", 0) or 0), 0),

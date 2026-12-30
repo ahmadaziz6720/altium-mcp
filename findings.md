@@ -4618,3 +4618,31 @@ Release `bin\0.8.1-20261228-051320` (build line `0.8.1-ad25-20261228-051320 f8c0
    Sheet Entry" warnings.
 
 Sorted into A196 (3, 4), new; A197 (6), new; A198 (9), new. Held: A62 (1); A188 (1, 2); A189 (5), closed; A190 (7), closed; A191 (8), closed; A192 (9), closed.
+
+**2026-12-30: a probe of Altium and the server run on a Windows desktop of their own, so that Altium cannot take the foreground or the keyboard**
+
+Release: `0.8.1-20261228-051320`, unchanged. Altium and the server's process were started on a second
+desktop of the same session (`CreateDesktopW`, `STARTUPINFO.lpDesktop`; children inherit it), on a copy
+of an example project. The foreground of the user's desktop was read about every 4 ms meanwhile.
+
+1. **Altium was never in front on the user's desktop**, in two runs of 101 s and 20 s (about 27,000
+   looks): its own start, the resident's start, script launches, a project and a board opened, a DRC with its
+   dialog, a `ShowMessage` the server closed, and Altium's exit. A test window that took the foreground
+   and the keyboard 99 times there did not reach the user's desktop either. Bears on A34 (b) and (d) and
+   on A30's milliseconds: here there is nothing to give back.
+2. The resident, `run_altium_script`, `get_project_info`, `get_board_summary`, `run_drc`,
+   `get_altium_windows`, `list_open_documents` and the closing of a message worked there with no change to the server.
+3. `get_screenshot` does not: it fails with "the desktop is locked or a secure desktop ... is showing",
+   which is not the reason there. `PrintWindow` (flags 0 and 2) gives the frame, panels, tabs and a report
+   page, but **the canvas of a board and of a sheet comes out black**. Not tried: Altium's display
+   settings, or another way to its picture.
+4. Not tried: a server on the user's desktop while Altium is on the other (the server finds
+   Altium's windows with `EnumWindows`, which lists its own desktop only), a second Altium opened by
+   the user meanwhile, and showing the hidden desktop (`SwitchDesktop`).
+5. Apart from the above, `run_drc` on a board whose name holds a dot before its extension
+   (`<name> 1.02.PcbDoc`): `success` true, with `report_note` "Altium wrote no report of this check" and no
+   per-rule counts. Altium did write it, `.drc` and `.html`, in the project's output folder, its name
+   cut at that dot (`Design Rule Check - <name> 1.drc`). `find_report` (`drc.py`) looks for the full
+   stem, and the report files stay behind.
+
+Sorted into A199 (1, 2, 3, 4), new; A200 (5), new.

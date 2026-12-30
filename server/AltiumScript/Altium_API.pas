@@ -395,6 +395,9 @@ begin
         begin
             AddJSONProperty(Props, 'focused_document', Client.CurrentView.OwnerDocument.FileName);
             AddJSONProperty(Props, 'focused_kind', Client.CurrentView.OwnerDocument.Kind);
+            // The area it shows, among others ('Lx=..|Hx=..' of a board,
+            // 'Left=..|Right=..' of a sheet), for a drawn canvas (A199)
+            try AddJSONProperty(Props, 'view_state', Client.CurrentView.GetViewState); except end;
         end
         else
         begin

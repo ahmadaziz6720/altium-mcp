@@ -42,6 +42,22 @@ def displayed(layers) -> Dict[str, bool]:
     return {l["name"]: bool(l.get("is_displayed")) for l in board_layers(layers)}
 
 
+def shown_object_layers(layers) -> List[str]:
+    """The layers a get_pcb_layers result has displayed, under the names a
+    board's objects give them: Altium's own ("midlayer1", "Mechanical 3"),
+    whatever the layer was renamed. A layer with two such names has both."""
+    names = []
+    for l in board_layers(layers):
+        if not l.get("is_displayed"):
+            continue
+        if l.get("mechanical_number"):
+            names.append(f"Mechanical {l['mechanical_number']}")
+        else:
+            known = [k for k, i in _IDS.items() if str(i) == str(l.get("layer_id")) and "silk" not in k]
+            names += known or [l["name"]]
+    return names
+
+
 def resolve(names: List[str], layers) -> Tuple[List[str], Dict[str, str], List[dict]]:
     """(the board's names for `names`, {asked: board's name} where they
     differ, [{"name", "suggestions"}] for names no layer has).

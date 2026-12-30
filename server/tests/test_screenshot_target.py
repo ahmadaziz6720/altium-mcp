@@ -400,5 +400,35 @@ class SaveAndPointerTest(unittest.TestCase):
         self.assertIsNone(st.park_point([], screen, (5, 5)))
 
 
+class DrawnCanvasTest(unittest.TestCase):
+    """The canvas of a document on a hidden desktop (A199)."""
+
+    def test_the_area_a_view_shows(self):
+        board = "Lx=39370000|Hx=49370000|Ly=63500000|Hy=70782170|Is3D=%s|ConfigName=(Not Saved)|BoardFlipped=%s"
+        area = st.view_area("PCB", board % ("False", "False"))
+        for got, mils in zip(area.box, (3937, 6350, 4937, 7078.217)):
+            self.assertAlmostEqual(got, mils)
+        self.assertEqual((area.is_3d, area.flipped), (False, False))
+        area = st.view_area("PCB", board % ("True", "True"))
+        self.assertEqual((area.is_3d, area.flipped), (True, True))
+        note = st.canvas_note("PCB", area)
+        self.assertIn("drawn flat", note)
+        self.assertIn("mirrored", note)
+        self.assertEqual(st.view_area("SCH", "Left=0|Right=1500|Top=1041|Bottom=-52").box, (0, -520, 15000, 10410))
+
+    def test_no_area(self):
+        for kind, state in (("SCH", ""), ("PCB", "Lx=1|Hx=2"), ("SCH", "Left=5|Right=5|Top=2|Bottom=1"),
+                            ("SCHLIB", "Left=0|Right=5|Top=2|Bottom=1")):
+            self.assertIsNone(st.view_area(kind, state), (kind, state))
+
+    def test_the_canvases_of_documents_only(self):
+        view = st.Win(1, "TViewComponent", "[2] A.SchDoc", (100, 0, 300, 200), "TdxTabSheet")
+        canvas = st.Win(2, "SchView", "", (100, 0, 300, 180))
+        preview = st.Win(3, "View_Graphical", "", (0, 0, 90, 90))
+        children = [view, canvas, preview]
+        self.assertEqual(st.document_canvases(children, (0, 0, 400, 400)), [(canvas, "[2] A.SchDoc")])
+        self.assertEqual(st.document_canvases(children, (0, 0, 90, 90)), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7575,8 +7575,9 @@ def _window_frame(hwnd):
     return None
 
 
-def _grab_window_image(hwnd, width: int, height: int) -> Image.Image:
-    """Copy a window's pixels, frame included, into an RGB image.
+def _grab_window_image(hwnd, width: int, height: int, printed: bool = False) -> Image.Image:
+    """Copy a window's pixels, frame included, into an RGB image; printed
+    has the window draw itself (PrintWindow), for one that is on no screen.
 
     Every GDI object is released even when a step fails, so a failed capture
     does not leak device contexts or the bitmap.
@@ -7589,7 +7590,13 @@ def _grab_window_image(hwnd, width: int, height: int) -> Image.Image:
         bitmap = win32ui.CreateBitmap()
         bitmap.CreateCompatibleBitmap(mfc_dc, width, height)
         save_dc.SelectObject(bitmap)
-        save_dc.BitBlt((0, 0), (width, height), mfc_dc, (0, 0), win32con.SRCCOPY)
+        if printed:
+            import ctypes
+            # 2 = PW_RENDERFULLCONTENT: the parts drawn outside GDI too
+            if not ctypes.windll.user32.PrintWindow(hwnd, save_dc.GetSafeHdc(), 2):
+                raise RuntimeError("Windows did not have Altium draw its window")
+        else:
+            save_dc.BitBlt((0, 0), (width, height), mfc_dc, (0, 0), win32con.SRCCOPY)
         info = bitmap.GetInfo()
         return Image.frombuffer('RGB', (info['bmWidth'], info['bmHeight']),
                                 bitmap.GetBitmapBits(True), 'raw', 'BGRX', 0, 1)
@@ -7602,6 +7609,19 @@ def _grab_window_image(hwnd, width: int, height: int) -> Image.Image:
         if mfc_dc is not None:
             mfc_dc.DeleteDC()
         win32gui.ReleaseDC(hwnd, hwnd_dc)
+
+
+def _print_window(hwnd) -> Image.Image:
+    """The drawn part of a window (_visible_rect), in its size, on a desktop
+    that is not on the screen. The window draws a surface of another size on
+    a monitor whose scale is not the system's (window_capture.py)."""
+    physical = tuple(win32gui.GetWindowRect(hwnd))
+    surface = _window_surface_rect(hwnd) or physical
+    img = _grab_window_image(hwnd, surface[2] - surface[0], surface[3] - surface[1], printed=True)
+    img = img.crop(window_capture.visible_crop(surface, physical, _window_frame(hwnd)))
+    left, top, right, bottom = _visible_rect(hwnd)
+    size = (right - left, bottom - top)
+    return img if img.size == size else img.resize(size, Image.LANCZOS)
 
 
 @_tool(read_only=True)
@@ -8186,6 +8206,8 @@ async def get_screenshot(ctx: Context, target: str = None, view_type: str = None
 
     Altium comes to the front for about a second, because it only paints what
     is on screen; the window that was in front then gets the foreground back.
+    On a hidden desktop a board's or sheet's canvas is drawn from its data
+    instead, and "canvas" says what that leaves out.
 
     Altium's own windows over a "current", "document" or "region" capture
     are checked too: with one of its dialogs over the area nothing is
@@ -8239,12 +8261,10 @@ async def get_screenshot(ctx: Context, target: str = None, view_type: str = None
 
     async def capture():
         # Before anything is switched in Altium: nothing could be captured
-        if await asyncio.to_thread(_desktop_denied):
-            return json.dumps({"success": False, "error": (
-                screenshot_target.HIDDEN_DESKTOP_ERROR if hidden_desktop.is_hidden()
-                else screenshot_target.DESKTOP_DENIED_ERROR)})
+        if not hidden_desktop.is_hidden() and await asyncio.to_thread(_desktop_denied):
+            return json.dumps({"success": False, "error": screenshot_target.DESKTOP_DENIED_ERROR})
         if resolved is None:
-            return await _view_type_screenshot(view_type, zoom_to)
+            return await _view_type_screenshot(view_type, zoom_to, hide_floating_panels, hide_hud)
         return await _target_screenshot(resolved, zoom_to, open_if_closed, hide_floating_panels, hide_hud)
     result = await altium_bridge.capture_alone(capture)
     if isinstance(result, list):
@@ -8659,6 +8679,184 @@ def _desktop_denied() -> bool:
         return True
 
 
+def _target_window(t, hwnd, document, tops):
+    """(the window t names, "") or (None, why there is none): a dialog of
+    tops, Altium's top windows, else a part of its main window hwnd, by
+    default all of it. document is the one a document target means."""
+    if t.kind == "dialog":
+        window = screenshot_target.pick_dialog(tops)
+        return window, "" if window else "No Altium dialog is open"
+    if t.kind == "panel":
+        children = _visible_children(hwnd)
+        window = screenshot_target.pick_panel(children, t.name)
+        return window, "" if window else (f"Panel '{t.name}' is not visible. Visible panels: "
+                                          + (", ".join(screenshot_target.panel_names(children)) or "none"))
+    if t.kind == "document":
+        children = _visible_children(hwnd)
+        window = screenshot_target.pick_document_view(children, document)
+        views = [v.text for v in screenshot_target.document_views(children)]
+        return window, "" if window else (f"No visible editing area for '{document or 'the active document'}'. "
+                                          f"Visible documents: {', '.join(views) or 'none'}")
+    return _win(hwnd), ""
+
+
+def _printed_target(t, document, focused, switched):
+    """The first half of _hidden_desktop_capture, in a thread: {"error"}, or
+    Altium's window as it draws itself ("image", of the rectangle "frame"),
+    the part t names ("rect", "window"), the documents' canvases there
+    ("canvases": the canvas, its view's title, the pieces of image over it),
+    the floating panels over it and the modal dialog Altium waits on."""
+    hwnd, _ = _altium_main_window()
+    if not hwnd:
+        return {"error": _no_main_window_error()}
+    pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+    time.sleep(1.0 if switched else 0.2)  # let a view just shown paint its tabs and panels
+    tops = [w for w in _altium_top_windows(pid) if not _is_resident_form(w.text)]
+    window, error = _target_window(t, hwnd, document, tops)
+    if window is None:
+        return {"error": error}
+    if t.kind == "dialog":
+        return {"image": _print_window(window.hwnd), "frame": window.rect, "rect": window.rect, "window": window,
+                "canvases": [], "panels": [], "modal": None}
+    frame, windows = _win(hwnd).rect, _altium_window_list(hwnd, pid)
+    if t.kind == "region":
+        window, rect = None, screenshot_target.region_in_window(t.region, frame)
+    else:
+        rect = screenshot_target.clip(window.rect, frame)
+        if rect is None:
+            return {"error": f"'{t.describe()}' is outside Altium's main window"}
+    panels = []
+    if t.kind != "panel":
+        # A dialog is not in the picture, but it is what Altium is showing
+        refusal, panels = screenshot_target.altium_windows_over(rect, windows)
+        if refusal:
+            return {"error": refusal}
+    children = _visible_children(hwnd)
+    if focused:
+        refusal = screenshot_target.view_type_refusal(children, focused)
+        if refusal:
+            return {"error": refusal}
+    image = _print_window(hwnd)
+    canvases = []
+    for canvas, title in screenshot_target.document_canvases(children, rect) if t.kind != "panel" else ():
+        # Altium's Active Bar lies over a canvas, a window beside it: kept
+        over = []
+        for c in children:
+            if c.rect != canvas.rect and c.width > 0 and c.height > 0 \
+                    and screenshot_target.clip(c.rect, canvas.rect) == c.rect \
+                    and not win32gui.IsChild(canvas.hwnd, c.hwnd):
+                at = (c.rect[0] - frame[0], c.rect[1] - frame[1])
+                piece = image.crop((*at, at[0] + c.width, at[1] + c.height))
+                if piece.getbbox():  # not all black: a window behind the canvas
+                    over.append((piece, at))
+        canvases.append((canvas, title, over))
+    views = screenshot_target.document_views(children) if t.kind in ("current", "document") else []
+    return {"image": image, "frame": frame, "rect": rect, "window": window, "canvases": canvases, "panels": panels,
+            "modal": screenshot_target.blocking_dialog(windows, _is_resident_form),
+            "active_document_view": views[0].text if views else None}
+
+
+async def _drawn_canvas(title, size):
+    """(picture, what the reply says of it) of the canvas of the view titled
+    title: the area Altium shows, drawn from the document's data in size.
+    Raises ValueError with why there is none."""
+    import pcb_layers
+
+    # With no path it switches nothing, and says what is in front
+    focus, error = await _bridge_json("focus_document", {"path": "", "close_path": "", "open_if_closed": "false"})
+    if error:
+        raise ValueError(error)
+    path, kind = focus.get("focused_document") or "", (focus.get("focused_kind") or "").upper()
+    name = screenshot_target.view_document(title)
+    if os.path.basename(path).lower() != name.lower():
+        raise ValueError(f"Altium has {os.path.basename(path) or 'no document'} focused, and only the focused "
+                         f"document's view says which area it shows")
+    if kind not in screenshot_target.CANVAS_TOOLS:
+        raise ValueError(f"on a hidden desktop it can only be drawn, and render_pcb and render_sheet draw a board "
+                         f"or a sheet, not a document of kind {kind or 'unknown'}")
+    area = screenshot_target.view_area(kind, focus.get("view_state") or "")
+    if area is None:
+        raise ValueError("Altium did not say which area it shows")
+    box = list(area.box)
+    dpi = size[0] * 1000 / (box[2] - box[0])
+    about = {"document": name, "drawn_by": screenshot_target.CANVAS_TOOLS[kind]}
+    if kind == "PCB":
+        outline, error = await _bridge_json("geometry", {"geometry": "outline", "board_path": long_path(path)})
+        if error:
+            raise ValueError(error)
+        x0, y0 = outline.get("origin_x", 0) / 1e4, outline.get("origin_y", 0) / 1e4
+        box = [box[0] - x0, box[1] - y0, box[2] - x0, box[3] - y0]
+        layers = pcb_layers.shown_object_layers(json.loads(await get_pcb_layers(None)))
+        reply = await render_pcb(None, box, layers, dpi, "mil", path)
+    else:
+        reply = await render_sheet(None, path, box, dpi)
+    if not isinstance(reply, list):
+        raise ValueError(json.loads(reply).get("error", "it could not be drawn"))
+    picture = Image.open(io.BytesIO(reply[1].data)).convert("RGB")
+    if picture.size != tuple(size):
+        picture = picture.resize(size, Image.LANCZOS)
+    if area.flipped:
+        picture = picture.transpose(Image.FLIP_LEFT_RIGHT)
+    about["bbox_mil"] = [round(v, 1) for v in box]
+    if kind == "PCB":
+        about["layers"] = [n for n in json.loads(reply[0]).get("drawn", {}) if n not in ("vias", "texts")]
+    about["note"] = screenshot_target.canvas_note(kind, area)
+    return picture, about
+
+
+async def _hidden_desktop_capture(t, info, hide_floating_panels=False, hide_hud=False, focused=""):
+    """What get_screenshot captures where Altium is on no screen (A199): its
+    window, a panel or a dialog as the window draws itself, and in it the
+    canvas of a board or a sheet, which stays black there, drawn from its
+    data. focused is the document a view_type capture is of. Fills info;
+    {"success": True, "png"} or {"success": False, "error"}."""
+    switched = bool(info.get("switched_document") or info.get("opened_document") or focused)
+    try:
+        seen = await asyncio.wait_for(asyncio.to_thread(
+            _run_dpi_aware, lambda: _printed_target(t, info.get("document") or "", focused, switched)), timeout=20)
+    except asyncio.TimeoutError:
+        return {"success": False, "error": "Screenshot operation timed out"}
+    except (screenshot_target.TargetError, RuntimeError) as e:
+        return {"success": False, "error": str(e)}
+    if "error" in seen:
+        return {"success": False, "error": seen["error"]}
+    image, frame, rect = seen["image"], seen["frame"], seen["rect"]
+    info.update(screenshot_target.unseen_panels(seen["panels"], hide_floating_panels))
+    warnings = info.pop("warnings", [])
+    if hide_hud:
+        warnings.append(screenshot_target.HUD_WARNING)
+    for canvas, title, over in seen["canvases"]:
+        name = screenshot_target.view_document(title)
+        try:
+            if seen["modal"]:
+                # A command would only wait for it
+                raise ValueError(f"Altium waits on its dialog '{seen['modal']['title']}'; capture it with "
+                                 f"target=\"dialog\", or close it with dismiss_dialog, and try again")
+            picture, info["canvas"] = await _drawn_canvas(title, (canvas.width, canvas.height))
+        except ValueError as e:
+            if t.kind == "document" or focused:
+                return {"success": False, "error": f"Nothing was captured: the canvas of {name} is not drawn: {e}."}
+            warnings.append(f"The canvas of {name} is black in the picture: {e}.")
+            continue
+        image.paste(picture, (canvas.rect[0] - frame[0], canvas.rect[1] - frame[1]))
+        for piece, at in over:
+            image.paste(piece, at)
+    image = image.crop((rect[0] - frame[0], rect[1] - frame[1], rect[2] - frame[0], rect[3] - frame[1]))
+    window = seen["window"]
+    info["window_class"], info["window_title"] = (window.cls, window.text) if window else (None, None)
+    if t.kind in ("current", "document"):
+        info["active_document_view"] = seen["active_document_view"]
+    info["blank"] = screenshot_target.is_blank(image)
+    if warnings:
+        info["warnings"] = warnings
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    info.update(screenshot_target.captured_metadata(t, info.get("document"), "", info.get("active_document_view")))
+    info.update({"rect": list(rect), "width": image.width, "height": image.height, "image_format": "PNG",
+                 "debug_file": _save_debug_screenshot(t.kind, buffer.getvalue())})
+    return {"success": True, "png": buffer.getvalue()}
+
+
 async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=False, hide_hud=False):
     logger.info(f"Screenshot of {t.describe()} (zoom_to={zoom_to}, open_if_closed={open_if_closed})")
     previous_window = win32gui.GetForegroundWindow()
@@ -8727,29 +8925,9 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
         hidden = []
         parked_from = None
         try:
-            window = None
-            if t.kind == "current":
-                window = _win(hwnd)
-            elif t.kind == "dialog":
-                window = screenshot_target.pick_dialog(_altium_top_windows(pid))
-                if window is None:
-                    return {"success": False, "error": "No Altium dialog is open"}
-            elif t.kind == "panel":
-                children = _visible_children(hwnd)
-                window = screenshot_target.pick_panel(children, t.name)
-                if window is None:
-                    return {"success": False,
-                            "error": f"Panel '{t.name}' is not visible. Visible panels: "
-                                     + (", ".join(screenshot_target.panel_names(children)) or "none")}
-            elif t.kind == "document":
-                children = _visible_children(hwnd)
-                wanted = info.get("document") or ""
-                window = screenshot_target.pick_document_view(children, wanted)
-                if window is None:
-                    views = [v.text for v in screenshot_target.document_views(children)]
-                    return {"success": False,
-                            "error": f"No visible editing area for '{wanted or 'the active document'}'. "
-                                     f"Visible documents: {', '.join(views) or 'none'}"}
+            window, error = _target_window(t, hwnd, info.get("document") or "", _altium_top_windows(pid))
+            if window is None:
+                return {"success": False, "error": error}
             if t.kind == "region":
                 # Relative to the main window exactly as "current" captures it
                 frame = screenshot_target.clip(_win(hwnd).rect, _virtual_screen())
@@ -8846,10 +9024,13 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
         return {"success": True, "png": png_bytes}
 
     try:
-        try:
-            result = await asyncio.wait_for(asyncio.to_thread(_run_dpi_aware, capture), timeout=20)
-        except asyncio.TimeoutError:
-            result = {"success": False, "error": "Screenshot operation timed out"}
+        if hidden_desktop.is_hidden():
+            result = await _hidden_desktop_capture(t, info, hide_floating_panels, hide_hud)
+        else:
+            try:
+                result = await asyncio.wait_for(asyncio.to_thread(_run_dpi_aware, capture), timeout=20)
+            except asyncio.TimeoutError:
+                result = {"success": False, "error": "Screenshot operation timed out"}
     finally:
         # Put Altium back the way it was, also when the capture failed
         if restore_path or opened_path:
@@ -8875,7 +9056,7 @@ async def _target_screenshot(t, zoom_to, open_if_closed, hide_floating_panels=Fa
     return [json.dumps(info), MCPImage(data=result["png"], format="png")]
 
 
-async def _view_type_screenshot(view_type: str, zoom_to: list = None):
+async def _view_type_screenshot(view_type: str, zoom_to: list = None, hide_floating_panels=False, hide_hud=False):
     """The old get_screenshot: view_type 'pcb'/'sch' focuses some document of
     that kind (opening one when none is open) and captures the whole window."""
     logger.info(f"Taking screenshot of Altium {view_type} window (zoom_to={zoom_to})")
@@ -8924,6 +9105,18 @@ async def _view_type_screenshot(view_type: str, zoom_to: list = None):
                 "requested_view_type": view_type,
                 "focused_kind": focused_kind,
                 "focused_document": focused_document})
+
+        if hidden_desktop.is_hidden():
+            info = {"success": True}
+            result = await _hidden_desktop_capture(screenshot_target.Target("current"), info, hide_floating_panels,
+                                                   hide_hud, focused=focused_document)
+            if not result["success"]:
+                return json.dumps(result)
+            if "zoomed_component_count" in focus_info:
+                info["zoomed_component_count"] = focus_info["zoomed_component_count"]
+            if warnings:
+                info["warnings"] = warnings + info.get("warnings", [])
+            return [json.dumps(info), MCPImage(data=result["png"], format="png")]
 
         # The capture runs in a worker thread: it waits for Altium to come to
         # the front and paint, which must not block the server's event loop

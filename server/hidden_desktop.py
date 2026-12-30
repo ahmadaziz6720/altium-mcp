@@ -26,9 +26,11 @@ works only with the Altium on its own desktop (altium_pids), through an
 exchange folder of its own (exchange_dir): in a shared one the other Altium's
 resident bridge could take its requests.
 
-What it costs: Altium cannot be seen or clicked there, get_screenshot has no
-screen to copy, and that Altium stays open, unseen, until it is closed. Two
-Altiums with one project open do not know of each other's changes.
+What it costs: Altium cannot be seen or clicked there, and that Altium stays
+open, unseen, until it is closed. get_screenshot has no screen to copy: it has
+Altium's windows draw themselves, and draws a board's or a sheet's canvas from
+the data (main._hidden_desktop_capture). Two Altiums with one project open do
+not know of each other's changes.
 
 Standard library only: start_server.py imports this before the venv exists.
 """

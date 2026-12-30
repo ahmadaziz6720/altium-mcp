@@ -537,12 +537,14 @@ the rest in one question of four, each choice in the option's own words:
   modules; the live pour test failed before the merge, held after; listing unchanged)
 - [x] The four merged branches: removed, the config committed (the main session, worktree, local and fork)
 - [x] A199, the hidden desktop: built and committed 2026-12-31, on the owner's word, ahead of the rest
-- [ ] A199, `get_screenshot` there: committed (the item's *Decided 2026-12-31*)
+- [x] A199, `get_screenshot` there: committed (the item's *Decided 2026-12-31*; 2026-12-31, 04:01 to 04:24;
+  274k tokens, 21 min, 69 calls; 1313 offline tests in 66 modules)
 - [ ] A196 (a), the compile: probed, committed. Started 2026-12-30 22:04, its subagent cut off by the usage
   limit at 22:18, no server code written, its work not reviewed. Left: the live test, untracked,
   `server/tests/test_live_compile_closed_sheet.py` (3 tests, failing without the fix, as they should; its
   first lines say the way it had settled on: loading every closed sheet did not do alone, so the file's time is
-  moved as well), and its probes in `%TEMP%\claude\s\779006728807\scratchpad\A196`. Read the test and the
+  moved as well), and its probes in
+  `%LOCALAPPDATA%\altium-mcp\checks\A196`. Read the test and the
   probes' results again before building on them
 - [ ] A196 (b), the reload and the texts: committed
 - [ ] A194: committed
@@ -2073,8 +2075,8 @@ environment makes `start_server.py` start it, and so its Altium, on the desktop 
 default. From a terminal `run`, `start`, `close` and `status`. A server counts only the Altium on its own
 desktop (`altium_pids`), and on a hidden one has an exchange folder of its own, its path written into the
 merged scripts (`script_bundle.exchange_folder`): in a shared one the resident of the other Altium could
-take its request, both having the same tag. `get_screenshot` says why there is no picture, no file dialog
-is opened there, and `get_server_status` gives `desktop` and `hidden_desktop`.
+take its request, both having the same tag. No file dialog is opened there, and `get_server_status` gives
+`desktop` and `hidden_desktop`.
 
 Probed 2026-12-31: an `X2.EXE` started on another desktop is a second Altium of its own; it does not hand
 over to the one that runs, so the user can open Altium meanwhile (tried between two hidden desktops, not
@@ -2082,27 +2084,63 @@ with the user's). A desktop goes with its last handle or process: a starter that
 Altium was up had Altium end at once. Altium's window is up some 15 s before its projects are loaded, and
 calls until then were slow or refused, so `start` waits until its processor time is quiet.
 
-Tests: `tests/test_hidden_desktop.py`, 16 offline, some on a real desktop; live,
+Tests of that part: `tests/test_hidden_desktop.py`, 16 offline, some on a real desktop; live,
 `tests/test_live_hidden_desktop.py`, through `start_server.py`: Altium's start, a project and a board
 opened, reads by the resident, a message closed; no Altium of that desktop in front in a look every 4 ms, and
 nothing written to the user's exchange folder. By `run` there: `via_net`, `project_components` and
 `resident` held; `drc`, 14 tests held and then cut off by a time limit, the rest not run. A headless
 `claude -p` started by `run` reached that Altium through the server.
 
-Left: the user cannot look at that desktop (`SwitchDesktop`, not built); that Altium stays open until
-`close`; and `get_screenshot`. Probed 2026-12-31 there, on a copied example: `PrintWindow` (flags 0 to 3)
-and `BitBlt` of the window's own DC, on the frame and on each child window down to `View_Graphical` and
-`SchView`, give the menus, tabs, toolbars and panels as they are (flag 2 the most complete), the canvas of
-a board and of a sheet black each time; `WM_PRINTCLIENT` gives nothing. `render_pcb` (20 s) and `render_sheet`
-(0.6 s) both work there. Not tried: Altium's DirectX setting, a preference the user's own Altium shares.
-The probe is `%LOCALAPPDATA%\altium-mcp\checks\probe_hidden_shots.py`.
+`get_screenshot` there, decided 2026-12-31 by the owner: on a hidden desktop alone, it gives the window, a
+panel and a dialog by `PrintWindow` (flag 2), and a document's canvas by the render tools. Its reply says the
+canvas was drawn from the data, not captured, and what that leaves out: 3D, highlights, the selection, DRC
+marks, and on a sheet the edits not saved. No new tool or argument; on the user's desktop nothing changes.
+Not taken: showing that desktop for the capture (the screen flickers, the keyboard is lost), and turning
+DirectX off (a preference the user's own Altium shares).
 
-Decided 2026-12-31 by the owner: on a hidden desktop alone, `get_screenshot` gives the window, a panel and a
-dialog by `PrintWindow` (flag 2), and a document's canvas by the render tools. Its reply says the canvas was
-drawn from the data, not captured, and what that leaves out: 3D, highlights, the selection, DRC marks, and on
-a sheet the edits not saved. No new tool or argument; on the user's desktop nothing changes. A dialog's
-picture is not tried yet, nor whether the area shown in Altium can be read for the render. Not taken: showing
-that desktop for the capture (the screen flickers, the keyboard is lost), and turning DirectX off.
+Probed 2026-12-31, on a copied example. `PrintWindow` (flags 0 to 3) and `BitBlt` of the window's own DC, on
+the frame and on each child window down to `View_Graphical` and `SchView`, give the menus, tabs, toolbars and
+panels as they are (flag 2 the most complete), the canvas of a board and of a sheet black each time;
+`WM_PRINTCLIENT` gives nothing (`%LOCALAPPDATA%\altium-mcp\checks\probe_hidden_shots.py`). A dialog of
+Altium's and a Windows message box come out whole by flag 2, but in the size the window draws itself: on a
+monitor of another scale than the system's a bitmap of the window's rectangle holds only a part. The area
+shown can be read: `Client.CurrentView.GetViewState` gives a board's `Lx`, `Hx`, `Ly`, `Hy` (1/10000 mil,
+absolute), `Is3D` and `BoardFlipped`, and a sheet's `Left`, `Right`, `Top`, `Bottom` (10 mil), in the
+proportions of the canvas window. Only the focused document's state is sure: another board's came back empty.
+
+Built: `_hidden_desktop_capture` in `server/main.py`. The main window or the dialog draws itself, cut and
+scaled to its rectangle; `focus_document` also returns `view_state`; the canvas is drawn by `render_pcb` (the
+layers Altium has displayed, mirrored when the board is flipped) or `render_sheet`, at the area Altium shows.
+The reply's `canvas` has the document, the tool, the area, the layers and the note, which also names the
+sheet's border and title block, not drawn by `render_sheet`, and that the top layer lies over the bottom one.
+`zoom_to`, `open_if_closed` and `view_type` work as before; `hide_hud` is answered with a warning that it did
+nothing; a floating panel over the area is said not to be in the picture. A dialog over the area refuses the
+capture as before, and so does a modal one elsewhere when a canvas is to be drawn: Altium answers nothing
+then.
+
+Decided 2026-12-31 by the run, not the owner:
+- the drawn canvas is put into the window's picture at its own place and size, under Altium's toolbar there,
+  for `document` too, because one way then serves every target, and `rect` and a region's pixels mean what they
+  mean on the user's desktop;
+- the layers drawn are the ones displayed, not `render_pcb`'s default, because `set_pcb_layer_visibility` is
+  used to choose what a screenshot shows;
+- a canvas that cannot be drawn (a library, a second document in a split window) refuses a `document` or
+  `view_type` capture and is a warning in `current` and `region`, because an all-black picture given as a
+  document would be a false success.
+
+Tests of `get_screenshot` there. Live, `ScreenshotThereTest` in `tests/test_live_hidden_desktop.py`, by `run`,
+the pads, wires and view read from Altium by script. Before, 8 of 8 failed: "get_screenshot gave no picture:
+... Nothing was captured: this server and its Altium run on a hidden desktop" (two of them on faults of the
+test itself, since put right). After, 8 of 8 in one process, 131 s; the pictures were also looked at. Offline:
+11 new cases in `test_hidden_desktop`, `test_screenshot_target` and `test_pcb_layers`; the whole set 1313
+tests in 66 modules, none failed. `HiddenDesktopTest`, whose line on `get_screenshot` changed, held after it (108
+s, that Altium started by the test). Not run: the screenshot tests that need the screen, though the choice of the
+window is now shared code (`_target_window`). The tool's description grew by 132 characters. Fixed in the commit that
+says so in its title.
+
+Left: the user cannot look at that desktop (`SwitchDesktop`, not built); that Altium stays open until
+`close`; a board Altium shows in 3D is drawn flat and said so, tried offline only (a script could not turn 3D
+on); and the screenshot tests that need the screen.
 
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: a session that meets another box during `run_drc`
 

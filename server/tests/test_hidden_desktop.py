@@ -4,6 +4,7 @@ Windows desktop and start a small Python there.
 Run from server/:  python -m unittest tests.test_hidden_desktop -v
 """
 import asyncio
+import io
 import json
 import os
 import subprocess
@@ -21,6 +22,7 @@ import hidden_desktop  # noqa: E402
 import main  # noqa: E402
 import script_bundle  # noqa: E402
 import win_processes  # noqa: E402
+from PIL import Image  # noqa: E402
 
 DESKTOP = f"altium-mcp-test-{os.getpid()}"
 CLI = os.path.join(SERVER, "hidden_desktop.py")
@@ -149,14 +151,146 @@ class OnADesktopTest(unittest.TestCase):
         self.assertIn("run <command...>", r.stdout)
 
 
+FRAME = (0, 0, 400, 300)
+VIEW = (100, 50, 300, 250)
+CANVAS = (100, 50, 300, 210)
+WINDOW, BAR, DRAWN = (40, 40, 40), (90, 90, 90), (255, 0, 0)
+
+
+class ScreenshotThereTest(unittest.TestCase):
+    """get_screenshot there, Altium's windows and its answers faked: a frame
+    of 400 x 300 with a view, whose canvas is black, a toolbar over it."""
+
+    def setUp(self):
+        Win = main.screenshot_target.Win
+        self.tops = []
+        self.title, self.kind, self.state = "[2] A.SchDoc *", "SCH", "Left=100|Right=300|Top=200|Bottom=40"
+        self.path = "C:\\p\\A.SchDoc"
+        self.rendered = []
+        image = Image.new("RGB", (400, 300), WINDOW)
+        image.paste((0, 0, 0), CANVAS)
+        image.paste(BAR, (180, 55, 220, 65))
+        children = lambda hwnd: [  # noqa: E731
+            Win(2, "TViewComponent", self.title, VIEW, "TdxTabSheet"),
+            Win(3, "SchView", "", CANVAS, "TSCHView_GraphicalForm"),
+            Win(4, "TDxpSideBar", "", (180, 55, 220, 65), "TViewComponent"),
+            Win(5, "TViewComponent", "Projects", (0, 50, 90, 250), "TXPExtPanel")]
+
+        async def bridge(command, params, **kw):
+            self.assertEqual((command, params["path"]), ("focus_document", ""))
+            return {"focused_document": self.path, "focused_kind": self.kind, "view_state": self.state}, ""
+
+        async def render_sheet(ctx, path, bbox, dpi):
+            self.rendered.append((path, bbox, dpi))
+            buf = io.BytesIO()
+            Image.new("RGB", (200, 160), DRAWN).save(buf, format="PNG")
+            return [json.dumps({}), main.MCPImage(data=buf.getvalue(), format="png")]
+
+        for target, name, value in (
+                (hidden_desktop, "is_hidden", lambda: True), (main, "_desktop_denied", lambda: True),
+                (main, "_altium_main_window", lambda: (1, "Altium")),
+                (main.win32process, "GetWindowThreadProcessId", lambda h: (0, 7)),
+                (main.win32gui, "IsWindowEnabled", lambda h: True), (main.win32gui, "IsIconic", lambda h: False),
+                (main.win32gui, "IsChild", lambda a, b: False),
+                (main, "_win", lambda h: Win(1, "TDocumentForm", "Altium", FRAME)),
+                (main, "_visible_children", children), (main, "_altium_top_windows", lambda pid: list(self.tops)),
+                (main, "_print_window", lambda h: image.copy()),
+                (main, "_bridge_json", bridge), (main, "render_sheet", render_sheet),
+                (main.screenshot_target, "save_capture", lambda *a: "saved")):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def shot(self, **args):
+        reply = asyncio.run(main.get_screenshot(None, **args))
+        if isinstance(reply, str):
+            return json.loads(reply), None
+        return json.loads(reply[0]), Image.open(io.BytesIO(reply[1].data)).convert("RGB")
+
+    def test_the_canvas_is_drawn_into_the_window(self):
+        info, image = self.shot()
+        self.assertEqual((info["width"], info["height"], image.size), (400, 300, (400, 300)))
+        self.assertEqual([image.getpixel(p) for p in ((50, 20), (110, 60), (299, 209), (200, 60), (200, 230))],
+                         [WINDOW, DRAWN, DRAWN, BAR, WINDOW])
+        # The area shown, 2000 mil over 200 pixels
+        self.assertEqual(self.rendered, [(self.path, [1000, 400, 3000, 2000], 100)])
+        self.assertEqual(info["canvas"]["document"], "A.SchDoc")
+        self.assertIn("not captured", info["canvas"]["note"])
+        self.assertIn("edits not saved", info["canvas"]["note"])
+        self.assertEqual((info["captured_document"], info["view_type"]), ("A.SchDoc", "sch"))
+
+    def test_a_document_and_a_region_are_parts_of_it(self):
+        info, image = self.shot(target="document")
+        self.assertEqual((info["rect"], image.size), (list(VIEW), (200, 200)))
+        self.assertEqual((image.getpixel((5, 5)), image.getpixel((5, 190))), (DRAWN, WINDOW))
+        info, image = self.shot(target="region:90,40,30,30")
+        self.assertEqual((image.getpixel((5, 5)), image.getpixel((15, 15))), (WINDOW, DRAWN))
+        info, _ = self.shot(target="region:390,40,30,30")
+        self.assertIn("not inside", info["error"])
+
+    def test_nothing_is_drawn_where_no_canvas_is_seen(self):
+        for target in ("panel:Projects", "region:0,0,50,50"):
+            info, image = self.shot(target=target)
+            self.assertTrue(info["success"])
+            self.assertNotIn("canvas", info)
+        self.assertEqual(self.rendered, [])
+
+    def test_a_canvas_not_drawn_is_said(self):
+        for change, why in (({"kind": "SCHLIB"}, "SCHLIB"), ({"state": "Left=x"}, "which area"),
+                            ({"path": "C:\\p\\B.SchDoc"}, "B.SchDoc focused")):
+            with self.subTest(change), mock.patch.multiple(self, **change):
+                info, image = self.shot(target="document")
+                self.assertFalse(info["success"])
+                self.assertIn(why, info["error"])
+                info, image = self.shot()
+                self.assertTrue(info["success"])
+                self.assertIn(why, info["warnings"][0])
+                self.assertIn("black", info["warnings"][0])
+                self.assertEqual(image.getpixel((110, 60)), (0, 0, 0))
+
+    def test_what_an_argument_cannot_do_is_said(self):
+        self.tops = [main.screenshot_target.Win(9, "TClientBarControl", "Messages", (150, 100, 380, 280))]
+        info, _ = self.shot(hide_hud=True)
+        self.assertIn("'Messages'", info["warnings"][0])
+        self.assertIn("not in the picture", info["warnings"][0])
+        self.assertIn("hide_hud", info["warnings"][1])
+        info, _ = self.shot(hide_floating_panels=True)
+        self.assertEqual(info["hidden_panels"], ["Messages"])
+        self.assertNotIn("warnings", info)
+
+    def test_dialogs(self):
+        Win = main.screenshot_target.Win
+        info, _ = self.shot(target="dialog")
+        self.assertEqual(info["error"], "No Altium dialog is open")
+        # Over the area it refuses the capture, as on the user's desktop;
+        # elsewhere the canvas cannot be read while Altium waits on it
+        for rect, said in (((150, 100, 380, 280), "lies over"), ((1000, 0, 1300, 200), "waits on its dialog 'Ask'")):
+            self.tops = [Win(9, "TForm", "Ask", rect)]
+            with mock.patch.object(main.win32gui, "IsWindowEnabled", lambda h: False):
+                info, _ = self.shot(target="document")
+            self.assertIn(said, info["error"])
+        info, _ = self.shot(target="dialog")
+        self.assertEqual((info["window_title"], info["rect"]), ("Ask", [1000, 0, 1300, 200]))
+
+
+class PrintWindowTest(unittest.TestCase):
+    def test_a_window_drawn_at_another_scale_comes_in_its_own_size(self):
+        # 100 x 50 on the monitor, drawn by the window as 125 x 63; no border
+        asked = []
+
+        def grab(hwnd, width, height, printed=False):
+            asked.append((width, height, printed))
+            return Image.new("RGB", (width, height), DRAWN)
+        with mock.patch.object(main.win32gui, "GetWindowRect", lambda h: (-100, 0, 0, 50)), \
+                mock.patch.object(main, "_window_surface_rect", lambda h: (-125, 0, 0, 63)), \
+                mock.patch.object(main, "_window_frame", lambda h: None), \
+                mock.patch.object(main, "_visible_rect", lambda h: (-100, 0, 0, 50)), \
+                mock.patch.object(main, "_grab_window_image", grab):
+            image = main._print_window(1)
+        self.assertEqual((asked, image.size), ([(125, 63, True)], (100, 50)))
+
+
 class ServerThereTest(unittest.TestCase):
-    def test_a_screenshot_says_why_there_is_none(self):
-        with mock.patch.object(main, "_desktop_denied", return_value=True), \
-                mock.patch.object(hidden_desktop, "is_hidden", return_value=True):
-            reply = json.loads(asyncio.run(main.get_screenshot(None)))
-        self.assertFalse(reply["success"])
-        self.assertIn("hidden desktop", reply["error"])
-        self.assertIn("render_pcb", reply["error"])
 
     def test_no_file_dialog_is_opened_there(self):
         bridge = main.altium_bridge

@@ -42,6 +42,9 @@ SCREEN_REASON = "needs the screen: run it on the user's desktop, not a hidden on
 if LIVE:
     import main  # noqa: E402,F401
 
+    # The tool itself, for the tests of what it does on a hidden desktop
+    screenshot = main.get_screenshot
+
     if main.hidden_desktop.is_hidden():
         async def _no_screen(*args, **kwargs):
             raise unittest.SkipTest(SCREEN_REASON)

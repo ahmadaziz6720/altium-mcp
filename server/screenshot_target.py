@@ -480,11 +480,73 @@ DESKTOP_DENIED_ERROR = ("Nothing was captured: Windows denies access to the scre
                         "locked or a secure desktop (a UAC prompt, Ctrl+Alt+Del) is showing. Unlock it, "
                         "or answer the prompt, and try again.")
 
-# The same refusal where Altium runs on a desktop that is not on the screen
-HIDDEN_DESKTOP_ERROR = ("Nothing was captured: this server and its Altium run on a hidden desktop "
-                        "(ALTIUM_MCP_HIDDEN_DESKTOP), which is not on the screen, so there is nothing to "
-                        "copy. render_pcb and render_sheet draw a board or a sheet from its data "
-                        "instead, and get_altium_windows reads the text of Altium's messages.")
+# On a hidden desktop (hidden_desktop.py) there is no screen to copy. Altium's
+# windows draw themselves there (PrintWindow), all but the canvas of a document,
+# which stays black: these child windows. A board's and a sheet's are drawn from
+# the data instead, by the tool named here, and the reply says so (A199).
+CANVAS_CLASSES = {"View_Graphical", "SchView"}
+CANVAS_TOOLS = {"PCB": "render_pcb", "SCH": "render_sheet"}
+CANVAS_NOTES = {
+    "PCB": "Drawn from the board's data by render_pcb, not captured from Altium's window. Not in it: 3D, "
+           "highlights and dimming, the selection, DRC marks. The top layer is over the bottom one, whichever "
+           "is current.",
+    "SCH": "Drawn from the sheet's file by render_sheet, not captured from Altium's window. Not in it: "
+           "edits not saved, highlights, the selection, error marks, the sheet's border and title block."}
+HUD_WARNING = ("hide_hud did nothing: on a hidden desktop the canvas is drawn without the heads-up display, "
+               "and the pointer was not moved.")
+
+
+@dataclass
+class ViewArea:
+    """What a document's view shows: x1, y1, x2, y2 in mils, a board's from
+    its absolute origin; and whether a board is seen in 3D or flipped."""
+    box: Tuple[float, float, float, float]
+    is_3d: bool = False
+    flipped: bool = False
+
+
+def view_area(kind: str, state: str) -> Optional[ViewArea]:
+    """The area in a view's state as Altium writes it, or None: for a board
+    'Lx=..|Hx=..|Ly=..|Hy=..|Is3D=False|..|BoardFlipped=False' in its internal
+    units (1/10000 mil), for a sheet 'Left=..|Right=..|Top=..|Bottom=..' in 10 mil."""
+    values = dict(part.split("=", 1) for part in (state or "").split("|") if "=" in part)
+    names, mils = {"PCB": (("Lx", "Ly", "Hx", "Hy"), 1e-4),
+                   "SCH": (("Left", "Bottom", "Right", "Top"), 10)}.get(kind, ((), 0))
+    try:
+        box = tuple(float(values[n]) * mils for n in names)
+    except (KeyError, ValueError):
+        return None
+    if not box or box[2] <= box[0] or box[3] <= box[1]:
+        return None
+    return ViewArea(box, values.get("Is3D") == "True", values.get("BoardFlipped") == "True")
+
+
+def canvas_note(kind: str, area: ViewArea) -> str:
+    """What the reply says of a drawn canvas."""
+    return (CANVAS_NOTES[kind]
+            + (" Altium shows the board in 3D; it is drawn flat here." if area.is_3d else "")
+            + (" It is mirrored, as Altium shows a flipped board." if area.flipped else ""))
+
+
+def document_canvases(children: Sequence[Win], rect: Rect) -> List[Tuple[Win, str]]:
+    """(canvas, its view's title) of every document's canvas that reaches
+    into rect. Another canvas, such as a panel's preview, is left out."""
+    out = []
+    for c in children:
+        if c.cls in CANVAS_CLASSES and clip(c.rect, rect):
+            out += [(c, v.text) for v in document_views(children) if clip(c.rect, v.rect) == c.rect][:1]
+    return out
+
+
+def unseen_panels(panels: Sequence[Dict], hide: bool) -> Dict:
+    """What the reply says of floating panels over the area on a hidden
+    desktop: each is a window of its own, so none is in the picture. With
+    hide (hide_floating_panels) that is what was asked for."""
+    names = [p["title"] or p["class"] for p in panels]
+    if not names:
+        return {}
+    return {"hidden_panels": names} if hide else {"warnings": [
+        f"Altium's floating panel '{n}' lies over this area; it is not in the picture." for n in names]}
 
 
 def save_capture(directory: Path, png: bytes, now: float, keep: int = CAPTURES_KEPT) -> str:

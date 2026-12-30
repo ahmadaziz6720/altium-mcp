@@ -69,6 +69,16 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class ShownObjectLayersTest(unittest.TestCase):
+    def test_the_names_objects_have(self):
+        layers = {"copper_layers": [layer("Top Layer", 1), layer("Inner 1", 2), layer("Bottom Layer", 32, False)],
+                  "mechanical_layers": [dict(layer("Board Outline", 58), mechanical_number="2"),
+                                        dict(layer("Notes", 59, False), mechanical_number="3")],
+                  "special_layers": [layer("Top Overlay", 33), layer("Top Solder Mask", 37)]}
+        self.assertEqual(pcb_layers.shown_object_layers(layers),
+                         ["toplayer", "midlayer1", "Mechanical 2", "topoverlay", "topsolder", "topsoldermask"])
+
+
 class PlanTest(unittest.TestCase):
     def test_strict_unknown_name_changes_nothing(self):
         calls, out = pcb_layers.plan(LAYERS, ["Top Layer", "Multi-Layer", "Top Glue"], True, True)

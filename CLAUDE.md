@@ -52,6 +52,15 @@ The offline unit tests need no Altium. Run them from `server/` with the command 
 `requirements.txt`. A change to a DelphiScript or to a call that reaches Altium also gets a
 live test in Altium Designer 25 that fails without the change.
 
+**Everything here that drives Altium runs on the hidden desktop** (A199), so that Altium never takes
+the owner's foreground or keyboard: a live test, a probe, a script that starts or restarts Altium, and
+the headless scenario test. From the clone:
+`python server/hidden_desktop.py start`, then `python server/hidden_desktop.py run <command...>` (the
+command's children are there too), and `python server/hidden_desktop.py close` at the end. A call made
+without `run` reaches another Altium, the owner's. Not there: a test that needs the screen (it skips
+with "needs the screen"). When a fix touches the screenshot or the foreground, those are run on the
+owner's desktop, said to the owner first.
+
 ## Release and run
 
 **A release is a copy that is registered**, the one sessions in the owner's project run. A
@@ -91,7 +100,11 @@ clone, so an edit here never reaches a running session.
    to the folder it is run in (`Push-Location <folder>`, the commands, `Pop-Location`):
    `claude mcp remove altium-mcp -s local`, then
    `claude mcp add altium-mcp -s local -- python "<dir>\start_server.py"`, then
-   `claude mcp get altium-mcp` reads the new folder back. The listing run again shows
+   `claude mcp get altium-mcp` reads the new folder back. Registrations are kept in
+   `~/.claude.json` alone, account a's: in a session on another account (`CLAUDE_CONFIG_DIR` set)
+   these commands are run with it unset, and a headless session is started by that account's own
+   command (`claude-b`), which hands them on; a bare `claude` there has no server and no plugin.
+   The listing run again shows
    none left on the old one. Then tag the commit and push the tag alone:
    ```
    git tag -a build-<stamp> -m "build <stamp>" <commit>

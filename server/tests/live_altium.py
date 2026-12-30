@@ -5,6 +5,16 @@ They are not in the offline set CI runs. With Altium open, from server/:
     set ALTIUM_LIVE=1
     python -m unittest tests.test_live_<name> -v
 
+or, with Altium on a desktop that is not on the screen, so that it never takes
+the foreground or the keyboard meanwhile (hidden_desktop.py):
+
+    python hidden_desktop.py start
+    python hidden_desktop.py run <the venv's python> -m unittest tests.test_live_<name> -v
+    python hidden_desktop.py close
+
+There the tests that need the screen (a screenshot, the foreground, the
+taskbar) skip: those are run the first way.
+
 Each test runs this checkout's scripts (no "script_path" may be set in the
 config), works on boards of its own and closes them unsaved; the documents
 already open in Altium are not touched. A test's folder goes by
@@ -27,8 +37,21 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 LIVE = os.environ.get("ALTIUM_LIVE") == "1"
 SKIP_REASON = "drives Altium: set ALTIUM_LIVE=1 with Altium Designer open"
 
+SCREEN_REASON = "needs the screen: run it on the user's desktop, not a hidden one"
+
 if LIVE:
     import main  # noqa: E402,F401
+
+    if main.hidden_desktop.is_hidden():
+        async def _no_screen(*args, **kwargs):
+            raise unittest.SkipTest(SCREEN_REASON)
+        main.get_screenshot = _no_screen
+
+
+def needs_screen():
+    """Skip where Altium's desktop is not on the screen."""
+    if main.hidden_desktop.is_hidden():
+        raise unittest.SkipTest(SCREEN_REASON)
 
 
 def check_scripts_are_this_checkouts():

@@ -48,6 +48,7 @@ import sandbox
 import window_capture
 import win_processes
 import foreground
+import hidden_desktop
 import contextlib
 import functools
 import altium_messages
@@ -115,8 +116,12 @@ DEFAULT_SCRIPT_PATH = MCP_DIR / "AltiumScript" / "Altium_API.PrjScr"
 # resolve to the same directory. C:\Users\Public is writable by all users and
 # exists on every Windows machine. This avoids fragile script-project-path
 # resolution that breaks when Altium caches stale script projects.
-EXCHANGE_DIR = Path("C:/Users/Public/altium_mcp")
-EXCHANGE_DIR.mkdir(exist_ok=True)
+# On a hidden desktop it is a folder of that desktop's (hidden_desktop.py), and
+# the scripts are given its path when they are merged (script_bundle).
+EXCHANGE_DIR = hidden_desktop.exchange_dir(Path("C:/Users/Public/altium_mcp"))
+EXCHANGE_DIR.mkdir(parents=True, exist_ok=True)
+if hidden_desktop.is_hidden():
+    script_bundle.exchange_folder = str(EXCHANGE_DIR)
 REQUEST_FILE = EXCHANGE_DIR / "request.json"
 RESPONSE_FILE = EXCHANGE_DIR / "response.json"
 
@@ -530,7 +535,7 @@ def altium_resources() -> Optional[dict]:
     status.dwLength = ctypes.sizeof(MemStatus)
     kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
     found = None
-    for pid in win32process.EnumProcesses():
+    for pid in hidden_desktop.altium_pids():
         handle = kernel32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
         if not handle:
             continue
@@ -638,7 +643,8 @@ class AltiumBridge:
                 return "script_path"
             return None
 
-        if missing() and not self._asked_for_paths:
+        # A dialog on a hidden desktop would wait for an answer nobody can give
+        if missing() and not self._asked_for_paths and not hidden_desktop.is_hidden():
             self._asked_for_paths = True
             await asyncio.to_thread(self.config.verify_paths)
         what = missing()
@@ -1002,7 +1008,7 @@ class AltiumBridge:
         # Read in-process: starting tasklist took about 110 ms on every
         # command and held up the event loop while it ran
         try:
-            return bool(win_processes.pids_by_name("X2.EXE"))
+            return bool(hidden_desktop.altium_pids())
         except Exception:
             return True  # unknown: assume running and use the normal timeouts
 
@@ -1054,6 +1060,8 @@ class AltiumBridge:
 
     def _hide_residents(self, found=None):
         """This build's resident forms off the taskbar (resident.hide_from_taskbar)."""
+        if hidden_desktop.is_hidden():
+            return  # there is no taskbar there
         try:
             for w in resident.windows() if found is None else found:
                 if w.tag == self.resident.tag and not resident.hide_from_taskbar(w.hwnd):
@@ -1440,6 +1448,10 @@ class AltiumBridge:
                 command = (f'"{self.config.altium_exe_path}" -RScriptingSystem:RunScriptFile('
                            f'FileName={bundle}^|ProcName=Run)')
             except (OSError, ValueError) as e:
+                if hidden_desktop.is_hidden():
+                    # The project's own scripts answer in the user's desktop's folder
+                    logger.error(f"Could not build the script bundle: {e}")
+                    return False
                 logger.warning(f"Could not build the script bundle ({e}); running the project")
                 command = (f'"{self.config.altium_exe_path}" -RScriptingSystem:RunScript('
                            f'ProjectName="{script_path}"^|ProcName="Altium_API>Run")')
@@ -8228,7 +8240,9 @@ async def get_screenshot(ctx: Context, target: str = None, view_type: str = None
     async def capture():
         # Before anything is switched in Altium: nothing could be captured
         if await asyncio.to_thread(_desktop_denied):
-            return json.dumps({"success": False, "error": screenshot_target.DESKTOP_DENIED_ERROR})
+            return json.dumps({"success": False, "error": (
+                screenshot_target.HIDDEN_DESKTOP_ERROR if hidden_desktop.is_hidden()
+                else screenshot_target.DESKTOP_DENIED_ERROR)})
         if resolved is None:
             return await _view_type_screenshot(view_type, zoom_to)
         return await _target_screenshot(resolved, zoom_to, open_if_closed, hide_floating_panels, hide_hud)
@@ -11652,6 +11666,10 @@ async def get_server_status(ctx: Context) -> str:
         "altium_found": os.path.exists(altium_bridge.config.altium_exe_path),
         "script_found": os.path.exists(altium_bridge.config.script_path),
         "altium_responding": await _altium_responding(),
+        # Where Altium runs for this server: "Default" is the user's own
+        # desktop, any other one is not on the screen (hidden_desktop.py)
+        "desktop": hidden_desktop.current(),
+        "hidden_desktop": hidden_desktop.is_hidden(),
         "resident_bridge": _resident_status(),
     }
 
@@ -11662,7 +11680,7 @@ async def _altium_responding() -> Optional[bool]:
     """Whether Altium answers window messages, by the reading the calls are
     refused on (sandbox.altium_hung), so nothing is sent to it and nothing
     waits on it; None when it is not running (A106)."""
-    if not await asyncio.to_thread(win_processes.pids_by_name, "X2.EXE"):
+    if not await asyncio.to_thread(hidden_desktop.altium_pids):
         return None
     return not await asyncio.to_thread(sandbox.altium_hung)
 

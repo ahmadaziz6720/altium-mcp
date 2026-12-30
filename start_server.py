@@ -24,6 +24,8 @@ import time
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
+sys.path.insert(0, str(SCRIPT_DIR / "server"))
+import hidden_desktop  # noqa: E402  (standard library only)
 
 # The hash-locked set exported by uv. Installed when present, so no
 # dependency of mcp floats to a release it was never tested with (pydantic
@@ -423,4 +425,8 @@ if __name__ == "__main__":
     # main.py keeps config.json in the same per-user folder; hand it the
     # resolved location so the two can never disagree.
     env = dict(os.environ, ALTIUM_MCP_HOME=str(DATA_DIR))
+    # On a desktop of its own when asked, so that Altium, which the server
+    # starts there, cannot take the foreground or the keyboard
+    if hidden_desktop.wanted():
+        sys.exit(hidden_desktop.call([venv_python, server_path], env=env))
     sys.exit(subprocess.call([venv_python, server_path], env=env))

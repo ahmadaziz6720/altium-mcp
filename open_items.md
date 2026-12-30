@@ -12,7 +12,9 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193 to A198.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193 to A198, A200, A201.**
+Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
+on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
 day, so A1, A2, A148, A149, A151, A152 and A158 are closed; only A139 is left under Waiting.
 The run of 2026-12-28 is done the same day: its section, every step ticked and its report the last step's
@@ -330,6 +332,16 @@ the first step not ticked below. The other open items were not read for this pla
   option that keeps the server's checks honest and its results true, the smaller change when two are
   equal, written into its item as "Decided <date> by the run, not the owner: ..., because ..." and
   listed in the report.
+- **Altium on the hidden desktop** (A199, the owner's word 2026-12-31): from here on every command of
+  this run that reaches Altium, a subagent's too, is started with
+  `python server/hidden_desktop.py run ...`: `restart_altium.ps1`, `live_wait.ps1` and the check's
+  launcher as `... run pwsh -NoProfile -File <script>`, a probe or one test as its own command. Altium
+  is started by `hidden_desktop.py start` and closed by `close`. In a session on
+  another account (`CLAUDE_CONFIG_DIR` set), `claude mcp` is run with it unset and the check's launcher
+  calls that account's command (`claude-b`) in place of `claude` (`CLAUDE.md`, *Release and run*, step 4).
+  A canvas is not captured there, only drawn by the render tools: A193's comparison, which checks that
+  drawing, is made on the owner's desktop, last, and the check's sentence says so. The sentence names A199
+  as well.
 - **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The listing is
   measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the
   venv): 100 tools, 232,480 characters at `ca37bac`.
@@ -524,7 +536,14 @@ the rest in one question of four, each choice in the option's own words:
 - [x] The merge of `upstream/main`: committed 218a8dc (the main session, 21:46 to 22:03; 1287 offline tests in 65
   modules; the live pour test failed before the merge, held after; listing unchanged)
 - [x] The four merged branches: removed, the config committed (the main session, worktree, local and fork)
-- [ ] A196 (a), the compile: probed, committed
+- [x] A199, the hidden desktop: built and committed 2026-12-31, on the owner's word, ahead of the rest
+- [ ] A199, `get_screenshot` there: committed (the item's *Decided 2026-12-31*)
+- [ ] A196 (a), the compile: probed, committed. Started 2026-12-30 22:04, its subagent cut off by the usage
+  limit at 22:18, no server code written, its work not reviewed. Left: the live test, untracked,
+  `server/tests/test_live_compile_closed_sheet.py` (3 tests, failing without the fix, as they should; its
+  first lines say the way it had settled on: loading every closed sheet did not do alone, so the file's time is
+  moved as well), and its probes in `%TEMP%\claude\s\779006728807\scratchpad\A196`. Read the test and the
+  probes' results again before building on them
 - [ ] A196 (b), the reload and the texts: committed
 - [ ] A194: committed
 - [ ] A198: committed
@@ -2021,7 +2040,69 @@ Found by the run of 2026-12-28's last check.
 
 Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
 
+### A200 - `run_drc` does not find Altium's report when the board's name holds a dot - OPEN 2026-12-31
+
+Findings 2026-12-30 (the hidden desktop), point 5. On a board named `<name> 1.02.PcbDoc`, `run_drc` gave
+`success` true, no per-rule counts and `report_note` "Altium wrote no report of this check". Altium had
+written it, `.drc` and `.html`, its name cut at that dot (`Design Rule Check - <name> 1.drc`):
+`find_report` (`drc.py`) looks for the full stem. The report files stay behind.
+
+Proposed: local, and upstream if it has the same lookup: look for the stem cut at its last dot too, taking
+only a file written since the check began. Not decided.
+
+### A201 - On the user's desktop Altium sometimes keeps the foreground for 0.1 to 1.3 s - OPEN 2026-12-31
+
+Measured 2026-12-30 on `ad25` at `491057e`, the foreground read during two spans of 55 s while live tests
+sent a script about every 2 s: 15 and 6 times in front for 11 to 23 ms, as A31's guard means it, but also 4
+times for 434, 549, 663 and 1298 ms and 3 times for 134, 490 and 580 ms. Cause not known; two guesses:
+Altium's UI thread is busy (a compile), or a call begins while Altium is still in front from the call
+before, where the guard takes it that the user is working in it and does nothing. An Altium being started is
+not guarded at all. A199 avoids it for a server on the hidden desktop; this is what is left for one on the
+user's.
+
 ## Waiting
+
+### A199 - Altium takes the foreground and the keyboard at every script launch: run it on a desktop that is not on the screen - BUILT 2026-12-31, proof: the scenario test of the next release
+
+Findings 2026-12-30 (the hidden desktop), points 1 to 4, and upstream issue #138. The guard (A22, A31) gives
+the foreground back after the fact, and keys typed in between go to Altium. Asked for by the owner
+2026-12-31, before the run of 2026-12-30 goes on.
+
+Built: `server/hidden_desktop.py` (standard library only). `ALTIUM_MCP_HIDDEN_DESKTOP=1` in the server's
+environment makes `start_server.py` start it, and so its Altium, on the desktop `altium-mcp`; off by
+default. From a terminal `run`, `start`, `close` and `status`. A server counts only the Altium on its own
+desktop (`altium_pids`), and on a hidden one has an exchange folder of its own, its path written into the
+merged scripts (`script_bundle.exchange_folder`): in a shared one the resident of the other Altium could
+take its request, both having the same tag. `get_screenshot` says why there is no picture, no file dialog
+is opened there, and `get_server_status` gives `desktop` and `hidden_desktop`.
+
+Probed 2026-12-31: an `X2.EXE` started on another desktop is a second Altium of its own; it does not hand
+over to the one that runs, so the user can open Altium meanwhile (tried between two hidden desktops, not
+with the user's). A desktop goes with its last handle or process: a starter that let go of it before
+Altium was up had Altium end at once. Altium's window is up some 15 s before its projects are loaded, and
+calls until then were slow or refused, so `start` waits until its processor time is quiet.
+
+Tests: `tests/test_hidden_desktop.py`, 16 offline, some on a real desktop; live,
+`tests/test_live_hidden_desktop.py`, through `start_server.py`: Altium's start, a project and a board
+opened, reads by the resident, a message closed; no Altium of that desktop in front in a look every 4 ms, and
+nothing written to the user's exchange folder. By `run` there: `via_net`, `project_components` and
+`resident` held; `drc`, 14 tests held and then cut off by a time limit, the rest not run. A headless
+`claude -p` started by `run` reached that Altium through the server.
+
+Left: the user cannot look at that desktop (`SwitchDesktop`, not built); that Altium stays open until
+`close`; and `get_screenshot`. Probed 2026-12-31 there, on a copied example: `PrintWindow` (flags 0 to 3)
+and `BitBlt` of the window's own DC, on the frame and on each child window down to `View_Graphical` and
+`SchView`, give the menus, tabs, toolbars and panels as they are (flag 2 the most complete), the canvas of
+a board and of a sheet black each time; `WM_PRINTCLIENT` gives nothing. `render_pcb` (20 s) and `render_sheet`
+(0.6 s) both work there. Not tried: Altium's DirectX setting, a preference the user's own Altium shares.
+The probe is `%LOCALAPPDATA%\altium-mcp\checks\probe_hidden_shots.py`.
+
+Decided 2026-12-31 by the owner: on a hidden desktop alone, `get_screenshot` gives the window, a panel and a
+dialog by `PrintWindow` (flag 2), and a document's canvas by the render tools. Its reply says the canvas was
+drawn from the data, not captured, and what that leaves out: 3D, highlights, the selection, DRC marks, and on
+a sheet the edits not saved. No new tool or argument; on the user's desktop nothing changes. A dialog's
+picture is not tried yet, nor whether the area shown in Altium can be read for the render. Not taken: showing
+that desktop for the capture (the screen flickers, the keyboard is lost), and turning DirectX off.
 
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: a session that meets another box during `run_drc`
 

@@ -37,7 +37,7 @@ def open_documents():
                  "  for J := 0 to M.DocumentCount - 1 do\n    S := S + M.Documents[J].FileName + #13#10;\nend;\n"
                  "ResultText := S;\nend;")
     return sorted(line for line in out.splitlines()
-                  if line.strip() and "\\altium_mcp\\resident\\" not in line.lower())
+                  if line.strip() and "\\resident\\" not in line.lower())
 
 
 def focused():

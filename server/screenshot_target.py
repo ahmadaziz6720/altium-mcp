@@ -480,6 +480,12 @@ DESKTOP_DENIED_ERROR = ("Nothing was captured: Windows denies access to the scre
                         "locked or a secure desktop (a UAC prompt, Ctrl+Alt+Del) is showing. Unlock it, "
                         "or answer the prompt, and try again.")
 
+# The same refusal where Altium runs on a desktop that is not on the screen
+HIDDEN_DESKTOP_ERROR = ("Nothing was captured: this server and its Altium run on a hidden desktop "
+                        "(ALTIUM_MCP_HIDDEN_DESKTOP), which is not on the screen, so there is nothing to "
+                        "copy. render_pcb and render_sheet draw a board or a sheet from its data "
+                        "instead, and get_altium_windows reads the text of Altium's messages.")
+
 
 def save_capture(directory: Path, png: bytes, now: float, keep: int = CAPTURES_KEPT) -> str:
     """Write a capture into directory (the server's own folder) and return

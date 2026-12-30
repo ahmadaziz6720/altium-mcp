@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, remove_folder
+from tests.live_altium import LIVE, SKIP_REASON, check_scripts_are_this_checkouts, needs_screen, remove_folder
 
 if LIVE:
     import main
@@ -91,6 +91,7 @@ class ResidentTest(_Case):
         self.assertLess(sorted(took)[2], QUICK, f"calls took {took}")
 
     def test_the_resident_is_off_the_taskbar(self):
+        needs_screen()
         call()
         ours = [w for w in resident.windows() if w.tag == main.altium_bridge.resident.tag]
         self.assertTrue(ours, "no resident of this build")

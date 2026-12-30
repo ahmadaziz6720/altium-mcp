@@ -6501,8 +6501,11 @@ var
 begin
     Result := '';
     Doc := Client.GetDocumentByPath(Board.FileName);
+    // Read through DocumentModified, here and below: Doc.Modified in a
+    // condition reads False whatever the flag is (A62), and compared with
+    // False it is True on a modified document, so the flag was cleared (A194)
     if Doc <> nil then
-        if Doc.Modified then Result := 'True' else Result := 'False';
+        if DocumentModified(Doc) then Result := 'True' else Result := 'False';
 end;
 
 procedure QueryPutModifiedFlag(Board: IPCB_Board; Flag: String);
@@ -6512,7 +6515,7 @@ begin
     if Flag = '' then Exit;
     Doc := Client.GetDocumentByPath(Board.FileName);
     if Doc <> nil then
-        if Doc.Modified <> (Flag = 'True') then Doc.Modified := (Flag = 'True');
+        if DocumentModified(Doc) <> (Flag = 'True') then Doc.Modified := (Flag = 'True');
 end;
 
 // Expr as the temporary rule's scope, made a text Altium has not compiled

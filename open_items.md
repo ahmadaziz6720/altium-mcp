@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193 to A195, A197, A198, A200 to A202.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A195, A197, A198, A200 to A202.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -544,8 +544,9 @@ the rest in one question of four, each choice in the option's own words:
   in 66 modules). The plan's fallback alone, the file's time moved after the run; A202 found;
   92fefb3
 - [x] A196 (b), the reload and the texts: committed (the same subagent, 2026-12-31, 05:18 to 05:27; 252k tokens,
-  32 calls; 1314 offline tests in 66 modules)
-- [ ] A194: committed
+  32 calls; 1314 offline tests in 66 modules; 4b1280c)
+- [x] A194: committed (Sonnet, 2026-12-31, 05:30 to 05:49; 172k tokens, 20 min, 54 calls; 1314 offline tests
+  in 66 modules). The mark was cleared on a board with unsaved changes, not set on one without
 - [ ] A198: committed
 - [ ] A197: probed, committed; Altium restarted after it
 - [ ] A195: probed, committed
@@ -1907,20 +1908,6 @@ drawn or named in the description as left out.
 Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
 into the run of 2026-12-30.
 
-### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - OPEN 2026-12-28
-
-Left by the run of 2026-12-28, read in the code, not tried in Altium: `QueryModifiedFlag` and
-`QueryPutModifiedFlag` (`pcb_utils.pas`) read `Doc.Modified` in a condition, which reads False in a script
-whatever the flag is (A62), while `BoolToStr(Doc.Modified, True) = 'True'` (`DocumentModified`,
-`other_utils.pas`) reads it right. So the flag kept before a query would always be `False`, and
-`query_objects` may leave a board marked modified though nothing in it changed. The two also serve
-`CountRuleScopes`, `QueryRestore` and `GeoRoute` (a route taken off).
-
-Proposed by the run: local; both read through `DocumentModified`, a live test first, on a board that was
-modified before the call and on one that was not.
-
-Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
-
 ### A195 - `add_project_document` takes a new document out of another project and does not save that project - OPEN 2026-12-28
 
 Left by the run of 2026-12-28, seen in A52's step (`closed_items.md`, A52, *Seen beside it*), read in the
@@ -2266,3 +2253,35 @@ unsaved. Taken into the run of 2026-12-30, with (b) and the texts as proposed.
   They close a document the call opened or made itself, or one not marked modified. `rollback_altium_script`,
   which closes with changes dropped, was tried on a sheet the run had left unsaved and on one it had saved:
   the file's content both times.
+
+### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - BUILT 2026-12-31, proof: the scenario test of the next release
+
+Left by the run of 2026-12-28, read in the code, not tried in Altium: `QueryModifiedFlag` and
+`QueryPutModifiedFlag` (`pcb_utils.pas`) read `Doc.Modified` in a condition, which reads False in a script
+whatever the flag is (A62), while `BoolToStr(Doc.Modified, True) = 'True'` (`DocumentModified`,
+`other_utils.pas`) reads it right. So the flag kept before a query would always be `False`, and
+`query_objects` may leave a board marked modified though nothing in it changed. The two also serve
+`CountRuleScopes`, `QueryRestore` and `GeoRoute` (a route taken off).
+
+Proposed by the run: local; both read through `DocumentModified`, a live test first, on a board that was
+modified before the call and on one that was not.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
+
+Cause, seen in Altium 2026-12-31: it went the other way than read above. On a modified document
+`Doc.Modified` in a condition read False, but `Doc.Modified <> False` read True. So the flag kept was always
+`'False'`, and putting it back cleared it: `query_objects`, a rule's scope count and a route taken off left
+a board that had unsaved changes marked unmodified. A board not modified before the call stayed so.
+`which_rule` goes through the same two (not tested on its own).
+
+- Fix: `QueryModifiedFlag` and `QueryPutModifiedFlag` both read through `DocumentModified`. With the first
+  alone, a board the query marked would stay marked; with the second alone, the mark would still be cleared.
+- Test before: live, `test_live_query_modified_flag` (a copy of the WiFi example; the flag set and read by
+  the test's scripts), all three of its tests, on the board modified before the call: `False != True : the
+  mark after the call`. The unmodified case passed.
+- After: that class whole, 3 tests; `test_live_create_pcb_rule` 11, `test_live_disabled_rules` 8,
+  `test_live_region_kind` 4, `LiveRouteTakenOffTest` of `test_live_route_layers` 5; offline 1314 tests in
+  66 modules.
+- No other place in `pcb_utils.pas`, nor in the other units, reads `Modified` directly.
+
+Fixed in the commit that moves it here.

@@ -521,9 +521,9 @@ the rest in one question of four, each choice in the option's own words:
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [x] The merge of `upstream/main`: committed (the main session, 21:46 to 22:03; 1287 offline tests in 65
+- [x] The merge of `upstream/main`: committed 218a8dc (the main session, 21:46 to 22:03; 1287 offline tests in 65
   modules; the live pour test failed before the merge, held after; listing unchanged)
-- [ ] The four merged branches: removed, the config committed
+- [x] The four merged branches: removed, the config committed (the main session, worktree, local and fork)
 - [ ] A196 (a), the compile: probed, committed
 - [ ] A196 (b), the reload and the texts: committed
 - [ ] A194: committed

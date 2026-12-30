@@ -343,8 +343,15 @@ SET_NAME_AT = 200
 SET_PAIR = [[(50, 50), (90, 50), (110, 30), (150, 30), (170, 50), (210, 50)],
             [(50, 75), (90, 75), (110, 95), (150, 95), (170, 75), (210, 75)]]
 SET_PAIR_WIDTH = 10
-SET_LETTER_FONT = ("Times New Roman", 10.0)    # the "i" in the circle, whatever the sheet's fonts
-LINE_HEIGHT = 1.107                # a line of text, ascent and descent, in ems
+SET_LETTER_FONT = ("Times New Roman", 10.0, False, False)      # the "i" in the circle, whatever the sheet's fonts
+# A sheet's font: its files (regular, bold, italic, both), and how far its
+# letters reach over and under the line they stand on, in ems. A line of text
+# is the two together high in Altium. A font not here is drawn as Arial
+SCH_FONTS = {"times new roman": (("times.ttf", "timesbd.ttf", "timesi.ttf", "timesbi.ttf"), 0.891, 0.216),
+             "courier new": (("cour.ttf", "courbd.ttf", "couri.ttf", "courbi.ttf"), 0.833, 0.300)}
+SCH_ARIAL = (("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"), 0.905, 0.212)
+PORT_NAME_INSET = 100              # a port's name off the end its alignment names
+PIN_NUMBER_INSET = 80              # a pin's number off the body
 LINE_WIDTHS = {0: 0, 1: 10, 2: 30, 3: 50}      # LINEWIDTH in mils; 0 is one pixel
 
 
@@ -432,11 +439,11 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
     whole drawing. records and additional are the file's two streams
     (schdoc_reader.read_schdoc_streams); the blankets are in the second."""
     from schdoc_reader import coord
-    from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap,
-                                 text_box)
+    from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap)
 
     hdr = next((r for r in records if r and r.get("RECORD") == "31"), {})
-    fonts = {i: (hdr.get(f"FONTNAME{i}", "Times New Roman"), float(hdr.get(f"SIZE{i}", 10) or 10))
+    fonts = {i: (hdr.get(f"FONTNAME{i}", "Times New Roman"), float(hdr.get(f"SIZE{i}", 10) or 10),
+                 hdr.get(f"BOLD{i}") == "T", hdr.get(f"ITALIC{i}") == "T")
              for i in range(1, int(hdr.get("FONTIDCOUNT", 0) or 0) + 1)}
     system_font = int(hdr.get("SYSTEMFONT", 1) or 1)
     skip = {i for i, r in enumerate(records) if r and r.get("RECORD") == "39"}
@@ -520,19 +527,35 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
     counts: Dict[str, int] = {}
 
     def text(x, y, s, font_id=1, orientation=0, justification=0, colour=TEXT, font=None):
-        name, size = font or fonts.get(int(font_id or 1), ("Times New Roman", 10))
-        h = size * EM_PER_POINT
-        font = _font(cv.d(h), "times.ttf" if "times" in name.lower() else "arial.ttf")
-        w = draw.textlength(s, font=font) / cv.k if s else 0
-        box = text_box(x, y, w, h, orientation % 4, justification)
-        if orientation % 2 == 0:
-            a = cv.p(box.l, box.t)
-            draw.text(a, s, fill=colour, font=font)
-        else:
-            tile = Image.new("RGBA", (max(1, int(cv.d(w)) + 2), max(1, int(cv.d(h)) + 4)), (0, 0, 0, 0))
-            ImageDraw.Draw(tile).text((1, 0), s, fill=colour, font=font)
-            tile = tile.rotate(90 * (orientation % 4), expand=True)
-            cv.image.paste(tile, tuple(int(v) for v in cv.p(box.l, box.t)), tile)
+        """A text anchored at (x, y), justification and orientation as text_box
+        has them: 180 is upside down."""
+        name, size, bold, italic = font or fonts.get(int(font_id or 1), SET_LETTER_FONT)
+        files, ascent, descent = SCH_FONTS.get(name.lower(), SCH_ARIAL)
+        em = size * EM_PER_POINT
+        font = _font(cv.d(em), files[bold + 2 * italic])
+        # Centred or set to the right, it counts up to where its ink ends
+        mask, off = font.getmask2(s, "L", anchor="ls")
+        ink = mask.getbbox()
+        wide = off[0] + ink[2] if ink else 0
+        # Where the line it stands on starts, along the text and up from it
+        u = -wide * (justification % 3) / 2
+        v = cv.d(em) * (descent - (ascent + descent) * (justification // 3) / 2)
+        px, py = cv.p(x, y)
+        turn = orientation % 4
+        if turn == 0:
+            draw.text((px + u, py - v), s, fill=colour, font=font, anchor="ls")
+            return
+        # Drawn level on a tile, the start of its line at (at, at), then turned
+        l, t, r, b = draw.textbbox((0, 0), s, font=font, anchor="ls")
+        at = int(max(-l, -t, 0)) + 2
+        tile = Image.new("RGBA", (int(at + max(r, 0)) + 3, int(at + max(b, 0)) + 3), (0, 0, 0, 0))
+        ImageDraw.Draw(tile).text((at, at), s, fill=colour, font=font, anchor="ls")
+        tw, th = tile.size
+        turned = tile.transpose((Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_180,
+                                 Image.Transpose.ROTATE_270)[turn - 1])
+        dx, dy = ((-v, -u), (-u, v), (v, u))[turn - 1]
+        ox, oy = ((at, tw - at), (tw - at, th - at), (th - at, at))[turn - 1]
+        cv.image.paste(turned, (round(px + dx - ox), round(py + dy - oy)), turned)
 
     def parameter_set(i, r, x, y):
         # The file leaves out a colour of 0, black
@@ -555,13 +578,11 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
                         "start_angle": 0, "end_angle": 360}, ink)
         if r.get("STYLE") == "1":
             return
-        # Both texts are upright at every turn. text() counts one em for a
-        # line's height: what is over that, below a text, is added here
+        # Both texts are upright at every turn
         for (px, py), s, font, just in (
                 (centre, "i", SET_LETTER_FONT, 4),
                 (name_at, r.get("NAME", ""), fonts.get(system_font, SET_LETTER_FONT), {0: 3, 1: 1, 2: 5, 3: 7}[o])):
-            below = (LINE_HEIGHT - 1) * font[1] * EM_PER_POINT * (2 - just // 3) / 2
-            text(px, py + below, s, justification=just, colour=ink, font=font)
+            text(px, py, s, justification=just, colour=ink, font=font)
 
     for i, r in items:
         k = r.get("RECORD")
@@ -615,8 +636,8 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
                 text(x - d[0] * inset, y - d[1] * inset, name.replace("\\", ""), font_id,
                      1 if vertical != across else 0, just)
             if number and cong & 0x10:
-                text(x + d[0] * length / 2, y + d[1] * length / 2 + (0 if vertical else 5), number, 1,
-                     1 if vertical else 0, 1)
+                text(x + d[0] * PIN_NUMBER_INSET, y + d[1] * PIN_NUMBER_INSET, number, 1,
+                     1 if vertical else 0, 0 if d[0] + d[1] > 0 else 2)
         elif k == "29":                                    # junction
             rr = 15
             draw.ellipse([*cv.p(x - rr, y + rr), *cv.p(x + rr, y - rr)], fill=JUNCTION)
@@ -634,7 +655,9 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
             for a, b in power_port_strokes(x, y, o, style):
                 draw.line([cv.p(*a), cv.p(*b)], fill=POWER, width=lw)
             if r.get("SHOWNETNAME") == "T":
-                gap = power_port_text_gap(style)
+                # A level name is 20 past the symbol, an upright port's at its
+                # end; the power ground's symbol counts as 200, its last bar at 190
+                gap = power_port_text_gap(style) + (10 if style == 4 else 0) - (20 if d[1] else 0)
                 text(x + d[0] * gap, y + d[1] * gap, r.get("TEXT", ""), r.get("FONTID", 1), 0,
                      {0: 3, 1: 1, 2: 5, 3: 7}[o])
         elif k == "18":                                    # port
@@ -647,7 +670,17 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
                 box = [*cv.p(x, y + h / 2), *cv.p(x + w, y - h / 2)]
             draw.rectangle([min(box[0], box[2]), min(box[1], box[3]), max(box[0], box[2]), max(box[1], box[3])],
                            fill=_colour(r.get("AREACOLOR"), PORT_FILL), outline=TEXT, width=lw)
-            text(x + 20, y, r.get("NAME", ""), r.get("FONTID", 1), 0, 3)
+            # The name is in the middle, or off the left (1) or right (2) end;
+            # an upright port's reads upwards, and 1 is its upper end. An
+            # autosized port's is off the left or the lower end, whatever it says
+            align, upright = int(r.get("ALIGNMENT", 0) or 0), style in (4, 5, 6, 7)
+            if r.get("AUTOSIZE") == "T":
+                align = 1
+            elif upright:
+                align = {1: 2, 2: 1}.get(align, align)
+            along = {1: PORT_NAME_INSET, 2: w - PORT_NAME_INSET}.get(align, w / 2)
+            text(x + (0 if upright else along), y + (along if upright else 0), r.get("NAME", ""), r.get("FONTID", 1),
+                 1 if upright else 0, {1: 3, 2: 5}.get(align, 4))
         elif k == "15":                                    # sheet symbol
             w, h = coord(r, "XSIZE"), coord(r, "YSIZE")
             draw.rectangle([*cv.p(x, y), *cv.p(x + w, y - h)], fill=_colour(r.get("AREACOLOR"), BODY_FILL),

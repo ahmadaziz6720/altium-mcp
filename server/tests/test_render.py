@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from PIL import ImageChops  # noqa: E402
+from PIL import Image, ImageChops, ImageDraw, ImageFont  # noqa: E402
 
 import render  # noqa: E402
 
@@ -324,6 +324,132 @@ class SheetTest(unittest.TestCase):
         self.assertTrue(drawn("1", "DifferentialPair"))                            # and on a part
         self.assertFalse(drawn(None, "DifferentialPair"))
         self.assertFalse(drawn(None, "Note"))
+
+    # A193: where Altium has a text, measured on its own print and screen, in
+    # ems from the anchor: a line is the font's ascent and descent high, and
+    # the letters stand on its descent. An H is 0.662 high (Courier New 0.571)
+    FACES = {"Times New Roman": (0.891, 0.216, 0.662), "Arial": (0.905, 0.212, 0.716),
+             "Courier New": (0.833, 0.300, 0.571)}
+
+    def letter(self, text, turn=0, just=0, name="Times New Roman", size=30, **font):
+        """A red text on its own, a pixel a mil: its ink, [l, b, r, t] from its anchor."""
+        records = [{"RECORD": "31", "FONTIDCOUNT": "1", "SIZE1": str(size), "FONTNAME1": name, **font},
+                   {"RECORD": "4", "LOCATION.X": "50", "LOCATION.Y": "50", "ORIENTATION": str(turn),
+                    "JUSTIFICATION": str(just), "COLOR": "255", "TEXT": text}]
+        l, b, r, t = self.box(render.render_sheet(records, [0, 0, 1200, 1000], dpi=1000)[0], self.RED)
+        return [l + 500, b - 500, r + 500, t - 500]                               # box() counts from (1000, 1000)
+
+    def test_a_text_stands_on_its_anchor_as_in_altium(self):
+        for name, (ascent, descent, capital) in self.FACES.items():
+            for size in (10, 30):
+                em = size * 9.03
+                for turn in range(4):
+                    for just in range(9):
+                        low = [descent, descent - (ascent + descent) / 2, -ascent][just // 3] * em
+                        high = low + capital * em
+                        got = self.letter("H", turn, just, name, size=size)
+                        # low and high across the way the text runs
+                        want, seen = {0: ((low, high), (got[1], got[3])), 1: ((-high, -low), (got[0], got[2])),
+                                      2: ((-high, -low), (got[1], got[3])), 3: ((low, high), (got[0], got[2]))}[turn]
+                        self.assertLessEqual(max(abs(a - b) for a, b in zip(want, seen)), 2,
+                                             f"{name} {size}, turn {turn}, justification {just}: {seen}, not {want}")
+
+    def test_a_text_set_to_the_right_ends_with_its_ink(self):
+        # Not with the space the font leaves after its last letter
+        for name in self.FACES:
+            left, middle, right = (self.letter("Hg", just=j, name=name) for j in range(3))
+            self.assertAlmostEqual(right[2], 0, delta=1.5, msg=name)
+            self.assertAlmostEqual(middle[2], left[2] / 2, delta=1.5, msg=name)
+
+    def test_a_text_at_180_is_upside_down(self):
+        # An L's foot is on the line it stands on, its stem where it starts
+        for turn in range(4):
+            records = [{"RECORD": "31", "FONTIDCOUNT": "1", "SIZE1": "30", "FONTNAME1": "Arial"},
+                       {"RECORD": "4", "LOCATION.X": "100", "LOCATION.Y": "100", "ORIENTATION": str(turn),
+                        "JUSTIFICATION": "4", "COLOR": "255", "TEXT": "L"}]
+            image, _ = render.render_sheet(records, [0, 0, 2000, 2000], dpi=1000)
+            l, b, r, t = self.box(image, self.RED)
+            corners = [(l + 5, b + 5), (r - 5, b + 5), (r - 5, t - 5), (l + 5, t - 5)]
+            ink = [px(image, [0, 0, 2000, 2000], 1000 + x, 1000 + y, 1000) == self.RED for x, y in corners]
+            empty = (2 + turn) % 4                       # upright: the top right one
+            self.assertEqual(ink, [i != empty for i in range(4)], f"turn {turn}")
+
+    def test_bold_italic_and_courier_are_drawn_in_their_own_face(self):
+        files = {"Times New Roman": ("times.ttf", "timesbd.ttf", "timesi.ttf", "timesbi.ttf"),
+                 "Arial": ("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"),
+                 "Courier New": ("cour.ttf", "courbd.ttf", "couri.ttf", "courbi.ttf")}
+        for name, faces in files.items():
+            for i, face in enumerate(faces):
+                font = {k: "T" for k, on in (("BOLD1", i % 2), ("ITALIC1", i // 2)) if on}
+                image, _ = render.render_sheet(
+                    [{"RECORD": "31", "FONTIDCOUNT": "1", "SIZE1": "30", "FONTNAME1": name, **font},
+                     {"RECORD": "4", "LOCATION.X": "10", "LOCATION.Y": "20", "COLOR": "0", "TEXT": "Hag"}],
+                    [0, 0, 800, 600], dpi=1000)
+                got = ImageChops.invert(image.convert("L")).point([0] * 128 + [255] * 128)
+                want = Image.new("L", (800, 600))
+                ImageDraw.Draw(want).text((400, 300), "Hag", fill=255, font=ImageFont.truetype(face, 271), anchor="mm")
+                want = want.point([0] * 128 + [255] * 128)
+                got, want = got.crop(got.getbbox()), want.crop(want.getbbox())
+                self.assertLessEqual(max(abs(p - q) for p, q in zip(got.size, want.size)), 1, face)
+                off = ImageChops.difference(got, want.resize(got.size)).histogram()[255]
+                self.assertLess(off / got.histogram()[255], 0.05, face)
+
+    def test_pin_numbers_and_the_names_of_ports_and_power_ports(self):
+        em, line, descent, capital = 90.3, 1.107 * 90.3, 0.216 * 90.3, 0.662 * 90.3
+        font = {"RECORD": "31", "FONTIDCOUNT": "1", "SIZE1": "10", "FONTNAME1": "Times New Roman"}
+        box = [0, 0, 2000, 2000]
+
+        def ink(record, area):
+            """What is as dark as text in area, [l, b, r, t]."""
+            image, _ = render.render_sheet([font, record], box, dpi=1000)
+            l, b, r, t = area
+            part = image.crop((l, 2000 - t, r, 2000 - b)).convert("L").point([255] * 100 + [0] * 156)
+            x1, y1, x2, y2 = part.getbbox()
+            return [l + x1, t - y2, l + x2, t - y1]
+
+        # A number stands on its pin, level or upright, no space between, and
+        # starts 80 off the body, or ends there on a pin to the left or down
+        pin = {"RECORD": "2", "LOCATION.X": "100", "LOCATION.Y": "100", "PINLENGTH": "40", "NAME": "", "DESIGNATOR": "H"}
+        got = ink({**pin, "PINCONGLOMERATE": "16"}, (1050, 1007, 1350, 1200))
+        self.assertAlmostEqual(got[1] - 1000, descent, delta=2)
+        self.assertAlmostEqual(got[0], 1080, delta=4)
+        got = ink({**pin, "PINCONGLOMERATE": "17"}, (800, 1050, 993, 1350))
+        self.assertAlmostEqual(1000 - got[2], descent, delta=2)
+        self.assertAlmostEqual(got[1], 1080, delta=4)
+        for number in ("H", "HH"):
+            got = ink({**pin, "DESIGNATOR": number, "PINCONGLOMERATE": "18"}, (610, 1007, 990, 1200))
+            self.assertAlmostEqual(got[2], 920, delta=2)
+            got = ink({**pin, "DESIGNATOR": number, "PINCONGLOMERATE": "19"}, (800, 610, 993, 990))
+            self.assertAlmostEqual(got[3], 920, delta=2)
+        # A power port's name: 20 past the symbol when level, at its end when
+        # not; past the power ground's 200, whose last bar is at 190
+        for style, end in ((2, 100), (4, 200), (5, 200)):
+            port = {"RECORD": "17", "LOCATION.X": "100", "LOCATION.Y": "100", "STYLE": str(style), "TEXT": "H",
+                    "SHOWNETNAME": "T"}
+            got = ink({**port, "ORIENTATION": "0"}, (1000 + end + 7, 900, 1500, 1100))
+            self.assertAlmostEqual(got[0], 1000 + end + 20, delta=4, msg=f"style {style}")
+            self.assertAlmostEqual(got[1], 1000 + descent - line / 2, delta=2, msg=f"style {style}")
+            got = ink({**port, "ORIENTATION": "1"}, (900, 1000 + end + 7, 1100, 1500))
+            self.assertAlmostEqual(got[1], 1000 + end + descent, delta=2, msg=f"style {style}")
+            got = ink({**port, "ORIENTATION": "3"}, (900, 500, 1100, 1000 - end - 7))
+            self.assertAlmostEqual(got[3], 1000 - end - (line - descent - capital), delta=2, msg=f"style {style}")
+        # A port's name is 100 off the end ALIGNMENT says, or in the middle (no
+        # ALIGNMENT); on an upright port it reads upwards, 1 is the upper end.
+        # On an autosized one it is off the left or the lower end
+        port = {"RECORD": "18", "LOCATION.X": "50", "LOCATION.Y": "50", "WIDTH": "90", "HEIGHT": "10", "NAME": "HHH"}
+        for style, align, auto, side in (
+                (3, None, "F", 1), (3, "1", "F", 0), (3, "2", "F", 2), (7, None, "F", 1), (7, "1", "F", 2),
+                (7, "2", "F", 0), (3, None, "T", 0), (3, "2", "T", 0), (7, "1", "T", 0)):
+            more = {"AUTOSIZE": auto, **({} if align is None else {"ALIGNMENT": align})}
+            upright = style > 3
+            area = (462, 510, 538, 1390) if upright else (510, 462, 1390, 538)
+            got = ink({**port, "STYLE": str(style), **more}, area)
+            start, end = (got[1], got[3]) if upright else (got[0], got[2])
+            place, want = {0: (start, 600), 1: ((start + end) / 2, 950), 2: (end, 1300)}[side]
+            self.assertAlmostEqual(place, want, delta=4, msg=f"style {style}, alignment {align}")
+            # across it, the letters stand on the middle rule's line
+            across, stands = (got[2], 500 + line / 2 - descent) if upright else (got[1], 500 - line / 2 + descent)
+            self.assertAlmostEqual(across, stands, delta=2, msg=f"style {style}")
 
     BLANKET = {"RECORD": "225", "LOCATIONCOUNT": "5", "X1": "10", "Y1": "10", "X2": "50", "Y2": "10", "X3": "50",
                "Y3": "20", "X4": "40", "Y4": "30", "X5": "10", "Y5": "30", "AREACOLOR": "255"}

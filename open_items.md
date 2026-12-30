@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A200 to A203.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A200 to A205.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -551,8 +551,10 @@ the rest in one question of four, each choice in the option's own words:
 - [x] A197: probed, committed; Altium restarted after the probe (2026-12-31, 05:54 to 06:11; 240k tokens, 17 min,
   59 calls; 1318 offline tests in 66 modules). Altium keeps the component; A203 found; 46d4f80
 - [x] A195: probed, committed (2026-12-31, 06:12 to 06:25; 155k tokens, 14 min, 34 calls; `test_live_project_setup` 14).
-  Not reproduced, closed; its live test made to look at the file
-- [ ] A193, the texts: committed
+  Not reproduced, closed; its live test made to look at the file; c9bf62c
+- [x] A193, the texts: committed (2026-12-31, 06:29 to 07:18; 293k and 189k tokens, 45 min, 127 calls; 1323 offline
+  tests in 66 modules). Altium's captures taken once on the owner's desktop by the main session, 06:51 to 07:00,
+  the display asleep at first; kept in `%LOCALAPPDATA%\altium-mcp\checks\A193`. A204, A205 found
 - [ ] A193, the harnesses: committed
 - [ ] Group 1: tests and release (build: )
 - [ ] Group 1: check (session id: ), its outcome sorted
@@ -1910,6 +1912,53 @@ drawn or named in the description as left out.
 Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
 into the run of 2026-12-30.
 
+The texts: fixed 2026-12-31 in the commit that writes this. Left: the harnesses.
+
+Cause: `text()` in `render.py` took a line for one em, with the letters at its top; Altium's line is the font's
+ascent and descent (1.107 em in Times New Roman, 1.117 in Arial, 1.133 in Courier New), and the letters stand on the
+descent. The font's bold and italic were not read from the sheet's header, Courier New was drawn as Arial, a text at
+180 was drawn upright, a pin's number 5 mil off its pin and centred on it, and a port's name 20 mil in from its left
+end whatever its alignment, level on an upright port too.
+
+Fix, local: `text()` puts the letters where Altium does at every anchor and turn, in the font's own face; a text
+centred or set to the right counts up to where its ink ends. A pin's number stands on the pin, starting 80 mil off
+the body (on a pin to the left or down it ends there). A port's name is in the middle, or 100 mil off the end
+ALIGNMENT names, off the left or the lower end on an autosized port, and reads upwards on an upright port. An upright
+power port's name starts at the symbol's end, no longer 20 mil past it, and the power ground's is 10 mil further out.
+The correction the parameter sets had for their own two texts is gone: `text()` does it now. No tool, argument or
+description changed.
+
+Measured on sheets made for it, against Altium's own print of them (PDF, the rules read from it) and captures of
+Altium's screen: how far the middle of a text's ink is from Altium's, across the text, in mils, before and now
+(minus is too low):
+
+| Text | Before | Now |
+|---|---|---|
+| net label, anchored at the bottom | -8.2 | +0.7 |
+| net label, anchored at the middle | -4.3 | +0.7 |
+| net label at 180, label at 180 | +23.0, +19.3 | 0.0, -1.1 |
+| label anchored at the bottom, 8 to 20 pt | -6.7 to -15.8 | -0.7 to +1.6 |
+| parameter, designator, comment | -8.3, -13.6, -11.1 | 0.0, 0.0, 0.0 |
+| sheet name, file name | -13.3, -11.9 | +0.1, -1.5 |
+| pin name, pin number | -3.5, -5.9 | +1.5, +1.0 |
+| port name, level | -5.5 | 0.0 |
+| power port name, level, upright | -6.2, -20.2 to +7.3 | +0.1, -1.4 to +1.2 |
+
+A pixel of those captures is 1.1 to 1.5 mil. Bold labels had 0.65 of Altium's ink, now 0.98. An upright port's name,
+drawn level before, is 3.3 mil to the left of Altium's on the screen, and in its place in the print. The 84 sheets of
+Altium's examples are drawn without an error, 49 s for all (47 before).
+
+Decided 2026-12-31 by the run, not the owner: the pin numbers' place along the pin, the port names' alignment and the
+ink's end are in this commit, because they are the same few lines and the comparison showed them wrong.
+
+Not seen: a pin number on a pin that is not 200 mil long, or of more than two digits. Left as it is: the renderer's
+library kerns and Altium does not, about 3 mil on "11".
+
+Tests: five in `test_render` (the anchor at 9 justifications, 4 turns, 3 fonts and 2 sizes; 180; the ink's end; the 12
+faces; pin numbers, port and power port names), all five failing on the old code. `test_live_render_directives`
+compares with a capture and needs the screen: skipped on the hidden desktop, so not run. `ScreenshotThereTest`, whose
+canvas `render_sheet` draws: 8 of 8. Offline 1323 tests, none failed.
+
 ### A200 - `run_drc` does not find Altium's report when the board's name holds a dot - OPEN 2026-12-31
 
 Findings 2026-12-30 (the hidden desktop), point 5. On a board named `<name> 1.02.PcbDoc`, `run_drc` gave
@@ -1983,6 +2032,53 @@ Proposed: local; read the parts' type and the project's options first, then leav
 Altium leaves out, counted apart with the reason, so that nothing is dropped unsaid.
 
 Found by the run of 2026-12-30 while probing A197.
+
+### A204 - `render_sheet` draws ports, colours and lines its own way, and leaves out sheet entries, text frames and notes - OPEN 2026-12-31
+
+Seen against Altium's own captures and print while A193's texts were measured; the counts are on the 84 sheets of
+Altium's examples:
+
+- **Not drawn at all, and not said**: sheet entries (record 16, 418 on 8 sheets), text frames (28, 62 on 15), notes
+  (209, 2 on 2). A block diagram's sheet symbols come out as empty boxes. Measured for them: an entry's name starts
+  200 mil in from its side, anchored at its middle, and reads upwards on the top and bottom sides, in TEXTCOLOR; its
+  arrow has a port's shapes. A frame's text starts at its left edge, a line each 1.107 em, cut at the frame; a note's
+  starts 50 mil in.
+- **Ports** (284): a plain box with a black outline and a black name. Altium cuts the ends to points by STYLE and
+  IOTYPE and takes the outline from COLOR (black on 30) and the name from TEXTCOLOR (black on 48). A port with a
+  harness (109) has a shadow and is filled light blue, whatever its AREACOLOR, on the two sheets looked at.
+- **Net labels, power ports, sheet and file names** are drawn in one colour each; Altium takes the record's COLOR. Net
+  labels are drawn dark red: wrong on 144 of 3,094. Power ports are drawn black: wrong on 849 of 951. Sheet and file
+  names are drawn black: wrong on 98 of 138.
+- **Lines**: every outline is one width; Altium draws a rectangle, a port or a sheet symbol whose LINEWIDTH is left
+  out one pixel thin (1,032 rectangles of 1,113). The sheet's own colour is not taken either (grey on 51 sheets).
+- **Pins with a place and font of their own** for the number (51): the number is drawn at the usual place.
+
+Beside it, in `schematic_check.py`, so `check_schematic` and the texts `sch_edit` places: `text_box` too takes a line
+for one em, 0.107 em (9.7 mil at 10 pt) less than Altium's. The box is short by that at the top of a text anchored at
+its bottom, by half of it at both ends at the middle, and at the bottom of one anchored at its top, whose descenders
+then hang out of the box. `power_port_text_box` has an upright port's name 20 mil further out than Altium, and a power
+ground's 10 mil nearer when level. Not changed with A193, as it moves what those tools report.
+
+Proposed: local. First what is not drawn, then the ports and the colours; until then the description names what is left
+out. `text_box` in a step of its own, with `check_schematic`'s results on the examples before and after.
+
+Found by the run of 2026-12-30 while measuring A193.
+
+### A205 - `get_screenshot` returns a black canvas as a success while the display is asleep - OPEN 2026-12-31
+
+Seen 2026-12-31 on the user's desktop with the display asleep: 21 pictures of 21, all of sheets, came back as a
+success with Altium's toolbar and tabs drawn but the canvas black, and nothing in the reply said so. With the display
+on, the same script gave 21 right of 21. The display was woken there by one pixel of mouse movement and held by
+`SetThreadExecutionState`; which of the two woke it was not looked at.
+
+Cause, read in the code, not measured: `blank` is `screenshot_target.is_blank`, true only when the whole picture is
+one colour. The toolbar over the canvas is enough to make it false, so there is no warning, and the wait of up to 5 s
+for an unpainted view does not start either. Why the canvas alone is black was not looked at.
+
+Proposed: local. Keep the display on during the capture (`SetThreadExecutionState`; whether it also wakes one already
+asleep is to be tried), and warn when the canvas, not the whole picture, is all one black.
+
+Found by the run of 2026-12-30 while measuring A193.
 
 ## Waiting
 

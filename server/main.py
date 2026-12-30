@@ -11425,10 +11425,11 @@ async def preview_eco(ctx: Context, project_path: str = "", pcb_path: str = "", 
     disappears with the update), footprint changes and net renames.
 
     Compiles the project in memory (nothing is saved) and reads the board
-    without bringing it to the front. Components match by unique id, nets by
-    their pins (a net whose pins stay together under a new name is a
-    rename), rooms and classes by name. The project's options, as saved in
-    the .PrjPcb, are followed: kinds the comparator ignores (Project Options
+    without bringing it to the front. Components match by unique id (or, as
+    Altium offers, by designator, if footprint and comment agree too:
+    relink_components), nets by their pins (a net whose pins stay together
+    under a new name is a rename), rooms and classes by name. The project's
+    options, as saved in the .PrjPcb, are followed: kinds the comparator ignores (Project Options
     > Comparator) or the ECO does not generate (ECO Generation), and classes
     and rooms the project does not generate (Class Generation), are left
     out and counted in skipped_by_project_options. Duplicate component
@@ -11460,8 +11461,8 @@ async def preview_eco(ctx: Context, project_path: str = "", pcb_path: str = "", 
     Returns:
         str: JSON with project_path, pcb_path, unsaved_in_altium (sheets
              compiled from unsaved edits), summary {kind: count}, and per kind:
-             add_components, remove_components, change_designators,
-             change_footprints, change_comments, add_nets, remove_nets,
+             add_components, remove_components, relink_components,
+             change_designators, change_footprints, change_comments, add_nets, remove_nets,
              rename_nets, change_pin_nets, add/remove_component_classes,
              change_component_class_members, add/remove_net_classes,
              add_rooms, remove_rooms, duplicate_component_classes,
@@ -11496,6 +11497,8 @@ async def preview_eco(ctx: Context, project_path: str = "", pcb_path: str = "", 
              "summary": eco_preview.summary(diff)}
     if not reply["summary"]:
         reply["note"] = eco_preview.no_differences_note()
+    if diff["relink_components"]:
+        reply["relink_note"] = eco_preview.RELINK_NOTE
     if options is None:
         reply["project_options_note"] = ("The .PrjPcb could not be read, so its comparator, ECO and class "
                                          "generation options were not applied: every difference is listed.")

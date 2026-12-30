@@ -9,9 +9,11 @@ Matching follows the comparator's defaults: a schematic component matches
 the board component whose source unique id is its unique id (the sheet-symbol
 path plus the component's id), and a net matches by its pins, so a net whose
 pins all stay together under another name is a rename. Rooms and classes
-match by name. A schematic pin is compared on the pads its footprint
-model's pin map names (parse_pin_map); a part whose map cannot be read is
-listed in pin_map_not_compared and its pins are left out.
+match by name. A component matched by no id is matched by its designator
+when its footprint and comment agree too (_relinked): Altium asks to do so
+before it lists its changes. A schematic pin is compared on the pads its
+footprint model's pin map names (parse_pin_map); a part whose map cannot be
+read is listed in pin_map_not_compared and its pins are left out.
 
 A variant's alternate part is compiled as a second component, under its
 original's id with '@<variant>' added. When its footprint differs the board
@@ -68,6 +70,14 @@ KIND_OPTIONS = {
     "remove_rooms": (12, (34,)),                      # ExtraRoomDefinition; RemoveRoom
 }
 ADD_NODE, REMOVE_NODE = 17, 2
+
+# Said once with relink_components (_relinked)
+RELINK_NOTE = ("relink_components: the unique id on the board is not in the schematic (the part that had it was "
+               "deleted or placed anew), so matched by designator, footprint and comment. Update PCB first asks "
+               "whether to match by designator (Component Links); this preview takes that as answered yes.")
+# The reason for a board component not matched so, while one of its designator is to be added
+SAME_DESIGNATOR = ("its unique id is not in the schematic; the {0} there (add_components) has another, and "
+                   "differs in footprint or comment or is not the only {0}")
 
 
 def _ini(text: str) -> Dict[str, Dict[str, str]]:
@@ -216,6 +226,47 @@ def _nets(pin_nets: Dict[Tuple[str, str], str]) -> Dict[str, Set[Tuple[str, str]
     return out
 
 
+def _relinked(sc: Dict[str, dict], tc: Dict[str, dict], alternates: Dict[str, List[dict]]) -> Dict[str, str]:
+    """The components no unique id matches that are the same by designator,
+    footprint and comment: schematic id -> board id.
+
+    A multi-part component is compiled as one, under the id of one of its
+    parts, and the board's component carries that id. With that part deleted
+    the component has another part's id. Altium's Update PCB then says
+    "Failed to match 1 of 114 Components using Unique identifiers", offers to
+    match the rest by designator, and lists the component neither to remove
+    nor to add, only its changed pins (read in AD25's own dialog, 2026-12-31).
+
+    The designator alone is no match here: footprint and comment must be the
+    same, and one component on each side have the designator, none of them
+    matched by id. An alternate's comment and footprint count as its
+    original's, as the board may hold either.
+    """
+    new, gone = defaultdict(list), defaultdict(list)
+    taken = set()
+    for uid, s in sc.items():
+        if uid in tc:
+            taken |= {s["designator"].lower(), tc[uid]["designator"].lower()}
+        elif "@" not in uid:
+            new[s["designator"].lower()].append(uid)
+    for uid, t in tc.items():
+        if uid not in sc:
+            gone[t["designator"].lower()].append(uid)
+
+    def values(c: dict) -> Tuple[str, str]:
+        return c["footprint"].lower(), c["comment"]
+
+    out = {}
+    for des, uids in new.items():
+        old = gone.get(des, [])
+        if des in taken or "?" in des or len(old) != 1 or len({values(sc[u]) for u in uids}) != 1:
+            continue
+        either = [sc[uids[0]]] + [a for a in alternates.get(uids[0], []) if a["unique_id"].lower() not in tc]
+        if values(tc[old[0]]) in [values(c) for c in either]:
+            out[uids[0]] = old[0]
+    return out
+
+
 def _apply_options(out: dict, source: dict, options: dict) -> List[dict]:
     """Take out of out what the project's options keep the ECO from doing;
     return what was taken out, per kind with the reason."""
@@ -307,9 +358,11 @@ def compare(source: dict, target: dict, single_pin_nets: bool = False, options: 
     for uid, s in sc.items():
         if "@" in uid:
             alternates[uid.split("@", 1)[0]].append(s)
-    out = {k: [] for k in ("add_components", "remove_components", "change_designators", "change_footprints",
-                           "change_comments", "add_nets", "remove_nets", "rename_nets", "change_pin_nets",
-                           "add_component_classes", "remove_component_classes", "change_component_class_members",
+    relinked = _relinked(sc, tc, alternates)
+    out = {k: [] for k in ("add_components", "remove_components", "relink_components", "change_designators",
+                           "change_footprints", "change_comments", "add_nets", "remove_nets", "rename_nets",
+                           "change_pin_nets", "add_component_classes", "remove_component_classes",
+                           "change_component_class_members",
                            "add_net_classes", "remove_net_classes", "add_rooms", "remove_rooms",
                            "duplicate_component_classes", "board_only_components", "pin_map_not_compared")}
 
@@ -317,11 +370,12 @@ def compare(source: dict, target: dict, single_pin_nets: bool = False, options: 
     # (U1A, U1B) are one board component: a part whose sibling (same
     # designator) is matched is not an addition, and a new multi-part
     # component is added once
-    matched = {s["designator"].lower() for uid, s in sc.items() if uid in tc}
+    matched = {s["designator"].lower() for uid, s in sc.items() if uid in tc or uid in relinked}
+    unmatched = {t["designator"].lower() for uid, t in tc.items() if uid not in sc}
     added = set()
     sch_to_pcb = {}                                   # schematic designator -> board designator
     for uid, s in sc.items():
-        t = tc.get(uid)
+        t = tc.get(relinked.get(uid, uid))
         if t is None and "@" in uid:
             continue                                  # an alternate the board has no part of its own for
         # The board's one component for an original and its same-footprint
@@ -338,9 +392,13 @@ def compare(source: dict, target: dict, single_pin_nets: bool = False, options: 
                 if des in added:
                     continue
                 added.add(des)
-            out["add_components"].append({"designator": s["designator"], "footprint": s["footprint"],
-                                          "comment": s["comment"]})
+            entry = {"designator": s["designator"], "footprint": s["footprint"], "comment": s["comment"]}
+            if des in unmatched and "?" not in des:
+                entry["note"] = f"the board has a {s['designator']} with another unique id: see remove_components"
+            out["add_components"].append(entry)
             continue
+        if uid in relinked:
+            out["relink_components"].append(s["designator"])
         sch_to_pcb[s["designator"].lower()] = t["designator"]
         if s["designator"].lower() != t["designator"].lower():
             out["change_designators"].append({"from": t["designator"], "to": s["designator"]})
@@ -351,9 +409,12 @@ def compare(source: dict, target: dict, single_pin_nets: bool = False, options: 
             out["change_comments"].append({"designator": s["designator"], "from": t["comment"],
                                            "to": s["comment"]})
     for uid, t in tc.items():
-        if uid not in sc:
+        if uid not in sc and uid not in relinked.values():
+            reason = "not in the schematic"
+            if t["designator"].lower() in added:
+                reason = SAME_DESIGNATOR.format(t["designator"])
             out["remove_components"].append({"designator": t["designator"], "footprint": t["footprint"],
-                                             "reason": "not in the schematic"})
+                                             "reason": reason})
     for t in target["unlinked"]:
         out["board_only_components"].append({"designator": t["designator"], "footprint": t["footprint"]})
 

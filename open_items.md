@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A195, A197, A200 to A202.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A195, A200 to A203.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -547,8 +547,9 @@ the rest in one question of four, each choice in the option's own words:
   32 calls; 1314 offline tests in 66 modules; 4b1280c)
 - [x] A194: committed (Sonnet, 2026-12-31, 05:30 to 05:49; 172k tokens, 20 min, 54 calls; 1314 offline tests
   in 66 modules). The mark was cleared on a board with unsaved changes, not set on one without; e88afdb
-- [x] A198: committed (Sonnet, text, 2026-12-31, 05:52 to 05:56; `test_recipes` 14)
-- [ ] A197: probed, committed; Altium restarted after it
+- [x] A198: committed (Sonnet, text, 2026-12-31, 05:51 to 05:52; 82k tokens, 14 calls; `test_recipes` 14; b6e611b)
+- [x] A197: probed, committed; Altium restarted after the probe (2026-12-31, 05:54 to 06:11; 240k tokens, 17 min,
+  59 calls; 1318 offline tests in 66 modules). Altium keeps the component; A203 found
 - [ ] A195: probed, committed
 - [ ] A193, the texts: committed
 - [ ] A193, the harnesses: committed
@@ -1923,33 +1924,6 @@ Decided 2026-12-30 by the owner: taken into the run of 2026-12-30.
 Decided 2026-12-30 in the plan, not the owner: if the file does list the document, the reply names it and
 nothing is written there, because the caller did not name that project.
 
-### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 6.
-Minor. Of a multi-part component, the part was deleted whose unique id the board's component carries, its other
-two parts still placed. The component is then in `remove_components`, with the reason "not in the schematic",
-and in `add_components` as well, and the changes of its pins are not listed. The match by unique id is as
-documented; the reason is not true, and nothing ties the two entries together.
-
-Cause, read in `eco_preview.py` (`compare`): a board component is matched only by the unique id it carries, and
-the rule that a multi-part component's other parts are no addition holds only for a designator one of whose
-parts matched. With that one part gone none does, so the parts left are added, once, under their designator;
-the board's component, its id not among the schematic's, goes to `remove_components`, where the reason is one
-fixed text for every entry; and the pins are compared only for matched components.
-
-Not checked: what Altium's own Update PCB does then, so whether remove and add is what it would list. That
-comes first: it decides whether the match or only the text is wrong.
-
-Proposed: local; after that check, either the two entries tied together by the designator and the reason made
-true (the part with this unique id is gone, other parts of the component are still placed), or, if Altium keeps
-the component, the match made by its other parts too and its pins compared.
-
-Found by the run of 2026-12-28's last check.
-
-Decided 2026-12-30 by the owner: Altium's own list is read once in its ECO dialog, on a copy, closed without
-Execute, and decides between the two; if it cannot be read, the entries are tied together and the reason
-made true. Taken into the run of 2026-12-30.
-
 ### A200 - `run_drc` does not find Altium's report when the board's name holds a dot - OPEN 2026-12-31
 
 Findings 2026-12-30 (the hidden desktop), point 5. On a board named `<name> 1.02.PcbDoc`, `run_drc` gave
@@ -2002,6 +1976,27 @@ the last compile, the times kept by the server. Not every closed sheet: that cur
 a project just opened. Not decided.
 
 Found by the run of 2026-12-30 while fixing A196.
+
+### A203 - `preview_eco` lists parts with no footprint to add and net renames that differ only in case, Altium's ECO neither - OPEN 2026-12-31
+
+On a copy of Altium's SpiritLevel-SL1 example, its board as shipped, `preview_eco` lists three parts in
+`add_components` (JS1 to JS3, `footprint` empty) and four nets in `rename_nets` whose names differ only in case
+(`XOUT` to `Xout`, `YOUT` to `Yout`, `XOUT_ALT` to `Xout_Alt`, `YOUT_ALT` to `Yout_Alt`). Altium's own Engineering
+Change Order, read to its end on such a copy (one part of U1 deleted, Import Changes, the dialog closed without
+Execute; A197), lists none of the seven. The preview of that board is so never empty, and names changes
+an Update PCB does not make.
+
+Steps: a copy of the example, its project opened, `preview_eco`; then Design > Update PCB on the copy, its list
+read and closed without Execute.
+
+Cause not read: for the parts, whether Altium leaves them out for their empty footprint or for their component
+type; for the nets, whether its comparator compares names without case or a project option does it. Nor whether a
+real rename or a real part with no footprint is treated otherwise.
+
+Proposed: local; read the parts' type and the project's options first, then leave out of the two lists what
+Altium leaves out, counted apart with the reason, so that nothing is dropped unsaid.
+
+Found by the run of 2026-12-30 while probing A197.
 
 ## Waiting
 
@@ -2290,5 +2285,77 @@ Built 2026-12-31, text only, no script changed. Recipe A52's paragraph on the sh
 (`docs/recipes.md`) gains one sentence: "With the symbol deleted and that sheet saved, those errors go, and
 sheet entries of other symbols that were wired to it then give "Unconnected Sheet Entry" warnings."
 `test_recipes` passed, 14 tests. Proof: the scenario test reading it.
+
+Fixed in the commit that moves it here.
+
+### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - BUILT 2026-12-31, proof: the scenario test of the next release
+
+Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 6.
+Minor. Of a multi-part component, the part was deleted whose unique id the board's component carries, its other
+two parts still placed. The component is then in `remove_components`, with the reason "not in the schematic",
+and in `add_components` as well, and the changes of its pins are not listed. The match by unique id is as
+documented; the reason is not true, and nothing ties the two entries together.
+
+Cause, read in `eco_preview.py` (`compare`): a board component is matched only by the unique id it carries, and
+the rule that a multi-part component's other parts are no addition holds only for a designator one of whose
+parts matched. With that one part gone none does, so the parts left are added, once, under their designator;
+the board's component, its id not among the schematic's, goes to `remove_components`, where the reason is one
+fixed text for every entry; and the pins are compared only for matched components.
+
+Not checked: what Altium's own Update PCB does then, so whether remove and add is what it would list. That
+comes first: it decides whether the match or only the text is wrong.
+
+Proposed: local; after that check, either the two entries tied together by the designator and the reason made
+true (the part with this unique id is gone, other parts of the component are still placed), or, if Altium keeps
+the component, the match made by its other parts too and its pins compared.
+
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: Altium's own list is read once in its ECO dialog, on a copy, closed without
+Execute, and decides between the two; if it cannot be read, the entries are tied together and the reason
+made true. Taken into the run of 2026-12-30.
+
+Altium's own list, read once 2026-12-31 (AD25, on the hidden desktop, a copy of the SpiritLevel-SL1 example: U1,
+one component of three parts; the board's U1 carries part 3's unique id; part 3 deleted, the sheet saved). Import
+Changes was run on the copy's board (`WorkspaceManager:Compare`, `ObjectKind=Project`, `Action=UpdateMe`). A box
+"Component Links" came first: "Failed to match 1 of 114 Components using Unique identifiers. Do you want to try
+and match the remaining components using their designators?", with Automatically Create Component Links, Manual
+Component Links and Cancel. Automatically was pressed; an Information box, "Component Links Modified in [...]",
+"114 Links Modified", was answered OK (read back, only U1's id had changed, to the one the compile now gives).
+The Engineering Change Order dialog then listed "Remove Pins From Nets(52)", all of them U1's (part 3 has 52
+pins), and "Add Rules(4)" (Supply Nets). No component to remove or to add: **Altium keeps the component.** Closed
+by Close; Validate, Execute and Report were not pressed, the copy closed unsaved.
+
+Cause: a multi-part component is compiled as one, under the unique id of one of its parts. With that part
+deleted the compile gives it another part's id, so the id the board carries is in no component of the schematic,
+and `compare` matched by the id alone.
+
+Fixed, in `eco_preview.py` (`_relinked`): a component no id matches is matched by its designator when footprint
+and comment agree too, and its pins are compared, the deleted part's leaving their nets. It is listed in
+`relink_components` (its designators, counted in the summary), and `relink_note` says once that Update PCB asks
+first and that the preview takes the answer as yes. A thin match is refused: another footprint or comment, a
+designator that two unmatched components of the board share, or two in the schematic that differ, or one whose
+component is matched by id. The component is then in both lists as before, each entry naming the other list and
+the reason true (its unique id is not in the schematic, the one of that designator there has another). An
+alternate's footprint and comment count as its original's; a part not annotated ("?") is never matched so. The
+sheet a part is on does not matter. `preview_eco`'s description names the key (112 characters more), `README.md`
+too.
+
+Decided 2026-12-31 by the run, not the owner: the match asks for footprint and comment besides the designator,
+though Altium's box speaks of designators alone, because a designator alone can be another component's, and both
+lists with a true reason mislead less than a wrong match.
+Decided 2026-12-31 by the run, not the owner: the rule holds for a component of one part too (deleted and placed
+anew under its designator), because Altium's box speaks of components, not of parts, and what
+the server reads of the compile does not say which components have several.
+
+Not seen in Altium: what it lists for a component of one part placed anew, when footprint or comment differ, and
+when the box is answered otherwise.
+
+Tests: offline, `test_eco_preview`, such a component, before: "AssertionError: Lists differ: ['R5', 'U1'] !=
+['R5']" (`add_components`); after, 32 OK, with the thin cases and a designator whose component is matched by id;
+all offline 1318 in 66 modules, 0 failed. Live, `test_live_eco_preview` (new, the example's copy, the pins read
+from the sheet's file), before: "AssertionError: Lists differ", U1 the additional element in `add_components`;
+after, 1 OK, the 52 pins of part 3 and no component added or removed. `test_live_compile_closed_sheet` 3 OK and
+`test_live_compile_option` 4 OK, both of which call `preview_eco`.
 
 Fixed in the commit that moves it here.

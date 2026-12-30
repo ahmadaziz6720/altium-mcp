@@ -114,6 +114,64 @@ class ComponentTest(unittest.TestCase):
         self.assertEqual([c["designator"] for c in d["add_components"]], ["R5", "U4"])
         self.assertNotIn("U1", [c["designator"] for c in d["remove_components"]])
 
+    # U1 of three parts, compiled as one component under the id of one of
+    # them, as the board has it. That part was deleted: the component's id is
+    # now another part's, and the deleted part's pins are on no net ('?')
+    PART_GONE = dict(SOURCE, components=SOURCE["components"] + [r"\S1\P2|U1|SOIC14|LM324"],
+                     pins=SOURCE["pins"] + ["U1|1|MID", "U1|2|GND", "U1|4|?", "U1|11|?"])
+    WHOLE_BOARD = dict(TARGET, components=TARGET["components"] + [r"\S1\P3|U1|SOIC14|LM324"],
+                       pads=TARGET["pads"] + ["U1|1|N1", "U1|2|GND", "U1|4|VIN", "U1|11|GND"])
+
+    def compare(self, source, target):
+        return eco_preview.compare(eco_preview.parse_source(source), eco_preview.parse_target(target))
+
+    def test_part_whose_id_the_board_carries_deleted(self):
+        # Altium's own list (AD25): it asks to match by designator, keeps the
+        # component and takes the deleted part's pins off their nets
+        d = self.compare(self.PART_GONE, self.WHOLE_BOARD)
+        self.assertEqual([c["designator"] for c in d["add_components"]], ["R5"])
+        self.assertEqual([c["designator"] for c in d["remove_components"]], ["R9"])
+        self.assertEqual([c for c in d["change_pin_nets"] if c["pin"].startswith("U1-")],
+                         [{"pin": "U1-11", "from": "GND", "to": ""}, {"pin": "U1-4", "from": "VIN", "to": ""}])
+        self.assertEqual(d["relink_components"], ["U1"])
+        self.assertEqual(eco_preview.summary(d)["relink_components"], 1)
+        self.assertEqual(diff()["relink_components"], [])
+
+    def test_same_designator_alone_is_no_match(self):
+        # Another footprint or comment, or a designator two components share:
+        # both lists, each naming the other, the reason true
+        def part(text):
+            return dict(self.PART_GONE, components=SOURCE["components"] + [text])
+        two = dict(self.PART_GONE, components=self.PART_GONE["components"] + [r"\S2\P9|U1|SOIC8|NE555"])
+        twice = dict(self.WHOLE_BOARD, components=self.WHOLE_BOARD["components"] + [r"\S2\P8|U1|SOIC14|LM324"])
+        cases = [("comment", part(r"\S1\P2|U1|SOIC14|TL074"), self.WHOLE_BOARD, 1),
+                 ("footprint", part(r"\S1\P2|U1|DIP14|LM324"), self.WHOLE_BOARD, 1),
+                 ("shared in the schematic", two, self.WHOLE_BOARD, 1),
+                 ("shared on the board", self.PART_GONE, twice, 2)]
+        for name, source, target, removed in cases:
+            with self.subTest(name):
+                d = self.compare(source, target)
+                self.assertEqual(d["relink_components"], [])
+                self.assertEqual([c for c in d["change_pin_nets"] if c["pin"].startswith("U1-")], [])
+                gone = [c for c in d["remove_components"] if c["designator"] == "U1"]
+                new = [c for c in d["add_components"] if c["designator"] == "U1"]
+                self.assertEqual((len(gone), len(new)), (removed, 1))
+                self.assertIn("add_components", gone[0]["reason"])
+                self.assertIn("remove_components", new[0]["note"])
+                # a component that is really gone keeps the plain reason
+                self.assertEqual([c["reason"] for c in d["remove_components"] if c["designator"] == "R9"],
+                                 ["not in the schematic"])
+
+    def test_no_match_by_designator_where_the_id_matches(self):
+        # The board's U1 is the schematic's U7 by its id: the schematic's new
+        # U1, with the same footprint and comment, is an addition
+        source = dict(SOURCE, components=SOURCE["components"] + [r"\S1\P3|U7|SOIC14|LM324",
+                                                                 r"\S1\P2|U1|SOIC14|LM324"])
+        d = self.compare(source, self.WHOLE_BOARD)
+        self.assertEqual(d["relink_components"], [])
+        self.assertIn({"from": "U1", "to": "U7"}, d["change_designators"])
+        self.assertIn({"designator": "U1", "footprint": "SOIC14", "comment": "LM324"}, d["add_components"])
+
     def test_unannotated_parts_each_added(self):
         source = dict(SOURCE, components=SOURCE["components"] + [r"\S1\X1|R?|R0603|1k",
                                                                  r"\S1\X2|R?|R0603|2k"])
@@ -387,6 +445,16 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(reply["summary"], {})
         self.assertIn("of the kinds compared", reply["note"])
         self.assertIn("could not be read", reply["project_options_note"])
+
+    def test_relinked_component_said_once(self):
+        replies = {"get_eco_source": {"components": [r"\S1\B|U1|SOIC8|LM358"], "pins": ["U1|1|A", "U1|2|A"],
+                                      "project_path": "", "pcb_path": "board.PcbDoc"},
+                   "get_eco_target": {"components": [r"\S1\A|U1|SOIC8|LM358"], "pads": ["U1|1|A", "U1|2|A"]}}
+        reply, _ = self.run_tool(replies)
+        self.assertEqual(reply["summary"], {"relink_components": 1})
+        self.assertEqual(reply["relink_components"], ["U1"])
+        self.assertIn("Update PCB first asks", reply["relink_note"])
+        self.assertNotIn("note", reply)
 
     def test_project_options_read_from_the_project_file(self):
         with tempfile.TemporaryDirectory() as tmp:

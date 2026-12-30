@@ -2825,8 +2825,8 @@ end;
 // is re-announced first: an end-of-change notice for the sheet and each of
 // its objects, inside a process. With no begin-of-change notice nothing goes
 // into the sheet's undo history; the notices set the modified flag, which is
-// put back as found. A sheet not open is compiled from its file
-// (CompileProject, below, calls this).
+// put back as found. A sheet not open is compiled from its file, or from the
+// copy Altium has kept of it (see CompileProject, below, which calls this).
 // An object a script removed without a notice naming it cannot be named here:
 // the compile keeps it. Do not add DoFileLoad for that: it loses unsaved edits
 // and on AD25 doubled the objects of a sheet edited and saved in the session.

@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193 to A198, A200 to A202.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193 to A195, A197, A198, A200 to A202.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -541,8 +541,10 @@ the rest in one question of four, each choice in the option's own words:
   274k tokens, 21 min, 69 calls; 1313 offline tests in 66 modules; 32addff)
 - [x] A196 (a), the compile: probed, committed (2026-12-30 22:04 to 22:18, cut off by the usage limit; a fresh
   subagent 2026-12-31, 04:26 to 05:14, Altium restarted once: 197k tokens, 51 min, 63 calls; 1314 offline tests
-  in 66 modules). The plan's fallback alone, the file's time moved after the run; A202 found
-- [ ] A196 (b), the reload and the texts: committed
+  in 66 modules). The plan's fallback alone, the file's time moved after the run; A202 found;
+  92fefb3
+- [x] A196 (b), the reload and the texts: committed (the same subagent, 2026-12-31, 05:18 to 05:27; 252k tokens,
+  32 calls; 1314 offline tests in 66 modules)
 - [ ] A194: committed
 - [ ] A198: committed
 - [ ] A197: probed, committed; Altium restarted after it
@@ -1934,89 +1936,6 @@ Decided 2026-12-30 by the owner: taken into the run of 2026-12-30.
 Decided 2026-12-30 in the plan, not the owner: if the file does list the document, the reply names it and
 nothing is written there, because the caller did not name that project.
 
-### A196 - A sheet closed without saving is still compiled with its dropped edits, and `reload_document` can keep them - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), points 3
-and 4. Both results are wrong and reported as success. The class: Altium keeps a closed sheet of an open
-project in memory, edits and all, and the next compile or open uses that copy, not the file.
-
-- (a) The compile. A part deleted on a sheet of an open project (`edit_schematic`, not saved), the project
-  compiled, the sheet closed by script (`SetModified(False)`, `CloseDocument`): `get_project_components`,
-  `compare_netlist` and `get_erc_violations` after it still lacked the part, which the file has, with
-  `unsaved_in_altium` empty. One plain `DM_Compile` before the close is enough; without a compile before it the
-  edit goes.
-- (b) The reload. That sheet opened again has the edits and is not marked modified.
-  `reload_document(discard_changes=true)`, twice, answered `success` with the file's size and unchanged time, and
-  the part was still gone. A save there would write the loss to the file.
-
-This release did not bring it: a plain `DM_Compile` before the close is enough. (b) is A88's fault (closed) in
-another form: its fix moves the file's time only when there were changes to drop, and it was proved on sheets
-marked modified. A88 stays closed.
-
-Meanwhile, for a session: after a sheet of an open project was closed without saving, move the file's time while
-the sheet is closed (its content untouched), and the next compile reads the file; that held in the entry. Or
-close the project and open it again, which held in A88's record. To drop edits, call
-`reload_document(discard_changes=true)` while the sheet is still open and marked modified, not a close by script.
-An empty `unsaved_in_altium` does not show that the compile read the files.
-
-Cause, read in the code:
-- (b) `ExecuteReloadDocument` (`Altium_API.pas`) sets `dropped_changes` from the document's modified mark alone,
-  and `reload_document` (`main.py`) moves the time (`os.utime`) only when that is true. With the mark off the
-  sheet is closed and opened with nothing moved, so Altium opens its own copy.
-- (a) `CompileProject` (`other_utils.pas`) announces the open sheets again and loads the first sheet that is not
-  open (`LoadSchDocumentByPath`), to make the compile take in an option (A62). It does nothing about the other
-  closed sheets, and whether the one here was the one loaded was not seen. `AddProjectSheetStatus` lists a sheet
-  in `unsaved_in_altium` only when it is open and marked modified, so a closed one never is.
-- Three texts say otherwise or lead here. `get_erc_violations`' description: a sheet is read from disk unless
-  it is open with unsaved changes, and to close it unsaved makes the file count. The comment above
-  `RefreshOpenSheets`: a sheet not open is compiled from its file. `run_altium_script`'s description: to close a
-  document, save it or set `D.Modified := False` first, then `Client.CloseDocument(D)`; it does not say that a
-  sheet of an open project keeps its edits in memory after that.
-
-Not tried: a close by hand with "don't save"; a board or a library closed the same way.
-
-Proposed, local, each on its own:
-- for (b), the time moved whenever `discard_changes` was asked for, whatever the mark says. Small, no new
-  argument; the cost is the file's time set to now on a discard that had nothing to drop.
-- the texts put right, whichever fix is taken: the two descriptions and the comment, a few words each.
-
-Found by the run of 2026-12-28's last check.
-
-Decided 2026-12-30 by the owner: for (a), tried first that every compile loads the project's closed sheets
-from their files; if that does not hold, the file's time moved after a script run that closed a sheet
-unsaved. Taken into the run of 2026-12-30, with (b) and the texts as proposed.
-
-(a) fixed 2026-12-31 in the commit that writes this; (b) and the texts are still open.
-- Cause, seen in Altium: a closed sheet of an open project stays in memory with its dropped edits, with or
-  without a compile before the close, and `LoadSchDocumentByPath` gives that copy too, not the file. Closing the
-  project and opening it again in the same folder kept the copy. The file is read again once its time has moved.
-- Fix: `run_altium_script`, at the end of a run, moves the time (`os.utime`, the content untouched) of the file
-  of each snapshotted `.SchDoc` that was open before the run and closed after it, the file unchanged by it. If
-  the time cannot be moved, "warnings" says so. The compile is as it was, only its comment put right.
-- Tried first and dropped: every compile loading the closed sheet, or every closed sheet, does not help while the
-  time is as it was. With the time moved as well it does, but the violations go wrong again, as A62 had them:
-  called after three other compile tools on a project just opened, `get_erc_violations` was wrong in 2 of 4
-  tries (0 where there are 2, and once a reply with no total), where the compile as it is gave the 2 in 111 of
-  111. It is slower too: on the example with 46 sheets, all closed, `get_project_components` took 7.1 s in place
-  of 5.5 s (medians of 6 calls). `DM_UpdateDateModified`, `DM_LoadDocument`, `DM_ScrapCompile` and
-  `DM_SmartLoad` do not help either.
-- Test before: live, `test_live_compile_closed_sheet`, each of the four compile tools the first call after the
-  close: `Lists differ: ['C1'] != [] : parts in the file, missing from the compile`; two sheets closed in one
-  script: `111 != 117`. After: its 3 tests pass (the project's first sheet, two others, two at once, one
-  not marked modified, a sheet still open keeping its edit, the open documents and their marks as they were). 24
-  repeats over three sheets and the four tools: each whole reply as before any edit. Also `compile_refresh` 7,
-  `compile_option` 4, `project_components` 1, `erc` 3, `snapshot_paths` 1 and `script_message` 17 live tests,
-  and offline 1314 tests in 66 modules, one of them new.
-- Left out, the dropped edit then still compiled: a sheet closed before the run that the script itself opens,
-  edits and closes (seen); a sheet closed by a run that took no snapshot of it, as when the script names no path
-  (seen); a run that ends without logging the documents' state, as when an error box stops it (read in the
-  code); a close by hand, which the server is not told of (not tried). Moving the file's time by hand put the two
-  seen right.
-- Decided 2026-12-31 by the run, not the owner: a sheet open and not marked modified before the run counts too,
-  because an edit does not always set the mark and the run itself may make it; the cost is a moved time on a
-  close that dropped nothing. A sheet closed before the run does not, because every script that opens a sheet
-  only to read it would then move its file's time.
-
 ### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - OPEN 2026-12-28
 
 Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 6.
@@ -2250,3 +2169,100 @@ repour message hidden from the dialog driver, 4/4 at the build's commit.
 
 Decided 2026-12-26 by the run, not the owner: the proof is now a session that meets another
 box during `run_drc`, because the scenario test cannot raise one.
+
+### A196 - A sheet closed without saving is still compiled with its dropped edits, and `reload_document` can keep them - BUILT 2026-12-31, proof: the scenario test of the next release
+
+Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), points 3
+and 4. Both results are wrong and reported as success. The class: Altium keeps a closed sheet of an open
+project in memory, edits and all, and the next compile or open uses that copy, not the file.
+
+- (a) The compile. A part deleted on a sheet of an open project (`edit_schematic`, not saved), the project
+  compiled, the sheet closed by script (`SetModified(False)`, `CloseDocument`): `get_project_components`,
+  `compare_netlist` and `get_erc_violations` after it still lacked the part, which the file has, with
+  `unsaved_in_altium` empty. One plain `DM_Compile` before the close is enough; without a compile before it the
+  edit goes.
+- (b) The reload. That sheet opened again has the edits and is not marked modified.
+  `reload_document(discard_changes=true)`, twice, answered `success` with the file's size and unchanged time, and
+  the part was still gone. A save there would write the loss to the file.
+
+This release did not bring it: a plain `DM_Compile` before the close is enough. (b) is A88's fault (closed) in
+another form: its fix moves the file's time only when there were changes to drop, and it was proved on sheets
+marked modified. A88 stays closed.
+
+Meanwhile, for a session, for the cases left out below: move the file's time while the sheet is closed (its
+content untouched), and the next compile reads the file; or open the sheet and call
+`reload_document(discard_changes=true)`. An empty `unsaved_in_altium` does not show that the compile read the
+files.
+
+Cause, read in the code as it was:
+- (b) `ExecuteReloadDocument` (`Altium_API.pas`) sets `dropped_changes` from the document's modified mark alone,
+  and `reload_document` (`main.py`) moves the time (`os.utime`) only when that is true. With the mark off the
+  sheet is closed and opened with nothing moved, so Altium opens its own copy.
+- (a) `CompileProject` (`other_utils.pas`) announces the open sheets again and loads the first sheet that is not
+  open (`LoadSchDocumentByPath`), to make the compile take in an option (A62). It does nothing about the other
+  closed sheets, and whether the one here was the one loaded was not seen. `AddProjectSheetStatus` lists a sheet
+  in `unsaved_in_altium` only when it is open and marked modified, so a closed one never is.
+- Three texts say otherwise or lead here. `get_erc_violations`' description: a sheet is read from disk unless
+  it is open with unsaved changes, and to close it unsaved makes the file count. The comment above
+  `RefreshOpenSheets`: a sheet not open is compiled from its file. `run_altium_script`'s description: to close a
+  document, save it or set `D.Modified := False` first, then `Client.CloseDocument(D)`; it does not say that a
+  sheet of an open project keeps its edits in memory after that.
+
+Not tried: a close by hand with "don't save"; a board or a library closed the same way.
+
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: for (a), tried first that every compile loads the project's closed sheets
+from their files; if that does not hold, the file's time moved after a script run that closed a sheet
+unsaved. Taken into the run of 2026-12-30, with (b) and the texts as proposed.
+
+(a) fixed 2026-12-31, in `92fefb3`.
+- Cause, seen in Altium: a closed sheet of an open project stays in memory with its dropped edits, with or
+  without a compile before the close, and `LoadSchDocumentByPath` gives that copy too, not the file. Closing the
+  project and opening it again in the same folder kept the copy. The file is read again once its time has moved.
+- Fix: `run_altium_script`, at the end of a run, moves the time (`os.utime`, the content untouched) of the file
+  of each snapshotted `.SchDoc` that was open before the run and closed after it, the file unchanged by it. If
+  the time cannot be moved, "warnings" says so. The compile is as it was, only its comment put right.
+- Tried first and dropped: every compile loading the closed sheet, or every closed sheet, does not help while the
+  time is as it was. With the time moved as well it does, but the violations go wrong again, as A62 had them:
+  called after three other compile tools on a project just opened, `get_erc_violations` was wrong in 2 of 4
+  tries (0 where there are 2, and once a reply with no total), where the compile as it is gave the 2 in 111 of
+  111. It is slower too: on the example with 46 sheets, all closed, `get_project_components` took 7.1 s in place
+  of 5.5 s (medians of 6 calls). `DM_UpdateDateModified`, `DM_LoadDocument`, `DM_ScrapCompile` and
+  `DM_SmartLoad` do not help either.
+- Test before: live, `test_live_compile_closed_sheet`, each of the four compile tools the first call after the
+  close: `Lists differ: ['C1'] != [] : parts in the file, missing from the compile`; two sheets closed in one
+  script: `111 != 117`. After: its 3 tests pass (the project's first sheet, two others, two at once, one
+  not marked modified, a sheet still open keeping its edit, the open documents and their marks as they were). 24
+  repeats over three sheets and the four tools: each whole reply as before any edit. Also `compile_refresh` 7,
+  `compile_option` 4, `project_components` 1, `erc` 3, `snapshot_paths` 1 and `script_message` 17 live tests,
+  and offline 1314 tests in 66 modules, one of them new.
+- Left out, the dropped edit then still compiled: a sheet closed before the run that the script itself opens,
+  edits and closes (seen); a sheet closed by a run that took no snapshot of it, as when the script names no path
+  (seen); a run that ends without logging the documents' state, as when an error box stops it (read in the
+  code); a close by hand, which the server is not told of (not tried). Moving the file's time by hand put the two
+  seen right.
+- Decided 2026-12-31 by the run, not the owner: a sheet open and not marked modified before the run counts too,
+  because an edit does not always set the mark and the run itself may make it; the cost is a moved time on a
+  close that dropped nothing. A sheet closed before the run does not, because every script that opens a sheet
+  only to read it would then move its file's time.
+
+(b) fixed in the commit that moves it here, 2026-12-31, with the texts.
+- Fix: `reload_document(discard_changes=true)` moves the file's time between the close and the open every time,
+  whatever the modified mark says. If the time cannot be moved (a read-only file), the reply is a failure that
+  says Altium may have opened its own copy, now also when nothing was marked. `dropped_changes`, which only the
+  server read and which said no for such a sheet, is gone from the script's answer.
+- Test before: live, `test_live_reload_document`, a sheet edited, closed by a run with no snapshot of it, opened
+  again with the edit and unmarked, then reloaded: `'R13=A88TEST' != 'R13=120R' : the discarded edit is still
+  there`. After: the class whole, 8 tests; `test_live_compile_closed_sheet` 3 and `test_live_erc` 3; offline
+  1314 tests in 66 modules.
+- The texts: `get_erc_violations` says to save the sheet or call `reload_document(discard_changes=true)` for the
+  file to count (90 characters more), `run_altium_script` that Altium keeps a closed sheet of an open project
+  and when its file is read again (182 more), and the comment above `RefreshOpenSheets` that a closed sheet may
+  be compiled from the copy.
+- Left out: `reload_document` without `discard_changes` on such a sheet answers success, the edits still there
+  (seen), as nothing marks them.
+- The other places that close a document (`Altium_API.pas`, `other_utils.pas`), read for the same fault: none.
+  They close a document the call opened or made itself, or one not marked modified. `rollback_altium_script`,
+  which closes with changes dropped, was tried on a sheet the run had left unsaved and on one it had saved:
+  the file's content both times.

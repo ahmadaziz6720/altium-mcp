@@ -2871,7 +2871,10 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
       it, the script waits, and answer_altium_message gives its result. So do
       not let a script raise one.
       To close a document, save it or set D.Modified := False first, then
-      Client.CloseDocument(D). Avoid the process WorkspaceManager:CloseObject:
+      Client.CloseDocument(D). Altium keeps a closed sheet of an open project
+      in memory, dropped edits too, and reads its file again only if the run
+      took a snapshot of it and it was open before.
+      Avoid the process WorkspaceManager:CloseObject:
       it acts on the focused project whatever FileName it is given, and
       asks about every unsaved document in it.
     - Helpers: MM(mm) converts millimetres to internal units;
@@ -11010,28 +11013,28 @@ async def reload_document(ctx: Context, path: str, discard_changes: bool = False
             return json.dumps({"success": False, **failed}, indent=2)
     saved = {"saved": True} if save else {}    # A124
     if discard_changes:
-        # In two runs, the file's time moved between them when changes were
-        # dropped: Altium keeps a closed sheet of an open project in memory
-        # and opens that copy again, edits and all, unless the file changed
+        # In two runs, the file's time moved between them: Altium keeps a
+        # closed sheet of an open project in memory and opens that copy again,
+        # edits and all, unless the file changed. Not only for a document
+        # marked modified: one opened from that copy is not (A196)
         closed, error = await _bridge_json("reload_document", {"path": path, "discard_changes": "true",
                                                                "step": "close"})
         if error:
             return json.dumps({"success": False, "error": error})
         path = closed.get("path") or path
         touch_error = None
-        if closed.get("dropped_changes"):
-            try:
-                os.utime(path)
-            except OSError as e:
-                touch_error = str(e)
+        try:
+            os.utime(path)
+        except OSError as e:
+            touch_error = str(e)
         result, error = await _bridge_json("reload_document", {"path": path, "step": "open"})
         if error:
             return json.dumps({"success": False, "error": error})
         if touch_error:
             result = {"success": False, "path": result.get("path") or path,
                       "error": f"{os.path.basename(path)} was closed and opened again, but its file's time "
-                               f"could not be moved ({touch_error}): Altium may have opened its own copy "
-                               "with the dropped changes"}
+                               f"could not be moved ({touch_error}): Altium may have opened its own copy, "
+                               "with any changes that were to be dropped"}
     else:
         result, error = await _bridge_json("reload_document", {"path": path, "discard_changes": "false"})
     if error:
@@ -11150,7 +11153,9 @@ async def get_erc_violations(ctx: Context, compile: bool = True, project_path: s
 
     Compiling reads each sheet from disk, except a sheet open in Altium with
     unsaved changes: that one is compiled from Altium's copy and listed in
-    unsaved_in_altium. Save it (or close it unsaved) for the file to count.
+    unsaved_in_altium. For the file to count, save it or call
+    reload_document(discard_changes=true): closed by hand, its dropped edits
+    may still be compiled.
     Sheets the project lists but that are not on disk are in
     missing_on_disk. Compiling does not save any document and writes no
     file beside the project (Altium writes <project>.PrjPcbStructure when

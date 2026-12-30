@@ -467,11 +467,11 @@ end;
 // disk, e.g. after the file was replaced. Refused while it has unsaved
 // changes unless "discard_changes" is true: it is then marked unmodified
 // first, so closing it asks nothing.
-// "step" splits the reload in two runs: "close" closes it and reports whether
-// changes were dropped (dropped_changes), "open" opens "path" again. Altium
-// keeps a closed sheet of an open project in memory and opens that copy
-// again, dropped changes included, unless the file's time changed: the
-// server moves it between the two (A88).
+// "step" splits the reload in two runs: "close" closes it, "open" opens
+// "path" again. Altium keeps a closed sheet of an open project in memory and
+// opens that copy again, dropped changes included, unless the file's time
+// changed: the server moves it between the two (A88), also when the document
+// is not marked modified, as one opened from that copy is not (A196).
 function ExecuteReloadDocument(RequestData: TStringList): String;
 var
     i       : Integer;
@@ -559,7 +559,6 @@ begin
             AddJSONBoolean(Props, 'success', True);
             AddJSONProperty(Props, 'path', Path);
             AddJSONProperty(Props, 'kind', Kind);
-            AddJSONBoolean(Props, 'dropped_changes', Dropped);
             Result := BuildJSONObject(Props);
         finally
             Props.Free;

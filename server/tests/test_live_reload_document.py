@@ -9,12 +9,16 @@ again; a document it could not save is left open and modified.
 Also A88: reload_document(discard_changes=True) on a sheet of an open project
 reported success and kept the edits. Altium keeps a closed sheet of an open
 project in memory and opens that copy again unless the file's time changed.
+Opened again so, the sheet has the dropped edits and is not marked modified
+(A196).
 
 See tests/live_altium.py for how to run it. It works on copies of the
 SpiritLevel-SL1 example Altium installs (skipped when it is not there), each
 closed unsaved. Every edit is read back through Altium by script after the
 reload, and the file's time from disk, never from the tool's result.
 """
+import asyncio
+import json
 import os
 import shutil
 import stat
@@ -210,6 +214,25 @@ class LiveReloadDocumentTest(unittest.TestCase):
         self.assertEqual(open(sheet, "rb").read(), before, "the file's content changed")
         self.assertEqual(run(SHEET_FIRST, path=sheet), original, "the discarded edit is still there")
         self.assertEqual(run(MODIFIED, path=sheet), "False")
+
+    def test_discard_sheet_opened_again_with_dropped_edits(self):
+        sheet = self.open_sheet_of_project()
+        original = run(SHEET_FIRST, path=sheet)
+        part = original.split("=", 1)[0]
+        run(SET_COMMENT, mark=MARK, path=sheet)
+        # With no snapshot the run does not move the file's time (A196)
+        closed = json.loads(asyncio.run(main.run_altium_script(
+            None, f"Obj1 := Client.GetDocumentByPath('{sheet}');\nObj1.SetModified(False);\n"
+                  "Client.CloseDocument(Obj1);\nResultText := 'closed';", 60, snapshot=[])))
+        self.assertTrue(closed.get("success"), closed)
+        self.open_doc("SCH", sheet)
+        self.assertEqual(run(SHEET_FIRST, path=sheet), f"{part}={MARK}", "Altium read the file: nothing to test")
+        self.assertEqual(run(MODIFIED, path=sheet), "False")
+        before = open(sheet, "rb").read()
+        out = self.reload(sheet, discard_changes=True)
+        self.assertTrue(out.get("success"), out)
+        self.assertEqual(run(SHEET_FIRST, path=sheet), original, "the discarded edit is still there")
+        self.assertEqual(open(sheet, "rb").read(), before, "the file's content changed")
 
     def test_modified_refused_naming_save(self):
         # A124: the refusal names both ways out, and closes nothing

@@ -1886,20 +1886,21 @@ class ReloadDocumentToolTest(unittest.TestCase):
         self.assertEqual(bridge, [])
 
     def test_discard_moves_the_file_time_between_close_and_open(self):
-        closed = {"success": True, "path": str(self.doc), "kind": "PCB", "dropped_changes": True}
-        opened = {"success": True, "path": str(self.doc), "kind": "PCB"}
-        result, quick, bridge = self.reload(bridge=[closed, opened], discard_changes=True)
+        # Always: a sheet can hold dropped edits and not be marked (A196)
+        closed = {"success": True, "path": str(self.doc), "kind": "PCB"}
+        result, quick, bridge = self.reload(bridge=[closed, closed], discard_changes=True)
         self.assertTrue(result["success"], result)
         self.assertEqual([p.get("step") for p in bridge], ["close", "open"])
         self.assertGreater(self.os.stat(self.doc).st_mtime, 1_000_000_000)
         self.assertEqual(self.doc.read_bytes(), b"before")
 
-    def test_discard_with_nothing_to_drop_leaves_the_file_time(self):
-        closed = {"success": True, "path": str(self.doc), "kind": "PCB", "dropped_changes": False}
-        opened = {"success": True, "path": str(self.doc), "kind": "PCB"}
-        result, quick, bridge = self.reload(bridge=[closed, opened], discard_changes=True)
-        self.assertTrue(result["success"], result)
-        self.assertEqual(self.os.stat(self.doc).st_mtime, 1_000_000_000)
+    def test_discard_says_when_the_file_time_could_not_be_moved(self):
+        closed = {"success": True, "path": str(self.doc), "kind": "PCB"}
+        with self.mock.patch.object(self.main.os, "utime", side_effect=PermissionError("read-only")):
+            result, quick, bridge = self.reload(bridge=[closed, closed], discard_changes=True)
+        self.assertFalse(result["success"])
+        self.assertIn("could not be moved (read-only)", result["error"])
+        self.assertEqual([p.get("step") for p in bridge], ["close", "open"])     # open again all the same
 
     def test_save_and_discard_refused(self):
         result, quick, bridge = self.reload(save=True, discard_changes=True)

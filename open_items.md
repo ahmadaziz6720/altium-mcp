@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A195, A197, A198, A200 to A202.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A195, A197, A200 to A202.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -546,8 +546,8 @@ the rest in one question of four, each choice in the option's own words:
 - [x] A196 (b), the reload and the texts: committed (the same subagent, 2026-12-31, 05:18 to 05:27; 252k tokens,
   32 calls; 1314 offline tests in 66 modules; 4b1280c)
 - [x] A194: committed (Sonnet, 2026-12-31, 05:30 to 05:49; 172k tokens, 20 min, 54 calls; 1314 offline tests
-  in 66 modules). The mark was cleared on a board with unsaved changes, not set on one without
-- [ ] A198: committed
+  in 66 modules). The mark was cleared on a board with unsaved changes, not set on one without; e88afdb
+- [x] A198: committed (Sonnet, text, 2026-12-31, 05:52 to 05:56; `test_recipes` 14)
 - [ ] A197: probed, committed; Altium restarted after it
 - [ ] A195: probed, committed
 - [ ] A193, the texts: committed
@@ -1950,22 +1950,6 @@ Decided 2026-12-30 by the owner: Altium's own list is read once in its ECO dialo
 Execute, and decides between the two; if it cannot be read, the entries are tied together and the reason
 made true. Taken into the run of 2026-12-30.
 
-### A198 - Recipe A52 does not say what the ERC gives after the sheet symbol left behind is deleted - OPEN 2026-12-28
-
-Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 9.
-Small, text only, in `docs/recipes.md`. The A52 section says to delete the sheet symbol that a sheet taken out
-leaves on the sheet above, to save that sheet and to compile again; it does not claim that this was run, and
-A192 (closed) says it was not. It now was: with the symbol deleted (by script) and the sheet saved, "Missing
-child sheet for sheet symbol" and the errors of its entries are gone. What the section leaves out: sheet entries
-of other symbols that were wired to the deleted one then give "Unconnected Sheet Entry" warnings.
-
-Proposed: local; one sentence in that section, that the errors go and that those warnings come, which are about
-the other symbols' entries.
-
-Found by the run of 2026-12-28's last check.
-
-Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
-
 ### A200 - `run_drc` does not find Altium's report when the board's name holds a dot - OPEN 2026-12-31
 
 Findings 2026-12-30 (the hidden desktop), point 5. On a board named `<name> 1.02.PcbDoc`, `run_drc` gave
@@ -2283,5 +2267,28 @@ a board that had unsaved changes marked unmodified. A board not modified before 
   `test_live_region_kind` 4, `LiveRouteTakenOffTest` of `test_live_route_layers` 5; offline 1314 tests in
   66 modules.
 - No other place in `pcb_utils.pas`, nor in the other units, reads `Modified` directly.
+
+Fixed in the commit that moves it here.
+
+### A198 - Recipe A52 does not say what the ERC gives after the sheet symbol left behind is deleted - BUILT 2026-12-31, proof: the scenario test of the next release
+
+Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 9.
+Small, text only, in `docs/recipes.md`. The A52 section says to delete the sheet symbol that a sheet taken out
+leaves on the sheet above, to save that sheet and to compile again; it does not claim that this was run, and
+A192 (closed) says it was not. It now was: with the symbol deleted (by script) and the sheet saved, "Missing
+child sheet for sheet symbol" and the errors of its entries are gone. What the section leaves out: sheet entries
+of other symbols that were wired to the deleted one then give "Unconnected Sheet Entry" warnings.
+
+Proposed: local; one sentence in that section, that the errors go and that those warnings come, which are about
+the other symbols' entries.
+
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
+
+Built 2026-12-31, text only, no script changed. Recipe A52's paragraph on the sheet symbol left behind
+(`docs/recipes.md`) gains one sentence: "With the symbol deleted and that sheet saved, those errors go, and
+sheet entries of other symbols that were wired to it then give "Unconnected Sheet Entry" warnings."
+`test_recipes` passed, 14 tests. Proof: the scenario test reading it.
 
 Fixed in the commit that moves it here.

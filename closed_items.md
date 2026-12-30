@@ -10000,6 +10000,44 @@ be Altium 25's alone; `Net.Rebuild` caused no problem and was merged too.
 
 **Upstream: PR #133, merged.**
 
+### A195 - `add_project_document` takes a new document out of another project and does not save that project - CLOSED 2026-12-31, not reproduced
+
+Left by the run of 2026-12-28, seen in A52's step (`closed_items.md`, A52, *Seen beside it*), read in the
+code, not tried: when Altium puts a new document into the focused project, `AddProjectDocument`
+(`other_utils.pas`) takes it out again by `Other.DM_RemoveSourceDocument` and saves nothing there. That
+project's file then still lists the document if it was saved with it, and a later save there would leave
+the stale last `[DocumentN]` section that A52 found.
+
+Proposed by the run: local; tried in Altium first, whether the other project's file ever lists the
+document; then that file put right, or the reply names it.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30.
+Decided 2026-12-30 in the plan, not the owner: if the file does list the document, the reply names it and
+nothing is written there, because the caller did not name that project.
+
+Probed 2026-12-31 (Run 2026-12-30), not reproduced: the other project's file never lists the document. On
+copies of an Altium example, that project focused before every call, for a new sheet, board, schematic
+library and footprint library (`create`) and for `build_schematic`'s sheet: Altium took each into it
+(`detached_from` named it), and its `.PrjPcb` kept its bytes and its time, because the document is put in
+and taken out in memory, within the one call, and nothing saves that project between. Its list in Altium
+was as before, and after a close and reopen too. With no unsaved change before the call it was left
+unmodified; with one (a parameter; a parameter and a document added) it stayed modified and kept it.
+A later save of that project wrote no stale `[DocumentN]` section: the file was byte for byte the one a
+second copy got from the same changes and save without the call, in four cases (no change, a change after
+the calls, and the two before them; all five documents in the first, a new sheet and `build_schematic`'s in
+the others, a board too with the parameter alone). A52's stale section comes from a document the file already lists,
+which a new one never is. Not tried: a save of that project by another program or the user in the middle
+of a call.
+
+The live test, `test_new_document_stays_out_of_the_focused_project`, had only its first document taken into
+the other project, as Free Documents is focused after it. It now focuses that project before each,
+`build_schematic`'s sheet included, and holds `detached_from`, the file's bytes after each call and its
+documents after a later save. It passes on the code as it was; the whole module `test_live_project_setup`,
+14 of 14. No server code changed.
+
+Decided 2026-12-31 by the run, not the owner: closed as not reproduced, the reply left as it is, because
+that project's file needs nothing done; `detached_from` already names the project.
+
 ## Not items
 
 ## Run 2026-11-14

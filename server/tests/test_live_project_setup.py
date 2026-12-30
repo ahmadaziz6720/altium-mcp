@@ -295,27 +295,48 @@ class LiveProjectTest(_Temp):
         self.assertEqual(sch.read_bytes(), before)
 
     @unittest.skipUnless(WIFI.exists(), f"Altium's example board is not at {WIFI}")
+    @unittest.skipUnless(SCHLIB.exists(), f"Altium's example library is not at {SCHLIB}")
     def test_new_document_stays_out_of_the_focused_project(self):
-        # A new document can be taken into the focused project: here a copy
-        # of the WiFi project, its board in front
+        """A new document is taken into the focused project, here a copy of
+        the WiFi project: out of it again, and never in its file (A195)."""
         other = self.tmp / "other"
         shutil.copytree(WIFI_DIR, other)
         other_prj = other / "WiFi_miniPCIe.PrjPcb"
         open_project(str(other_prj))
-        open_board(str(other / "WiFi.PcbDoc"))
-        self.assertFalse(modified(str(other_prj)))
         other_docs = project_documents(other_prj)
-
+        other_file = file_documents(other_prj)
+        before = other_prj.read_bytes()
+        lib = self.tmp / "Parts.SchLib"
+        shutil.copyfile(SCHLIB, lib)
         prj = self.tmp / "Mine.PrjPcb"
         self.assertTrue(tool(main.create_project(None, str(prj)))["success"])
-        names = ("New.SchDoc", "New.PcbDoc", "New.SchLib", "New.PcbLib")
+
+        names = ("New.SchDoc", "New.PcbDoc", "New.SchLib", "New.PcbLib", "Built.SchDoc")
         for name in names:
-            out = tool(main.add_project_document(None, str(prj), str(self.tmp / name), create=True))
-            self.assertTrue(out.get("success"), out)
+            with self.subTest(document=name):
+                # Focused before each: a new document leaves Free Documents focused
+                open_board(str(other / "WiFi.PcbDoc"))
+                self.same(script("ResultText := GetWorkspace.DM_FocusedProject.DM_ProjectFullPath;").strip(),
+                          other_prj)
+                if name == "Built.SchDoc":
+                    out = tool(main.build_schematic(
+                        None, [{"designator": "R1", "symbol_library": str(lib), "symbol": "RES",
+                                "x": 1000, "y": 1000}], project_path=str(prj), sheet_path=str(self.tmp / name)))
+                else:
+                    out = tool(main.add_project_document(None, str(prj), str(self.tmp / name), create=True))
+                self.assertTrue(out.get("success"), out)
+                self.same(out.get("detached_from"), other_prj)
+                self.assertEqual(other_prj.read_bytes(), before, "the other project's file was written")
         self.assertEqual(project_documents(other_prj), other_docs, "the other project took a new document")
         self.assertFalse(modified(str(other_prj)), "the other project was left modified")
         self.assertEqual(project_documents(prj),
                          sorted(str(self.tmp / n).lower() for n in names))
+
+        # Nor by a later save there, a [DocumentN] section left over included
+        script(f"Obj1 := Client.GetDocumentByPath('{other_prj}');\n"
+               "Obj1.SetModified(True);\nResultText := 'marked';")
+        save(str(other_prj))
+        self.assertEqual(file_documents(other_prj), other_file, "the other project's file after a save")
 
     @unittest.skipUnless(SCHLIB.exists(), f"Altium's example library is not at {SCHLIB}")
     def test_build_schematic_into_a_project(self):

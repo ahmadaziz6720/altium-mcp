@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A195, A200 to A203.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A193, A200 to A203.**
 Sorted 2026-12-31, the entry of 2026-12-30 (the probe of a hidden desktop): A199, new, built the same day
 on the owner's word, before the run of 2026-12-30 goes on; A200, new; A201, new, measured in that run.
 Sorted 2026-12-30, no entry in it: the four pull requests upstream, #133 to #136, were merged that
@@ -549,8 +549,9 @@ the rest in one question of four, each choice in the option's own words:
   in 66 modules). The mark was cleared on a board with unsaved changes, not set on one without; e88afdb
 - [x] A198: committed (Sonnet, text, 2026-12-31, 05:51 to 05:52; 82k tokens, 14 calls; `test_recipes` 14; b6e611b)
 - [x] A197: probed, committed; Altium restarted after the probe (2026-12-31, 05:54 to 06:11; 240k tokens, 17 min,
-  59 calls; 1318 offline tests in 66 modules). Altium keeps the component; A203 found
-- [ ] A195: probed, committed
+  59 calls; 1318 offline tests in 66 modules). Altium keeps the component; A203 found; 46d4f80
+- [x] A195: probed, committed (2026-12-31, 06:12 to 06:25; 155k tokens, 14 min, 34 calls; `test_live_project_setup` 14).
+  Not reproduced, closed; its live test made to look at the file
 - [ ] A193, the texts: committed
 - [ ] A193, the harnesses: committed
 - [ ] Group 1: tests and release (build: )
@@ -1908,21 +1909,6 @@ drawn or named in the description as left out.
 
 Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
 into the run of 2026-12-30.
-
-### A195 - `add_project_document` takes a new document out of another project and does not save that project - OPEN 2026-12-28
-
-Left by the run of 2026-12-28, seen in A52's step (`closed_items.md`, A52, *Seen beside it*), read in the
-code, not tried: when Altium puts a new document into the focused project, `AddProjectDocument`
-(`other_utils.pas`) takes it out again by `Other.DM_RemoveSourceDocument` and saves nothing there. That
-project's file then still lists the document if it was saved with it, and a later save there would leave
-the stale last `[DocumentN]` section that A52 found.
-
-Proposed by the run: local; tried in Altium first, whether the other project's file ever lists the
-document; then that file put right, or the reply names it.
-
-Decided 2026-12-30 by the owner: taken into the run of 2026-12-30.
-Decided 2026-12-30 in the plan, not the owner: if the file does list the document, the reply names it and
-nothing is written there, because the caller did not name that project.
 
 ### A200 - `run_drc` does not find Altium's report when the board's name holds a dot - OPEN 2026-12-31
 

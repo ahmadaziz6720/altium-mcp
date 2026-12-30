@@ -19,7 +19,9 @@ The run of 2026-12-28 is done the same day: its section, every step ticked and i
 lines, is at the end of `closed_items.md`. A82, A144, A54, A47, A52, A62 and A188 held in its two scenario
 tests and closed, A185 and A189 to A192 closed on their own tests; left for the owner: A193 to A198, A196
 first, as its results are wrong and reported as success. `build-20261228-051320` is the release registered.
-No run is in progress. A73 closed the same day on the owner's word.
+A73 closed the same day on the owner's word.
+The run of 2026-12-30 is planned, its section below: the update to `upstream/main`, then A196, A194,
+A198, A197, A195 and A193.
 Sorted 2026-12-28, the second entry of 2026-12-28 (the scenario test of `build-20261228-051320`): A62 and
 A188 held and closed; A189 to A192 held again, closed as they were; A196, new (a sheet closed without
 saving is still compiled with its dropped edits, and `reload_document` can keep them, both reported as
@@ -315,6 +317,221 @@ A10 to A16 come from a review of the tools against a whole design flow (schemati
 missing library parts, ERC; a board with its rules and layer stack; placement; routing,
 DRC; fabrication outputs for an assembly service), not from a session's entry: what the
 flow needs that no tool does (2026-11-12). They are features, not faults.
+
+## Run 2026-12-30
+
+The update to `upstream/main` first, then six items in one group, in the owner's order: A196, A194, A198,
+A197, A195, A193. Phase 2 unattended after the opening answer, across as many sessions as it needs, from
+the first step not ticked below. The other open items were not read for this plan.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the run's: the
+  option that keeps the server's checks honest and its results true, the smaller change when two are
+  equal, written into its item as "Decided <date> by the run, not the owner: ..., because ..." and
+  listed in the report.
+- **The token rule** (the owner, 2026-11-22, the intro): no new tool, no new argument. The listing is
+  measured before and after (`%LOCALAPPDATA%\altium-mcp\checks\listing.py`, from `server/` in the
+  venv): 100 tools, 232,480 characters at `ca37bac`.
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that finds no
+  way, stays Open with what was tried written into it, its partial code in a stash named for it
+  (`git stash push -m "run 2026-12-30 <code>" -- <files>`), and the run goes on. A permission prompt
+  or a dialog nobody answers is the one thing it cannot pass: it writes where it stood below and
+  stops, the steps that need no Altium going on first.
+- **One subagent per item's line**, the main session thin; serial, one at a time in the main tree on
+  `ad25`, never beside a live test or a scenario test. Models: Sonnet for A194 and A198, the default
+  model for the rest and for the check's sort. The merge, the branches, the tests and the release are
+  the main session's own.
+- **A subagent's brief**: its item, its lines below, the lessons below, and the rules in
+  `%LOCALAPPDATA%\altium-mcp\checks\brief_rules_run-2026-12-28.md`, read with this run's section, the
+  new session's scratchpad, the installed `backlog` version's folder and Altium's state at the start in
+  place of the old ones it names. A figure here that disagrees with the code or Altium: the code and
+  Altium win, and it says so.
+- **Altium** was not running at the plan (2.6 GB of the host free). The main session alone starts and
+  restarts it, as in the first run of 2026-12-27 (`closed_items.md`, *How it runs*):
+  `restart_altium.ps1` (`-StartOnly` for the first start), when it hangs, when X2 is over 2.5 GB or
+  when the host is under about 450 MB free, and after A197's check; `modflag.py` read before; no
+  restart over a modified document that no test made.
+- **The group**: the offline tests in full, split over three processes (`offline.py 3` in the same
+  folder; 1284 in 64 modules at the last release); then the live modules by `live_wait.ps1`, one after
+  another: `layout`, `layer_stackup`, `set_layer_stackup`, `replace_wires`, `route_layers` (the merge),
+  `compile_option`, `compile_refresh`, `reload_document`, `project_components`, `erc`,
+  `project_option_recipe`, `sheet_clear_recipe` (A196), `create_pcb_rule`, `disabled_rules` (A194),
+  `project_setup` (A195), `render_directives` (A193), and the new ones; the release by `CLAUDE.md`,
+  *Release and run*, steps 1 to 5, registered in every project that registers it; then the check. At
+  most two rounds of these.
+- **Commits**: one per checklist line, as `git-workflow:pr` gives a commit here; pushed at the
+  release. No pull request in this run, and no timer.
+
+### The check
+
+As in the run of 2026-12-28 (`closed_items.md`, *The check*): a headless session in the test project, by
+the backlog plugin's `skills/run/check.md`. Under 1.5 GB free, Altium is restarted first; still under
+it, the check starts anyway, written on its line. The launcher is
+`%LOCALAPPDATA%\altium-mcp\checks\check_<stamp>.ps1`, written after `check_20261228-051320.ps1` there
+(its flags, its `-Resume`, its `EXIT <code>` line) with a new session id, started detached by
+`Start-Process`, for which a permission rule stands, the script's path quoted inside one argument
+string (its folder has a space). The last two checks took 14 and 16 minutes.
+
+**The sentence**: `Uji skenario release <v>-<stamp> (merge upstream #137, A196, A194, A198, A197, A195,
+A193), menurut reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
+get_project_info, get_board_summary). Merge: place_copper dan place_polygon_pour di salinan board, simpan,
+buka lagi: outline pour tertutup tanpa titik di (0,0) dan luasnya benar; get_pcb_layer_stackup tetap
+mendaftar tiap dielectric. A196: di salinan project beberapa sheet, hapus satu part tanpa simpan, compile,
+tutup sheet tanpa simpan lewat skrip, lalu get_project_components, compare_netlist, get_erc_violations dan
+preview_eco masing-masing jadi panggilan pertama: part-nya harus ada lagi, sama dengan file; ulangi untuk
+sheet pertama dan sheet lain di project, dan dengan dua sheet; lalu buka lagi sheet itu,
+reload_document(discard_changes=true) harus memberi isi file; editan belum disimpan di sheet yang masih
+terbuka harus tetap ikut di-compile. A194: query_objects dan aturan yang scope-nya dihitung, di board yang
+belum dan yang sudah modified: tanda modified sesudahnya sama seperti sebelumnya. A198: resep A52 di
+docs/recipes.md dari folder release, bagian sheet symbol yang tertinggal, dicocokkan dengan ERC. A197:
+preview_eco dengan satu bagian part multi-bagian dihapus (yang unique id-nya dipakai board). A195:
+add_project_document dokumen baru sewaktu project lain yang fokus: file .PrjPcb project lain itu tidak
+berubah. A193: render_sheet dibandingkan dengan get_screenshot dokumennya: tinggi teks menurut jangkarnya,
+bold, harness connector, entry, tipe dan signal harness.` followed by the closing part of
+`check_20261228-051320.ps1`'s sentence, from `Host kekurangan memori` to its end. An item that stays Open
+is left out, and the sentence says what was built where that differs.
+
+What the check finds goes four ways: **held**, the item to `closed_items.md` with a `Held` line; **a
+fix not holding**, back under `## Open`, fixed and checked again while a round is left; **a new point,
+small and in these files**, a new item, its own test its proof; **a new point needing the owner**, a
+new Open item for the owner.
+
+### Items
+
+**Group 1**, in this order:
+
+- **The merge** (the main session): `git merge upstream/main` on `ad25`, nine commits. Eight are this
+  fork's own four pull requests (#133 to #136), whose fixes `ad25` has already; new is `a9bcfc1` (#137, a
+  pour's outline closed at its first vertex). Conflicts, by a trial merge at the plan, in six files;
+  `ad25`'s side is kept in each:
+  - `tests.yml`: one list of modules, `ad25`'s with upstream's `tests.test_server_status` added.
+  - `README.md` and `main.py`'s descriptions: `ad25`'s text.
+  - `pcb_utils.pas`: `ad25`'s layer stack-up, which lists each dielectric as an entry of its own;
+    `StackupPliesJSON` and what only it uses go, and so does upstream's
+    `test_each_of_several_dielectrics_is_listed`, which reads the source for them.
+  - `main.py`: `build_info` stays, `_server_version` goes; `test_server_status.py` is set to
+    `build_info`'s functions, its cases kept.
+  - `sch_edit.py` and its test: `ad25`'s smaller reply (empty lists left out, `pins_unchanged`).
+
+  #137's two hunks merge by themselves; `ad25` has no third place that writes a pour's outline. Test:
+  upstream's `PourOutlineSourceTest`, and a live one, a pour placed on a copied board, saved and opened
+  again, its closing vertex read back: absolute (0,0) before the merge. The offline tests in full before
+  the commit.
+- **The four merged branches** (the main session): `fix-route-path-net-tracks`,
+  `fix-replace-component-wires`, `fix-layer-stackup-dielectrics`, `fix-server-status-version`. For each,
+  first read again that it is an ancestor of `upstream/main` and its worktree clean, then
+  `git worktree remove`, `git branch -d`, and the branch deleted on `origin` alone (the owner's
+  word below stands over `git-workflow`'s "Never delete the working branch": each was one fix's, merged). Their names leave `.claude/git-workflow.json`, `ad25` staying. One
+  refused is left, the run goes on and the report names it.
+- **A196, the compile (a)** (default model), a probe first. One case that comes out right (the edit, no
+  compile, the close) and one wrong (the edit, a compile, the close), by the item's own steps, every
+  trial from that reset state. Then, in this order: `CompileProject` loads the closed sheet in question
+  by `SchServer.LoadSchDocumentByPath`; it loads every closed sheet of the project, not the first alone.
+  Held: the part is back in the result of every tool that goes through `CompileProject`, the sheets that
+  are open keep their unsaved edits, no document is opened, shown or marked, A62's and A188's tests still
+  pass, and the same over about 20 repeats. The compile's time is measured before and after on the example
+  project with the most sheets and written into the item. If neither holds: the server moves the file's
+  time (`os.utime`, its content untouched) after a `run_altium_script` run that left a snapshotted sheet
+  closed, unsaved before and its file unchanged, and the item says what that leaves out. Test to start
+  from: live, on a copied example, the part missing from `get_project_components` after the close, today.
+  Files: `other_utils.pas`, `main.py`, `tests/`.
+- **A196, the reload (b) and the texts** (default model, the same subagent). `reload_document` moves the
+  file's time whenever `discard_changes` was asked for, whatever the mark says. The three texts the item
+  names are put right as the compile then is, a few words each. The other places that close a document
+  (`CloseDocument` in `Altium_API.pas` and `other_utils.pas`) are read for the same fault, one found said
+  in the item. Test to start from: live, `test_live_reload_document`, the sheet opened again unmarked with
+  its dropped edits, still there after a reload, today.
+- **A194** (Sonnet). `QueryModifiedFlag` and `QueryPutModifiedFlag` read the flag through
+  `DocumentModified`, both in one change: with one alone the flag would be put wrong. Test to start from:
+  live, `query_objects`, a scope counted for a rule, and a route taken off, on a board not modified before
+  the call and on one that was; the flag after the call is the flag before it. If no case fails today, the
+  two are still put right, as code that would mislead, and the item is closed as not reproduced. Files:
+  `pcb_utils.pas`, `tests/`.
+- **A198** (Sonnet), text only: one sentence in recipe A52's paragraph on the sheet symbol left behind,
+  that with it deleted and the sheet saved those errors go, and that sheet entries of other symbols once
+  wired to it then give "Unconnected Sheet Entry" warnings. Files: `docs/recipes.md`. Its proof:
+  `test_recipes` and a reading.
+- **A197** (default model), a probe first: what Altium's own Update PCB lists when the part whose unique
+  id the board's component carries is deleted, its other parts placed. On a copy of an example, the ECO
+  dialog opened, its list read, closed without Execute, tried once; `server/eco.py` in the stash
+  `c15f30f0de547aae02d4999c19f14170b2da3340` (A11) shows how it was driven, read by `git show`, never
+  applied. Altium is restarted after it, whatever came of it, before the next live leg. It lists remove
+  and add: the two entries name each other and the reason says that the part with this id is gone and
+  other parts are placed. It keeps the component: the match is made by its other parts too, and its pins
+  compared. Not read: the text alone, as in the first case, and the item says that Altium's own list was
+  not seen. Test to start from: offline, `test_eco_preview`, such a component, today in both lists with
+  "not in the schematic". Files: `eco_preview.py`, `tests/`, `main.py` only if its description says
+  otherwise.
+- **A195** (default model), a probe first: whether the other project's file, focused and saved, ever lists
+  the new document: its bytes before and after the call, and its documents after it was closed and opened
+  again, for a new document (`create`) and for `build_schematic`'s sheet. The live test
+  `test_new_document_stays_out_of_the_focused_project` reads Altium's memory and not that. Never listed:
+  closed as not reproduced, the test kept with the file's bytes in it. Listed: the reply names that
+  project's file and what to do. Files: `other_utils.pas`, `main.py`, `tests/`.
+- **A193, the texts** (default model): height by the anchor, and bold. Read from Altium's captures first,
+  at several font sizes and turns, every kind `text()` draws (pin names and numbers, ports and power ports
+  too, not net labels and parameters alone). Only the drawing changes: the boxes `check_schematic` and
+  `sch_edit` work with (`text_box`) stay as they are, and if they are off by the same amount that is a new
+  item. A parameter set corrects its two texts itself (`below`): not twice. Counted at the plan on
+  Altium's 84 example sheets: 9,241 shown texts anchored at the bottom, 52 at the middle, 61 at the top;
+  668 in a bold font, which 79 of the sheets define. Test to start from: offline, `test_render`; live, the
+  way `test_live_render_directives` compares. Files: `render.py`, `tests/`.
+- **A193, the harnesses** (default model, the same subagent if its context allows): harness connectors
+  (record 215), their entries (216), their type (217) and signal harnesses (218), drawn as Altium has
+  them. They are in the file's second stream, as the blankets are. Counted at the plan: 105, 912, 105 and
+  203, on 39 of the 84 sheets. What each field means is read from Altium's captures before the test is
+  written. Test to start from: offline, a synthetic sheet of each, nothing drawn today; live, one example
+  sheet against its capture. Files: `render.py`, `main.py` (the docstring's list), `README.md`, `tests/`.
+
+**Proof**: the scenario test for A196, A194, A197 and A193; A198's and A195's as said above, looked at
+there too.
+
+**Out of this run**: every other open item, A11 parked among them; A139, which waits for a session that
+meets another box during `run_drc`; the pull requests of others open upstream.
+
+### Lessons
+
+- The *Lessons* of the runs of 2026-12-01 to 2026-12-28 (`closed_items.md`) hold, the last run's above
+  all: one right and one wrong case before any cure, every trial from the same reset state, a cure judged
+  on all the tool returns over about 20 repeats; `D.Modified` read through `BoolToStr` only.
+
+### Opening answer
+
+The owner, 2026-12-30. The items, their order and "merge upstream/main ke ad25 dulu" came with the request;
+the rest in one question of four, each choice in the option's own words:
+
+- Grants: "Semua, fase 2 di sesi baru": "Merge upstream/main ke ad25, commit per langkah, push ad25, folder
+  release + venv, daftar ulang di semua project yang memakai altium-mcp, tag build-*, halaman release di
+  fork, uji headless (boleh di-stop dan di-resume), commit entry ujinya, start/restart Altium kecuali ada
+  dokumen lo yang belum disimpan. Tidak ada PR, tidak ada timer." For one group, one release and one
+  scenario test, at most two rounds, without a question until the report.
+- A196: "Compile baca file, cadangan ubah waktu": "Dicoba dulu: setiap compile memuat ulang semua sheet
+  yang tertutup dari file. [...] Kalau tidak berhasil: waktu file digeser (isinya tetap) sesudah skrip
+  menutup sheet tanpa simpan." Not taken: the compile's way alone; the file's time alone.
+- A197: "Cek sekali, tanpa Execute": "Dialog ECO dibuka di salinan contoh, daftarnya dibaca, lalu ditutup
+  tanpa dieksekusi; Altium di-restart sesudahnya. Hasilnya menentukan yang salah pencocokannya atau hanya
+  teksnya. Kalau dialognya tidak terbaca, turun ke pilihan kedua" (the text alone). Not taken: no check;
+  the owner's own check.
+- Extras, both taken: "Gambar harness di render_sheet", and "Hapus 4 branch PR yang sudah merged":
+  "worktree, branch lokal dan branch di fork dihapus, namanya keluar dari git-workflow.json."
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered
+- [ ] The merge of `upstream/main`: committed
+- [ ] The four merged branches: removed, the config committed
+- [ ] A196 (a), the compile: probed, committed
+- [ ] A196 (b), the reload and the texts: committed
+- [ ] A194: committed
+- [ ] A198: committed
+- [ ] A197: probed, committed; Altium restarted after it
+- [ ] A195: probed, committed
+- [ ] A193, the texts: committed
+- [ ] A193, the harnesses: committed
+- [ ] Group 1: tests and release (build: )
+- [ ] Group 1: check (session id: ), its outcome sorted
+- [ ] The report
 
 ## Open
 
@@ -1663,7 +1880,10 @@ and one anchored at its middle 5 mil, as `render_sheet` takes a line's height fo
 out; harness connectors and signal harnesses are not drawn.
 
 Proposed by the run: local; the texts' height and bold put right against Altium's capture, the harnesses
-drawn or named in the description as left out. Not decided.
+drawn or named in the description as left out.
+
+Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
+into the run of 2026-12-30.
 
 ### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - OPEN 2026-12-28
 
@@ -1675,7 +1895,9 @@ whatever the flag is (A62), while `BoolToStr(Doc.Modified, True) = 'True'` (`Doc
 `CountRuleScopes`, `QueryRestore` and `GeoRoute` (a route taken off).
 
 Proposed by the run: local; both read through `DocumentModified`, a live test first, on a board that was
-modified before the call and on one that was not. Not decided.
+modified before the call and on one that was not.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
 
 ### A195 - `add_project_document` takes a new document out of another project and does not save that project - OPEN 2026-12-28
 
@@ -1686,7 +1908,11 @@ project's file then still lists the document if it was saved with it, and a late
 the stale last `[DocumentN]` section that A52 found.
 
 Proposed by the run: local; tried in Altium first, whether the other project's file ever lists the
-document; then that file put right, or the reply names it. Not decided.
+document; then that file put right, or the reply names it.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30.
+Decided 2026-12-30 in the plan, not the owner: if the file does list the document, the reply names it and
+nothing is written there, because the caller did not name that project.
 
 ### A196 - A sheet closed without saving is still compiled with its dropped edits, and `reload_document` can keep them - OPEN 2026-12-28
 
@@ -1743,7 +1969,11 @@ Proposed, local, each on its own:
   file, which costs a read of every closed sheet and sees only the differences it looks for.
 - the texts put right, whichever fix is taken: the two descriptions and the comment, a few words each.
 
-Found by the run of 2026-12-28's last check, filed for the owner, undecided.
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: for (a), tried first that every compile loads the project's closed sheets
+from their files; if that does not hold, the file's time moved after a script run that closed a sheet
+unsaved. Taken into the run of 2026-12-30, with (b) and the texts as proposed.
 
 ### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - OPEN 2026-12-28
 
@@ -1766,7 +1996,11 @@ Proposed: local; after that check, either the two entries tied together by the d
 true (the part with this unique id is gone, other parts of the component are still placed), or, if Altium keeps
 the component, the match made by its other parts too and its pins compared.
 
-Found by the run of 2026-12-28's last check, filed for the owner, undecided.
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: Altium's own list is read once in its ECO dialog, on a copy, closed without
+Execute, and decides between the two; if it cannot be read, the entries are tied together and the reason
+made true. Taken into the run of 2026-12-30.
 
 ### A198 - Recipe A52 does not say what the ERC gives after the sheet symbol left behind is deleted - OPEN 2026-12-28
 
@@ -1780,7 +2014,9 @@ of other symbols that were wired to the deleted one then give "Unconnected Sheet
 Proposed: local; one sentence in that section, that the errors go and that those warnings come, which are about
 the other symbols' entries.
 
-Found by the run of 2026-12-28's last check, filed for the owner, undecided.
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
 
 ## Waiting
 

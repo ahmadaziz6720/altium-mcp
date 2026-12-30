@@ -3,6 +3,7 @@
 Run from server/:  python -m unittest tests.test_pcb_layout -v
 """
 import os
+import re
 import sys
 import unittest
 
@@ -186,6 +187,20 @@ class BeyondAreaTest(unittest.TestCase):
                            "bbox": [-500, -500, 500, 500], "vertices": 4},
                           {"type": "region", "net": "", "layer": "Bottom Layer", "bbox": [50, 50, 150, 80],
                            "vertices": 4}])
+
+
+class PourOutlineSourceTest(unittest.TestCase):
+    def test_the_outline_is_closed(self):
+        # Altium keeps the first vertex again at Segments[PointCount]; left
+        # out, it is absolute (0,0) and the outline has a spike to there
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "AltiumScript")
+        for unit, name in (("pcb_layout.pas", "LayoutAddPour"), ("pcb_utils.pas", "CreatePolygonPour")):
+            with self.subTest(unit=unit):
+                with open(os.path.join(folder, unit), encoding="latin-1") as f:
+                    src = f.read()
+                body = re.search(rf"^function {name}\b.*?^end;", src, re.M | re.S).group(0)
+                self.assertRegex(body, r"Poly\.Segments\[n\] := (Poly\.Segments\[0\]|Seg);\s+(if|//|Poly\.)")
+                self.assertIn("Poly.Segments[0]", body)
 
 
 if __name__ == "__main__":

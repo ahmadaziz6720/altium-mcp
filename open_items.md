@@ -375,8 +375,9 @@ string (its folder has a space). The last two checks took 14 and 16 minutes.
 
 **The sentence**: `Uji skenario release <v>-<stamp> (merge upstream #137, A196, A194, A198, A197, A195,
 A193), menurut reports/uji-skenario.md. Tanpa nanya apa-apa. Cek singkat dulu (get_server_status,
-get_project_info, get_board_summary). Merge: place_copper dan place_polygon_pour di salinan board, simpan,
-buka lagi: outline pour tertutup tanpa titik di (0,0) dan luasnya benar; get_pcb_layer_stackup tetap
+get_project_info, get_board_summary). Merge: place_copper dan place_polygon_pour di salinan board, simpan
+tanpa dibuka lagi (Altium menutup outline-nya sendiri waktu file dibuka): di Altium dan di file, outline pour
+tertutup tanpa titik di (0,0) dan luasnya benar; get_pcb_layer_stackup tetap
 mendaftar tiap dielectric. A196: di salinan project beberapa sheet, hapus satu part tanpa simpan, compile,
 tutup sheet tanpa simpan lewat skrip, lalu get_project_components, compare_netlist, get_erc_violations dan
 preview_eco masing-masing jadi panggilan pertama: part-nya harus ada lagi, sama dengan file; ulangi untuk
@@ -416,7 +417,8 @@ new Open item for the owner.
 
   #137's two hunks merge by themselves; `ad25` has no third place that writes a pour's outline. Test:
   upstream's `PourOutlineSourceTest`, and a live one, a pour placed on a copied board, saved and opened
-  again, its closing vertex read back: absolute (0,0) before the merge. The offline tests in full before
+  again, its closing vertex read back: absolute (0,0) before the merge. (Run: Altium closes the outline
+  itself when it opens the file, so the test reads it in Altium after the placing and in the saved file.) The offline tests in full before
   the commit.
 - **The four merged branches** (the main session): `fix-route-path-net-tracks`,
   `fix-replace-component-wires`, `fix-layer-stackup-dielectrics`, `fix-server-status-version`. For each,
@@ -519,7 +521,8 @@ the rest in one question of four, each choice in the option's own words:
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered
-- [ ] The merge of `upstream/main`: committed
+- [x] The merge of `upstream/main`: committed (the main session, 21:46 to 22:03; 1287 offline tests in 65
+  modules; the live pour test failed before the merge, held after; listing unchanged)
 - [ ] The four merged branches: removed, the config committed
 - [ ] A196 (a), the compile: probed, committed
 - [ ] A196 (b), the reload and the texts: committed

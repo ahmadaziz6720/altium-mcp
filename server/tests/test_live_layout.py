@@ -2,23 +2,25 @@
 Designer (A6): a pour that reaches beyond the area is given by its net,
 layer and bounding box, not with its whole outline. And of place_components'
 reply (A105 (a)): the parts not as asked, not every part. A part asked for
--90 degrees ends at 270 (A162).
+-90 degrees ends at 270 (A162). A pour's outline is closed at its first vertex.
 
 See tests/live_altium.py for how to run it. On a new board it places a
 2000 x 2000 mil pour, a small pour and a track, then reads a 200 mil area.
 """
 import json
+import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from tests.live_altium import (LIVE, SKIP_REASON, check_scripts_are_this_checkouts, close, close_all_under, new_board,
-                               open_board, remove_folder, script, tool)
+                               open_board, remove_folder, save_board_as, script, tool)
 
 if LIVE:
     import main
     import win32api
+    from pcblib_file import _CHILD, _fields, _open_root, _read_stream
 
 WIFI = Path(r"C:\Users\Public\Documents\Altium\AD25\Examples\Mini PC\Mini PC - WiFi\WiFi.PcbDoc")
 
@@ -71,6 +73,55 @@ ResultText := One('name', C.Name) + One('comment', C.Comment) +
     return texts
 
 
+def outlines_by_script(board):
+    """{name: [(x, y), ...]} of the board's pours as Altium holds them, in mils:
+    the vertices, then the closing entry at Segments[PointCount]."""
+    out = script(f"""var
+    Board : IPCB_Board;
+    It : IPCB_BoardIterator;
+    P : IPCB_Polygon;
+    S : String;
+    I : Integer;
+Board := PCBServer.GetPCBBoardByPath('{board}');
+S := '';
+It := Board.BoardIterator_Create;
+It.AddFilter_ObjectSet(MkSet(ePolyObject));
+It.AddFilter_LayerSet(AllLayers);
+It.AddFilter_Method(eProcessAll);
+P := It.FirstPCBObject;
+while P <> nil do
+begin
+    S := S + P.Name;
+    for I := 0 to P.PointCount do
+        S := S + '|' + IntToStr(P.Segments[I].vx) + ' ' + IntToStr(P.Segments[I].vy);
+    S := S + #13#10;
+    P := It.NextPCBObject;
+end;
+Board.BoardIterator_Destroy(It);
+ResultText := S;""")
+    rows = [line.strip().split("|") for line in out.splitlines() if line.strip()]
+    return {r[0]: [tuple(int(v) / 10000 for v in p.split()) for p in r[1:]] for r in rows}
+
+
+def outlines_in_file(path):
+    """The same from the saved board, its Polygons6 records."""
+    root, temp = _open_root(path)
+    try:
+        data = _read_stream(root.OpenStorage("Polygons6", None, _CHILD, None, 0), "Data")
+    finally:
+        del root
+        if temp:
+            Path(temp).unlink()
+    out = {}
+    while data:
+        size = int.from_bytes(data[:4], "little")
+        record, data = _fields(data[4:4 + size].rstrip(b"\x00")), data[4 + size:]
+        n = sum(re.fullmatch(r"VX\d+", k) is not None for k in record)
+        name = "".join(chr(int(c)) for c in record["NAME"].split(","))  # kept as character codes
+        out[name] = [tuple(float(record[f"V{a}{i}"].removesuffix("mil")) for a in "XY") for i in range(n)]
+    return out
+
+
 def _square(x1, y1, x2, y2):
     return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
 
@@ -107,6 +158,38 @@ class LiveLayoutTest(unittest.TestCase):
         self.assertTrue(out["success"], out)
         self.assertEqual(sorted(p["name"] for p in out["pours"]), ["BIG", "SMALL"])
         self.assertEqual(out["beyond_area"], [])
+
+
+@unittest.skipUnless(LIVE, SKIP_REASON)
+class LivePourOutlineTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        check_scripts_are_this_checkouts()
+
+    def test_a_pour_is_closed_at_its_first_vertex(self):
+        # Upstream's #137: left out, the closing entry is absolute (0,0), in
+        # Altium and in the saved file. Altium closes it when it opens the file
+        tmp = Path(win32api.GetLongPathName(tempfile.mkdtemp(prefix="pour_live_")))
+        self.addCleanup(remove_folder, tmp)
+        path = str(tmp / "pour.PcbDoc")
+        name = new_board()
+        self.addCleanup(close, name)
+        for out in (tool(main.place_copper(None, pours=[{"net": "", "layer": "Top Layer", "name": "COPPER",
+                                                         "outline": _square(100, 100, 900, 700)}])),
+                    tool(main.place_polygon_pour(None, _square(1100, 100, 1900, 700), "Top Layer", name="POUR"))):
+            self.assertTrue(out.get("success", True) and "error" not in out, out)
+        placed = outlines_by_script(name)
+        save_board_as(name, path)
+        # The new name alone writes no file yet
+        saved = script(f"Obj1 := Client.GetDocumentByPath('{path}');\nObj1.SetModified(True);\n"
+                       "ResultText := BoolToStr(Obj1.DoFileSave(''), True);").strip()
+        self.assertEqual((saved, Path(path).exists()), ("True", True))
+        for where, read in (("in Altium", placed), ("in the file", outlines_in_file(path))):
+            self.assertEqual(sorted(read), ["COPPER", "POUR"], where)
+            for pour, points in read.items():
+                with self.subTest(where=where, pour=pour):
+                    self.assertEqual(len(points), 5, points)
+                    self.assertEqual(points[-1], points[0])
 
 
 @unittest.skipUnless(LIVE, SKIP_REASON)

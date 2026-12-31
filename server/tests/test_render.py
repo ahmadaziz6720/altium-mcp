@@ -2,16 +2,20 @@
 
 Run from server/:  python -m unittest tests.test_render -v
 """
+import io
 import math
 import os
+import struct
 import sys
 import unittest
+import zlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont  # noqa: E402
 
 import render  # noqa: E402
+import schdoc_reader  # noqa: E402
 
 
 def px(image, cv_box, x, y, dpi):
@@ -443,7 +447,7 @@ class SheetTest(unittest.TestCase):
                 (7, "2", "F", 0), (3, None, "T", 0), (3, "2", "T", 0), (7, "1", "T", 0)):
             more = {"AUTOSIZE": auto, **({} if align is None else {"ALIGNMENT": align})}
             upright = style > 3
-            area = (462, 510, 538, 1390) if upright else (510, 462, 1390, 538)
+            area = (462, 560, 538, 1340) if upright else (560, 462, 1340, 538)      # between its points
             got = ink({**port, "STYLE": str(style), **more}, area)
             start, end = (got[1], got[3]) if upright else (got[0], got[2])
             place, want = {0: (start, 600), 1: ((start + end) / 2, 950), 2: (end, 1300)}[side]
@@ -460,7 +464,7 @@ class SheetTest(unittest.TestCase):
         """A picture, a pixel a mil, of the second stream's records."""
         font = {"RECORD": "31", "FONTIDCOUNT": "2", "SIZE1": "10", "FONTNAME1": "Times New Roman", "SIZE2": "20",
                 "FONTNAME2": "Times New Roman"}
-        return render.render_sheet([font, *main], list(box), 1000, [None, *more])[0]
+        return render.render_sheet([font, *main], list(box), 1000, additional=[None, *more])[0]
 
     def over(self, under, colour):
         """A harness's colour, half see-through, over another."""
@@ -610,7 +614,7 @@ class SheetTest(unittest.TestCase):
 
     def blanket(self, box=(0, 0, 600, 400), **more):
         wire = {"RECORD": "27", "LOCATIONCOUNT": "2", "X1": "5", "Y1": "15", "X2": "55", "Y2": "15"}
-        return render.render_sheet([None, {"RECORD": "31"}, wire], box, 1000, [None, {**self.BLANKET, **more}])
+        return render.render_sheet([None, {"RECORD": "31"}, wire], box, 1000, additional=[None, {**self.BLANKET, **more}])
 
     def test_a_blanket_is_its_outline_only(self):
         box = [0, 0, 600, 400]
@@ -693,6 +697,109 @@ class SheetTest(unittest.TestCase):
         _, info = render.render_sheet(records)
         self.assertLessEqual(info["bbox"][0], 760)
         self.assertGreaterEqual(info["bbox"][3], 1300)
+
+    def test_port_arrows_follow_the_io_type(self):
+        left, right, none = (True, False), (False, True), (False, False)
+        for io, wired, want in ((0, none, right), (1, none, right), (2, none, right), (3, none, (True, True)),
+                                (0, left, none), (0, right, none),       # unspecified: a plain box once wired
+                                (1, left, right), (1, right, left),      # output: away from its wire
+                                (2, left, left), (2, right, right)):     # input: at its wire
+            self.assertEqual(render.port_arrows(io, False, False, wired), want, (io, wired))
+        self.assertEqual(render.port_arrows(0, True, False, right), (True, True))   # harness
+        self.assertEqual(render.port_arrows(2, False, True, none), (True, False))   # vertical: down
+
+    def test_port_pointed_at_its_wire(self):
+        port = {"RECORD": "18", "LOCATION.X": "10", "LOCATION.Y": "20", "WIDTH": "50", "HEIGHT": "10",
+                "IOTYPE": "2", "AREACOLOR": "8454143"}
+        wire = {"RECORD": "27", "LOCATIONCOUNT": "2", "X1": "60", "Y1": "20", "X2": "80", "Y2": "20"}
+        box = [0, 0, 1000, 400]
+        image, _ = render.render_sheet([port, wire], box, dpi=1000)
+        self.assertEqual(px(image, box, 120, 235, 1000), (255, 255, 128))        # square at the left
+        self.assertEqual(px(image, box, 590, 240, 1000), render.SCH_BACKGROUND)  # cut off at the right
+
+
+class PictureTest(unittest.TestCase):
+    BOX = [0, 0, 1000, 400]
+    PIC = {"RECORD": "30", "LOCATION.X": "10", "LOCATION.Y": "10", "CORNER.X": "50", "CORNER.Y": "30",
+           "EMBEDIMAGE": "T", "FILENAME": "C:\\docs\\Block.PNG"}
+
+    @staticmethod
+    def bmp():
+        """White at the left, red at the right."""
+        im = Image.new("RGB", (40, 20), (255, 255, 255))
+        im.paste((255, 0, 0), (20, 0, 40, 20))
+        buf = io.BytesIO()
+        im.save(buf, format="BMP")
+        return buf.getvalue()
+
+    def draw(self, records, pictures=None, box=BOX, dpi=1000):
+        return render.render_sheet(records, box, dpi, pictures)
+
+    def test_storage_stream(self):
+        name, data = b"C:\\docs\\block.png", zlib.compress(self.bmp())
+        body = b"\xd0" + bytes([len(name)]) + name + struct.pack("<I", len(data)) + data
+        head = b"|HEADER=Icon storage|WEIGHT=2\0"
+        broken = b"\xd0\x01x" + struct.pack("<I", 4) + b"nope"
+        stream = struct.pack("<I", len(head)) + head
+        for b in (broken, body):
+            stream += struct.pack("<I", len(b) | 1 << 24) + b
+        self.assertEqual(schdoc_reader.parse_pictures(stream),
+                         {schdoc_reader.picture_key(self.PIC["FILENAME"]): self.bmp()})
+
+    def test_picture_drawn_and_listed(self):
+        line = {"RECORD": "13", "LOCATION.X": "10", "LOCATION.Y": "20", "CORNER.X": "50", "CORNER.Y": "20",
+                "COLOR": "0"}
+        key = schdoc_reader.picture_key(self.PIC["FILENAME"])
+        image, info = self.draw([line, self.PIC], {key: self.bmp()})
+        self.assertEqual(px(image, self.BOX, 400, 150, 1000), (255, 0, 0))
+        self.assertEqual(px(image, self.BOX, 200, 200, 1000), (0, 0, 0))    # not hidden by the white
+        self.assertEqual(info["pictures"], [{"file": "Block.PNG", "box": [100, 100, 500, 300], "drawn": True}])
+        # Far zoomed in, only the part in view is scaled
+        image, _ = self.draw([self.PIC], {key: self.bmp()}, [399, 199, 400, 200], 1000000)
+        self.assertEqual(image.getpixel((500, 500)), (255, 0, 0))
+        self.assertEqual(self.draw([self.PIC], {}, [600, 0, 700, 100])[1]["pictures"], [])   # out of view
+
+    def test_a_picture_not_drawn_says_why(self):
+        key = schdoc_reader.picture_key(self.PIC["FILENAME"])
+        for record, pictures, why in ((self.PIC, {}, "missing"), (self.PIC, {key: b"BM junk"}, "cannot be read"),
+                                      ({**self.PIC, "EMBEDIMAGE": "F"}, {}, "linked")):
+            image, info = self.draw([record], pictures)
+            self.assertFalse(info["pictures"][0]["drawn"])
+            self.assertIn(why, info["pictures"][0]["problem"])
+            self.assertEqual(px(image, self.BOX, 300, 200, 1000), render.MISSING)    # the crossed frame
+
+    def test_what_is_left_out_is_counted(self):
+        at = {"LOCATION.X": "10", "LOCATION.Y": "10"}
+        _, info = self.draw([{"RECORD": "211", **at}, {"RECORD": "211", **at}, {"RECORD": "4", "TEXT": "=Title", **at},
+                             {"RECORD": "4", "TEXT": "drawn", **at}, {"RECORD": "999", **at},
+                             {"RECORD": "211", "LOCATION.X": "500", "LOCATION.Y": "10"}])
+        self.assertEqual(info["not_drawn"], {"compile masks": 2, "record type 999": 1,
+                                             "special strings (texts such as =Title)": 1})
+
+    def test_see_through_rectangle(self):
+        below = {"RECORD": "14", "LOCATION.X": "10", "LOCATION.Y": "10", "CORNER.X": "30", "CORNER.Y": "30",
+                 "ISSOLID": "T", "AREACOLOR": "0"}
+        above = {**below, "CORNER.X": "50", "AREACOLOR": "65535", "TRANSPARENT": "T"}
+        image, _ = self.draw([below, above])
+        r, g, b = px(image, self.BOX, 200, 200, 1000)
+        self.assertTrue(100 < r < 156 and 100 < g < 156 and b == 0, (r, g, b))
+
+    def test_note_sheet_entry_and_bus_entry(self):
+        note = {"RECORD": "209", "LOCATION.X": "10", "LOCATION.Y": "10", "CORNER.X": "50", "CORNER.Y": "30",
+                "ISSOLID": "T", "AREACOLOR": "255", "TEXT": "one two~1three", "WORDWRAP": "T", "ALIGNMENT": "1"}
+        image, info = self.draw([note])
+        self.assertEqual(px(image, self.BOX, 480, 120, 1000), (255, 0, 0))
+        self.assertIn(render.TEXT, image.crop((100, 100, 500, 300)).getdata())
+        symbol = {"RECORD": "15", "LOCATION.X": "10", "LOCATION.Y": "30", "XSIZE": "50", "YSIZE": "20",
+                  "AREACOLOR": "65280"}
+        entry = {"RECORD": "16", "OWNERINDEX": "0", "DISTANCEFROMTOP": "1", "NAME": "", "AREACOLOR": "255"}
+        bus = {"RECORD": "37", "LOCATION.X": "70", "LOCATION.Y": "10", "CORNER.X": "80", "CORNER.Y": "20",
+               "COLOR": "255"}
+        # records[0] is the sheet header: OWNERINDEX 0 is records[1]
+        image, info = self.draw([{"RECORD": "31"}, symbol, entry, bus])
+        self.assertEqual(px(image, self.BOX, 130, 200, 1000), (255, 0, 0))
+        self.assertEqual(px(image, self.BOX, 750, 150, 1000), (255, 0, 0))
+        self.assertEqual(info["not_drawn"], {})
 
 
 if __name__ == "__main__":

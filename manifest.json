@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "altium-mcp",
-  "version": "0.8.1",
+  "version": "0.8.3",
   "description": "Altium Designer integration server providing PCB and schematic design automation tools through MCP",
   "author": {
     "name": "Stephen Thompson"
@@ -137,7 +137,7 @@
     },
     {
       "name": "render_sheet",
-      "description": "Draw a schematic sheet or part of it as a picture, read from the saved .SchDoc file"
+      "description": "Draw a schematic sheet or part of it as a simplified picture, placed images included, read from the saved .SchDoc file"
     },
     {
       "name": "get_symbol_placement_rules",
@@ -353,7 +353,7 @@
     },
     {
       "name": "get_screenshot",
-      "description": "Take a screenshot of one named thing in Altium: the window, a document, a dialog, a panel or a screen region"
+      "description": "Take a screenshot of one named thing exactly as Altium shows it: the window, a document, a dialog, a panel or a screen region"
     },
     {
       "name": "get_altium_windows",

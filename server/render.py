@@ -9,10 +9,11 @@ so the sheet need not be open, and shows what is saved on disk.
 Pure Python with PIL; the drawing is unit-tested in tests/test_render.py.
 """
 
+import io
 import math
 from typing import Dict, List, Optional, Tuple
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from pcb_geometry import MULTI_LAYER, is_copper_layer, layer_key, via_layers
 
@@ -334,6 +335,10 @@ LABEL = (128, 0, 0)
 PORT_FILL = (255, 255, 176)
 JUNCTION = (0, 0, 160)
 POWER = (0, 0, 0)
+MISSING = (200, 0, 0)
+# Placed objects that are not drawn, by record type, as render_sheet names
+# them in "not_drawn"; any other type is listed by its number
+NOT_DRAWN = {"3": "IEEE symbols", "9": "pie charts", "211": "compile masks"}
 
 # A parameter set's symbol, measured on Altium's own picture of it: (u, v) in
 # mils, u along the way it points and v to the left of that
@@ -523,13 +528,77 @@ def _outline(draw, cv: Canvas, points, width, style, colour):
             _segment(draw, cv, *a, *b, width, colour)
 
 
-def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()) -> Tuple[Image.Image, dict]:
-    """Draw a sheet's records inside bbox [x1, y1, x2, y2] in mils, or the
-    whole drawing. records and additional are the file's two streams
-    (schdoc_reader.read_schdoc_streams); the blankets and the harnesses are in
-    the second."""
-    from schdoc_reader import coord
-    from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap)
+def port_arrows(io_type: int, harness: bool, vertical: bool, wired) -> Tuple[bool, bool]:
+    """Which ends of a port are pointed: (left or bottom, right or top).
+    wired says the same of the ends that touch a wire.
+
+    As Altium 26 draws them: from the I/O type, whatever STYLE the file has.
+    An input points at its wire, an output away from it, a bidirectional or
+    harness port both ways. An unspecified port is a plain box once wired;
+    with no wire it points right or down, as inputs and outputs then do."""
+    if harness or io_type == 3:
+        return True, True
+    if wired[0] == wired[1]:
+        return (False, False) if io_type == 0 and wired[0] else (vertical, not vertical)
+    if io_type == 0:
+        return False, False
+    return wired if io_type == 2 else (wired[1], wired[0])
+
+
+def _picture(cv: Canvas, box, data: Optional[bytes]) -> Optional[str]:
+    """Draw a picture file in box (mils), or a crossed frame; None, or what is
+    wrong with it. Only the part in view is scaled, however far zoomed in.
+
+    White lets what is below show: the file keeps no transparency, and a
+    diagram's background would hide texts that Altium shows, as it draws the
+    original picture when it can find it."""
+    (ax, ay), (bx, by) = cv.p(box[0], box[3]), cv.p(box[2], box[1])
+    problem = None if data else "its image data is missing from the file"
+    if data and bx > ax and by > ay:
+        x0, y0, x1, y1 = max(0, int(ax)), max(0, int(ay)), min(cv.size[0], math.ceil(bx)), min(cv.size[1], math.ceil(by))
+        try:
+            with Image.open(io.BytesIO(data)) as source:
+                im = source.convert("RGBA")
+            im = Image.alpha_composite(Image.new("RGBA", im.size, (255, 255, 255, 255)), im).convert("RGB")
+            if x1 > x0 and y1 > y0:
+                sx, sy = im.width / (bx - ax), im.height / (by - ay)
+                part = (max(0, (x0 - ax) * sx), max(0, (y0 - ay) * sy),
+                        min(im.width, (x1 - ax) * sx), min(im.height, (y1 - ay) * sy))
+                im = im.resize((x1 - x0, y1 - y0), Image.Resampling.LANCZOS, box=part)
+                cv.image.paste(ImageChops.darker(im, cv.image.crop((x0, y0, x1, y1))), (x0, y0))
+            return None
+        except Exception as e:  # whatever a damaged or unknown format raises
+            problem = f"its image data cannot be read ({type(e).__name__})"
+    draw = ImageDraw.Draw(cv.image)
+    draw.rectangle([ax, ay, max(ax, bx), max(ay, by)], outline=MISSING, width=2)
+    draw.line([ax, ay, bx, by], fill=MISSING, width=1)
+    draw.line([ax, by, bx, ay], fill=MISSING, width=1)
+    return problem
+
+
+def _see_through(cv: Canvas, box, colour, ellipse: bool = False):
+    """Tint what is already drawn in box (pixels), as a transparent shape does."""
+    x0, y0 = max(0, int(box[0])), max(0, int(box[1]))
+    x1, y1 = min(cv.size[0], math.ceil(box[2])), min(cv.size[1], math.ceil(box[3]))
+    if x1 <= x0 or y1 <= y0:
+        return
+    below = cv.image.crop((x0, y0, x1, y1))
+    mask = Image.new("L", below.size, 0 if ellipse else 128)
+    if ellipse:
+        ImageDraw.Draw(mask).ellipse([box[0] - x0, box[1] - y0, box[2] - x0, box[3] - y0], fill=128)
+    cv.image.paste(Image.new("RGB", below.size, colour), (x0, y0), mask)
+
+
+def render_sheet(records: List[dict], bbox=None, dpi: float = 150, pictures: Optional[dict] = None,
+                 additional: Tuple[dict, ...] = ()) -> Tuple[Image.Image, dict]:
+    """Draw a sheet's records (schdoc_reader.read_schdoc_streams) inside bbox
+    [x1, y1, x2, y2] in mils, or the whole drawing. pictures holds the
+    embedded ones (schdoc_reader.read_pictures), additional the file's second
+    stream, with the blankets and the harnesses."""
+    import hierarchy_check as hc
+    from schdoc_reader import coord, picture_key
+    from schematic_check import (EM_PER_POINT, PIN_DIR, pin_name_style, power_port_strokes, power_port_text_gap,
+                                 text_box)
 
     hdr = next((r for r in records if r and r.get("RECORD") == "31"), {})
     fonts = {i: (hdr.get(f"FONTNAME{i}", "Times New Roman"), float(hdr.get(f"SIZE{i}", 10) or 10),
@@ -603,30 +672,45 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
     # The blankets last: Altium has their outlines over the rest
     items += [(None, r) for r in additional if r and r.get("RECORD") == "225"]
     auto = bbox is None
+
+    def reach(r):
+        """Points a record spans, without its text."""
+        found = list(pts(r))
+        if "LOCATION.X" in r or "LOCATION.Y" in r:
+            x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
+            found.append((x, y))
+            if "CORNER.X" in r or "CORNER.Y" in r:
+                found.append((coord(r, "CORNER.X"), coord(r, "CORNER.Y")))
+            if r.get("RECORD") in ("15", "215"):
+                found.append((x + coord(r, "XSIZE"), y - coord(r, "YSIZE")))
+            if r.get("RECORD") == "18":
+                w = coord(r, "WIDTH") or 300
+                found.append((x, y + w) if int(r.get("STYLE", 0) or 0) >= 4 else (x + w, y))
+        return found
+
     if auto:
         xs, ys = [], []
         for i, r in items:
-            found = list(pts(r))
-            if "LOCATION.X" in r or "LOCATION.Y" in r:
+            found = reach(r)
+            if r.get("RECORD") == "43":
+                # The symbol, and room for the name beyond it
+                o = int(r.get("ORIENTATION", 0) or 0) % 4
+                name = 0 if i in pairs or r.get("STYLE") == "1" else 60 * len(r.get("NAME", ""))
+                far, side = (100, max(110, name / 2)) if o % 2 else (max(20, name), 110)
+                found += _turned(coord(r, "LOCATION.X"), coord(r, "LOCATION.Y"), PIN_DIR[o],
+                                 [(SET_NAME_AT + far, side), (SET_NAME_AT + far, -side)])
+            if found and r.get("TEXT") and r.get("RECORD") in ("4", "25", "17", "34", "41", "217"):
+                # Room for the text itself: about 60 mil a character at 10
+                # point, either side of a power port
                 x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
-                found.append((x, y))
-                if "CORNER.X" in r or "CORNER.Y" in r:
-                    found.append((coord(r, "CORNER.X"), coord(r, "CORNER.Y")))
-                if r.get("RECORD") in ("15", "215"):
-                    found.append((x + coord(r, "XSIZE"), y - coord(r, "YSIZE")))
-                if r.get("RECORD") == "18":
-                    found.append((x + (coord(r, "WIDTH") or 300), y))
-                if r.get("RECORD") == "43":
-                    # The symbol, and room for the name beyond it
-                    o = int(r.get("ORIENTATION", 0) or 0) % 4
-                    name = 0 if i in pairs or r.get("STYLE") == "1" else 60 * len(r.get("NAME", ""))
-                    far, side = (100, max(110, name / 2)) if o % 2 else (max(20, name), 110)
-                    found += _turned(x, y, PIN_DIR[o], [(SET_NAME_AT + far, side), (SET_NAME_AT + far, -side)])
-                if r.get("TEXT") and r.get("RECORD") in ("4", "25", "17", "34", "41", "217"):
-                    # Room for the text itself, either side of its anchor
-                    # (justification decides which): about 60 mil a character
-                    reach = 60 * len(shown(r))
-                    found += [(x - reach, y - 100), (x + reach, y + 100)]
+                k = max(1.0, fonts.get(int(r.get("FONTID", 1) or 1), ("", 10))[1] / 10)
+                room = 60 * k * len(shown(r))
+                if r["RECORD"] == "17":
+                    found += [(x - room, y - 100 * k), (x + room, y + 100 * k)]
+                else:
+                    b = text_box(x, y, room, 150 * k, int(r.get("ORIENTATION", 0) or 0),
+                                 int(r.get("JUSTIFICATION", 0) or 0))
+                    found += [(b.l, b.b), (b.r, b.t)]
             for p in found:
                 xs.append(p[0])
                 ys.append(p[1])
@@ -634,7 +718,27 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
     cv = Canvas(bbox, dpi, SCH_BACKGROUND, margin=100 if auto else 0)
     draw = ImageDraw.Draw(cv.image)
     lw = max(1, int(round(cv.d(10))))
-    counts: Dict[str, int] = {}
+    placed: List[dict] = []
+    left_out: Dict[str, int] = {}
+    # What a port's end can be wired to: lines, and the points of pins and
+    # power ports
+    harnesses = [pts(r) for _, r in items if r.get("RECORD") == "218"]
+    lines = [pts(r) for _, r in items if r.get("RECORD") in ("26", "27")] + harnesses
+    points = []
+    for _, r in items:
+        if r.get("RECORD") in ("2", "17"):
+            x, y, length = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y"), coord(r, "PINLENGTH")
+            d = PIN_DIR[int(r.get("PINCONGLOMERATE", 0) or 0) & 3]
+            points.append((x + d[0] * length, y + d[1] * length))
+
+    def wired(p):
+        return any(hc._touches(p, line) for line in lines) or \
+            any(abs(p[0] - q[0]) < 1 and abs(p[1] - q[1]) < 1 for q in points)
+
+    def in_view(r):
+        found = reach(r)
+        return bool(found) and min(p[0] for p in found) <= cv.x1 and max(p[0] for p in found) >= cv.x0 \
+            and min(p[1] for p in found) <= cv.y1 and max(p[1] for p in found) >= cv.y0
 
     def text(x, y, s, font_id=1, orientation=0, justification=0, colour=TEXT, font=None):
         """A text anchored at (x, y), justification and orientation as text_box
@@ -712,12 +816,38 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
             text(ex + dx * HARNESS_NAME_INSET, ey + dy * HARNESS_NAME_INSET, e.get("NAME", ""), e.get("TEXTFONTID", 1),
                  side // 2, 3 if side in (0, 3) else 5, ink)
 
+    def text_frame(r, x0, y0, x1, y1):
+        """The text of a frame or note, wrapped, down to its bottom edge."""
+        name, size, bold, italic = fonts.get(int(r.get("FONTID", 1) or 1), SET_LETTER_FONT)
+        h = size * EM_PER_POINT
+        font = _font(cv.d(h), SCH_FONTS.get(name.lower(), SCH_ARIAL)[0][bold + 2 * italic])
+        room = x1 - x0 - 80
+        rows = []
+        for para in r.get("TEXT", "").replace("~1", "\n").replace("~2", "|").split("\n"):
+            row = ""
+            for word in para.split(" "):
+                longer = f"{row} {word}" if row else word
+                if row and r.get("WORDWRAP") == "T" and draw.textlength(longer, font=font) > cv.d(room):
+                    rows.append(row)
+                    longer = word
+                row = longer
+            rows.append(row)
+        # ALIGNMENT: 0 centre, 1 left, 2 right
+        side = {"1": 0.0, "2": 1.0}.get(r.get("ALIGNMENT", "0"), 0.5)
+        y = y1 - 20
+        for row in rows:
+            if y - h < y0:
+                break
+            px, py = cv.p(x0 + 40, y)
+            draw.text((px + (cv.d(room) - draw.textlength(row, font=font)) * side, py), row,
+                      fill=_colour(r.get("TEXTCOLOR"), TEXT), font=font)
+            y -= h * 1.15
+
     for i, r in items:
         k = r.get("RECORD")
         x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
         line = _colour(r.get("COLOR"), BODY_LINE)
         fill = _colour(r.get("AREACOLOR"), BODY_FILL)
-        counts[k] = counts.get(k, 0) + 1
         if k == "27":                                      # wire
             draw.line([cv.p(*p) for p in pts(r)], fill=WIRE, width=lw, joint="curve")
         elif k == "26":                                    # bus
@@ -731,15 +861,21 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
         elif k in ("14", "10"):                            # rectangle, rounded rectangle
             a, b = cv.p(x, coord(r, "CORNER.Y")), cv.p(coord(r, "CORNER.X"), y)
             box = [min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])]
-            draw.rectangle(box, fill=fill if r.get("ISSOLID") == "T" else None, outline=line, width=lw)
-        elif k == "13":                                    # line
+            clear = r.get("TRANSPARENT") == "T"
+            if clear and r.get("ISSOLID") == "T":
+                _see_through(cv, box, fill)
+            draw.rectangle(box, fill=fill if r.get("ISSOLID") == "T" and not clear else None, outline=line, width=lw)
+        elif k in ("13", "37"):                            # line, bus entry
             draw.line([cv.p(x, y), cv.p(coord(r, "CORNER.X"), coord(r, "CORNER.Y"))], fill=line, width=lw)
         elif k in ("8", "12", "11"):                       # ellipse, arc, elliptical arc
             rx = coord(r, "RADIUS")
             ry = coord(r, "SECONDARYRADIUS") or rx
             box = [*cv.p(x - rx, y + ry), *cv.p(x + rx, y - ry)]
             if k == "8":
-                draw.ellipse(box, fill=fill if r.get("ISSOLID") == "T" else None, outline=line, width=lw)
+                clear = r.get("TRANSPARENT") == "T"
+                if clear and r.get("ISSOLID") == "T":
+                    _see_through(cv, box, fill, ellipse=True)
+                draw.ellipse(box, fill=fill if r.get("ISSOLID") == "T" and not clear else None, outline=line, width=lw)
             else:
                 a0 = float(r.get("STARTANGLE", 0) or 0)
                 a1 = float(r.get("ENDANGLE", 360) or 360)
@@ -791,28 +927,62 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
         elif k == "18":                                    # port
             w = coord(r, "WIDTH") or 300
             h = coord(r, "HEIGHT") or 100
-            style = int(r.get("STYLE", 0) or 0)
-            if style in (4, 5, 6, 7):                      # vertical ports run up from the location
-                box = [*cv.p(x - h / 2, y + w), *cv.p(x + h / 2, y)]
-            else:
-                box = [*cv.p(x, y + h / 2), *cv.p(x + w, y - h / 2)]
-            draw.rectangle([min(box[0], box[2]), min(box[1], box[3]), max(box[0], box[2]), max(box[1], box[3])],
-                           fill=_colour(r.get("AREACOLOR"), PORT_FILL), outline=TEXT, width=lw)
+            vertical = int(r.get("STYLE", 0) or 0) >= 4    # those run up from the location
+            far = (x, y + w) if vertical else (x + w, y)
+            harness = bool(r.get("HARNESSTYPE")) or \
+                any(hc._touches(p, line) for p in ((x, y), far) for line in harnesses)
+            near_tip, far_tip = port_arrows(int(r.get("IOTYPE", 0) or 0), harness, vertical,
+                                            (wired((x, y)), wired(far)))
+            tip = min(h, w) / 2
+            shape = [(tip, h / 2), (0, 0), (tip, -h / 2)] if near_tip else [(0, h / 2), (0, -h / 2)]
+            shape += [(w - tip, -h / 2), (w, 0), (w - tip, h / 2)] if far_tip else [(w, -h / 2), (w, h / 2)]
+            draw.polygon([cv.p(x + v, y + u) if vertical else cv.p(x + u, y + v) for u, v in shape],
+                         fill=_colour(r.get("AREACOLOR"), PORT_FILL), outline=TEXT, width=lw)
             # The name is in the middle, or off the left (1) or right (2) end;
             # an upright port's reads upwards, and 1 is its upper end. An
             # autosized port's is off the left or the lower end, whatever it says
-            align, upright = int(r.get("ALIGNMENT", 0) or 0), style in (4, 5, 6, 7)
+            align = int(r.get("ALIGNMENT", 0) or 0)
             if r.get("AUTOSIZE") == "T":
                 align = 1
-            elif upright:
+            elif vertical:
                 align = {1: 2, 2: 1}.get(align, align)
             along = {1: PORT_NAME_INSET, 2: w - PORT_NAME_INSET}.get(align, w / 2)
-            text(x + (0 if upright else along), y + (along if upright else 0), r.get("NAME", ""), r.get("FONTID", 1),
-                 1 if upright else 0, {1: 3, 2: 5}.get(align, 4))
+            text(x + (0 if vertical else along), y + (along if vertical else 0), r.get("NAME", ""), r.get("FONTID", 1),
+                 1 if vertical else 0, {1: 3, 2: 5}.get(align, 4))
         elif k == "15":                                    # sheet symbol
             w, h = coord(r, "XSIZE"), coord(r, "YSIZE")
             draw.rectangle([*cv.p(x, y), *cv.p(x + w, y - h)], fill=_colour(r.get("AREACOLOR"), BODY_FILL),
                            outline=_colour(r.get("COLOR"), BODY_LINE), width=lw)
+        elif k == "16" and owner(r) is not None:           # sheet entry, on its symbol's edge
+            s = records[owner(r)]
+            side = int(r.get("SIDE", 0) or 0)
+            ex, ey = hc._entry_point({"at": (coord(s, "LOCATION.X"), coord(s, "LOCATION.Y")),
+                                      "size": (coord(s, "XSIZE"), coord(s, "YSIZE"))},
+                                     {"distance": hc._distance(r), "side": side})
+            dx, dy = {1: (-1, 0), 2: (0, -1), 3: (0, 1)}.get(side, (1, 0))
+            draw.polygon([cv.p(ex + dx * a + dy * b, ey + dy * a + dx * b)
+                          for a, b in ((0, 40), (60, 40), (100, 0), (60, -40), (0, -40))],
+                         fill=_colour(r.get("AREACOLOR"), PORT_FILL), outline=TEXT, width=lw)
+            text(ex + dx * 130, ey + dy * 130, r.get("NAME", ""), r.get("TEXTFONTID", 1), 1 if dy else 0,
+                 3 if dx + dy > 0 else 5, _colour(r.get("TEXTCOLOR"), TEXT))
+        elif k in ("28", "209") and r.get("COLLAPSED") != "T":  # text frame, note
+            x1, y1 = coord(r, "CORNER.X"), coord(r, "CORNER.Y")
+            box = (min(x, x1), min(y, y1), max(x, x1), max(y, y1))
+            draw.rectangle([*cv.p(box[0], box[3]), *cv.p(box[2], box[1])],
+                           fill=fill if r.get("ISSOLID") == "T" else None,
+                           outline=line if r.get("SHOWBORDER") == "T" else None, width=lw)
+            text_frame(r, *box)
+        elif k == "30":                                    # picture
+            if not in_view(r):
+                continue
+            x1, y1 = coord(r, "CORNER.X"), coord(r, "CORNER.Y")
+            box = [min(x, x1), min(y, y1), max(x, x1), max(y, y1)]
+            name = r.get("FILENAME", "")
+            problem = _picture(cv, box, (pictures or {}).get(picture_key(name)))
+            if problem and r.get("EMBEDIMAGE") != "T":
+                problem = "linked, not stored in the sheet; not looked up"
+            placed.append({"file": name.replace("/", "\\").split("\\")[-1], "box": [round(v, 1) for v in box],
+                           "drawn": problem is None, **({"problem": problem} if problem else {})})
         elif k in ("32", "33") and r.get("TEXT"):          # sheet name, file name
             text(x, y, r["TEXT"], r.get("FONTID", 1), int(r.get("ORIENTATION", 0) or 0), 0)
         elif k == "22":                                    # no-ERC
@@ -833,5 +1003,11 @@ def render_sheet(records: List[dict], bbox=None, dpi: float = 150, additional=()
             # Dash-dot is in LINESTYLEEXT alone
             _outline(draw, cv, pts(r), LINE_WIDTHS.get(int(r.get("LINEWIDTH", 0) or 0), 0),
                      int(r.get("LINESTYLEEXT", r.get("LINESTYLE", 0)) or 0), _colour(r.get("COLOR", 0), TEXT))
+        elif (k not in ("4", "34", "41", "32", "33", "217") or r.get("TEXT")) and in_view(r):
+            what = "collapsed notes" if k == "209" else NOT_DRAWN.get(k, f"record type {k}")
+            if r.get("TEXT", "").startswith("="):
+                what = "special strings (texts such as =Title)"
+            left_out[what] = left_out.get(what, 0) + 1
     return cv.image, {"dpi": round(cv.dpi, 1), "size_px": list(cv.size),
-                      "bbox": [round(cv.x0, 1), round(cv.y0, 1), round(cv.x1, 1), round(cv.y1, 1)]}
+                      "bbox": [round(cv.x0, 1), round(cv.y0, 1), round(cv.x1, 1), round(cv.y1, 1)],
+                      "pictures": placed, "not_drawn": left_out}

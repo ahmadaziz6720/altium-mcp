@@ -10,6 +10,10 @@ library gave a layer are looked up too, and are good names. A line with any
 other name is refused, named in problems, and nothing is made for it; the
 other lines are made as before.
 
+Altium also gives a model for a file that is not one. Since upstream 0.8.3
+such a file is left out and named in problems; the bodies made give no x|y,
+which are optional.
+
 See tests/live_altium.py for how to run it. It works on a copy of a footprint
 library of the "Harness Demo MB" example Altium installs (skipped when it is
 not there), whose embedded STEP is taken out to make the bodies from; the
@@ -65,10 +69,13 @@ class LiveFootprintLayerNamesTest(unittest.TestCase):
         step.parent.mkdir()
         embedded_step(cls.lib, MODEL, step)
         try:
+            junk = cls.tmp / "models" / "junk.step"
+            junk.write_text("not a STEP file", encoding="ascii")
             spec = cls.tmp / "footprints.txt"
             spec.write_text("\n".join(
                 [f"FPLIB|{cls.lib}", f"FOOTPRINT|{NAME}|layer names"]
-                + [f"{kind}|{rest.format(step=step)}" for kind, rest, _ in LINES]) + "\n",
+                + [f"{kind}|{rest.format(step=step)}" for kind, rest, _ in LINES]
+                + [f"MODEL3D|{junk}|Mechanical 13|0|0|0|10"]) + "\n",
                 encoding="utf-8")
             cls.out = tool(main.create_footprints_batch(None, str(spec)))
             if cls.out.get("created") != 1:
@@ -128,8 +135,12 @@ class LiveFootprintLayerNamesTest(unittest.TestCase):
         self.assertEqual(len(saved), 2, saved)
         self.assertEqual(self.out.get("models_added"), len(saved), self.out)
 
-    def test_each_bad_line_is_named_in_problems(self):
+    def test_a_file_with_no_shape_is_named_in_problems(self):
         problems = self.out.get("problems", [])
+        self.assertEqual(sum("no 3D shape in" in p and "junk.step" in p for p in problems), 1, problems)
+
+    def test_each_bad_line_is_named_in_problems(self):
+        problems = [p for p in self.out.get("problems", []) if "junk.step" not in p]
         for n, (kind, _, bad) in enumerate(LINES, FIRST):
             if bad is None:
                 continue

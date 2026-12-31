@@ -572,8 +572,10 @@ the rest in one question of four, each choice in the option's own words:
 - [x] Group 1: check (session id: 426219d8-4a19-4a14-aa7b-1690bc8d211f; 2026-12-31 08:39 to 08:50, 159 turns, on the
   hidden desktop; every item held; three small points: A206, A207, A208)
 - [x] A206, A207, A208: the small points of the check, committed. Started 2026-12-31 08:54 (one subagent, 132k
-  tokens, 13 min, 32 calls; the sort beside it 119k, 2 min, 15 calls, `b805206`)
-- [ ] Group 1 again (2): tests and release, not checked again (build: )
+  tokens, 13 min, 32 calls; the sort beside it 119k, 2 min, 15 calls, `b805206`), `adf0aea`
+- [ ] Group 1 again (2): tests and release, not checked again (build: 20261231-091341; started 2026-12-31 09:07; offline
+  1330 of 1330 in 66 modules, listing 233,157 characters, 100 tools; live 21 of 21: `ScreenshotThereTest` 9 on the
+  hidden desktop, `screenshot_view_document` 2, `_fit` 6 and `_covered` 4 on the owner's desktop)
 - [ ] The report
 
 ## Open
@@ -2096,7 +2098,7 @@ repour message hidden from the dialog driver, 4/4 at the build's commit.
 Decided 2026-12-26 by the run, not the owner: the proof is now a session that meets another
 box during `run_drc`, because the scenario test cannot raise one.
 
-### A206 - On a flipped board shown in 3D, `get_screenshot`'s `zoom_to="board"` turns the user's view back to the top side, unsaid - BUILT 2026-12-31, build pending, proof: its own live test
+### A206 - On a flipped board shown in 3D, `get_screenshot`'s `zoom_to="board"` turns the user's view back to the top side, unsaid - BUILT 2026-12-31, build 20261231-091341, proof: its own live test
 
 Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 3. Minor. On a
 flipped board that Altium shows in 3D, `get_screenshot` with `zoom_to="board"`, on the hidden desktop: `BoardFlipped`
@@ -2124,7 +2126,7 @@ because that one fits the board only.
 Not seen: `view_type="pcb"` with `zoom_to` in 3D (the same helper); a tilted 3D view, as `SetViewState` ignores a tilt
 and none could be made. If putting the flip back failed, the reply would not say so.
 
-### A207 - `get_screenshot`'s description does not say that a drawn canvas of a dense board takes up to about 20 s - BUILT 2026-12-31, build pending, proof: a session that uses it
+### A207 - `get_screenshot`'s description does not say that a drawn canvas of a dense board takes up to about 20 s - BUILT 2026-12-31, build 20261231-091341, proof: a session that uses it
 
 Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 4. Small, text
 only. On a hidden desktop the canvas is drawn by the render tools (A199). With `zoom_to` on a dense board (about 120
@@ -2136,7 +2138,7 @@ files of A199.
 
 Built 2026-12-31: the description says "(a dense board can take 20 s)", 30 characters.
 
-### A208 - Recipe A52 does not name the "Nets containing floating input pins" errors that a sheet's removal brings - BUILT 2026-12-31, build pending, proof: a session that uses it
+### A208 - Recipe A52 does not name the "Nets containing floating input pins" errors that a sheet's removal brings - BUILT 2026-12-31, build 20261231-091341, proof: a session that uses it
 
 Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 9. Small, text
 only, in `docs/recipes.md`, the paragraph on the sheet symbol left behind (A198). A sheet taken out also brings

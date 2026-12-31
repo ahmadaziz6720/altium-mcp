@@ -1739,7 +1739,7 @@ Altium leaves out, counted apart with the reason, so that nothing is dropped uns
 
 Found by the run of 2026-12-30 while probing A197.
 
-### A204 - `render_sheet` draws ports, colours and lines its own way, and leaves out sheet entries, text frames and notes - OPEN 2026-12-31
+### A204 - `render_sheet` draws sheet entries, colours and lines its own way - OPEN 2026-12-31
 
 Seen against Altium's own captures and print while A193's texts were measured; the counts are on the 84 sheets of
 Altium's examples:
@@ -1769,6 +1769,19 @@ Proposed: local. First what is not drawn, then the ports and the colours (the de
 A193). `text_box` in a step of its own, with `check_schematic`'s results on the examples before and after.
 
 Found by the run of 2026-12-30 while measuring A193.
+
+Checked 2026-12-31 after the merge of upstream 0.8.3, which draws sheet entries, text frames, notes, bus entries,
+placed pictures and pointed ports, and counts the rest in `not_drawn`. All 126 example sheets are drawn without an
+error; on them `not_drawn` has only special strings (8) and an IEEE symbol (1). Against three of the stored captures of
+Altium's screen, by eye:
+- **Done**: the shapes of the 12 ports, level and upright.
+- **Sheet entries**: always 100 mil long with the tip inwards. Altium's are longer (about 150 mil), and pointed at the
+  one end, the other, both or neither. Their names start 130 mil in, not 200.
+- **Text frames and notes**: the text starts 40 mil in and a line that does not fit whole is left out. Altium starts a
+  frame's at its edge and cuts the last line at the frame. A note's folded corner, shadow and mark are not drawn, and
+  the border of both is dark red, where Altium's is black.
+- **Not changed by it**: the colours of ports, net labels, power ports, sheet and file names, and the line widths, as
+  above. `text_box` neither.
 
 ### A205 - `get_screenshot` returns a black canvas as a success while the display is asleep - OPEN 2026-12-31
 

@@ -4646,3 +4646,47 @@ of an example project. The foreground of the user's desktop was read about every
    stem, and the report files stay behind.
 
 Sorted into A199 (1, 2, 3, 4), new; A200 (5), new.
+
+**2026-12-31: scenario test of the release that runs on a hidden desktop (A199), closes a pour's outline (upstream #137), compiles the file of a sheet closed unsaved (A196), keeps a board's modified mark (A194), relinks a component whose part was deleted (A197) and draws texts and harnesses as Altium does (A193)**
+
+Release `bin\0.8.1-20261231-083626` (build line `0.8.1-ad25-20261231-083626 8108039`), the server and its
+Altium on the hidden desktop throughout.
+
+1. Upstream #137, held. An L-shaped pour and one with an arc edge by `place_copper`, a triangle by
+   `place_polygon_pour`, the board saved and not opened again: in Altium and in the file the last vertex is the
+   first, none at absolute (0,0), and the areas are right (750,000 and 400,000 sq mil exactly, the arc one within 14
+   of 302,832). `get_pcb_layer_stackup` lists the same three dielectrics before and after.
+2. A199, `get_screenshot`, held. The window, a panel, a dialog, a region, a board and a sheet, the sheet also opened
+   for the capture: the area drawn is the one `GetViewState` gives, after `zoom_to` on a part and on the board, and on
+   a flipped board, which is mirrored; `note` says what is left out. Libraries are refused with the reason, a document
+   under a modal dialog too. A board that Altium really showed in 3D (it was saved so) was drawn flat and
+   said so, which the item had offline only.
+3. A199, minor, new: on a flipped board shown in 3D, `zoom_to="board"` turns the view back to the top side
+   (`BoardFlipped` True before, False after). The picture is what Altium then shows, but the reply does not say
+   that the user's view was turned. In 2D the flip stays, for a part and for the board. Not tried: `zoom_to` on a
+   part in 3D, the user's desktop, and whether Altium's own zoom command does it.
+4. A199, small: on a dense board (about 120 parts, all layers shown) a drawn capture with `zoom_to` took some 13 s
+   for one part's area and 20 s for the whole board, by the time between the call before and the picture's name; about
+   2 s on a small board. Nothing in the description says so.
+5. A196, held, on a project of five sheets. Each of the four compile tools as the first call after a sheet was closed
+   by script with its edit dropped: the project's first sheet, others, and two sheets in one run; every reply as before
+   the edit. A sheet closed by a run with `snapshot=[]` and opened again had the dropped edit and no mark;
+   `reload_document(discard_changes=true)` gave the file's content. An unsaved edit on a sheet still open was
+   compiled all the while. The files were not changed. For the next test: a deleted resistor does not change the
+   ERC here, so for `get_erc_violations` a sheet entry was renamed as well (6 violations, then 2 again).
+6. A194, held. `query_objects`, `which_rule` and a rule refused for its second scope left the mark as it was, on a board
+   not modified and on one that was; a rule made leaves it set.
+7. A197, held. The part deleted whose unique id the board has: the component in `relink_components` alone, and the
+   52 pins that leave their nets are the 52 of that part in the file. With the comment changed as well, and then
+   with the footprint instead: in both lists, each entry naming the other, the reason true.
+8. A195, held: a new sheet and a new board added to one project while another had focus. `detached_from` names the
+   other; its file is the same byte for byte and not marked modified.
+9. A198, held, the sentence matches the ERC: with the symbol left behind deleted and the sheet saved, "Missing child
+   sheet" (1) and the entries' errors (8) are gone, and 4 "Unconnected Sheet Entry" warnings came. Small, for the same
+   paragraph: "Nets containing floating input pins" (9 here) come with the sheet's removal too, for inputs elsewhere that
+   it drove, and they stay after the symbol is deleted; the recipe does not name them.
+10. A193, held, against the 21 stored captures of Altium's screen, not against `get_screenshot`. After one shift for each
+    picture, the pieces of ink are 0 to 1.8 mil off at the median in both directions, and the ink of labels, bold ones
+    included, is 0.97 to 1.00 of Altium's. Texts at 180, brackets on four sides, entries, types and signal harnesses of
+    four widths agree by eye. Over 5 mil: a harness type's name along its line (6 to 8, kerning, as the item
+    says), and ports and text frames (A204).

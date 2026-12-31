@@ -4690,3 +4690,5 @@ Altium on the hidden desktop throughout.
     included, is 0.97 to 1.00 of Altium's. Texts at 180, brackets on four sides, entries, types and signal harnesses of
     four widths agree by eye. Over 5 mil: a harness type's name along its line (6 to 8, kerning, as the item
     says), and ports and text frames (A204).
+
+Sorted into A206 (3), new; A207 (4), new; A208 (9), new. Held: A199 (2); A196 (5); A194 (6); A197 (7); A195 (8), closed; A198 (9); A193 (10). Nothing to file (1): held.

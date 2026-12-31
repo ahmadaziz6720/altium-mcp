@@ -10038,6 +10038,442 @@ documents after a later save. It passes on the code as it was; the whole module 
 Decided 2026-12-31 by the run, not the owner: closed as not reproduced, the reply left as it is, because
 that project's file needs nothing done; `detached_from` already names the project.
 
+### A199 - Altium takes the foreground and the keyboard at every script launch: run it on a desktop that is not on the screen - CLOSED 2026-12-31
+
+Findings 2026-12-30 (the hidden desktop), points 1 to 4, and upstream issue #138. The guard (A22, A31) gives
+the foreground back after the fact, and keys typed in between go to Altium. Asked for by the owner
+2026-12-31, before the run of 2026-12-30 goes on.
+
+Built: `server/hidden_desktop.py` (standard library only). `ALTIUM_MCP_HIDDEN_DESKTOP=1` in the server's
+environment makes `start_server.py` start it, and so its Altium, on the desktop `altium-mcp`; off by
+default. From a terminal `run`, `start`, `close` and `status`. A server counts only the Altium on its own
+desktop (`altium_pids`), and on a hidden one has an exchange folder of its own, its path written into the
+merged scripts (`script_bundle.exchange_folder`): in a shared one the resident of the other Altium could
+take its request, both having the same tag. No file dialog is opened there, and `get_server_status` gives
+`desktop` and `hidden_desktop`.
+
+Probed 2026-12-31: an `X2.EXE` started on another desktop is a second Altium of its own; it does not hand
+over to the one that runs, so the user can open Altium meanwhile (tried between two hidden desktops, not
+with the user's). A desktop goes with its last handle or process: a starter that let go of it before
+Altium was up had Altium end at once. Altium's window is up some 15 s before its projects are loaded, and
+calls until then were slow or refused, so `start` waits until its processor time is quiet.
+
+Tests of that part: `tests/test_hidden_desktop.py`, 16 offline, some on a real desktop; live,
+`tests/test_live_hidden_desktop.py`, through `start_server.py`: Altium's start, a project and a board
+opened, reads by the resident, a message closed; no Altium of that desktop in front in a look every 4 ms, and
+nothing written to the user's exchange folder. By `run` there: `via_net`, `project_components` and
+`resident` held; `drc`, 14 tests held and then cut off by a time limit, the rest not run. A headless
+`claude -p` started by `run` reached that Altium through the server.
+
+`get_screenshot` there, decided 2026-12-31 by the owner: on a hidden desktop alone, it gives the window, a
+panel and a dialog by `PrintWindow` (flag 2), and a document's canvas by the render tools. Its reply says the
+canvas was drawn from the data, not captured, and what that leaves out: 3D, highlights, the selection, DRC
+marks, and on a sheet the edits not saved. No new tool or argument; on the user's desktop nothing changes.
+Not taken: showing that desktop for the capture (the screen flickers, the keyboard is lost), and turning
+DirectX off (a preference the user's own Altium shares).
+
+Probed 2026-12-31, on a copied example. `PrintWindow` (flags 0 to 3) and `BitBlt` of the window's own DC, on
+the frame and on each child window down to `View_Graphical` and `SchView`, give the menus, tabs, toolbars and
+panels as they are (flag 2 the most complete), the canvas of a board and of a sheet black each time;
+`WM_PRINTCLIENT` gives nothing (`%LOCALAPPDATA%\altium-mcp\checks\probe_hidden_shots.py`). A dialog of
+Altium's and a Windows message box come out whole by flag 2, but in the size the window draws itself: on a
+monitor of another scale than the system's a bitmap of the window's rectangle holds only a part. The area
+shown can be read: `Client.CurrentView.GetViewState` gives a board's `Lx`, `Hx`, `Ly`, `Hy` (1/10000 mil,
+absolute), `Is3D` and `BoardFlipped`, and a sheet's `Left`, `Right`, `Top`, `Bottom` (10 mil), in the
+proportions of the canvas window. Only the focused document's state is sure: another board's came back empty.
+
+Built: `_hidden_desktop_capture` in `server/main.py`. The main window or the dialog draws itself, cut and
+scaled to its rectangle; `focus_document` also returns `view_state`; the canvas is drawn by `render_pcb` (the
+layers Altium has displayed, mirrored when the board is flipped) or `render_sheet`, at the area Altium shows.
+The reply's `canvas` has the document, the tool, the area, the layers and the note, which also names the
+sheet's border and title block, not drawn by `render_sheet`, and that the top layer lies over the bottom one.
+`zoom_to`, `open_if_closed` and `view_type` work as before; `hide_hud` is answered with a warning that it did
+nothing; a floating panel over the area is said not to be in the picture. A dialog over the area refuses the
+capture as before, and so does a modal one elsewhere when a canvas is to be drawn: Altium answers nothing
+then.
+
+Decided 2026-12-31 by the run, not the owner:
+- the drawn canvas is put into the window's picture at its own place and size, under Altium's toolbar there,
+  for `document` too, because one way then serves every target, and `rect` and a region's pixels mean what they
+  mean on the user's desktop;
+- the layers drawn are the ones displayed, not `render_pcb`'s default, because `set_pcb_layer_visibility` is
+  used to choose what a screenshot shows;
+- a canvas that cannot be drawn (a library, a second document in a split window) refuses a `document` or
+  `view_type` capture and is a warning in `current` and `region`, because an all-black picture given as a
+  document would be a false success.
+
+Tests of `get_screenshot` there. Live, `ScreenshotThereTest` in `tests/test_live_hidden_desktop.py`, by `run`,
+the pads, wires and view read from Altium by script. Before, 8 of 8 failed: "get_screenshot gave no picture:
+... Nothing was captured: this server and its Altium run on a hidden desktop" (two of them on faults of the
+test itself, since put right). After, 8 of 8 in one process, 131 s; the pictures were also looked at. Offline:
+11 new cases in `test_hidden_desktop`, `test_screenshot_target` and `test_pcb_layers`; the whole set 1313
+tests in 66 modules, none failed. `HiddenDesktopTest`, whose line on `get_screenshot` changed, held after it (108
+s, that Altium started by the test). The screenshot tests that need the screen, the choice of the window now
+being shared code (`_target_window`), held on the user's desktop at the release (12). The tool's description grew by 132 characters. Fixed in the commit that
+says so in its title.
+
+Left: the user cannot look at that desktop (`SwitchDesktop`, not built); that Altium stays open until
+`close`; a board Altium shows in 3D is drawn flat and said so, tried offline only (a script could not turn 3D
+on).
+
+Held 2026-12-31: the scenario test of build 0.8.1-20261231-083626 (findings 2026-12-31, point 2): the
+server and its Altium on the hidden desktop throughout. `get_screenshot` there gave the window, a panel, a dialog, a
+region, a board and a sheet, the sheet also opened for the capture: the area drawn is the one `GetViewState` gives,
+after `zoom_to` on a part and on the board, and on a flipped board, mirrored; `note` says what is left out. A library,
+and a document under a modal dialog, are refused with the reason. A board Altium really showed in 3D was drawn flat and
+said so, which *Left* above has as tried offline only. Two small points beside it are A206 and A207.
+
+### A196 - A sheet closed without saving is still compiled with its dropped edits, and `reload_document` can keep them - CLOSED 2026-12-31
+
+Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), points 3
+and 4. Both results are wrong and reported as success. The class: Altium keeps a closed sheet of an open
+project in memory, edits and all, and the next compile or open uses that copy, not the file.
+
+- (a) The compile. A part deleted on a sheet of an open project (`edit_schematic`, not saved), the project
+  compiled, the sheet closed by script (`SetModified(False)`, `CloseDocument`): `get_project_components`,
+  `compare_netlist` and `get_erc_violations` after it still lacked the part, which the file has, with
+  `unsaved_in_altium` empty. One plain `DM_Compile` before the close is enough; without a compile before it the
+  edit goes.
+- (b) The reload. That sheet opened again has the edits and is not marked modified.
+  `reload_document(discard_changes=true)`, twice, answered `success` with the file's size and unchanged time, and
+  the part was still gone. A save there would write the loss to the file.
+
+This release did not bring it: a plain `DM_Compile` before the close is enough. (b) is A88's fault (closed) in
+another form: its fix moves the file's time only when there were changes to drop, and it was proved on sheets
+marked modified. A88 stays closed.
+
+Meanwhile, for a session, for the cases left out below: move the file's time while the sheet is closed (its
+content untouched), and the next compile reads the file; or open the sheet and call
+`reload_document(discard_changes=true)`. An empty `unsaved_in_altium` does not show that the compile read the
+files.
+
+Cause, read in the code as it was:
+- (b) `ExecuteReloadDocument` (`Altium_API.pas`) sets `dropped_changes` from the document's modified mark alone,
+  and `reload_document` (`main.py`) moves the time (`os.utime`) only when that is true. With the mark off the
+  sheet is closed and opened with nothing moved, so Altium opens its own copy.
+- (a) `CompileProject` (`other_utils.pas`) announces the open sheets again and loads the first sheet that is not
+  open (`LoadSchDocumentByPath`), to make the compile take in an option (A62). It does nothing about the other
+  closed sheets, and whether the one here was the one loaded was not seen. `AddProjectSheetStatus` lists a sheet
+  in `unsaved_in_altium` only when it is open and marked modified, so a closed one never is.
+- Three texts say otherwise or lead here. `get_erc_violations`' description: a sheet is read from disk unless
+  it is open with unsaved changes, and to close it unsaved makes the file count. The comment above
+  `RefreshOpenSheets`: a sheet not open is compiled from its file. `run_altium_script`'s description: to close a
+  document, save it or set `D.Modified := False` first, then `Client.CloseDocument(D)`; it does not say that a
+  sheet of an open project keeps its edits in memory after that.
+
+Not tried: a close by hand with "don't save"; a board or a library closed the same way.
+
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: for (a), tried first that every compile loads the project's closed sheets
+from their files; if that does not hold, the file's time moved after a script run that closed a sheet
+unsaved. Taken into the run of 2026-12-30, with (b) and the texts as proposed.
+
+(a) fixed 2026-12-31, in `92fefb3`.
+- Cause, seen in Altium: a closed sheet of an open project stays in memory with its dropped edits, with or
+  without a compile before the close, and `LoadSchDocumentByPath` gives that copy too, not the file. Closing the
+  project and opening it again in the same folder kept the copy. The file is read again once its time has moved.
+- Fix: `run_altium_script`, at the end of a run, moves the time (`os.utime`, the content untouched) of the file
+  of each snapshotted `.SchDoc` that was open before the run and closed after it, the file unchanged by it. If
+  the time cannot be moved, "warnings" says so. The compile is as it was, only its comment put right.
+- Tried first and dropped: every compile loading the closed sheet, or every closed sheet, does not help while the
+  time is as it was. With the time moved as well it does, but the violations go wrong again, as A62 had them:
+  called after three other compile tools on a project just opened, `get_erc_violations` was wrong in 2 of 4
+  tries (0 where there are 2, and once a reply with no total), where the compile as it is gave the 2 in 111 of
+  111. It is slower too: on the example with 46 sheets, all closed, `get_project_components` took 7.1 s in place
+  of 5.5 s (medians of 6 calls). `DM_UpdateDateModified`, `DM_LoadDocument`, `DM_ScrapCompile` and
+  `DM_SmartLoad` do not help either.
+- Test before: live, `test_live_compile_closed_sheet`, each of the four compile tools the first call after the
+  close: `Lists differ: ['C1'] != [] : parts in the file, missing from the compile`; two sheets closed in one
+  script: `111 != 117`. After: its 3 tests pass (the project's first sheet, two others, two at once, one
+  not marked modified, a sheet still open keeping its edit, the open documents and their marks as they were). 24
+  repeats over three sheets and the four tools: each whole reply as before any edit. Also `compile_refresh` 7,
+  `compile_option` 4, `project_components` 1, `erc` 3, `snapshot_paths` 1 and `script_message` 17 live tests,
+  and offline 1314 tests in 66 modules, one of them new.
+- Left out, the dropped edit then still compiled: a sheet closed before the run that the script itself opens,
+  edits and closes (seen); a sheet closed by a run that took no snapshot of it, as when the script names no path
+  (seen); a run that ends without logging the documents' state, as when an error box stops it (read in the
+  code); a close by hand, which the server is not told of (not tried). Moving the file's time by hand put the two
+  seen right.
+- Decided 2026-12-31 by the run, not the owner: a sheet open and not marked modified before the run counts too,
+  because an edit does not always set the mark and the run itself may make it; the cost is a moved time on a
+  close that dropped nothing. A sheet closed before the run does not, because every script that opens a sheet
+  only to read it would then move its file's time.
+
+(b) fixed in the commit that moves it here, 2026-12-31, with the texts.
+- Fix: `reload_document(discard_changes=true)` moves the file's time between the close and the open every time,
+  whatever the modified mark says. If the time cannot be moved (a read-only file), the reply is a failure that
+  says Altium may have opened its own copy, now also when nothing was marked. `dropped_changes`, which only the
+  server read and which said no for such a sheet, is gone from the script's answer.
+- Test before: live, `test_live_reload_document`, a sheet edited, closed by a run with no snapshot of it, opened
+  again with the edit and unmarked, then reloaded: `'R13=A88TEST' != 'R13=120R' : the discarded edit is still
+  there`. After: the class whole, 8 tests; `test_live_compile_closed_sheet` 3 and `test_live_erc` 3; offline
+  1314 tests in 66 modules.
+- The texts: `get_erc_violations` says to save the sheet or call `reload_document(discard_changes=true)` for the
+  file to count (90 characters more), `run_altium_script` that Altium keeps a closed sheet of an open project
+  and when its file is read again (182 more), and the comment above `RefreshOpenSheets` that a closed sheet may
+  be compiled from the copy.
+- Left out: `reload_document` without `discard_changes` on such a sheet answers success, the edits still there
+  (seen), as nothing marks them.
+- The other places that close a document (`Altium_API.pas`, `other_utils.pas`), read for the same fault: none.
+  They close a document the call opened or made itself, or one not marked modified. `rollback_altium_script`,
+  which closes with changes dropped, was tried on a sheet the run had left unsaved and on one it had saved:
+  the file's content both times.
+
+Held 2026-12-31: the scenario test of build 0.8.1-20261231-083626 (findings 2026-12-31, point 5): on a
+project of five sheets, each of the four compile tools as the first call after a sheet was closed by script with its
+edit dropped, for the project's first sheet, others, and two in one run: every reply as before the edit. A sheet closed
+by a run with `snapshot=[]` and opened again had the dropped edit and no mark, and
+`reload_document(discard_changes=true)` gave the file's content. An unsaved edit on a sheet still open was compiled all
+the while, and the files were not changed.
+
+### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - CLOSED 2026-12-31
+
+Left by the run of 2026-12-28, read in the code, not tried in Altium: `QueryModifiedFlag` and
+`QueryPutModifiedFlag` (`pcb_utils.pas`) read `Doc.Modified` in a condition, which reads False in a script
+whatever the flag is (A62), while `BoolToStr(Doc.Modified, True) = 'True'` (`DocumentModified`,
+`other_utils.pas`) reads it right. So the flag kept before a query would always be `False`, and
+`query_objects` may leave a board marked modified though nothing in it changed. The two also serve
+`CountRuleScopes`, `QueryRestore` and `GeoRoute` (a route taken off).
+
+Proposed by the run: local; both read through `DocumentModified`, a live test first, on a board that was
+modified before the call and on one that was not.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
+
+Cause, seen in Altium 2026-12-31: it went the other way than read above. On a modified document
+`Doc.Modified` in a condition read False, but `Doc.Modified <> False` read True. So the flag kept was always
+`'False'`, and putting it back cleared it: `query_objects`, a rule's scope count and a route taken off left
+a board that had unsaved changes marked unmodified. A board not modified before the call stayed so.
+`which_rule` goes through the same two (not tested on its own).
+
+- Fix: `QueryModifiedFlag` and `QueryPutModifiedFlag` both read through `DocumentModified`. With the first
+  alone, a board the query marked would stay marked; with the second alone, the mark would still be cleared.
+- Test before: live, `test_live_query_modified_flag` (a copy of the WiFi example; the flag set and read by
+  the test's scripts), all three of its tests, on the board modified before the call: `False != True : the
+  mark after the call`. The unmodified case passed.
+- After: that class whole, 3 tests; `test_live_create_pcb_rule` 11, `test_live_disabled_rules` 8,
+  `test_live_region_kind` 4, `LiveRouteTakenOffTest` of `test_live_route_layers` 5; offline 1314 tests in
+  66 modules.
+- No other place in `pcb_utils.pas`, nor in the other units, reads `Modified` directly.
+
+Fixed in the commit that moves it here.
+
+Held 2026-12-31: the scenario test of build 0.8.1-20261231-083626 (findings 2026-12-31, point 6): `query_objects`,
+`which_rule` and a rule refused for its second scope left the mark as it was, on a board not modified and on one that
+was; a rule made leaves it set.
+
+### A198 - Recipe A52 does not say what the ERC gives after the sheet symbol left behind is deleted - CLOSED 2026-12-31
+
+Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 9.
+Small, text only, in `docs/recipes.md`. The A52 section says to delete the sheet symbol that a sheet taken out
+leaves on the sheet above, to save that sheet and to compile again; it does not claim that this was run, and
+A192 (closed) says it was not. It now was: with the symbol deleted (by script) and the sheet saved, "Missing
+child sheet for sheet symbol" and the errors of its entries are gone. What the section leaves out: sheet entries
+of other symbols that were wired to the deleted one then give "Unconnected Sheet Entry" warnings.
+
+Proposed: local; one sentence in that section, that the errors go and that those warnings come, which are about
+the other symbols' entries.
+
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: taken into the run of 2026-12-30, as proposed.
+
+Built 2026-12-31, text only, no script changed. Recipe A52's paragraph on the sheet symbol left behind
+(`docs/recipes.md`) gains one sentence: "With the symbol deleted and that sheet saved, those errors go, and
+sheet entries of other symbols that were wired to it then give "Unconnected Sheet Entry" warnings."
+`test_recipes` passed, 14 tests. Proof: the scenario test reading it.
+
+Fixed in the commit that moves it here.
+
+Held 2026-12-31: the scenario test of build 0.8.1-20261231-083626 (findings 2026-12-31, point 9): the
+sentence matches the ERC. With the symbol left behind deleted and the sheet saved, "Missing child sheet" (1) and the
+entries' errors (8) are gone, and 4 "Unconnected Sheet Entry" warnings came. What the paragraph still leaves out is
+A208.
+
+### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - CLOSED 2026-12-31
+
+Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 6.
+Minor. Of a multi-part component, the part was deleted whose unique id the board's component carries, its other
+two parts still placed. The component is then in `remove_components`, with the reason "not in the schematic",
+and in `add_components` as well, and the changes of its pins are not listed. The match by unique id is as
+documented; the reason is not true, and nothing ties the two entries together.
+
+Cause, read in `eco_preview.py` (`compare`): a board component is matched only by the unique id it carries, and
+the rule that a multi-part component's other parts are no addition holds only for a designator one of whose
+parts matched. With that one part gone none does, so the parts left are added, once, under their designator;
+the board's component, its id not among the schematic's, goes to `remove_components`, where the reason is one
+fixed text for every entry; and the pins are compared only for matched components.
+
+Not checked: what Altium's own Update PCB does then, so whether remove and add is what it would list. That
+comes first: it decides whether the match or only the text is wrong.
+
+Proposed: local; after that check, either the two entries tied together by the designator and the reason made
+true (the part with this unique id is gone, other parts of the component are still placed), or, if Altium keeps
+the component, the match made by its other parts too and its pins compared.
+
+Found by the run of 2026-12-28's last check.
+
+Decided 2026-12-30 by the owner: Altium's own list is read once in its ECO dialog, on a copy, closed without
+Execute, and decides between the two; if it cannot be read, the entries are tied together and the reason
+made true. Taken into the run of 2026-12-30.
+
+Altium's own list, read once 2026-12-31 (AD25, on the hidden desktop, a copy of the SpiritLevel-SL1 example: U1,
+one component of three parts; the board's U1 carries part 3's unique id; part 3 deleted, the sheet saved). Import
+Changes was run on the copy's board (`WorkspaceManager:Compare`, `ObjectKind=Project`, `Action=UpdateMe`). A box
+"Component Links" came first: "Failed to match 1 of 114 Components using Unique identifiers. Do you want to try
+and match the remaining components using their designators?", with Automatically Create Component Links, Manual
+Component Links and Cancel. Automatically was pressed; an Information box, "Component Links Modified in [...]",
+"114 Links Modified", was answered OK (read back, only U1's id had changed, to the one the compile now gives).
+The Engineering Change Order dialog then listed "Remove Pins From Nets(52)", all of them U1's (part 3 has 52
+pins), and "Add Rules(4)" (Supply Nets). No component to remove or to add: **Altium keeps the component.** Closed
+by Close; Validate, Execute and Report were not pressed, the copy closed unsaved.
+
+Cause: a multi-part component is compiled as one, under the unique id of one of its parts. With that part
+deleted the compile gives it another part's id, so the id the board carries is in no component of the schematic,
+and `compare` matched by the id alone.
+
+Fixed, in `eco_preview.py` (`_relinked`): a component no id matches is matched by its designator when footprint
+and comment agree too, and its pins are compared, the deleted part's leaving their nets. It is listed in
+`relink_components` (its designators, counted in the summary), and `relink_note` says once that Update PCB asks
+first and that the preview takes the answer as yes. A thin match is refused: another footprint or comment, a
+designator that two unmatched components of the board share, or two in the schematic that differ, or one whose
+component is matched by id. The component is then in both lists as before, each entry naming the other list and
+the reason true (its unique id is not in the schematic, the one of that designator there has another). An
+alternate's footprint and comment count as its original's; a part not annotated ("?") is never matched so. The
+sheet a part is on does not matter. `preview_eco`'s description names the key (112 characters more), `README.md`
+too.
+
+Decided 2026-12-31 by the run, not the owner: the match asks for footprint and comment besides the designator,
+though Altium's box speaks of designators alone, because a designator alone can be another component's, and both
+lists with a true reason mislead less than a wrong match.
+Decided 2026-12-31 by the run, not the owner: the rule holds for a component of one part too (deleted and placed
+anew under its designator), because Altium's box speaks of components, not of parts, and what
+the server reads of the compile does not say which components have several.
+
+Not seen in Altium: what it lists for a component of one part placed anew, when footprint or comment differ, and
+when the box is answered otherwise.
+
+Tests: offline, `test_eco_preview`, such a component, before: "AssertionError: Lists differ: ['R5', 'U1'] !=
+['R5']" (`add_components`); after, 32 OK, with the thin cases and a designator whose component is matched by id;
+all offline 1318 in 66 modules, 0 failed. Live, `test_live_eco_preview` (new, the example's copy, the pins read
+from the sheet's file), before: "AssertionError: Lists differ", U1 the additional element in `add_components`;
+after, 1 OK, the 52 pins of part 3 and no component added or removed. `test_live_compile_closed_sheet` 3 OK and
+`test_live_compile_option` 4 OK, both of which call `preview_eco`.
+
+Fixed in the commit that moves it here.
+
+Held 2026-12-31: the scenario test of build 0.8.1-20261231-083626 (findings 2026-12-31, point 7): the part
+deleted whose unique id the board has, the component is in `relink_components` alone, and the 52 pins that leave their
+nets are the 52 of that part in the file. With the comment changed as well, and then with the footprint instead, it is
+in both lists, each entry naming the other, the reason true.
+
+### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - CLOSED 2026-12-31
+
+Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
+a session: a text anchored at its bottom (net labels, parameters) is drawn 10 mil lower than Altium does,
+and one anchored at its middle 5 mil, as `render_sheet` takes a line's height for one em; bold is left
+out; harness connectors and signal harnesses are not drawn.
+
+Proposed by the run: local; the texts' height and bold put right against Altium's capture, the harnesses
+drawn or named in the description as left out.
+
+Decided 2026-12-30 by the owner: the texts' height and bold put right, and the harnesses drawn. Taken
+into the run of 2026-12-30.
+
+**The texts**, fixed 2026-12-31 in 97c5e28. Cause: `text()` in `render.py` took a line for one em, with the letters
+at its top; Altium's line is the font's ascent and descent (1.107 em in Times New Roman, 1.117 in Arial, 1.133 in
+Courier New), and the letters stand on the descent. The font's bold and italic were not read from the sheet's
+header, Courier New was drawn as Arial, a text at 180 was drawn upright, a pin's number 5 mil off its pin and
+centred on it, and a port's name 20 mil in from its left end whatever its alignment, level on an upright port too.
+
+Fix, local: `text()` puts the letters where Altium does at every anchor and turn, in the font's own face; a text
+centred or set to the right counts up to where its ink ends. A pin's number stands on the pin, starting 80 mil off
+the body (on a pin to the left or down it ends there). A port's name is in the middle, or 100 mil off the end
+ALIGNMENT names, off the left or the lower end on an autosized port, and reads upwards on an upright port. An upright
+power port's name starts at the symbol's end, no longer 20 mil past it, and the power ground's is 10 mil further out.
+The correction the parameter sets had for their own two texts is gone: `text()` does it now. No tool, argument or
+description changed.
+
+Measured on sheets made for it, against Altium's own print of them (PDF, the rules read from it) and captures of
+Altium's screen: how far the middle of a text's ink is from Altium's, across the text, in mils, before and now
+(minus is too low):
+
+| Text | Before | Now |
+|---|---|---|
+| net label, anchored at the bottom | -8.2 | +0.7 |
+| net label, anchored at the middle | -4.3 | +0.7 |
+| net label at 180, label at 180 | +23.0, +19.3 | 0.0, -1.1 |
+| label anchored at the bottom, 8 to 20 pt | -6.7 to -15.8 | -0.7 to +1.6 |
+| parameter, designator, comment | -8.3, -13.6, -11.1 | 0.0, 0.0, 0.0 |
+| sheet name, file name | -13.3, -11.9 | +0.1, -1.5 |
+| pin name, pin number | -3.5, -5.9 | +1.5, +1.0 |
+| port name, level | -5.5 | 0.0 |
+| power port name, level, upright | -6.2, -20.2 to +7.3 | +0.1, -1.4 to +1.2 |
+
+A pixel of those captures is 1.1 to 1.5 mil. Bold labels had 0.65 of Altium's ink, now 0.98. An upright port's name,
+drawn level before, is 3.3 mil to the left of Altium's on the screen, and in its place in the print. The 84 sheets of
+Altium's examples are drawn without an error, 49 s for all (47 before).
+
+Decided 2026-12-31 by the run, not the owner: the pin numbers' place along the pin, the port names' alignment and the
+ink's end are in this commit, because they are the same few lines and the comparison showed them wrong.
+
+Not seen: a pin number on a pin that is not 200 mil long, or of more than two digits. Left as it is: the renderer's
+library kerns and Altium does not, about 3 mil on "11".
+
+Tests: five in `test_render` (the anchor at 9 justifications, 4 turns, 3 fonts and 2 sizes; 180; the ink's end; the 12
+faces; pin numbers, port and power port names), all five failing on the old code. `test_live_render_directives`
+compares with a capture and needs the screen: 4 of 4 on the user's desktop at the release. `ScreenshotThereTest`, whose
+canvas `render_sheet` draws: 8 of 8. Offline 1323 tests, none failed.
+
+**The harnesses**, fixed 2026-12-31 in the commit that moves this here. Cause: they are in the file's second stream,
+from which `render_sheet` took only the blankets.
+
+Now drawn, local, from the records (a colour or a width left out is black, or 0): a connector's fill, half
+see-through, and its bracket, with the tip on the side HARNESSCONNECTORSIDE names and its arcs half the shorter part
+beside the tip, at most 100 mil; its entries, a dot on their side and the name 50 mil in, upwards on the top and the
+bottom; its type where the file has it, not when hidden; a signal harness, a band 20, 30, 50 or 70 mil wide by
+LINEWIDTH in a lighter colour, with a line and slanted ticks in its own, all half see-through. They come in the
+sheet's order (INDEXINSHEET counts through both streams), so a harness lies over an older wire and under a newer
+one. No argument changed; the description and `README.md` name the harnesses, and what is left out (119 and 102
+characters more).
+
+Measured on three sheets of harnesses made for it, in Altium's own print, and on eight captures of its screen (four
+of those sheets, four areas of Altium's examples). Where the two differ the screen counts: the fill is 0.49 opaque
+there, 0.32 in the print. How far ours is from the captures, in mils (a pixel is 1.2 to 1.5):
+
+| Part | Measured | Worst | Mean |
+|---|---|---|---|
+| bracket, the edges of its box | 6 | 3.0 | 1.8 |
+| entry's dot | 33 | 3.4 | 1.2 |
+| entry's name | 29 | 4.9 | 2.0 |
+| type | 6 | 7.8 | 4.2 |
+| signal harness, its line and ticks | 12 | 1.4 | 1.3 |
+
+The names 3.5 to 4.9 off are the upright ones: like an upright port's, they are in their place in the print and a
+little to the left on the screen. The types are off because of kerning ("Ty"), as said above for "11". Across the
+harnesses of the examples it is 3.5 mil at most, but for two that cross a wire or a sheet symbol, where the measure
+takes that in (seen on the overlay to agree). The eight overlays were looked at.
+
+Seen in the print only, not on the screen: a connector whose tip is off the middle at the top or bottom, one with
+LINEWIDTH 0, arcs under 50 mil, how the ticks run on a harness drawn to the left or upwards, and the lighter colour
+of most colours (90 more in each of red, green and blue up to a mean of 90, 30 more from 100; between the two not
+seen, taken at 95). Not seen at all: an entry whose TEXTSTYLE is not Full, drawn as if it were.
+
+Tests: seven in `test_render` (the four sides; radius, width and default colour of a bracket; entries; the type,
+turned and hidden; a signal harness by width and colour; its ticks in eight directions; order and bounds), all seven
+failing before ("nothing is drawn"). Offline 1330 tests, none failed; the 84 sheets of Altium's examples drawn without
+an error, 55 s (51 before). Live, `LiveRenderHarnessTest` in `test_live_render_directives`: an example's harness area
+against Altium's capture of it. It needs the screen, and held on the user's desktop at the release. Its comparison passes on
+the capture stored from the user's desktop, and fails there on the old code; its steps in Altium ran on the hidden
+desktop.
+
+Held 2026-12-31: the scenario test of build 0.8.1-20261231-083626 (findings 2026-12-31, point 10): against
+21 stored captures of Altium's screen. After one shift for each picture, the pieces of ink are 0 to 1.8 mil off at the
+median in both directions, and the ink of labels, bold ones included, is 0.97 to 1.00 of Altium's. Texts at 180,
+brackets on four sides, entries, types and signal harnesses of four widths agree by eye. Over 5 mil: a harness type's
+name along its line (6 to 8, kerning, as said above), and ports and text frames (A204).
+
 ## Not items
 
 ## Run 2026-11-14

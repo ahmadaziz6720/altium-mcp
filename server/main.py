@@ -8221,7 +8221,7 @@ async def get_screenshot(ctx: Context, target: str = None, view_type: str = None
     Altium comes to the front for about a second, because it only paints what
     is on screen; the window that was in front then gets the foreground back.
     On a hidden desktop a board's or sheet's canvas is drawn from its data
-    instead, and "canvas" says what that leaves out.
+    instead (a dense board can take 20 s), and "canvas" says what that leaves out.
 
     Altium's own windows over a "current", "document" or "region" capture
     are checked too: with one of its dialogs over the area nothing is

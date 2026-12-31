@@ -12,7 +12,7 @@ upstream, run and held, or decided against moves with its record to
 [`closed_items.md`](closed_items.md), and so does a run's section once every step of it is
 ticked. The layout is the `backlog` plugin's `format.md` (v0.1, since 2026-11-15).
 
-**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A200 to A208.**
+**Open: A11, A15, A34, A59, A60, A63 to A65, A67, A69, A95, A100, A102 to A105, A108 to A110, A117, A118, A200 to A205.**
 Sorted 2026-12-31, the entry of 2026-12-31 (the scenario test of `build-20261231-083626`): A199, A196, A194,
 A197, A198 and A193 held and closed; A206, new (`zoom_to="board"` turns a flipped 3D view back, unsaid), A207,
 new (the description does not say how long a drawn canvas takes), and A208, new (errors recipe A52 does not
@@ -571,7 +571,8 @@ the rest in one question of four, each choice in the option's own words:
   splitting the sheets over two windows, and held 2/2 alone on a fresh Altium, as in an earlier run. Released at 8108039, registered in both projects
 - [x] Group 1: check (session id: 426219d8-4a19-4a14-aa7b-1690bc8d211f; 2026-12-31 08:39 to 08:50, 159 turns, on the
   hidden desktop; every item held; three small points: A206, A207, A208)
-- [ ] A206, A207, A208: the small points of the check, committed. Started 2026-12-31 08:54
+- [x] A206, A207, A208: the small points of the check, committed. Started 2026-12-31 08:54 (one subagent, 132k
+  tokens, 13 min, 32 calls; the sort beside it 119k, 2 min, 15 calls, `b805206`)
 - [ ] Group 1 again (2): tests and release, not checked again (build: )
 - [ ] The report
 
@@ -2035,38 +2036,6 @@ asleep is to be tried), and warn when the canvas, not the whole picture, is all 
 
 Found by the run of 2026-12-30 while measuring A193.
 
-### A206 - On a flipped board shown in 3D, `get_screenshot`'s `zoom_to="board"` turns the user's view back to the top side, unsaid - OPEN 2026-12-31
-
-Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 3. Minor. On a
-flipped board that Altium shows in 3D, `get_screenshot` with `zoom_to="board"`, on the hidden desktop: `BoardFlipped`
-is True before the call and False after. The picture is what Altium then shows, but the reply does not say that the
-user's view was turned. In 2D the flip stays, for a part and for the board.
-
-Not tried: `zoom_to` on a part in 3D; the user's desktop; whether Altium's own zoom command does it.
-
-Decided 2026-12-31 by the run, not the owner: taken into the run's second round, because it is small and in the
-files of A199.
-
-### A207 - `get_screenshot`'s description does not say that a drawn canvas of a dense board takes up to about 20 s - OPEN 2026-12-31
-
-Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 4. Small, text
-only. On a hidden desktop the canvas is drawn by the render tools (A199). With `zoom_to` on a dense board (about 120
-parts, all layers shown) that took some 13 s for one part's area and 20 s for the whole board, by the time between the
-call before and the picture's name; about 2 s on a small board.
-
-Decided 2026-12-31 by the run, not the owner: taken into the run's second round, because it is small and in the
-files of A199.
-
-### A208 - Recipe A52 does not name the "Nets containing floating input pins" errors that a sheet's removal brings - OPEN 2026-12-31
-
-Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 9. Small, text
-only, in `docs/recipes.md`, the paragraph on the sheet symbol left behind (A198). A sheet taken out also brings
-"Nets containing floating input pins" (9 in that test), for inputs elsewhere that it drove, and they stay after the
-symbol is deleted and the sheet saved. The paragraph names the errors that go and the warnings that come, not these.
-
-Decided 2026-12-31 by the run, not the owner: taken into the run's second round, because it is small and in the
-file of A198.
-
 ## Waiting
 
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: a session that meets another box during `run_drc`
@@ -2126,3 +2095,55 @@ repour message hidden from the dialog driver, 4/4 at the build's commit.
 
 Decided 2026-12-26 by the run, not the owner: the proof is now a session that meets another
 box during `run_drc`, because the scenario test cannot raise one.
+
+### A206 - On a flipped board shown in 3D, `get_screenshot`'s `zoom_to="board"` turns the user's view back to the top side, unsaid - BUILT 2026-12-31, build pending, proof: its own live test
+
+Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 3. Minor. On a
+flipped board that Altium shows in 3D, `get_screenshot` with `zoom_to="board"`, on the hidden desktop: `BoardFlipped`
+is True before the call and False after. The picture is what Altium then shows, but the reply does not say that the
+user's view was turned. In 2D the flip stays, for a part and for the board.
+
+Not tried: `zoom_to` on a part in 3D; the user's desktop; whether Altium's own zoom command does it.
+
+Decided 2026-12-31 by the run, not the owner: taken into the run's second round, because it is small and in the
+files of A199.
+
+Cause (2026-12-31): in 3D, `Board.GraphicalView_ZoomOnRect` turns a flipped board to its top side, for the board's
+outline and for a part alike; in 2D it does not, and Altium's own `PCB:Zoom` with `Action=Board` keeps the flip.
+
+Built 2026-12-31: `ZoomViewOnRect` (`other_utils.pas`), used by `ZoomToBoard` and `ZoomToComponents`, reads the flip
+before the zoom and puts it back by `SetViewState` with the state after it, the area the same within 2 mil. Live on
+the hidden desktop, `ScreenshotThereTest.test_zoom_to_leaves_a_flipped_board_in_3d_flipped`: the view's state read by
+script, and a part's pads where that state puts them, mirrored, in the picture; 2 failures before, OK after; the class
+9 of 9, offline 1330 of 1330 in 66 modules.
+
+Decided 2026-12-31 by the run, not the owner: the flip is put back and no warning is given, because that works at the
+same area and leaves the user's view as it was; one helper for the board and the part, not Altium's `PCB:Zoom`,
+because that one fits the board only.
+
+Not seen: `view_type="pcb"` with `zoom_to` in 3D (the same helper); a tilted 3D view, as `SetViewState` ignores a tilt
+and none could be made. If putting the flip back failed, the reply would not say so.
+
+### A207 - `get_screenshot`'s description does not say that a drawn canvas of a dense board takes up to about 20 s - BUILT 2026-12-31, build pending, proof: a session that uses it
+
+Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 4. Small, text
+only. On a hidden desktop the canvas is drawn by the render tools (A199). With `zoom_to` on a dense board (about 120
+parts, all layers shown) that took some 13 s for one part's area and 20 s for the whole board, by the time between the
+call before and the picture's name; about 2 s on a small board.
+
+Decided 2026-12-31 by the run, not the owner: taken into the run's second round, because it is small and in the
+files of A199.
+
+Built 2026-12-31: the description says "(a dense board can take 20 s)", 30 characters.
+
+### A208 - Recipe A52 does not name the "Nets containing floating input pins" errors that a sheet's removal brings - BUILT 2026-12-31, build pending, proof: a session that uses it
+
+Sorted out of the entry of 2026-12-31 (the scenario test of build `0.8.1-20261231-083626`), point 9. Small, text
+only, in `docs/recipes.md`, the paragraph on the sheet symbol left behind (A198). A sheet taken out also brings
+"Nets containing floating input pins" (9 in that test), for inputs elsewhere that it drove, and they stay after the
+symbol is deleted and the sheet saved. The paragraph names the errors that go and the warnings that come, not these.
+
+Decided 2026-12-31 by the run, not the owner: taken into the run's second round, because it is small and in the
+file of A198.
+
+Built 2026-12-31: one sentence in recipe A52, after the one on "Unconnected Sheet Entry".

@@ -475,7 +475,8 @@ These are expected, and they are about the symbol, not the project file. To be r
 delete the symbol on the sheet above in Altium, save that sheet and compile again: neither
 `edit_schematic`'s `delete_at` nor a proved script here removes one sheet symbol. With the
 symbol deleted and that sheet saved, those errors go, and sheet entries of other symbols that were
-wired to it then give "Unconnected Sheet Entry" warnings.
+wired to it then give "Unconnected Sheet Entry" warnings. Inputs elsewhere that the removed sheet
+drove can give "Nets containing floating input pins" errors, which stay after the symbol is deleted.
 
 The sheet's file is not deleted here: `run_altium_script` refuses a script that deletes a
 file. Last, and only if the file is wanted gone (a sheet taken out can be added again, a

@@ -285,6 +285,32 @@ class ScreenshotThereTest(unittest.TestCase):
         self.assertGreater(self.share(image, points, (0, 0, 0)), 0.98)
         self.assertIn("mirrored", info["canvas"]["note"])
 
+    def test_zoom_to_leaves_a_flipped_board_in_3d_flipped(self):
+        self.show_board(flipped=True)
+        turn = "Client.SendMessage('PCB:SwitchTo%s', '', 255, Client.CurrentView);\nResultText := 'turned';"
+        self.script(turn % "3D")
+        try:
+            before = self.show("PCB", self.board)
+            self.assertIn("Is3D=True", before)
+            self.assertIn("BoardFlipped=True", before)
+            for zoom in ("board", ["U1"]):
+                with self.subTest(zoom_to=zoom):
+                    self.assertIn("BoardFlipped=True", self.show("PCB", self.board, before))
+                    info, image = self.shot(target="document", zoom_to=zoom)
+                    state = self.show("PCB", self.board)
+                    self.assertIn("Is3D=True", state)
+                    self.assertNotEqual(state.split("|")[:4], before.split("|")[:4], "the view was not zoomed")
+                    self.assertIn("BoardFlipped=True", state, "zoom_to turned the view to the top side")
+                    for said in ("3D", "mirrored"):
+                        self.assertIn(said, info["canvas"]["note"])
+                    frame, view, canvas = self.windows()
+                    points = self.points(state, self.BOARD_AREA, self.pads(), canvas, view, mirrored=True)
+                    self.assertGreater(len(points), 100)
+                    self.assertGreater(self.share(image, points, (0, 0, 0)), 0.98)
+        finally:
+            self.script(turn % "2D")
+            self.show_board()
+
     def test_only_the_layers_shown_are_drawn(self):
         self.show_board()
         put_back = json.loads(asyncio.run(self.main.set_pcb_layer_visibility(None, ["Bottom Layer"])))["previous_state"]

@@ -937,6 +937,25 @@ begin
     Result := False;
 end;
 
+// Show an area of the board in its view. In 3D GraphicalView_ZoomOnRect turns
+// a flipped board to its top side; it is flipped back, at the same area (A206).
+procedure ZoomViewOnRect(Board: IPCB_Board; X1, Y1, X2, Y2: TCoord);
+var
+    Flipped : Boolean;
+    State   : String;
+begin
+    Flipped := False;
+    try Flipped := Pos('BoardFlipped=True', Client.CurrentView.GetViewState) > 0; except end;
+    Board.GraphicalView_ZoomOnRect(X1, Y1, X2, Y2);
+    Board.GraphicalView_ZoomRedraw;
+    if not Flipped then Exit;
+    try
+        State := Client.CurrentView.GetViewState;
+        if Pos('BoardFlipped=False', State) > 0 then
+            Client.CurrentView.SetViewState(StringReplace(State, 'BoardFlipped=False', 'BoardFlipped=True', REPLACEALL));
+    except end;
+end;
+
 // Zoom the current PCB view to the union bounding box of the given
 // components (plus a margin) so a following screenshot shows them clearly.
 // Returns the number of components found.
@@ -989,8 +1008,7 @@ begin
         Margin := Margin div 10;
         if Margin < MilsToCoord(100) then Margin := MilsToCoord(100);
 
-        Board.GraphicalView_ZoomOnRect(MinX - Margin, MinY - Margin, MaxX + Margin, MaxY + Margin);
-        Board.GraphicalView_ZoomRedraw;
+        ZoomViewOnRect(Board, MinX - Margin, MinY - Margin, MaxX + Margin, MaxY + Margin);
     end;
 end;
 
@@ -1009,8 +1027,7 @@ begin
     Margin := Rect.Right - Rect.Left;
     if (Rect.Top - Rect.Bottom) > Margin then Margin := Rect.Top - Rect.Bottom;
     Margin := Margin div 50;
-    Board.GraphicalView_ZoomOnRect(Rect.Left - Margin, Rect.Bottom - Margin, Rect.Right + Margin, Rect.Top + Margin);
-    Board.GraphicalView_ZoomRedraw;
+    ZoomViewOnRect(Board, Rect.Left - Margin, Rect.Bottom - Margin, Rect.Right + Margin, Rect.Top + Margin);
     Result := True;
 end;
 

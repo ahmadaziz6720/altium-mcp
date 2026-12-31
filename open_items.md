@@ -556,8 +556,12 @@ the rest in one question of four, each choice in the option's own words:
   tests in 66 modules). Altium's captures taken once on the owner's desktop by the main session, 06:51 to 07:00,
   the display asleep at first; kept in `%LOCALAPPDATA%\altium-mcp\checks\A193`. A204, A205 found; 97c5e28
 - [x] A193, the harnesses: committed (the same subagent, 2026-12-31, 07:20 to 07:35; 342k tokens; 1330 offline
-  tests in 66 modules)
-- [ ] Group 1: tests and release (build: )
+  tests in 66 modules; 430def8)
+- [ ] Group 1: tests and release (started 2026-12-31 07:36; build: 20261231-083626; offline 1330 of 1330 in 66
+  modules, listing 233,127 characters, 100 tools; live 154 in 25 modules, 152 passed and 2 expected failures: 21 on
+  the hidden desktop, 07:38 to 08:28, Altium restarted by the runner between legs; the four that need the screen on
+  the owner's desktop, 08:28 to 08:36). `screenshot_view_document` failed 0/2 after another module, its set-up not
+  splitting the sheets over two windows, and held 2/2 alone on a fresh Altium, as in an earlier run
 - [ ] Group 1: check (session id: ), its outcome sorted
 - [ ] The report
 
@@ -2023,7 +2027,7 @@ Found by the run of 2026-12-30 while measuring A193.
 
 ## Waiting
 
-### A199 - Altium takes the foreground and the keyboard at every script launch: run it on a desktop that is not on the screen - BUILT 2026-12-31, proof: the scenario test of the next release
+### A199 - Altium takes the foreground and the keyboard at every script launch: run it on a desktop that is not on the screen - BUILT 2026-12-31, build 20261231-083626, proof: the scenario test
 
 Findings 2026-12-30 (the hidden desktop), points 1 to 4, and upstream issue #138. The guard (A22, A31) gives
 the foreground back after the fact, and keys typed in between go to Altium. Asked for by the owner
@@ -2093,13 +2097,13 @@ the pads, wires and view read from Altium by script. Before, 8 of 8 failed: "get
 test itself, since put right). After, 8 of 8 in one process, 131 s; the pictures were also looked at. Offline:
 11 new cases in `test_hidden_desktop`, `test_screenshot_target` and `test_pcb_layers`; the whole set 1313
 tests in 66 modules, none failed. `HiddenDesktopTest`, whose line on `get_screenshot` changed, held after it (108
-s, that Altium started by the test). Not run: the screenshot tests that need the screen, though the choice of the
-window is now shared code (`_target_window`). The tool's description grew by 132 characters. Fixed in the commit that
+s, that Altium started by the test). The screenshot tests that need the screen, the choice of the window now
+being shared code (`_target_window`), held on the user's desktop at the release (12). The tool's description grew by 132 characters. Fixed in the commit that
 says so in its title.
 
 Left: the user cannot look at that desktop (`SwitchDesktop`, not built); that Altium stays open until
 `close`; a board Altium shows in 3D is drawn flat and said so, tried offline only (a script could not turn 3D
-on); and the screenshot tests that need the screen.
+on).
 
 ### A139 - After `answer_altium_message` answers a box raised during `run_drc`, the reply is the bridge's raw result, reported as success - BUILT 2026-12-25, proof: a session that meets another box during `run_drc`
 
@@ -2159,7 +2163,7 @@ repour message hidden from the dialog driver, 4/4 at the build's commit.
 Decided 2026-12-26 by the run, not the owner: the proof is now a session that meets another
 box during `run_drc`, because the scenario test cannot raise one.
 
-### A196 - A sheet closed without saving is still compiled with its dropped edits, and `reload_document` can keep them - BUILT 2026-12-31, proof: the scenario test of the next release
+### A196 - A sheet closed without saving is still compiled with its dropped edits, and `reload_document` can keep them - BUILT 2026-12-31, build 20261231-083626, proof: the scenario test
 
 Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), points 3
 and 4. Both results are wrong and reported as success. The class: Altium keeps a closed sheet of an open
@@ -2256,7 +2260,7 @@ unsaved. Taken into the run of 2026-12-30, with (b) and the texts as proposed.
   which closes with changes dropped, was tried on a sheet the run had left unsaved and on one it had saved:
   the file's content both times.
 
-### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - BUILT 2026-12-31, proof: the scenario test of the next release
+### A194 - `query_objects` may leave a board's modified mark wrong, as it reads `Doc.Modified` in a condition - BUILT 2026-12-31, build 20261231-083626, proof: the scenario test
 
 Left by the run of 2026-12-28, read in the code, not tried in Altium: `QueryModifiedFlag` and
 `QueryPutModifiedFlag` (`pcb_utils.pas`) read `Doc.Modified` in a condition, which reads False in a script
@@ -2288,7 +2292,7 @@ a board that had unsaved changes marked unmodified. A board not modified before 
 
 Fixed in the commit that moves it here.
 
-### A198 - Recipe A52 does not say what the ERC gives after the sheet symbol left behind is deleted - BUILT 2026-12-31, proof: the scenario test of the next release
+### A198 - Recipe A52 does not say what the ERC gives after the sheet symbol left behind is deleted - BUILT 2026-12-31, build 20261231-083626, proof: the scenario test
 
 Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 9.
 Small, text only, in `docs/recipes.md`. The A52 section says to delete the sheet symbol that a sheet taken out
@@ -2311,7 +2315,7 @@ sheet entries of other symbols that were wired to it then give "Unconnected Shee
 
 Fixed in the commit that moves it here.
 
-### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - BUILT 2026-12-31, proof: the scenario test of the next release
+### A197 - `preview_eco` lists a component both to remove and to add when one of its parts was deleted - BUILT 2026-12-31, build 20261231-083626, proof: the scenario test
 
 Sorted out of the entry of 2026-12-28 (second, the scenario test of build `0.8.1-20261228-051320`), point 6.
 Minor. Of a multi-part component, the part was deleted whose unique id the board's component carries, its other
@@ -2383,7 +2387,7 @@ after, 1 OK, the 52 pins of part 3 and no component added or removed. `test_live
 
 Fixed in the commit that moves it here.
 
-### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - BUILT 2026-12-31, proof: the scenario test of the next release
+### A193 - `render_sheet` draws texts lower than Altium, without bold, and no harnesses - BUILT 2026-12-31, build 20261231-083626, proof: the scenario test
 
 Left by the run of 2026-12-28, seen in A144's step (`closed_items.md`, A144, *Seen beside it*), not met by
 a session: a text anchored at its bottom (net labels, parameters) is drawn 10 mil lower than Altium does,
@@ -2438,7 +2442,7 @@ library kerns and Altium does not, about 3 mil on "11".
 
 Tests: five in `test_render` (the anchor at 9 justifications, 4 turns, 3 fonts and 2 sizes; 180; the ink's end; the 12
 faces; pin numbers, port and power port names), all five failing on the old code. `test_live_render_directives`
-compares with a capture and needs the screen: skipped on the hidden desktop, so not run. `ScreenshotThereTest`, whose
+compares with a capture and needs the screen: 4 of 4 on the user's desktop at the release. `ScreenshotThereTest`, whose
 canvas `render_sheet` draws: 8 of 8. Offline 1323 tests, none failed.
 
 **The harnesses**, fixed 2026-12-31 in the commit that moves this here. Cause: they are in the file's second stream,
@@ -2479,6 +2483,6 @@ Tests: seven in `test_render` (the four sides; radius, width and default colour 
 turned and hidden; a signal harness by width and colour; its ticks in eight directions; order and bounds), all seven
 failing before ("nothing is drawn"). Offline 1330 tests, none failed; the 84 sheets of Altium's examples drawn without
 an error, 55 s (51 before). Live, `LiveRenderHarnessTest` in `test_live_render_directives`: an example's harness area
-against Altium's capture of it. It needs the screen and was skipped on the hidden desktop. Its comparison passes on
+against Altium's capture of it. It needs the screen, and held on the user's desktop at the release. Its comparison passes on
 the capture stored from the user's desktop, and fails there on the old code; its steps in Altium ran on the hidden
 desktop.
